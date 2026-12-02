@@ -1,0 +1,16 @@
+name: Bivrotha schema check
+description: Validate event schemas and fail the build on breaking changes without a major version bump.
+inputs:
+  schemas:
+    description: Directory of *.schema.json files in the PR
+    default: schemas
+  base:
+    description: Directory containing the base-branch schemas (e.g. a checkout of the base ref)
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        node "${{ github.action_path }}/../dist/bin.js" schema validate "${{ inputs.schemas }}"
+        node "${{ github.action_path }}/../dist/bin.js" schema compat "${{ inputs.base }}" "${{ inputs.schemas }}"

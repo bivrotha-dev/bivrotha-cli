@@ -1,0 +1,18 @@
+{
+  "name": "@bivrotha/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": { "net": "./dist/bin.js" },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "lint": "biome ci .",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
