@@ -1,0 +1,102 @@
+import type { Config, Item } from "../apply/plan.ts";
+import { importPlan } from "../schema.ts";
+
+export interface ImportReport {
+  config: Config;
+  mapped: Record<string, number>;
+  unmapped: string[];
+}
+
+/** Segment destination slug -> our catalog id. Extend with `--map slug=catalogId`. */
+export const DEFAULT_CATALOG_MAP: Record<string, string> = {
+  webhooks: "webhook",
+  "google-analytics-4-web": "ga4",
+  "facebook-conversions-api": "meta-capi",
+};
+
+const SECRET = /key|secret|token|password|credential/i;
+type Obj = Record<string, unknown>;
+const arr = (v: unknown): Obj[] => (Array.isArray(v) ? (v as Obj[]) : []);
+const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/** Segment/RudderStack workspace export -> config-as-code plus a dry-run report of everything that did not convert. */
+export function importSegment(
+  workspace: unknown,
+  catalogMap: Record<string, string> = DEFAULT_CATALOG_MAP,
+): ImportReport {
+  const w = (workspace ?? {}) as Obj;
+  const config: Config = {};
+  const unmapped: string[] = [];
+
+  config.sources = arr(w.sources).flatMap((s): Item[] => {
+    const name = String(s.name ?? s.slug ?? "");
+    if (!name) {
+      unmapped.push("source: missing name");
+      return [];
+    }
+    return [{ name: slugify(name), kind: String((s.metadata as Obj)?.slug ?? s.type ?? "") }];
+  });
+
+  config.destinations = arr(w.destinations).flatMap((d): Item[] => {
+    const name = String(d.name ?? "");
+    const slug = String((d.metadata as Obj)?.slug ?? d.type ?? "");
+    const catalogId = catalogMap[slug];
+    if (!name || !catalogId) {
+      unmapped.push(`destination ${name || "?"}: no catalog entry for "${slug}"`);
+      return [];
+    }
+    const config: Record<string, string> = {};
+    for (const [k, v] of Object.entries((d.settings ?? d.config ?? {}) as Obj)) {
+      if (SECRET.test(k))
+        unmapped.push(`destination ${name}.${k}: secret not exported, set it manually`);
+      else if (["string", "number", "boolean"].includes(typeof v)) config[k] = String(v);
+      else unmapped.push(`destination ${name}.${k}: non-scalar setting`);
+    }
+    if (d.enabled === false)
+      unmapped.push(`destination ${name}: disabled in source, imported as-is`);
+    return [{ name: slugify(name), catalogId, config }];
+  });
+
+  config.schemas = [];
+  for (const plan of arr(w.tracking_plans ?? w.trackingPlans)) {
+    const r = importPlan(plan);
+    unmapped.push(
+      ...r.unmapped.map((u) => `tracking plan ${plan.name ?? ""}: ${u}`.replace("  ", " ")),
+    );
+    for (const s of r.schemas)
+      config.schemas.push({ name: s.title as string, jsonSchema: s as unknown as Obj });
+  }
+
+  config.audiences = arr(w.audiences ?? w.computed_traits).flatMap((a): Item[] => {
+    const name = String(a.name ?? "");
+    if (!name) {
+      unmapped.push("audience: missing name");
+      return [];
+    }
+    // Segment audience definitions are a proprietary query tree; we keep it verbatim for manual review.
+    unmapped.push(
+      `audience ${name}: definition copied as 'sourceDefinition', rebuild rules manually`,
+    );
+    return [{ name: slugify(name), sourceDefinition: a.definition ?? null }];
+  });
+
+  for (const k of ["warehouses", "functions", "transformations"])
+    if (arr(w[k]).length)
+      unmapped.push(`${k}: ${arr(w[k]).length} item(s) not supported by import`);
+
+  const mapped = Object.fromEntries(
+    Object.entries(config).map(([k, v]) => [k, (v as Item[]).length]),
+  );
+  return { config, mapped, unmapped };
+}
+
+export const formatReport = (r: ImportReport): string =>
+  `${Object.entries(r.mapped)
+    .map(([k, n]) => `${k}: ${n} mapped`)
+    .join(
+      "\n",
+    )}\n${r.unmapped.length} unmapped:\n${r.unmapped.map((u) => `  unmapped ${u}`).join("\n")}\n`;

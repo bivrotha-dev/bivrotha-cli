@@ -1,6 +1,9 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { applyChanges, planAgainstLive } from "./apply/client.ts";
+import { formatPlan, parseConfig } from "./apply/plan.ts";
 import { emitJsonSchema, emitProto, emitTypeScript } from "./emit.ts";
+import { DEFAULT_CATALOG_MAP, formatReport, importSegment } from "./import/segment.ts";
 import {
   bumpSatisfies,
   diffSchemas,
@@ -16,6 +19,9 @@ Usage:
   net schema validate <schema-dir>
   net schema import <plan.json> --out <dir>   Segment/RudderStack tracking plan -> *.schema.json + unmapped report
   net schema compat <old-dir> <new-dir>     exit 1 if a change needs a bigger version bump than declared (CI gate)
+  net plan <config.yaml> --api <url> [--prune]     diff config against the live workspace
+  net apply <config.yaml> --api <url> [--prune]    apply the diff (idempotent); token from NET_API_TOKEN
+  net import segment <export.json> [--out <config.yaml>] [--map slug=catalogId]   dry-run report; --out writes JSON config
   net --help
 
 Schema files are *.schema.json (JSON Schema subset, title = event name, optional "x-version").`;
@@ -116,6 +122,33 @@ export async function run(args: string[], io: IO): Promise<number> {
         }
       }
       return fail;
+    }
+    if ((cmd === "plan" || cmd === "apply") && rest[0]) {
+      const api = opt(rest, "--api") ?? process.env.NET_API_URL;
+      if (!api) throw new Error(`usage: net ${cmd} <config.yaml> --api <url>`);
+      const a = { base: api, token: process.env.NET_API_TOKEN, http: fetch };
+      const changes = await planAgainstLive(
+        a,
+        parseConfig(readFileSync(rest[0], "utf8")),
+        rest.includes("--prune"),
+      );
+      io.out(formatPlan(changes));
+      if (cmd === "apply") await applyChanges(a, changes);
+      return 0;
+    }
+    if (cmd === "import" && rest[0] === "segment" && rest[1]) {
+      const map = { ...DEFAULT_CATALOG_MAP };
+      rest.forEach((x, i) => {
+        if (x === "--map") {
+          const [k, v] = (rest[i + 1] ?? "").split("=");
+          if (k && v) map[k] = v;
+        }
+      });
+      const r = importSegment(JSON.parse(readFileSync(rest[1], "utf8")), map);
+      io.out(formatReport(r));
+      const out = opt(rest, "--out");
+      if (out) writeFileSync(out, `${JSON.stringify(r.config, null, 2)}\n`);
+      return 0;
     }
     io.err(`unknown command: ${args.join(" ")}\n\n${HELP}\n`);
     return 2;

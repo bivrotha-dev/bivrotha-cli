@@ -9,6 +9,7 @@ declare module "node:path" {
   export function join(...p: string[]): string;
 }
 declare const process: {
+  env: Record<string, string | undefined>;
   argv: string[];
   exitCode: number | undefined;
   stdout: { write(s: string): void };
@@ -16,4 +17,5 @@ declare const process: {
 };
 declare function fetch(
   url: string,
+  init?: { method?: string; headers?: Record<string, string>; body?: string },
 ): Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
