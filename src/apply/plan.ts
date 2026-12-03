@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { parseYaml } from "./yaml.ts";
 
 export const KINDS = [
@@ -51,6 +52,17 @@ function stable(v: unknown): string {
   return JSON.stringify(v ?? null);
 }
 
+/** The destinations API lists config as per-key sha256 digests (never values); compare the same way. */
+const sha = (v: unknown) => createHash("sha256").update(String(v)).digest("hex");
+function view(kind: Kind, d: Item): Item {
+  const c = d.config;
+  if (kind !== "destinations" || !c || typeof c !== "object") return d;
+  return { ...d, config: Object.fromEntries(Object.entries(c).map(([k, v]) => [k, sha(v)])) };
+}
+
+// A source stores only its name (write key); other YAML fields cannot be stored, so never count as drift.
+const UNSTORED: Partial<Record<Kind, true>> = { sources: true };
+
 /** Desired vs live. Only fields named in the config are compared, so server-managed fields never cause drift. */
 export function plan(
   desired: Config,
@@ -70,7 +82,8 @@ export function plan(
         continue;
       }
       const fields: Record<string, [unknown, unknown]> = {};
-      for (const [k, v] of Object.entries(d)) if (!eq(l[k], v)) fields[k] = [l[k], v];
+      for (const [k, v] of Object.entries(UNSTORED[kind] ? {} : view(kind, d)))
+        if (!eq(l[k], v)) fields[k] = [l[k], v];
       if (Object.keys(fields).length)
         out.push({ op: "update", kind, name: d.name, fields, id: String(l.id ?? ""), desired: d });
     }
@@ -81,7 +94,7 @@ export function plan(
   return out;
 }
 
-const SECRET = /key|secret|token|password|credential/i;
+const SECRET = /config|key|secret|token|password|credential/i;
 const redact = (k: string, v: unknown) => (SECRET.test(k) ? "***" : JSON.stringify(v ?? null));
 
 export function formatPlan(changes: Change[]): string {

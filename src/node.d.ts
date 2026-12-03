@@ -5,6 +5,9 @@ declare module "node:fs" {
   export function mkdirSync(p: string, o?: { recursive: boolean }): void;
   export function readdirSync(p: string): string[];
 }
+declare module "node:crypto" {
+  export function createHash(alg: string): { update(s: string): { digest(enc: "hex"): string } };
+}
 declare module "node:path" {
   export function join(...p: string[]): string;
 }

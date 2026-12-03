@@ -1,9 +1,10 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { run } from "../cli.ts";
 import { DEFAULT_CATALOG_MAP, importSegment } from "../import/segment.ts";
 import { applyChanges, planAgainstLive } from "./client.ts";
-import { formatPlan, parseConfig } from "./plan.ts";
+import { formatPlan, parseConfig, plan } from "./plan.ts";
 import { parseYaml } from "./yaml.ts";
 
 const yaml = `
@@ -32,7 +33,21 @@ function fake() {
       const i = db[kind].findIndex((r) => r.id === id);
       db[kind][i] = { ...db[kind][i], ...body };
     }
-    return { ok: true, status: 200, json: async () => db[kind] ?? [] };
+    // like the real API, destinations list config as sha256 digests
+    const rows = (db[kind] ?? []).map((r) =>
+      kind === "destinations"
+        ? {
+            ...r,
+            config: Object.fromEntries(
+              Object.entries(r.config as Record<string, string>).map(([k, v]) => [
+                k,
+                createHash("sha256").update(v).digest("hex"),
+              ]),
+            ),
+          }
+        : r,
+    );
+    return { ok: true, status: 200, json: async () => rows };
   };
   return { http, log };
 }
@@ -47,6 +62,11 @@ describe("yaml", () => {
 });
 
 describe("plan/apply", () => {
+  it("ignores source fields it cannot store", async () => {
+    const live = { sources: [{ id: "s1", name: "web" }] };
+    expect(plan({ sources: parseConfig(yaml).sources ?? [] }, live)).toEqual([]);
+  });
+
   it("is idempotent and shows field diffs", async () => {
     const { http, log } = fake();
     const api = { base: "http://x", http };
@@ -57,9 +77,7 @@ describe("plan/apply", () => {
     expect(await planAgainstLive(api, cfg, false)).toEqual([]);
     const changed = parseConfig(yaml.replace("https://x.test/h", "https://x.test/2"));
     const upd = await planAgainstLive(api, changed, false);
-    expect(formatPlan(upd)).toContain(
-      'config: {"url":"https://x.test/h"} -> {"url":"https://x.test/2"}',
-    );
+    expect(formatPlan(upd)).toContain("config: *** -> ***");
     await applyChanges(api, upd);
     expect(await planAgainstLive(api, changed, false)).toEqual([]);
     expect(log.filter((l) => l.startsWith("PUT"))).toHaveLength(1);
