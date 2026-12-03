@@ -8,7 +8,7 @@ export type Http = (
 export interface Api {
   base: string;
   token?: string | undefined;
-  /** Org scope; the management routes take it as ?org= */
+  /** Org scope; sent as ?org= (data routes) and ?orgId= (mgmt routes) */
   org?: string | undefined;
   http: Http;
 }
@@ -16,7 +16,8 @@ export interface Api {
 async function call(api: Api, method: string, path: string, body?: unknown): Promise<unknown> {
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (api.token) headers.authorization = `Bearer ${api.token}`;
-  const q = api.org ? `${path.includes("?") ? "&" : "?"}org=${encodeURIComponent(api.org)}` : "";
+  const o = api.org ? encodeURIComponent(api.org) : "";
+  const q = api.org ? `${path.includes("?") ? "&" : "?"}org=${o}&orgId=${o}` : "";
   const r = await api.http(`${api.base.replace(/\/$/, "")}/api/v1/${path}${q}`, {
     method,
     headers,
@@ -27,8 +28,9 @@ async function call(api: Api, method: string, path: string, body?: unknown): Pro
 }
 
 /** Schemas are keyed by event name and upserted with PUT; the rest are plain collections. */
-function wire(kind: Kind, i: Item): Item {
-  return kind === "schemas" ? { ...i, eventName: i.name } : i;
+function wire(api: Api, kind: Kind, i: Item): Item {
+  if (kind === "schemas") return { ...i, eventName: i.name };
+  return kind === "properties" && api.org ? { orgId: api.org, ...i } : i;
 }
 
 export async function fetchLive(api: Api, kinds: Kind[] = [...KINDS]): Promise<Config> {
@@ -56,8 +58,9 @@ export async function applyChanges(api: Api, changes: Change[]): Promise<void> {
   for (const c of changes) {
     if (c.op === "delete") await call(api, "DELETE", `${c.kind}/${c.id}`);
     else if (c.kind === "schemas")
-      await call(api, "PUT", "schemas", wire(c.kind, c.desired as Item));
-    else if (c.op === "create") await call(api, "POST", c.kind, c.desired);
+      await call(api, "PUT", "schemas", wire(api, c.kind, c.desired as Item));
+    else if (c.op === "create")
+      await call(api, "POST", c.kind, wire(api, c.kind, c.desired as Item));
     else await call(api, "PUT", `${c.kind}/${c.id}`, c.desired);
   }
 }

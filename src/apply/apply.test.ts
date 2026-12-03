@@ -64,6 +64,31 @@ describe("plan/apply", () => {
     expect(await planAgainstLive(api, changed, false)).toEqual([]);
     expect(log.filter((l) => l.startsWith("PUT"))).toHaveLength(1);
   });
+  it("sends the bearer token, org scope and orgId in property bodies", async () => {
+    const calls: { url: string; headers?: Record<string, string>; body?: string }[] = [];
+    const http = async (
+      url: string,
+      init?: { headers?: Record<string, string>; body?: string },
+    ) => {
+      calls.push({ url, ...init });
+      return { ok: true, status: 200, json: async () => [] };
+    };
+    const api = { base: "http://x/", token: "tok", org: "o1", http };
+    const cfg = parseConfig(
+      "properties:\n  - name: site\nsources:\n  - name: web\naudiences:\n  - name: vip\ntransformations:\n  - name: t\n",
+    );
+    await applyChanges(api, await planAgainstLive(api, cfg, false));
+    expect(calls.every((c) => c.headers?.authorization === "Bearer tok")).toBe(true);
+    expect(calls[0]?.url).toBe("http://x/api/v1/properties?org=o1&orgId=o1");
+    const post = calls.find((c) => c.body?.includes("site"));
+    expect(JSON.parse(post?.body ?? "{}")).toEqual({ orgId: "o1", name: "site" });
+    expect(calls.filter((c) => c.body).map((c) => c.url.split("?")[0])).toEqual([
+      "http://x/api/v1/properties",
+      "http://x/api/v1/sources",
+      "http://x/api/v1/audiences",
+      "http://x/api/v1/transformations",
+    ]);
+  });
   it("prunes only with the flag", async () => {
     const { http } = fake();
     const api = { base: "http://x", http };
