@@ -144,7 +144,9 @@ export async function run(args: string[], io: IO): Promise<number> {
       if (cmd === "apply" && changes.length) {
         if (!rest.includes("--yes") && !rest.includes("-y")) {
           if (!io.confirm) throw new Error("not a terminal: pass --yes to apply without a prompt");
-          if (!(await io.confirm(`Apply ${changes.length} change(s)?`))) {
+          const del = changes.filter((c) => c.op === "delete").length;
+          const warn = del ? `, including ${del} DELETION(S) that cannot be undone` : "";
+          if (!(await io.confirm(`Apply ${changes.length} change(s)${warn}?`))) {
             io.err("aborted, nothing applied\n");
             return 1;
           }

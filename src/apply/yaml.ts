@@ -1,9 +1,15 @@
 // YAML subset: block maps/lists, scalars, quoted strings, nested flow [..]/{..}, block scalars (| and >),
-// # comments. shortcut: no anchors/aliases/tags/multi-line flow collections (rejected with an error), use
+// # comments. shortcut: no anchors/aliases/tags/merge keys/multi-line flow collections (rejected with an error), use
 // expanded block form instead; upgrade to a real YAML dependency if configs outgrow this.
 type V = unknown;
 
+const unsupported = (t: string) =>
+  new Error(
+    `yaml: anchors (&), aliases (*) and tags (!) are not supported ("${t}"); repeat the value or quote the string`,
+  );
+
 function plain(t: string): V {
+  if (/^[&*!]/.test(t)) throw unsupported(t);
   if (t === "" || t === "~" || t === "null") return null;
   if (t === "true") return true;
   if (t === "false") return false;
@@ -75,8 +81,6 @@ function flow(src: string): V {
 
 function scalar(s: string): V {
   const t = s.trim();
-  if (/^[&*!]/.test(t))
-    throw new Error(`yaml: anchors, aliases and tags are not supported ("${t}")`);
   if (t.startsWith("[") || t.startsWith("{") || t.startsWith('"') || t.startsWith("'"))
     return flow(t);
   return plain(t);
@@ -148,6 +152,7 @@ export function parseYaml(src: string): V {
     const m = /^("[^"]*"|[^:]+?):(?:\s+(.*))?$/.exec(text);
     if (!m) throw new Error(`yaml: cannot parse "${text}"`);
     const key = (m[1] as string).replace(/^"|"$/g, "");
+    if (/^[&*!]/.test(key) || key === "<<") throw unsupported(m[1] as string);
     if (m[2] !== undefined && m[2] !== "") return [key, scalar(m[2])];
     const next = lines[pos];
     // a list may sit at the same indent as its key

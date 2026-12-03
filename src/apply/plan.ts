@@ -60,8 +60,8 @@ function view(kind: Kind, d: Item): Item {
   return { ...d, config: Object.fromEntries(Object.entries(c).map(([k, v]) => [k, sha(v)])) };
 }
 
-// A source stores only its name (write key); other YAML fields cannot be stored, so never count as drift.
-const UNSTORED: Partial<Record<Kind, true>> = { sources: true };
+// A source stores only its name (write key), property and tags; other YAML fields cannot be stored, so never count as drift.
+const STORED: Partial<Record<Kind, string[]>> = { sources: ["propertyId", "tags"] };
 
 /** Desired vs live. Only fields named in the config are compared, so server-managed fields never cause drift. */
 export function plan(
@@ -82,8 +82,8 @@ export function plan(
         continue;
       }
       const fields: Record<string, [unknown, unknown]> = {};
-      for (const [k, v] of Object.entries(UNSTORED[kind] ? {} : view(kind, d)))
-        if (!eq(l[k], v)) fields[k] = [l[k], v];
+      for (const [k, v] of Object.entries(view(kind, d)))
+        if ((STORED[kind]?.includes(k) ?? true) && !eq(l[k], v)) fields[k] = [l[k], v];
       if (Object.keys(fields).length)
         out.push({ op: "update", kind, name: d.name, fields, id: String(l.id ?? ""), desired: d });
     }

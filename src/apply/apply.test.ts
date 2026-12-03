@@ -24,7 +24,7 @@ function fake() {
   const db: Record<string, Record<string, unknown>[]> = { destinations: [], sources: [] };
   const log: string[] = [];
   const http = async (url: string, init?: { method?: string; body?: string }) => {
-    const [kind = "", id] = (url.split("/api/v1/")[1] ?? "").split("/");
+    const [kind = "", id] = (url.split("/api/v1/")[1] ?? "").split("?")[0]?.split("/") ?? [];
     const m = init?.method ?? "GET";
     log.push(`${m} ${kind}`);
     const body = init?.body ? JSON.parse(init.body) : undefined;
@@ -61,10 +61,51 @@ describe("yaml", () => {
   });
 });
 
+describe("yaml anchors and tags", () => {
+  it.each([
+    ["anchor on a value", "a: &x 1\n"],
+    ["alias value", "a: *x\n"],
+    ["tag", "a: !!str 5\n"],
+    ["merge key", "a:\n  <<: *x\n"],
+    ["anchored map key in a list", "a:\n  - &x name: y\n"],
+    ["alias in a flow list", "a: [*x]\n"],
+  ])("rejects %s with a clear error", (_n, src) => {
+    expect(() => parseYaml(src)).toThrow(
+      /anchors \(&\), aliases \(\*\) and tags \(!\) are not supported/,
+    );
+  });
+  it("still accepts quoted strings that start with those characters", () => {
+    expect(parseYaml("a: \"*.x.test\"\nb: '&c'\n")).toEqual({ a: "*.x.test", b: "&c" });
+  });
+});
+
 describe("plan/apply", () => {
-  it("ignores source fields it cannot store", async () => {
-    const live = { sources: [{ id: "s1", name: "web" }] };
-    expect(plan({ sources: parseConfig(yaml).sources ?? [] }, live)).toEqual([]);
+  it("ignores source fields it cannot store but diffs property and tags", async () => {
+    const want = { sources: [{ name: "web", tags: ["a", "b"], note: "x" }] };
+    expect(plan(want, { sources: [{ id: "s1", name: "web", tags: ["a", "b"] }] })).toEqual([]);
+    const [c] = plan(want, { sources: [{ id: "s1", name: "web", tags: ["a"] }] });
+    expect(c).toMatchObject({ op: "update", id: "s1", fields: { tags: [["a"], ["a", "b"]] } });
+    expect(
+      plan(
+        { sources: [{ name: "web", propertyId: "p2" }] },
+        { sources: [{ id: "s1", name: "web", propertyId: null }] },
+      )[0]?.fields,
+    ).toEqual({ propertyId: [null, "p2"] });
+  });
+
+  it("updates a source in place with PUT sources/{id}", async () => {
+    const { http, log } = fake();
+    const api = { base: "http://x", http };
+    await applyChanges(
+      api,
+      await planAgainstLive(api, parseConfig("sources:\n  - name: web\n"), false),
+    );
+    const cfg = parseConfig("sources:\n  - name: web\n    tags: [a]\n    propertyId: p1\n");
+    const upd = await planAgainstLive(api, cfg, false);
+    expect(upd.map((c) => c.op)).toEqual(["update"]);
+    await applyChanges(api, upd);
+    expect(log.at(-1)).toBe("PUT sources");
+    expect(await planAgainstLive(api, cfg, false)).toEqual([]);
   });
 
   it("is idempotent and shows field diffs", async () => {
@@ -235,6 +276,30 @@ describe("apply prompt", () => {
     log = await setup();
     expect(await run([...args, "--yes"], io())).toBe(0);
     expect(log.filter((l) => l.startsWith("POST"))).toHaveLength(2);
+    vi.unstubAllGlobals();
+  });
+  it("names deletions in the prompt for --prune and deletes only when confirmed", async () => {
+    const log = await setup();
+    const { writeFileSync } = await import("node:fs");
+    const io = (ok: boolean, qs: string[]) => ({
+      out: () => {},
+      err: () => {},
+      confirm: async (q: string) => {
+        qs.push(q);
+        return ok;
+      },
+    });
+    expect(await run(args, io(true, []))).toBe(0);
+    writeFileSync(cfgPath, "sources: []\ndestinations: []\n");
+    const qs: string[] = [];
+    expect(await run([...args, "--prune"], io(false, qs))).toBe(1);
+    expect(qs[0]).toMatch(/2 change\(s\), including 2 DELETION\(S\)/);
+    expect(log.some((l) => l.startsWith("DELETE"))).toBe(false);
+    expect(await run([...args, "--prune"], io(true, []))).toBe(0);
+    expect(log.filter((l) => l.startsWith("DELETE"))).toEqual([
+      "DELETE sources",
+      "DELETE destinations",
+    ]);
     vi.unstubAllGlobals();
   });
 });
