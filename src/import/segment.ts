@@ -7,11 +7,32 @@ export interface ImportReport {
   unmapped: string[];
 }
 
-/** Segment destination slug -> our catalog id. Extend with `--map slug=catalogId`. */
+/**
+ * Segment destination slug -> catalog id (the `ID:` of a driver under network/internal/destinations/catalog,
+ * checked by cli.test.ts). Segment slugs vary per connection mode, so extend with `--map slug=catalogId`.
+ */
 export const DEFAULT_CATALOG_MAP: Record<string, string> = {
-  webhooks: "webhook",
-  "google-analytics-4-web": "ga4",
-  "facebook-conversions-api": "meta-capi",
+  "google-analytics-4-web": "ga4_mp",
+  "actions-google-analytics-4": "ga4_mp",
+  "facebook-conversions-api": "meta_capi",
+  "actions-facebook-conversions-api": "meta_capi",
+  "actions-google-enhanced-conversions": "google_ads",
+  "tiktok-conversions": "tiktok_events",
+  "linkedin-conversions": "linkedin_capi",
+  "snap-conversions-api": "snap_capi",
+  "pinterest-conversions-api": "pinterest_capi",
+  "reddit-conversions-api": "reddit_capi",
+  hubspot: "hubspot",
+  salesforce: "salesforce",
+  klaviyo: "klaviyo",
+  mailchimp: "mailchimp",
+  braze: "braze",
+  "customer-io": "customerio",
+  iterable: "iterable",
+  intercom: "intercom",
+  slack: "slack",
+  zendesk: "zendesk",
+  rudderstack: "rudderstack",
 };
 
 const SECRET = /key|secret|token|password|credential/i;

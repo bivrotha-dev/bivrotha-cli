@@ -8,11 +8,18 @@ declare module "node:fs" {
 declare module "node:path" {
   export function join(...p: string[]): string;
 }
+declare module "node:readline/promises" {
+  export function createInterface(o: { input: unknown; output: unknown }): {
+    question(q: string): Promise<string>;
+    close(): void;
+  };
+}
 declare const process: {
   env: Record<string, string | undefined>;
   argv: string[];
   exitCode: number | undefined;
-  stdout: { write(s: string): void };
+  stdin: { isTTY?: boolean };
+  stdout: { write(s: string): void; isTTY?: boolean };
   stderr: { write(s: string): void };
 };
 declare function fetch(

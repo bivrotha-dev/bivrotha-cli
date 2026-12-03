@@ -1,20 +1,122 @@
-// Minimal YAML subset (block maps, block lists, scalars, JSON-style flow values, # comments).
-// shortcut: no anchors, multiline scalars or tags; use JSON (valid YAML) for those.
+// YAML subset: block maps/lists, scalars, quoted strings, nested flow [..]/{..}, block scalars (| and >),
+// # comments. shortcut: no anchors/aliases/tags/multi-line flow collections (rejected with an error), use
+// expanded block form instead; upgrade to a real YAML dependency if configs outgrow this.
 type V = unknown;
 
-function scalar(s: string): V {
-  const t = s.trim();
+function plain(t: string): V {
   if (t === "" || t === "~" || t === "null") return null;
   if (t === "true") return true;
   if (t === "false") return false;
   if (/^-?\d+(\.\d+)?$/.test(t)) return Number(t);
-  if (t.startsWith('"') || t.startsWith("{")) return JSON.parse(t);
-  // shortcut: flow lists hold scalars only, no nesting
-  if (t.startsWith("[") && t.endsWith("]"))
-    return t.slice(1, -1).trim() === "" ? [] : t.slice(1, -1).split(",").map(scalar);
-  if (t.startsWith("'") && t.endsWith("'") && t.length > 1)
-    return t.slice(1, -1).replace(/''/g, "'");
   return t;
+}
+
+/** Recursive-descent flow parser: scalars, "json strings", 'single quoted', [..], {..}. */
+function flow(src: string): V {
+  let i = 0;
+  const ws = () => {
+    while (src[i] === " ") i++;
+  };
+  function value(stop: string): V {
+    ws();
+    const c = src[i];
+    if (c === "[") {
+      i++;
+      const a: V[] = [];
+      for (ws(); src[i] !== "]"; ws()) {
+        if (i >= src.length) throw new Error(`yaml: unterminated flow list "${src}"`);
+        a.push(value(",]"));
+        ws();
+        if (src[i] === ",") i++;
+      }
+      i++;
+      return a;
+    }
+    if (c === "{") {
+      i++;
+      const o: Record<string, V> = {};
+      for (ws(); src[i] !== "}"; ws()) {
+        if (i >= src.length) throw new Error(`yaml: unterminated flow map "${src}"`);
+        const k = String(value(":,}"));
+        ws();
+        if (src[i] === ":") {
+          i++;
+          o[k] = value(",}");
+        } else o[k] = null;
+        ws();
+        if (src[i] === ",") i++;
+      }
+      i++;
+      return o;
+    }
+    if (c === '"') {
+      let j = i + 1;
+      while (j < src.length && src[j] !== '"') j += src[j] === "\\" ? 2 : 1;
+      const v = JSON.parse(src.slice(i, j + 1));
+      i = j + 1;
+      return v;
+    }
+    if (c === "'") {
+      let j = i + 1;
+      while (j < src.length && !(src[j] === "'" && src[j + 1] !== "'")) j += src[j] === "'" ? 2 : 1;
+      const v = src.slice(i + 1, j).replace(/''/g, "'");
+      i = j + 1;
+      return v;
+    }
+    const start = i;
+    while (i < src.length && !stop.includes(src[i] as string)) i++;
+    return plain(src.slice(start, i).trim());
+  }
+  const v = value("");
+  ws();
+  if (i < src.length) throw new Error(`yaml: unexpected "${src.slice(i)}"`);
+  return v;
+}
+
+function scalar(s: string): V {
+  const t = s.trim();
+  if (/^[&*!]/.test(t))
+    throw new Error(`yaml: anchors, aliases and tags are not supported ("${t}")`);
+  if (t.startsWith("[") || t.startsWith("{") || t.startsWith('"') || t.startsWith("'"))
+    return flow(t);
+  return plain(t);
+}
+
+/** Replace `key: |` / `key: >` bodies with one JSON string line so the line-based parser can stay simple. */
+function blockScalars(src: string): string {
+  const raw = src.split("\n");
+  const out: string[] = [];
+  for (let n = 0; n < raw.length; n++) {
+    const line = raw[n] as string;
+    const m = /^(\s*(?:-\s+)?(?:[^\s#:][^#]*?:\s+|-\s+))([|>])([+-]?)\s*$/.exec(line);
+    if (!m) {
+      out.push(line);
+      continue;
+    }
+    const base = line.length - line.trimStart().length;
+    const body: string[] = [];
+    while (n + 1 < raw.length) {
+      const nx = raw[n + 1] as string;
+      if (nx.trim() !== "" && nx.length - nx.trimStart().length <= base) break;
+      body.push(nx);
+      n++;
+    }
+    while (body.length && (body[body.length - 1] as string).trim() === "") body.pop();
+    const ind = Math.min(
+      ...body.filter((l) => l.trim()).map((l) => l.length - l.trimStart().length),
+    );
+    const rows = body.map((l) => l.slice(ind));
+    let text = rows.join("\n");
+    if (m[2] === ">") {
+      text = "";
+      rows.forEach((r, k) => {
+        text += k === 0 ? r : r === "" ? "\n" : `${rows[k - 1] === "" ? "" : " "}${r}`;
+      });
+    }
+    if (m[3] !== "-") text += "\n";
+    out.push(`${m[1]}${JSON.stringify(text)}`);
+  }
+  return out.join("\n");
 }
 
 function stripComment(l: string): string {
@@ -30,7 +132,7 @@ function stripComment(l: string): string {
 }
 
 export function parseYaml(src: string): V {
-  const lines = src
+  const lines = blockScalars(src)
     .split("\n")
     .map(stripComment)
     .filter((l) => l.trim() !== "" && l.trim() !== "---")

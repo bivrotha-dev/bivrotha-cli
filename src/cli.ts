@@ -19,8 +19,9 @@ Usage:
   net schema validate <schema-dir>
   net schema import <plan.json> --out <dir>   Segment/RudderStack tracking plan -> *.schema.json + unmapped report
   net schema compat <old-dir> <new-dir>     exit 1 if a change needs a bigger version bump than declared (CI gate)
-  net plan <config.yaml> --api <url> [--prune]     diff config against the live workspace
-  net apply <config.yaml> --api <url> [--prune]    apply the diff (idempotent); token from NET_API_TOKEN
+  net plan <config.yaml> --api <url> [--org <id>] [--prune]    diff config against the live workspace
+  net apply <config.yaml> --api <url> [--org <id>] [--prune] [--yes]
+                                           apply the diff (idempotent); asks first unless --yes; token from NET_API_TOKEN, org from NET_ORG
   net import segment <export.json> [--out <config.yaml>] [--map slug=catalogId]   dry-run report; --out writes JSON config
   net --help
 
@@ -29,6 +30,8 @@ Schema files are *.schema.json (JSON Schema subset, title = event name, optional
 export interface IO {
   out(s: string): void;
   err(s: string): void;
+  /** Interactive yes/no; absent when stdin is not a terminal. */
+  confirm?(question: string): Promise<boolean>;
 }
 
 function loadDir(dir: string): Schema[] {
@@ -126,14 +129,28 @@ export async function run(args: string[], io: IO): Promise<number> {
     if ((cmd === "plan" || cmd === "apply") && rest[0]) {
       const api = opt(rest, "--api") ?? process.env.NET_API_URL;
       if (!api) throw new Error(`usage: net ${cmd} <config.yaml> --api <url>`);
-      const a = { base: api, token: process.env.NET_API_TOKEN, http: fetch };
+      const a = {
+        base: api,
+        token: process.env.NET_API_TOKEN,
+        org: opt(rest, "--org") ?? process.env.NET_ORG,
+        http: fetch,
+      };
       const changes = await planAgainstLive(
         a,
         parseConfig(readFileSync(rest[0], "utf8")),
         rest.includes("--prune"),
       );
       io.out(formatPlan(changes));
-      if (cmd === "apply") await applyChanges(a, changes);
+      if (cmd === "apply" && changes.length) {
+        if (!rest.includes("--yes") && !rest.includes("-y")) {
+          if (!io.confirm) throw new Error("not a terminal: pass --yes to apply without a prompt");
+          if (!(await io.confirm(`Apply ${changes.length} change(s)?`))) {
+            io.err("aborted, nothing applied\n");
+            return 1;
+          }
+        }
+        await applyChanges(a, changes);
+      }
       return 0;
     }
     if (cmd === "import" && rest[0] === "segment" && rest[1]) {

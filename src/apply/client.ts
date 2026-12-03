@@ -8,13 +8,16 @@ export type Http = (
 export interface Api {
   base: string;
   token?: string | undefined;
+  /** Org scope; the management routes take it as ?org= */
+  org?: string | undefined;
   http: Http;
 }
 
 async function call(api: Api, method: string, path: string, body?: unknown): Promise<unknown> {
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (api.token) headers.authorization = `Bearer ${api.token}`;
-  const r = await api.http(`${api.base.replace(/\/$/, "")}/api/v1/${path}`, {
+  const q = api.org ? `${path.includes("?") ? "&" : "?"}org=${encodeURIComponent(api.org)}` : "";
+  const r = await api.http(`${api.base.replace(/\/$/, "")}/api/v1/${path}${q}`, {
     method,
     headers,
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),

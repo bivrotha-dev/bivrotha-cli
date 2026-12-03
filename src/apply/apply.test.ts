@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { describe, expect, it, vi } from "vitest";
 import { run } from "../cli.ts";
-import { importSegment } from "../import/segment.ts";
+import { DEFAULT_CATALOG_MAP, importSegment } from "../import/segment.ts";
 import { applyChanges, planAgainstLive } from "./client.ts";
 import { formatPlan, parseConfig } from "./plan.ts";
 import { parseYaml } from "./yaml.ts";
@@ -77,7 +78,7 @@ describe("import segment", () => {
   const ws = {
     sources: [{ name: "Web Site" }],
     destinations: [
-      { name: "Hooks", metadata: { slug: "webhooks" }, settings: { url: "u", apiKey: "s" } },
+      { name: "Hooks", metadata: { slug: "klaviyo" }, settings: { url: "u", apiKey: "s" } },
       { name: "Mixpanel", metadata: { slug: "mixpanel" } },
     ],
     tracking_plans: [
@@ -99,7 +100,7 @@ describe("import segment", () => {
   it("lists unmapped items", async () => {
     const r = importSegment(ws);
     expect(r.config.destinations).toEqual([
-      { name: "hooks", catalogId: "webhook", config: { url: "u" } },
+      { name: "hooks", catalogId: "klaviyo", config: { url: "u" } },
     ]);
     expect(r.config.schemas?.[0]?.name).toBe("order_done");
     expect(r.unmapped.join("\n")).toMatch(/mixpanel/);
@@ -122,4 +123,75 @@ it2("plan output redacts secret-like fields", () => {
   ]);
   ex(out).toContain("apiKey: *** -> ***");
   ex(out).not.toContain("new");
+});
+
+describe("yaml extras", () => {
+  it("parses nested flow, block scalars and quoting", () => {
+    expect(
+      parseYaml(`
+a: {x: [1, "two", {y: 'it''s'}], z: ~}
+b: |
+  line1
+  # kept
+  line2
+c: >-
+  folded
+  text
+d:
+  - k: v
+    e: [ ]
+`),
+    ).toEqual({
+      a: { x: [1, "two", { y: "it's" }], z: null },
+      b: "line1\n# kept\nline2\n",
+      c: "folded text",
+      d: [{ k: "v", e: [] }],
+    });
+  });
+  it("rejects anchors instead of misreading them", () => {
+    expect(() => parseYaml("a: &x 1")).toThrow(/anchors/);
+  });
+});
+
+describe("catalog map", () => {
+  it("only references drivers that exist in the Go catalog", () => {
+    const ids = new Set<string>();
+    for (const f of ["ads", "crm"])
+      for (const m of readFileSync(
+        `../../network/internal/destinations/catalog/${f}/vendors.go`,
+        "utf8",
+      ).matchAll(/\bID: "([a-z0-9_]+)",/g))
+        ids.add(m[1] as string);
+    for (const id of Object.values(DEFAULT_CATALOG_MAP)) expect(ids.has(id), id).toBe(true);
+  });
+});
+
+describe("apply prompt", () => {
+  const cfgPath = "/tmp/__net_apply_test.yaml";
+  const setup = async () => {
+    const { http, log } = fake();
+    vi.stubGlobal("fetch", http);
+    const { writeFileSync } = await import("node:fs");
+    writeFileSync(cfgPath, yaml);
+    return log;
+  };
+  const args = ["apply", cfgPath, "--api", "http://x", "--org", "o1"];
+  it("aborts when declined, applies when confirmed or --yes, refuses without a terminal", async () => {
+    let log = await setup();
+    const io = (ok?: boolean) => ({
+      out: () => {},
+      err: () => {},
+      ...(ok === undefined ? {} : { confirm: async () => ok }),
+    });
+    expect(await run(args, io(false))).toBe(1);
+    expect(log.some((l) => l.startsWith("POST"))).toBe(false);
+    expect(await run(args, io())).toBe(1);
+    expect(log.some((l) => l.startsWith("POST"))).toBe(false);
+    expect(await run(args, io(true))).toBe(0);
+    expect(log.filter((l) => l.startsWith("POST"))).toHaveLength(2);
+    log = await setup();
+    expect(await run([...args, "--yes"], io())).toBe(0);
+    expect(log.filter((l) => l.startsWith("POST"))).toHaveLength(2);
+    vi.unstubAllGlobals();
+  });
 });
