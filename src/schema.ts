@@ -122,3 +122,58 @@ export function bumpSatisfies(prev: string, next: string, level: Change): boolea
   if (level === "minor") return n[0] > p[0] || (n[0] === p[0] && n[1] > p[1]);
   return true;
 }
+
+const SEG_TYPES: Record<string, Schema["type"]> = {
+  string: "string",
+  integer: "integer",
+  number: "number",
+  boolean: "boolean",
+  array: "array",
+  object: "object",
+};
+
+/** Segment Protocols / RudderStack tracking plan JSON -> event schemas plus a `where: why` report of what did not convert. */
+// Segment/RudderStack plans are loosely shaped JSON; fields are narrowed where used.
+// biome-ignore lint/suspicious/noExplicitAny: external untyped plan JSON
+type PlanNode = Record<string, any>;
+
+export function importPlan(plan: unknown): { schemas: Schema[]; unmapped: string[] } {
+  const p = plan as { rules?: { events?: unknown[] }; events?: unknown[] };
+  const events = p?.rules?.events ?? p?.events;
+  if (!Array.isArray(events))
+    return { schemas: [], unmapped: ["plan: no rules.events array found"] };
+  const schemas: Schema[] = [];
+  const unmapped: string[] = [];
+  for (const ev of events as PlanNode[]) {
+    const name: unknown = ev?.name;
+    if (typeof name !== "string") {
+      unmapped.push("event: missing name");
+      continue;
+    }
+    const title = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+    const rules = ev.rules ?? ev;
+    for (const sec of ["context", "traits"])
+      if (Object.keys(rules.properties?.[sec]?.properties ?? {}).length)
+        unmapped.push(`${name}.${sec}: section not modeled`);
+    const props = rules.properties?.properties;
+    const properties: Record<string, Schema> = {};
+    for (const [k, v] of Object.entries<PlanNode>(props?.properties ?? {})) {
+      const t = Array.isArray(v?.type) ? v.type.filter((x: string) => x !== "null") : [v?.type];
+      const type = t.length === 1 ? SEG_TYPES[t[0]] : undefined;
+      if (!type || type === "object" || (type === "array" && !SEG_TYPES[v.items?.type])) {
+        unmapped.push(`${name}.${k}: unsupported type`);
+        continue;
+      }
+      properties[k] =
+        type === "array"
+          ? { type, items: { type: SEG_TYPES[v.items.type] as NonNullable<Schema["type"]> } }
+          : { type };
+    }
+    const required = ((props?.required ?? []) as string[]).filter((r) => r in properties);
+    schemas.push({ type: "object", title, description: ev.description, properties, required });
+  }
+  return { schemas, unmapped };
+}

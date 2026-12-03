@@ -1,13 +1,20 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { emitJsonSchema, emitProto, emitTypeScript } from "./emit.ts";
-import { bumpSatisfies, diffSchemas, type Schema, validateEventSchema } from "./schema.ts";
+import {
+  bumpSatisfies,
+  diffSchemas,
+  importPlan,
+  type Schema,
+  validateEventSchema,
+} from "./schema.ts";
 
 export const HELP = `net - Bivrotha developer CLI
 
 Usage:
   net generate <schema-dir> --out <dir> [--format ts|json-schema|proto] [--registry <url>]
   net schema validate <schema-dir>
+  net schema import <plan.json> --out <dir>   Segment/RudderStack tracking plan -> *.schema.json + unmapped report
   net schema compat <old-dir> <new-dir>     exit 1 if a change needs a bigger version bump than declared (CI gate)
   net --help
 
@@ -76,6 +83,18 @@ export async function run(args: string[], io: IO): Promise<number> {
         return 1;
       }
       io.out("ok\n");
+      return 0;
+    }
+    if (cmd === "schema" && rest[0] === "import" && rest[1]) {
+      const oi = rest.indexOf("--out");
+      const out = oi > 0 ? rest[oi + 1] : undefined;
+      if (!out) throw new Error("usage: net schema import <plan.json> --out <dir>");
+      const r = importPlan(JSON.parse(readFileSync(rest[1], "utf8")));
+      mkdirSync(out, { recursive: true });
+      for (const s of r.schemas)
+        writeFileSync(join(out, `${s.title}.schema.json`), `${JSON.stringify(s, null, 2)}\n`);
+      io.out(`imported ${r.schemas.length} schemas\n`);
+      for (const u of r.unmapped) io.out(`unmapped ${u}\n`);
       return 0;
     }
     if (cmd === "schema" && rest[0] === "compat" && rest[1] && rest[2]) {

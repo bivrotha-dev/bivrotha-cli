@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { emitProto, emitTypeScript } from "./emit.ts";
-import { bumpSatisfies, diffSchemas, type Schema, validateEventSchema } from "./schema.ts";
+import {
+  bumpSatisfies,
+  diffSchemas,
+  importPlan,
+  type Schema,
+  validateEventSchema,
+} from "./schema.ts";
 
 const base: Schema = {
   type: "object",
@@ -53,5 +59,38 @@ describe("validate and emit", () => {
     const p = emitProto([base]);
     expect(p).toContain("message Purchase {");
     expect(p).toContain("repeated string tags = 3;");
+  });
+});
+
+describe("importPlan", () => {
+  it("converts a Segment plan and reports unmapped items", () => {
+    const r = importPlan({
+      rules: {
+        events: [
+          {
+            name: "Order Completed",
+            rules: {
+              properties: {
+                context: { properties: { ip: {} } },
+                properties: {
+                  required: ["order_id"],
+                  properties: {
+                    order_id: { type: "string" },
+                    total: { type: ["number", "null"] },
+                    meta: { type: "object" },
+                  },
+                },
+              },
+            },
+          },
+          { description: "nameless" },
+        ],
+      },
+    });
+    expect(r.schemas).toHaveLength(1);
+    expect(r.schemas[0]).toMatchObject({ title: "order_completed", required: ["order_id"] });
+    expect(Object.keys(r.schemas[0]?.properties ?? {})).toEqual(["order_id", "total"]);
+    expect(validateEventSchema(r.schemas[0])).toEqual([]);
+    expect(r.unmapped).toHaveLength(3);
   });
 });
