@@ -1,9 +1,9 @@
 {
   "name": "@bivrotha/cli",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "bin": { "net": "./dist/bin.js" },
+  "files": ["dist"],
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "lint": "biome ci .",
