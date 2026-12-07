@@ -56,7 +56,9 @@ export async function planAgainstLive(api: Api, desired: Config, prune: boolean)
 
 export async function applyChanges(api: Api, changes: Change[]): Promise<void> {
   for (const c of changes) {
-    if (c.op === "delete") await call(api, "DELETE", `${c.kind}/${c.id}`);
+    if (c.op === "delete" && c.kind === "schemas")
+      await call(api, "DELETE", `schemas?event=${encodeURIComponent(c.name)}`);
+    else if (c.op === "delete") await call(api, "DELETE", `${c.kind}/${c.id}`);
     else if (c.kind === "schemas")
       await call(api, "PUT", "schemas", wire(api, c.kind, c.desired as Item));
     else if (c.op === "create")
