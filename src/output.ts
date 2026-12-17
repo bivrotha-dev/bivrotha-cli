@@ -74,7 +74,7 @@ const csvCell = (s: string) => (/[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"
 export function render(data: unknown, mode: Mode, width = 60): string {
   if (mode === "json") return `${JSON.stringify(data, null, 2)}\n`;
   if (mode === "yaml") return yamlDoc(data);
-  const rows =
+  const rows: Record<string, unknown>[] =
     rowsOf(data) ??
     (data && typeof data === "object"
       ? Object.entries(data as Record<string, unknown>).map(([key, value]) => ({ key, value }))

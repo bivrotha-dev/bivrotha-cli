@@ -9,7 +9,11 @@ const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 export function splitPath(raw: string): { path: string; query: Record<string, string> } {
   const [path = "", qs = ""] = raw.split("?", 2);
   if (!path.startsWith("/")) throw new CliError(`path must start with / (got ${raw})`, EXIT.USAGE);
-  return { path, query: Object.fromEntries(new URLSearchParams(qs)) };
+  const query: Record<string, string> = {};
+  new URLSearchParams(qs).forEach((v, k) => {
+    query[k] = v;
+  });
+  return { path, query };
 }
 
 /** `bivrotha api <METHOD> </path?query> [--data '{...}' | --file f]`: any management API call. */

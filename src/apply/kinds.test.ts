@@ -178,7 +178,7 @@ describe("profile config (PRO-11, PRO-13)", () => {
         },
       ],
     });
-    const live = await adapters.computedTraits.list(ctx, []);
+    const live = await adapters.computedTraits.list(ctx);
     const d = {
       name: "order_value_30d",
       event: "order",
@@ -215,7 +215,7 @@ describe("profile config (PRO-11, PRO-13)", () => {
       ],
       "POST warehouse/exports": { id: "x2" },
     });
-    const live = await adapters.warehouseExports.list(ctx, []);
+    const live = await adapters.warehouseExports.list(ctx);
     expect(live[0]?.connection).toBe("lake");
     const d = {
       name: "profiles-hourly",

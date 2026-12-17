@@ -102,7 +102,10 @@ export function importAmplitude(csv: string): Imported {
   for (const r of parseCsv(csv)) {
     const ev = pick(r, "object name", "event type", "event name", "event");
     if (!ev) continue;
-    const e = byEvent.get(ev) ?? { props: new Map(), req: new Set() };
+    const e: { desc?: string; props: Map<string, Schema>; req: Set<string> } = byEvent.get(ev) ?? {
+      props: new Map(),
+      req: new Set(),
+    };
     byEvent.set(ev, e);
     const d = pick(r, "object description", "event description");
     if (d) e.desc = d;

@@ -102,5 +102,6 @@ declare class URLSearchParams {
   constructor(init?: Record<string, string> | string);
   get(k: string): string | null;
   set(k: string, v: string): void;
+  forEach(cb: (value: string, key: string) => void): void;
   toString(): string;
 }

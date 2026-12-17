@@ -397,7 +397,11 @@ async function dispatch(e: Env): Promise<unknown> {
         ...[...a.all].flatMap(([k, vs]) => vs.flatMap((v) => [k, v])),
       ];
       for (const [k, v] of a.flags) if (v === true) argv.push(k);
-      return runConfig(cmd, argv, e.io, { base: ctx.apiUrl, token: ctx.token, org: ctx.org });
+      return runConfig(cmd, argv, e.io, {
+        ...(ctx.apiUrl ? { base: ctx.apiUrl } : {}),
+        token: ctx.token,
+        org: ctx.org,
+      });
     }
     case "export":
     case "pull":
