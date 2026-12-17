@@ -105,6 +105,16 @@
             ],
             "description": "Sensitive: may need a second approver (CFG-8)."
           },
+          "dataRegion": {
+            "enum": [
+              "us",
+              "eu",
+              "uk",
+              "apac",
+              null
+            ],
+            "description": "CON-9: pins the property's data to one region; only that region's edge accepts its traffic. null follows the org. Sensitive (CFG-8)."
+          },
           "environment": {
             "enum": [
               "dev",
