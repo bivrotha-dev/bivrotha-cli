@@ -8,6 +8,7 @@ export const KINDS = [
   "audiences",
   "schemas",
   "transformations",
+  "flags",
 ] as const;
 export type Kind = (typeof KINDS)[number];
 export type Item = Record<string, unknown> & { name: string };
@@ -23,6 +24,19 @@ export interface Change {
   desired?: Item;
 }
 
+/**
+ * Flags are keyed by property and flag key, so an item's identity is `<propertyId>/<key>`; `name`
+ * may be omitted (FLG-8).
+ */
+export function flagName(it: Record<string, unknown>): void {
+  if (typeof it.propertyId !== "string" || typeof it.key !== "string")
+    throw new Error("flags: every flag needs propertyId and key");
+  const want = `${it.propertyId}/${it.key}`;
+  if (it.name !== undefined && it.name !== want)
+    throw new Error(`flags: name must be "${want}" or omitted`);
+  it.name = want;
+}
+
 export function parseConfig(text: string): Config {
   const t = text.trimStart();
   const raw = (t.startsWith("{") ? JSON.parse(text) : parseYaml(text)) as Record<string, unknown>;
@@ -32,6 +46,7 @@ export function parseConfig(text: string): Config {
     if (!Array.isArray(v)) throw new Error(`${k}: expected a list`);
     const seen = new Set<string>();
     for (const it of v as Item[]) {
+      if (k === "flags") flagName(it);
       if (typeof it?.name !== "string" || !it.name) throw new Error(`${k}: item without name`);
       if (seen.has(it.name)) throw new Error(`${k}: duplicate name "${it.name}"`);
       seen.add(it.name);
@@ -55,6 +70,14 @@ function stable(v: unknown): string {
 /** The destinations API lists config as per-key sha256 digests (never values); compare the same way. */
 const sha = (v: unknown) => createHash("sha256").update(String(v)).digest("hex");
 function view(kind: Kind, d: Item): Item {
+  if (kind === "flags") {
+    // The API returns times as ISO with milliseconds; compare instants, not spellings.
+    const t = (v: unknown) =>
+      typeof v === "string" && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : v;
+    const out: Item = { ...d };
+    for (const k of ["start_at", "end_at"]) if (k in out) out[k] = t(out[k]);
+    return out;
+  }
   const c = d.config;
   if (kind !== "destinations" || !c || typeof c !== "object") return d;
   return { ...d, config: Object.fromEntries(Object.entries(c).map(([k, v]) => [k, sha(v)])) };

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { applyChanges, planAgainstLive } from "./apply/client.ts";
 import { formatPlan, parseConfig } from "./apply/plan.ts";
 import { emitJsonSchema, emitProto, emitTypeScript } from "./emit.ts";
+import { FLAGS_HELP, runFlags } from "./flags.ts";
 import { DEFAULT_CATALOG_MAP, formatReport, importSegment } from "./import/segment.ts";
 import {
   bumpSatisfies,
@@ -20,9 +21,10 @@ Usage:
   net schema import <plan.json> --out <dir>   Segment/RudderStack tracking plan -> *.schema.json + unmapped report
   net schema compat <old-dir> <new-dir>     exit 1 if a change needs a bigger version bump than declared (CI gate)
   net plan <config.yaml> --api <url> [--org <id>] [--prune]    diff config against the live workspace
-  net apply <config.yaml> --api <url> [--org <id>] [--prune] [--yes]
+  net apply <config.yaml> --api <url> [--org <id>] [--prune] [--yes] [--confirm-prod]
                                            apply the diff (idempotent); asks first unless --yes; token from NET_API_TOKEN, org from NET_ORG
   net import segment <export.json> [--out <config.yaml>] [--map slug=catalogId]   dry-run report; --out writes JSON config
+${FLAGS_HELP}
   net --help
 
 Schema files are *.schema.json (JSON Schema subset, title = event name, optional "x-version").`;
@@ -133,6 +135,7 @@ export async function run(args: string[], io: IO): Promise<number> {
         base: api,
         token: process.env.NET_API_TOKEN,
         org: opt(rest, "--org") ?? process.env.NET_ORG,
+        confirmProd: rest.includes("--confirm-prod"),
         http: fetch,
       };
       const changes = await planAgainstLive(
@@ -154,6 +157,16 @@ export async function run(args: string[], io: IO): Promise<number> {
         await applyChanges(a, changes);
       }
       return 0;
+    }
+    if (cmd === "flags" || cmd === "experiments") {
+      const api = opt(rest, "--api") ?? process.env.NET_API_URL;
+      if (!api) throw new Error(`usage: net ${cmd} <command> --api <url>`);
+      return await runFlags(cmd, rest, io, {
+        base: api,
+        token: process.env.NET_API_TOKEN,
+        org: opt(rest, "--org") ?? process.env.NET_ORG,
+        http: fetch,
+      });
     }
     if (cmd === "import" && rest[0] === "segment" && rest[1]) {
       const map = { ...DEFAULT_CATALOG_MAP };

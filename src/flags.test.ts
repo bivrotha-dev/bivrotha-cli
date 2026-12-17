@@ -1,0 +1,153 @@
+import { describe, expect, it } from "vitest";
+import { applyChanges, flagBody, planAgainstLive } from "./apply/client.ts";
+import { formatPlan, parseConfig } from "./apply/plan.ts";
+import { runFlags } from "./flags.ts";
+
+const P = "11111111-1111-4111-8111-111111111111";
+
+/** Fake management API for flags and experiments; records every call. */
+function fake(flags: Record<string, unknown>[] = []) {
+  const log: { method: string; path: string; headers: Record<string, string>; body?: unknown }[] =
+    [];
+  const http = async (
+    url: string,
+    init?: { method?: string; headers?: Record<string, string>; body?: string },
+  ) => {
+    const path = url.split("/api/v1/")[1] ?? "";
+    const method = init?.method ?? "GET";
+    const body = init?.body ? JSON.parse(init.body) : undefined;
+    log.push({ method, path, headers: init?.headers ?? {}, body });
+    let out: unknown = { ok: true };
+    if (method === "GET" && path.startsWith("flags?")) out = flags;
+    if (method === "GET" && path.startsWith("experiments/e1/results"))
+      out = {
+        decision: "ship_winner",
+        winner: "b",
+        progress: 1,
+        sample_size_per_variant: 100,
+        variants: [
+          { variant: "control", exposed: 100, converted: 10, rate: 0.1, lift: null, p_value: null },
+          {
+            variant: "b",
+            exposed: 100,
+            converted: 20,
+            rate: 0.2,
+            lift: 1,
+            p_value: 0.01,
+            significant: true,
+          },
+        ],
+        guardrails: [],
+      };
+    return { ok: true, status: 200, json: async () => out };
+  };
+  return { api: { base: "https://app", token: "t", org: "o1", http }, log };
+}
+
+const yaml = `
+flags:
+  - propertyId: "${P}"
+    key: new_nav
+    enabled: true
+    default_variant: "off"
+    type: boolean
+    variants:
+      - key: "off"
+        weight: 1
+        value: false
+      - key: "on"
+        weight: 1
+        value: true
+    rules:
+      - conditions:
+          - attr: trait.plan
+            op: in
+            value: [pro, team]
+        variant: "on"
+    start_at: "2026-12-17T10:00:00Z"
+`;
+
+describe("flags in config as code", () => {
+  it("names flags by property and key and rejects a mismatched name", () => {
+    const cfg = parseConfig(yaml);
+    expect(cfg.flags?.[0]?.name).toBe(`${P}/new_nav`);
+    expect(() => parseConfig(`flags:\n  - key: x\n`)).toThrow(/propertyId and key/);
+    expect(() =>
+      parseConfig(`flags:\n  - propertyId: "${P}"\n    key: x\n    name: other\n`),
+    ).toThrow(/name must be/);
+  });
+
+  it("plans a create, then sees no drift once live matches (times compared as instants)", async () => {
+    const cfg = parseConfig(yaml);
+    const empty = fake();
+    const changes = await planAgainstLive(empty.api, cfg, false);
+    expect(changes.map((c) => `${c.op} ${c.name}`)).toEqual([`create ${P}/new_nav`]);
+    await applyChanges({ ...empty.api, confirmProd: true }, changes);
+    const put = empty.log.find((l) => l.method === "PUT");
+    expect(put?.path).toMatch(new RegExp(`^flags\\?propertyId=${P}&org=o1&orgId=o1$`));
+    expect(put?.headers["x-confirm-environment"]).toBe("prod");
+    expect(put?.body).toMatchObject({ key: "new_nav", audience: null, rollout_pct: 100 });
+    expect(put?.body).not.toHaveProperty("propertyId");
+
+    const live = { ...flagBody(cfg.flags?.[0] as never), start_at: "2026-12-17T10:00:00.000Z" };
+    const same = fake([live]);
+    expect(formatPlan(await planAgainstLive(same.api, cfg, false))).toMatch(/No changes/);
+    const drift = fake([{ ...live, enabled: false }, { ...live, key: "old" }]);
+    const c2 = await planAgainstLive(drift.api, cfg, true);
+    expect(c2.map((c) => `${c.op} ${c.name}`)).toEqual([
+      `update ${P}/new_nav`,
+      `delete ${P}/old`,
+    ]);
+    await applyChanges(drift.api, c2);
+    expect(drift.log.at(-1)).toMatchObject({ method: "DELETE" });
+    expect(drift.log.at(-1)?.path).toContain("&key=old");
+  });
+});
+
+describe("net flags / experiments", () => {
+  const io = () => {
+    const out: string[] = [];
+    return { out, io: { out: (s: string) => void out.push(s) } };
+  };
+  it("lists, gets and kills flags", async () => {
+    const f = fake([
+      {
+        key: "new_nav",
+        enabled: true,
+        type: "boolean",
+        rules: [{}],
+        rollout_pct: 50,
+        variants: [{ key: "on", weight: 1 }],
+      },
+    ]);
+    const o = io();
+    expect(await runFlags("flags", ["list", "--property", P], o.io, f.api)).toBe(0);
+    expect(o.out.join("")).toContain("new_nav\ton\tboolean\t1 rules\t50%\ton:1");
+    await runFlags("flags", ["get", "new_nav", "--property", P], o.io, f.api);
+    await expect(runFlags("flags", ["get", "zzz", "--property", P], o.io, f.api)).rejects.toThrow(
+      /not found/,
+    );
+    await runFlags(
+      "flags",
+      ["kill", "--confirm-prod", "new_nav", "--property", P, "--reason", "errors spiking"],
+      o.io,
+      f.api,
+    );
+    const kill = f.log.at(-1);
+    expect(kill?.path).toMatch(/^flags\/kill\?propertyId=.*&key=new_nav/);
+    expect(kill?.body).toEqual({ reason: "errors spiking" });
+    expect(kill?.headers["x-confirm-environment"]).toBe("prod");
+    await expect(runFlags("flags", ["kill", "new_nav"], o.io, f.api)).rejects.toThrow(/usage/);
+  });
+  it("prints a readable readout and stops with a shipped variant", async () => {
+    const f = fake();
+    const o = io();
+    await runFlags("experiments", ["results", "e1"], o.io, f.api);
+    const text = o.out.join("");
+    expect(text).toContain("decision: ship_winner (winner b)");
+    expect(text).toContain("b\t100\t20\t20.00%\t100.00%\t0.0100\tyes");
+    await runFlags("experiments", ["stop", "e1", "--ship", "b"], o.io, f.api);
+    expect(f.log.at(-1)).toMatchObject({ method: "POST", body: { ship: "b" } });
+    expect(f.log.at(-1)?.path).toMatch(/^experiments\/e1\/stop/);
+  });
+});

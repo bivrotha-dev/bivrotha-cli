@@ -1,0 +1,131 @@
+import { type Api, call } from "./apply/client.ts";
+
+/** Help lines for `net flags` and `net experiments` (FLG-8). */
+export const FLAGS_HELP = `  net flags list --property <id> [--json]       flags of a property (ruleset v2)
+  net flags get <key> --property <id>          one flag as JSON
+  net flags kill <key> --property <id> --reason <text> [--confirm-prod]
+                                           kill switch: off now; SDKs serve the default on refresh
+  net experiments list [--property <id>] [--flag <key>] [--json]
+  net experiments results <id>             readout: per-variant rates, lift, p-value, guardrails, decision
+  net experiments start <id> [--confirm-prod]
+  net experiments stop <id> [--ship <variant>] [--confirm-prod]
+  (all take --api <url> --org <id>; token from NET_API_TOKEN)`;
+
+interface IO {
+  out(s: string): void;
+}
+
+const opt = (args: string[], name: string) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+const VALUED = new Set(["--property", "--reason", "--flag", "--ship", "--api", "--org"]);
+const positional = (args: string[]) =>
+  args.filter((a, i) => !a.startsWith("--") && !VALUED.has(args[i - 1] ?? ""));
+const enc = encodeURIComponent;
+const need = (v: string | undefined, usage: string): string => {
+  if (!v) throw new Error(`usage: ${usage}`);
+  return v;
+};
+
+type Row = Record<string, unknown>;
+const pct = (v: unknown) => (typeof v === "number" ? `${(v * 100).toFixed(2)}%` : "-");
+
+function flagLine(f: Row): string {
+  const rules = Array.isArray(f.rules) ? f.rules.length : 0;
+  const state = f.killed_at ? "KILLED" : f.enabled ? "on" : "off";
+  const variants = Array.isArray(f.variants)
+    ? (f.variants as Row[]).map((v) => `${String(v.key)}:${String(v.weight)}`).join(" ")
+    : "";
+  return `${String(f.key)}\t${state}\t${String(f.type ?? "string")}\t${rules} rules\t${String(f.rollout_pct)}%\t${variants}`;
+}
+
+function resultText(r: Row): string {
+  const lines = [
+    `decision: ${String(r.decision)}${r.winner ? ` (winner ${String(r.winner)})` : ""}`,
+    `progress: ${pct(r.progress)} of ${String(r.sample_size_per_variant ?? "-")} per variant`,
+    "variant\texposed\tconverted\trate\tlift\tp-value\tsignificant",
+    ...((r.variants as Row[] | undefined) ?? []).map(
+      (v) =>
+        `${String(v.variant)}\t${String(v.exposed)}\t${String(v.converted)}\t${pct(v.rate)}\t${pct(v.lift)}\t${
+          typeof v.p_value === "number" ? v.p_value.toFixed(4) : "-"
+        }\t${v.significant ? "yes" : "no"}`,
+    ),
+    ...((r.guardrails as Row[] | undefined) ?? []).map(
+      (g) =>
+        `guardrail ${String(g.event)} in ${String(g.variant)}: ${pct(g.change)}${g.breached ? " BREACHED" : ""}`,
+    ),
+  ];
+  return `${lines.join("\n")}\n`;
+}
+
+/** `net flags ...` and `net experiments ...`; returns the exit code. */
+export async function runFlags(
+  cmd: "flags" | "experiments",
+  rest: string[],
+  io: IO,
+  api: Api,
+): Promise<number> {
+  const [sub = "", ...args] = rest;
+  const pos = positional(args);
+  const prop = opt(args, "--property");
+  const a: Api = { ...api, confirmProd: args.includes("--confirm-prod") };
+  const json = args.includes("--json");
+  const print = (v: unknown) => io.out(`${JSON.stringify(v, null, 2)}\n`);
+  if (cmd === "flags") {
+    const p = () => `flags?propertyId=${enc(need(prop, `net flags ${sub} --property <id>`))}`;
+    if (sub === "list") {
+      const rows = ((await call(a, "GET", p())) as Row[] | null) ?? [];
+      if (json) print(rows);
+      else io.out(rows.length ? `${rows.map(flagLine).join("\n")}\n` : "no flags\n");
+      return 0;
+    }
+    if (sub === "get") {
+      const key = need(pos[0], "net flags get <key> --property <id>");
+      const f = (((await call(a, "GET", p())) as Row[] | null) ?? []).find((x) => x.key === key);
+      if (!f) throw new Error(`flag ${key} not found`);
+      print(f);
+      return 0;
+    }
+    if (sub === "kill") {
+      const key = need(pos[0], "net flags kill <key> --property <id> --reason <text>");
+      const reason = need(opt(args, "--reason"), "net flags kill <key> --reason <text>");
+      const id = enc(need(prop, "net flags kill <key> --property <id>"));
+      print(await call(a, "POST", `flags/kill?propertyId=${id}&key=${enc(key)}`, { reason }));
+      return 0;
+    }
+  } else {
+    if (sub === "list") {
+      const q = new URLSearchParams();
+      if (prop) q.set("propertyId", prop);
+      const flag = opt(args, "--flag");
+      if (flag) q.set("flagKey", flag);
+      const rows = ((await call(a, "GET", `experiments?${q}`)) as Row[] | null) ?? [];
+      if (json) print(rows);
+      else
+        io.out(
+          rows.length
+            ? `${rows.map((e) => `${String(e.id)}\t${String(e.status)}\t${String(e.flagKey)}\t${String(e.name)}`).join("\n")}\n`
+            : "no experiments\n",
+        );
+      return 0;
+    }
+    const id = enc(need(pos[0], `net experiments ${sub} <id>`));
+    if (sub === "results") {
+      const r = (await call(a, "GET", `experiments/${id}/results`)) as Row;
+      if (json) print(r);
+      else io.out(resultText(r));
+      return 0;
+    }
+    if (sub === "start") {
+      print(await call(a, "POST", `experiments/${id}/start`));
+      return 0;
+    }
+    if (sub === "stop") {
+      const ship = opt(args, "--ship");
+      print(await call(a, "POST", `experiments/${id}/stop`, ship ? { ship } : {}));
+      return 0;
+    }
+  }
+  throw new Error(`unknown command: net ${cmd} ${sub}\n${FLAGS_HELP}`);
+}
