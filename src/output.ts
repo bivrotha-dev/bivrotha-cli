@@ -1,0 +1,102 @@
+import { type Args, CliError, EXIT, has, str } from "./args.ts";
+
+export type Mode = "table" | "json" | "yaml" | "csv";
+
+/** --json is shorthand for --output json (CLI-10). Non-terminals default to table too: scripts should ask for json. */
+export function outputMode(a: Args): Mode {
+  if (has(a, "--json")) return "json";
+  const o = str(a, "--output") ?? str(a, "-o") ?? "table";
+  if (o === "table" || o === "json" || o === "yaml" || o === "csv") return o;
+  throw new CliError(`--output must be table, json, yaml or csv (got ${o})`, EXIT.USAGE);
+}
+
+const PLAIN = /^[A-Za-z_/][\w./@ -]*$/;
+const RESERVED = /^(true|false|null|yes|no|on|off|~)$/i;
+
+/** YAML that `parseYaml` (apply/yaml.ts) reads back identically. No anchors, strings quoted when ambiguous. */
+export function toYaml(v: unknown, ind = ""): string {
+  if (v === null || v === undefined) return "null";
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  if (typeof v === "string")
+    return PLAIN.test(v) && !RESERVED.test(v) && !v.endsWith(" ") && !v.includes(" #")
+      ? v
+      : JSON.stringify(v);
+  if (Array.isArray(v)) {
+    if (!v.length) return "[]";
+    return v
+      .map((x) => {
+        const s = toYaml(x, `${ind}  `);
+        return `\n${ind}- ${isBlock(x) ? s.trimStart() : s}`;
+      })
+      .join("");
+  }
+  const e = Object.entries(v as Record<string, unknown>).filter(([, x]) => x !== undefined);
+  if (!e.length) return "{}";
+  return e
+    .map(([k, x]) => {
+      const key = PLAIN.test(k) && !RESERVED.test(k) && !k.includes(" ") ? k : JSON.stringify(k);
+      const s = toYaml(x, `${ind}  `);
+      return `\n${ind}${key}:${isBlock(x) ? s : ` ${s}`}`;
+    })
+    .join("");
+}
+const isBlock = (x: unknown) =>
+  !!x && typeof x === "object" && (Array.isArray(x) ? x.length > 0 : Object.keys(x).length > 0);
+export const yamlDoc = (v: unknown) => `${toYaml(v).replace(/^\n/, "")}\n`;
+
+const cell = (v: unknown): string =>
+  v === null || v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v);
+
+function rowsOf(data: unknown): Record<string, unknown>[] | undefined {
+  const d = data as { items?: unknown; rows?: unknown; data?: unknown };
+  const list = Array.isArray(data)
+    ? data
+    : Array.isArray(d?.items)
+      ? d.items
+      : Array.isArray(d?.rows)
+        ? d.rows
+        : undefined;
+  if (!list) return undefined;
+  return (list as unknown[]).map((r) =>
+    r && typeof r === "object" ? (r as Record<string, unknown>) : { value: r },
+  );
+}
+
+function columns(rows: Record<string, unknown>[]): string[] {
+  const seen = new Set<string>();
+  for (const r of rows) for (const k of Object.keys(r)) seen.add(k);
+  return [...seen];
+}
+
+const csvCell = (s: string) => (/[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
+
+/** Render API data for a human or a script. Lists become tables or CSV; objects become key/value tables. */
+export function render(data: unknown, mode: Mode, width = 60): string {
+  if (mode === "json") return `${JSON.stringify(data, null, 2)}\n`;
+  if (mode === "yaml") return yamlDoc(data);
+  const rows =
+    rowsOf(data) ??
+    (data && typeof data === "object"
+      ? Object.entries(data as Record<string, unknown>).map(([key, value]) => ({ key, value }))
+      : [{ value: data }]);
+  const cols = columns(rows);
+  if (mode === "csv")
+    return `${[cols.map(csvCell).join(","), ...rows.map((r) => cols.map((c) => csvCell(cell(r[c]))).join(","))].join("\n")}\n`;
+  if (!rows.length) return "(none)\n";
+  const clip = (s: string) => (s.length > width ? `${s.slice(0, width - 1)}…` : s);
+  const grid = rows.map((r) => cols.map((c) => clip(cell(r[c]))));
+  const w = cols.map((c, i) => Math.max(c.length, ...grid.map((g) => (g[i] ?? "").length)));
+  const line = (xs: string[]) =>
+    xs
+      .map((x, i) => x.padEnd(w[i] ?? 0))
+      .join("  ")
+      .trimEnd();
+  return `${[line(cols.map((c) => c.toUpperCase())), ...grid.map(line)].join("\n")}\n`;
+}
+
+/** ANSI colour unless --no-color, NO_COLOR, or not a terminal. */
+export function painter(a: Args, env: Record<string, string | undefined>, tty: boolean) {
+  const on = tty && !has(a, "--no-color") && !env.NO_COLOR;
+  const c = (code: number) => (s: string) => (on ? `\u001b[${code}m${s}\u001b[0m` : s);
+  return { red: c(31), green: c(32), yellow: c(33), dim: c(2), bold: c(1) };
+}

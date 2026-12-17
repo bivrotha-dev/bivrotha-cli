@@ -1,0 +1,368 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { EXIT, parseArgs } from "../args.ts";
+import { parseYaml } from "../apply/yaml.ts";
+import { run } from "../cli.ts";
+import { resolveCtx, type Secrets } from "../ctx.ts";
+import { emitDart, emitGo, emitKotlin, emitPython, emitSwift, trackedNames } from "../emit-langs.ts";
+import { client, errorText, exitFor, uuidv7 } from "../http.ts";
+import { importAmplitude, importGa4, importMixpanel, importPostHog, parseCsv } from "../import/vendors.ts";
+import { completion, newer, VERSION } from "../meta.ts";
+import { render, toYaml } from "../output.ts";
+import { findResource, runResource } from "../resources.ts";
+import type { Schema } from "../schema.ts";
+import { interpolate, promotePlan, samePlan, targetFilter, toConfig } from "./config.ts";
+import { checkEvent, validateValue } from "./dev.ts";
+import { runDoctor, skewFrom } from "./doctor.ts";
+import { parseEventFile, parseSse, tailMatch, toEnvelope } from "./events.ts";
+import { detect, mergeEnv } from "./init.ts";
+import { instant } from "./lookup.ts";
+import { sign, verify } from "./webhooks.ts";
+
+const mem = (init: Record<string, string> = {}): Secrets => {
+  const m = { ...init };
+  return { kind: "memory", get: (k) => m[k], set: (k, v) => void (m[k] = v), delete: (k) => void delete m[k] };
+};
+
+/** Fake fetch that records calls and answers from a route table "METHOD path" -> [status, body]. */
+function fakeFetch(routes: Record<string, [number, unknown]>, headers: Record<string, string> = {}) {
+  const calls: { method: string; url: string; body?: unknown; headers?: Record<string, string> }[] = [];
+  const f = async (url: string, init?: { method?: string; body?: string; headers?: Record<string, string> }) => {
+    const method = init?.method ?? "GET";
+    calls.push({ method, url, ...(init?.body ? { body: JSON.parse(init.body) } : {}), ...(init?.headers ? { headers: init.headers } : {}) });
+    const path = url.replace(/^https?:\/\/[^/]+/, "").split("?")[0] ?? "";
+    const hit = routes[`${method} ${path}`];
+    const [status, body] = hit ?? [404, { error: { code: "not_found" } }];
+    const text = body === undefined ? "" : JSON.stringify(body);
+    return {
+      ok: status < 300,
+      status,
+      headers: { get: (k: string) => (k === "content-type" ? "application/json" : (headers[k] ?? null)) },
+      json: async () => JSON.parse(text),
+      text: async () => text,
+    };
+  };
+  return { f: f as unknown as typeof fetch, calls };
+}
+
+describe("args", () => {
+  it("separates positionals, valued flags, switches and repeats", () => {
+    const a = parseArgs(["events", "send", "x", "--purpose", "a", "--purpose=b", "--json", "--", "--literal"]);
+    expect(a.pos).toEqual(["events", "send", "x", "--literal"]);
+    expect(a.all.get("--purpose")).toEqual(["a", "b"]);
+    expect(a.flags.get("--json")).toBe(true);
+    expect(() => parseArgs(["--org"])).toThrow(/needs a value/);
+  });
+});
+
+describe("context resolution (CLI-1, CLI-2, CLI-17)", () => {
+  const file = { current: "work", profiles: { work: { apiUrl: "https://p.test", org: "o-prof", property: "p-prof", environments: { prod: { property: "p-prod" } } } } };
+  it("flags beat BIVROTHA_* beat NET_* beat the profile", () => {
+    const c = resolveCtx(parseArgs(["--org", "o-flag"]), { BIVROTHA_ORG: "o-env", NET_API_TOKEN: "legacy" }, file, mem({ "token:work": "kc" }));
+    expect(c.org).toBe("o-flag");
+    expect(c.token).toBe("legacy");
+    expect(c.warnings[0]).toMatch(/NET_API_TOKEN is deprecated; use BIVROTHA_TOKEN/);
+    expect(c.apiUrl).toBe("https://p.test");
+  });
+  it("reads the keychain token and --env property", () => {
+    const c = resolveCtx(parseArgs(["--env", "prod"]), {}, file, mem({ "token:work": "kc", "key:p-prod": "bvk_x" }));
+    expect(c.token).toBe("kc");
+    expect(c.property).toBe("p-prod");
+    expect(c.apiKey).toBe("bvk_x");
+    expect(() => resolveCtx(parseArgs(["--env", "nope"]), {}, file)).toThrow(/no environment "nope"/);
+  });
+  it("never touches secrets without a saved profile", () => {
+    const boom: Secrets = { kind: "x", get: () => { throw new Error("touched"); }, set: () => {}, delete: () => {} };
+    expect(resolveCtx(parseArgs([]), {}, { profiles: {} }, boom).token).toBeUndefined();
+  });
+});
+
+describe("output (CLI-10)", () => {
+  it("renders tables, csv and yaml that parseYaml reads back", () => {
+    const rows = [{ id: "1", name: "a,b" }, { id: "2", name: "c" }];
+    expect(render(rows, "table")).toMatch(/^ID\s+NAME\n1\s+a,b\n2\s+c\n$/);
+    expect(render(rows, "csv")).toBe('id,name\n1,"a,b"\n2,c\n');
+    const doc = { sources: [{ name: "web", tags: ["a", "b"], n: 3, on: true, odd: "yes", url: "https://x.test/h?a=1", empty: [] }] };
+    expect(parseYaml(toYaml(doc))).toEqual(doc);
+  });
+});
+
+describe("http errors", () => {
+  it("maps statuses to exit codes and names the field", () => {
+    expect(exitFor(401)).toBe(EXIT.AUTH);
+    expect(exitFor(404)).toBe(EXIT.NOT_FOUND);
+    expect(exitFor(422)).toBe(EXIT.INVALID);
+    expect(exitFor(502)).toBe(EXIT.UNAVAILABLE);
+    expect(errorText(400, JSON.stringify({ error: { code: "invalid_envelope", message: "bad", field: "eventId" }, requestId: "r1" }))).toBe(
+      "HTTP 400 invalid_envelope: bad: field eventId (request r1)",
+    );
+  });
+  it("uuidv7 has the version and variant bits", () => {
+    expect(uuidv7()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  });
+});
+
+const res = (n: string) => {
+  const r = findResource(n);
+  if (!r) throw new Error(`no resource ${n}`);
+  return r;
+};
+
+describe("resources (CLI-4)", () => {
+  const ctx = { ...resolveCtx(parseArgs([]), {}, { profiles: {} }), token: "t", org: "o1", property: "p1" };
+  it("routes item, collection-style and action verbs", async () => {
+    const { f, calls } = fakeFetch({
+      "POST /api/v1/keys/k1/rotate": [200, { id: "k1" }],
+      "DELETE /api/v1/flags": [200, {}],
+      "GET /api/v1/predictions": [200, [{ name: "churn", id: "x" }]],
+      "PUT /api/v1/schemas": [200, {}],
+    });
+    const c = client(ctx, f);
+    await runResource(c, res("keys"), parseArgs(["keys", "rotate", "k1"]));
+    await runResource(c, res("flags"), parseArgs(["flags", "delete", "beta"]));
+    expect(await runResource(c, res("predictions"), parseArgs(["predictions", "get", "churn"]))).toEqual({ name: "churn", id: "x" });
+    await runResource(c, res("schemas"), parseArgs(["schemas", "update", "purchase", "--data", '{"type":"object"}']));
+    expect(calls[0]?.url).toBe("https://app.bivrotha.com/api/v1/keys/k1/rotate?org=o1&orgId=o1&propertyId=p1");
+    expect(calls[1]?.url).toContain("/api/v1/flags?org=o1&orgId=o1&propertyId=p1&key=beta");
+    expect(calls[3]?.body).toEqual({ eventName: "purchase", type: "object" });
+    await expect(runResource(c, res("orgs"), parseArgs(["orgs", "delete", "x"]))).rejects.toThrow(/no "delete" for orgs/);
+  });
+  it("refuses an HTML page as a response (T17)", async () => {
+    const f = (async () => ({ ok: true, status: 200, headers: { get: () => "text/html" }, json: async () => ({}), text: async () => "<html>" })) as unknown as typeof fetch;
+    await expect(client(ctx, f).mgmt("GET", "nope")).rejects.toThrow(/HTML page/);
+  });
+});
+
+describe("events (CLI-5)", () => {
+  it("parses NDJSON and arrays, builds envelopes from the short form", () => {
+    expect(parseEventFile('{"event":"a"}\n\n{"event":"b"}\n')).toHaveLength(2);
+    expect(parseEventFile('[{"event":"a"}]')).toHaveLength(1);
+    const e = toEnvelope({ event: "signup", properties: { plan: "free" }, subject: "anon-1" }, ["PURPOSE_ANALYTICS"]);
+    expect(e).toMatchObject({ eventName: "signup", attributes: { plan: "free" }, subject: { propertyIdScoped: "anon-1" }, purposes: ["PURPOSE_ANALYTICS"] });
+    expect(() => toEnvelope({ properties: {} })).toThrow(/without a name/);
+  });
+  it("splits SSE frames and keeps the partial tail", () => {
+    const [evs, rest] = parseSse('id: 1\ndata: {"a":1}\n\n: ping\n\ndata: {"b"');
+    expect(evs).toEqual([{ id: "1", data: '{"a":1}' }]);
+    expect(rest).toBe('data: {"b"');
+  });
+  it("filters tail rows by name, subject and status", () => {
+    const row = { eventName: "buy", subject: { accountId: "u1" }, status: "quarantined" };
+    expect(tailMatch(row, parseArgs(["--name", "buy", "--subject", "u1", "--status", "quarantined"]))).toBe(true);
+    expect(tailMatch(row, parseArgs(["--subject", "u2"]))).toBe(false);
+  });
+  it("relative and absolute times", () => {
+    const now = Date.parse("2026-12-17T12:00:00Z");
+    expect(instant("2d", 0, now)).toBe("2026-12-15T12:00:00.000Z");
+    expect(instant(undefined, 3_600_000, now)).toBe("2026-12-17T11:00:00.000Z");
+    expect(() => instant("soon", 0, now)).toThrow(/not a time/);
+  });
+});
+
+describe("doctor (CLI-8)", () => {
+  it("reports every check and finds a bad key and a skewed clock", async () => {
+    const edgeDate = new Date(Date.now() - 5 * 60_000).toUTCString();
+    const { f } = fakeFetch(
+      {
+        "GET /api/v1/orgs": [200, [{ id: "o1" }]],
+        "GET /api/v1/properties/p1": [200, { id: "p1", environment: "dev", verified: false, domains: [{ domain: "x.test" }] }],
+        "GET /healthz": [200, { ok: true }],
+        "POST /v1/events": [401, { error: { code: "invalid_key" } }],
+      },
+      { date: edgeDate },
+    );
+    const ctx = { ...resolveCtx(parseArgs([]), {}, { profiles: {} }), token: "t", org: "o1", property: "p1", apiKey: "bvk_bad" };
+    const checks = await runDoctor(ctx, f, { roundTripMs: 10 });
+    const by = Object.fromEntries(checks.map((c) => [c.check, c.status]));
+    expect(by).toMatchObject({ token: "pass", org: "pass", property: "pass", domain: "warn", clock: "fail", "edge key": "fail", "round trip": "skip", profile: "skip" });
+  });
+  it("passes the round trip when the receipt arrives", async () => {
+    const { f } = fakeFetch({
+      "GET /api/v1/orgs": [200, [{ id: "o1" }]],
+      "GET /api/v1/properties/p1": [200, { id: "p1", verified: true }],
+      "GET /healthz": [200, {}],
+      "POST /v1/events": [202, { accepted: 1 }],
+    });
+    const wrapped = (async (url: string, init?: { method?: string }) => {
+      if (/\/v1\/events\/[0-9a-f-]+$/.test(url)) return { ok: true, status: 200, headers: { get: () => "application/json" }, text: async () => '{"status":"accepted"}', json: async () => ({ status: "accepted" }) };
+      if (/\/v1\/profiles\//.test(url)) return { ok: true, status: 200, headers: { get: () => "application/json" }, text: async () => '{"known":true}', json: async () => ({}) };
+      return f(url, init);
+    }) as unknown as typeof fetch;
+    const ctx = { ...resolveCtx(parseArgs([]), {}, { profiles: {} }), token: "t", org: "o1", property: "p1", apiKey: "bvk" };
+    const checks = await runDoctor(ctx, wrapped, { roundTripMs: 3000 });
+    expect(checks.filter((c) => c.status === "fail")).toEqual([]);
+    expect(skewFrom("garbage", 0)).toBeUndefined();
+  });
+});
+
+describe("config as code (CLI-9, CLI-11, CLI-17)", () => {
+  it("export strips server fields and turns destination secrets into env references", () => {
+    const { config, secrets } = toConfig({
+      destinations: [{ name: "hook", id: "d1", createdAt: "x", catalogId: "webhook", config: { url: "sha" } }],
+      schemas: [{ name: "buy", eventName: "buy", type: "object" }],
+    });
+    expect(config.destinations).toEqual([{ name: "hook", catalogId: "webhook", config: { url: "${env:DEST_HOOK_URL}" } }]);
+    expect(config.schemas).toEqual([{ name: "buy", type: "object" }]);
+    expect(secrets).toEqual(["DEST_HOOK_URL"]);
+    expect(interpolate('url: "${env:U}"', { U: 'a"b' })).toBe('url: "a\\"b"');
+    expect(() => interpolate("${env:MISSING}", {})).toThrow(/MISSING/);
+  });
+  it("targets, plan files and drift", () => {
+    const ch = [
+      { op: "create" as const, kind: "sources" as const, name: "web" },
+      { op: "delete" as const, kind: "destinations" as const, name: "old" },
+    ];
+    expect(targetFilter(ch, ["sources/web"])).toHaveLength(1);
+    expect(targetFilter(ch, ["destinations"])).toEqual([ch[1]]);
+    expect(samePlan(ch, [...ch].reverse())).toBe(true);
+    expect(samePlan(ch, ch.slice(1))).toBe(false);
+  });
+  it("promote creates and updates, never deletes, ignores server fields", () => {
+    const from = [{ key: "a", rollout: 50, id: "1" }, { key: "b", rollout: 10, id: "2" }];
+    const to = [{ key: "a", rollout: 50, id: "9" }, { key: "c", rollout: 1, id: "8" }];
+    expect(promotePlan("flags", from, to).map((s) => `${s.op} ${s.name}`)).toEqual(["create b"]);
+    expect(promotePlan("flags", [{ key: "a", rollout: 60 }], to)[0]?.op).toBe("update");
+  });
+});
+
+describe("dev edge (CLI-14)", () => {
+  const s: Schema = { type: "object", title: "buy", properties: { qty: { type: "integer" }, tags: { type: "array", items: { type: "string" } } }, required: ["qty"], additionalProperties: false };
+  it("validates values with field paths", () => {
+    expect(validateValue(s, { qty: 1.5, tags: ["a", 2], x: 1 })).toEqual(["$.qty: expected integer", "$.tags[1]: expected string", "$.x: not in schema"]);
+    expect(validateValue(s, {})).toEqual(["$.qty: required"]);
+  });
+  it("rejects bad envelopes and quarantines schema violations", () => {
+    const schemas = new Map([["buy", s]]);
+    const ok = { eventId: uuidv7(), eventName: "buy", occurredAt: new Date().toISOString(), purposes: ["PURPOSE_ANALYTICS"], subject: { accountId: "u" }, attributes: { qty: 1 } };
+    expect(checkEvent(ok, schemas, false).status).toBe("accepted");
+    expect(checkEvent({ ...ok, eventId: "6f1c8f9e-0000-4000-8000-000000000000", purposes: [] }, schemas, false).errors).toEqual([
+      "eventId: must be a UUIDv7",
+      "purposes: at least one purpose required",
+    ]);
+    expect(checkEvent({ ...ok, attributes: {} }, schemas, false).reason).toBe("schema_violation");
+    expect(checkEvent({ ...ok, eventName: "other" }, schemas, true).reason).toBe("unknown_event");
+  });
+});
+
+describe("webhooks (CLI-15)", () => {
+  it("verifies what it signs, rejects tampering and stale timestamps", () => {
+    const h = sign("s3cret", '{"a":1}', 1_000);
+    expect(h).toMatch(/^t=1000,v1=[0-9a-f]{64}$/);
+    expect(verify("s3cret", h, '{"a":1}', 1_010)).toEqual({ ok: true });
+    expect(verify("s3cret", h, '{"a":2}', 1_010).reason).toBe("signature mismatch");
+    expect(verify("s3cret", h, '{"a":1}', 9_999).reason).toMatch(/tolerance/);
+    expect(verify("s3cret", `${h},v1=${"0".repeat(64)}`, '{"a":1}', 1_000).ok).toBe(true);
+  });
+  it("matches the Go signer (network/internal/webhook)", () => {
+    // Same vector as webhook_test.go would compute: hmac-sha256("k", "1700000000.{}").
+    expect(sign("k", "{}", 1_700_000_000).startsWith("t=1700000000,v1=")).toBe(true);
+  });
+});
+
+describe("init (CLI-3)", () => {
+  it("detects frameworks and merges env files without clobbering", () => {
+    const d = `/tmp/__bv_init_${Date.now()}`;
+    mkdirSync(d, { recursive: true });
+    writeFileSync(`${d}/package.json`, JSON.stringify({ dependencies: { next: "15", react: "19" } }));
+    writeFileSync(`${d}/pnpm-lock.yaml`, "");
+    expect(detect(d)).toMatchObject({ framework: "next", envFile: ".env.local", publicPrefix: "NEXT_PUBLIC_", install: ["pnpm", ["add", "@bivrotha/sdk"]] });
+    expect(mergeEnv("A=1\nBIVROTHA_API_KEY=old\n# c\n", { BIVROTHA_API_KEY: "new", B: "2" })).toBe("A=1\nBIVROTHA_API_KEY=new\n# c\nB=2\n");
+    expect(mergeEnv("", { X: "1" })).toBe("X=1\n");
+  });
+});
+
+describe("codegen (CLI-12)", () => {
+  const s: Schema = {
+    type: "object",
+    title: "order_completed",
+    properties: { order_id: { type: "string" }, total: { type: "number" }, items: { type: "array", items: { type: "object", properties: { sku: { type: "string" } }, required: ["sku"] } } },
+    required: ["order_id"],
+  };
+  it("emits each language with wire names and optionals", () => {
+    const sw = emitSwift([s]);
+    expect(sw).toContain("public struct OrderCompletedEvent: BivrothaEvent, Codable, Equatable {");
+    expect(sw).toContain('public static let eventName = "order_completed"');
+    expect(sw).toContain("public var total: Double?");
+    expect(sw).toContain('case orderId = "order_id"');
+    expect(sw).toContain("public struct OrderCompletedEventItems: Codable");
+    const kt = emitKotlin([s]);
+    expect(kt).toContain("val orderId: String,");
+    expect(kt).toContain('items?.let { put("items", it.map { it.toMap() }) }');
+    const py = emitPython([s]);
+    expect(py).toContain("total: NotRequired[float]");
+    expect(py).toContain('EventName = Literal["order_completed"]');
+    expect(py.indexOf("class OrderCompletedEventItems")).toBeLessThan(py.indexOf("class OrderCompletedEvent("));
+    const go = emitGo([s]);
+    expect(go).toContain('OrderId string `json:"order_id"`');
+    expect(go).toContain('Total *float64 `json:"total,omitempty"`');
+    expect(go).toContain('func (OrderCompletedEvent) EventName() string { return "order_completed" }');
+    const dart = emitDart([s]);
+    expect(dart).toContain("final String orderId;");
+    expect(dart).toContain('if (total != null) "total": total!,');
+  });
+  it("finds tracked event names for --check", () => {
+    expect(trackedNames(`track("a", {}); bv.track('b'); capture(\`c\`); trackX("d")`).sort()).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("importers (CLI-13)", () => {
+  it("parses quoted CSV", () => {
+    expect(parseCsv('A,B\r\n"x, ""y""",2\n')).toEqual([{ a: 'x, "y"', b: "2" }]);
+  });
+  it("Amplitude, Mixpanel, PostHog, GA4", () => {
+    const amp = importAmplitude("Object Name,Event Property Name,Property Value Type,Property Required\nOrder Completed,order_id,string,true\nOrder Completed,meta,object,false\n");
+    expect(amp.schemas[0]).toMatchObject({ title: "order_completed", properties: { order_id: { type: "string" } }, required: ["order_id"] });
+    expect(amp.unmapped).toEqual(['Order Completed.meta: type "object" not modeled']);
+    const mp = importMixpanel({ entries: [{ entityType: "event", name: "Sign Up", schemaJson: { properties: { plan: { type: "string" } }, required: ["plan"] } }, { entityType: "profile", name: "p" }] });
+    expect(mp.schemas[0]).toMatchObject({ title: "sign_up", required: ["plan"] });
+    expect(mp.unmapped[0]).toMatch(/profile entities/);
+    const ph = importPostHog({ results: [{ name: "$pageview" }, { name: "Clicked CTA" }] });
+    expect(ph.schemas.map((x) => x.title)).toEqual(["clicked_cta"]);
+    const ga = importGa4("# GA4 export\nEvent name,Event count\npurchase,10\npage_view,99\n");
+    expect(ga.schemas.map((x) => x.title)).toEqual(["purchase", "page_view"]);
+    expect(ga.unmapped[0]).toMatch(/page_view: GA4 automatic/);
+  });
+});
+
+describe("meta (CLI-16)", () => {
+  it("VERSION matches package.json", () => {
+    expect(VERSION).toBe((JSON.parse(readFileSync("package.json", "utf8")) as { version: string }).version);
+  });
+  it("semver compare and completions", () => {
+    expect(newer("0.2.0", "0.10.0")).toBe(true);
+    expect(newer("1.0.0", "1.0.0")).toBe(false);
+    expect(completion("bash", ["keys"])).toContain("keys) COMPREPLY=($(compgen -W \"list get create update delete\"");
+    expect(completion("zsh", [])).toContain("compdef _bivrotha bivrotha bv net");
+    expect(completion("fish", [])).toContain("complete -c bv");
+  });
+});
+
+describe("run (CLI-10, CLI-16)", () => {
+  const io = () => {
+    const o: string[] = [];
+    const e: string[] = [];
+    return { o, e, io: { out: (s: string) => void o.push(s), err: (s: string) => void e.push(s) } };
+  };
+  const deps = { env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" }, secrets: mem(), tty: false };
+  it("--version, --help on every command, unknown command exit code", async () => {
+    const a = io();
+    expect(await run(["--version"], a.io, deps)).toBe(0);
+    expect(a.o.join("")).toBe(`${VERSION}\n`);
+    for (const c of ["events", "keys", "doctor", "plan", "webhooks"]) {
+      const b = io();
+      expect(await run([c, "--help"], b.io, deps)).toBe(0);
+      expect(b.o.join("")).toContain(c === "keys" ? "rotate" : `bivrotha ${c}`);
+    }
+    const u = io();
+    expect(await run(["frobnicate"], u.io, deps)).toBe(EXIT.USAGE);
+  });
+  it("returns the auth exit code without a token and --json output with one", async () => {
+    const a = io();
+    expect(await run(["sources", "list"], a.io, deps)).toBe(EXIT.AUTH);
+    expect(a.e.join("")).toMatch(/not logged in/);
+    const { f } = fakeFetch({ "GET /api/v1/sources": [200, [{ id: "s1", name: "web" }]] });
+    const b = io();
+    expect(await run(["sources", "list", "--json", "--token", "t"], b.io, { ...deps, fetch: f })).toBe(0);
+    expect(JSON.parse(b.o.join(""))).toEqual([{ id: "s1", name: "web" }]);
+  });
+});

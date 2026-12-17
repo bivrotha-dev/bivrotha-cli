@@ -1,0 +1,124 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Fetch } from "./http.ts";
+
+/** Kept equal to package.json by meta.test.ts. */
+export const VERSION = "0.2.0";
+
+/** Command tree for help and shell completion (CLI-16). */
+export const COMMANDS: Record<string, string[]> = {
+  login: [],
+  logout: [],
+  whoami: [],
+  use: ["org", "property", "profile", "key"],
+  env: ["list", "set", "rm"],
+  init: [],
+  doctor: [],
+  events: ["send", "tail", "get", "replay", "import"],
+  profile: ["get"],
+  recommend: [],
+  consent: ["get", "set", "revoke"],
+  audience: ["members"],
+  query: ["series", "funnel", "retention", "sql"],
+  plan: [],
+  apply: [],
+  export: [],
+  pull: [],
+  promote: [],
+  generate: [],
+  schema: ["validate", "import", "compat"],
+  import: ["segment", "rudderstack", "amplitude", "mixpanel", "posthog", "ga4"],
+  dev: [],
+  webhooks: ["listen", "verify", "sign", "trigger"],
+  completion: ["bash", "zsh", "fish"],
+  version: [],
+  help: [],
+};
+
+const GLOBAL_FLAGS = ["--json", "--output", "--quiet", "--no-color", "--token", "--profile", "--env", "--org", "--property", "--api", "--edge", "--help", "--version"];
+
+export function completion(shell: string, resources: string[]): string {
+  const top = [...Object.keys(COMMANDS), ...resources].sort();
+  const subs = (c: string) => COMMANDS[c] ?? (resources.includes(c) ? ["list", "get", "create", "update", "delete"] : []);
+  if (shell === "bash")
+    return `# bivrotha bash completion. Add to ~/.bashrc: source <(bivrotha completion bash)
+_bivrotha() {
+  local cur=\${COMP_WORDS[COMP_CWORD]}
+  if [ "$COMP_CWORD" -eq 1 ]; then
+    COMPREPLY=($(compgen -W "${top.join(" ")}" -- "$cur")); return
+  fi
+  if [[ "$cur" == -* ]]; then COMPREPLY=($(compgen -W "${GLOBAL_FLAGS.join(" ")}" -- "$cur")); return; fi
+  case "\${COMP_WORDS[1]}" in
+${top.filter((c) => subs(c).length).map((c) => `    ${c}) COMPREPLY=($(compgen -W "${subs(c).join(" ")}" -- "$cur"));;`).join("\n")}
+  esac
+}
+complete -F _bivrotha bivrotha bv net
+`;
+  if (shell === "zsh")
+    return `#compdef bivrotha bv net
+# bivrotha zsh completion. Add to ~/.zshrc: source <(bivrotha completion zsh)
+_bivrotha() {
+  if (( CURRENT == 2 )); then
+    compadd -- ${top.join(" ")}
+  elif [[ "$PREFIX" == -* ]]; then
+    compadd -- ${GLOBAL_FLAGS.join(" ")}
+  else
+    case "$words[2]" in
+${top.filter((c) => subs(c).length).map((c) => `      ${c}) compadd -- ${subs(c).join(" ")};;`).join("\n")}
+    esac
+  fi
+}
+compdef _bivrotha bivrotha bv net
+`;
+  if (shell === "fish")
+    return `# bivrotha fish completion: bivrotha completion fish > ~/.config/fish/completions/bivrotha.fish
+${["bivrotha", "bv"].map((b) => `complete -c ${b} -f -n "__fish_use_subcommand" -a "${top.join(" ")}"`).join("\n")}
+${top
+  .filter((c) => subs(c).length)
+  .flatMap((c) => ["bivrotha", "bv"].map((b) => `complete -c ${b} -f -n "__fish_seen_subcommand_from ${c}" -a "${subs(c).join(" ")}"`))
+  .join("\n")}
+`;
+  throw new Error("completion: bash, zsh or fish");
+}
+
+/** true when b is a newer semver than a (pre-releases ignored). */
+export function newer(a: string, b: string): boolean {
+  const p = (v: string) => v.split("-")[0]?.split(".").map(Number) ?? [];
+  const [x, y] = [p(a), p(b)];
+  for (let i = 0; i < 3; i++) if ((y[i] ?? 0) !== (x[i] ?? 0)) return (y[i] ?? 0) > (x[i] ?? 0);
+  return false;
+}
+
+const DAY = 86_400_000;
+
+/**
+ * Update notice (CLI-16): at most one registry check a day, only on a terminal, never in CI,
+ * never blocking more than 1.5s. Returns the line to print, if any.
+ */
+export async function updateNotice(dir: string, env: Record<string, string | undefined>, f: Fetch, now = Date.now()): Promise<string | undefined> {
+  if (env.CI || env.BIVROTHA_NO_UPDATE_NOTIFIER || env.NO_UPDATE_NOTIFIER) return undefined;
+  const file = join(dir, "update-check.json");
+  let state: { checkedAt?: number; latest?: string } = {};
+  try {
+    if (existsSync(file)) state = JSON.parse(readFileSync(file, "utf8")) as typeof state;
+  } catch {
+    state = {};
+  }
+  if (!state.checkedAt || now - state.checkedAt > DAY) {
+    try {
+      const r = await Promise.race([
+        f("https://registry.npmjs.org/@bivrotha/cli/latest", { headers: { accept: "application/json" } }),
+        new Promise<undefined>((res) => setTimeout(() => res(undefined), 1500)),
+      ]);
+      if (r?.ok) state.latest = String(((await r.json()) as { version?: string }).version ?? "");
+      state.checkedAt = now;
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(file, JSON.stringify(state));
+    } catch {
+      return undefined;
+    }
+  }
+  return state.latest && newer(VERSION, state.latest)
+    ? `A new bivrotha CLI is available: ${VERSION} -> ${state.latest}. npm i -g @bivrotha/cli`
+    : undefined;
+}
