@@ -40,5 +40,5 @@
   "engines": {
     "node": ">=20"
   },
-  "homepage": "https://bivrotha.com/docs/cli"
+  "homepage": "https://bivrotha.com/docs/config-as-code"
 }
