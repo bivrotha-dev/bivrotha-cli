@@ -175,10 +175,10 @@ quarantine or the dead-letter queue. `tail` streams until Ctrl-C.
 bivrotha profile get <subject> [--purpose personalization] [--explain] [--include traits,interests]
 bivrotha recommend <subject> --slot home [--limit 10] [--catalog items.json]
 bivrotha flags eval <subject> [--name checkout_v2]
-bivrotha audience members <audienceId> [--subject u1]
+bivrotha audience members <audienceId> [--subject u1] [--purpose advertising] [--cursor c]
 bivrotha consent get <subject>
-bivrotha consent set <subject> --purpose analytics --purpose personalization [--source banner] [--receipt <ref>]
-bivrotha consent revoke <subject> [--purpose advertising]
+bivrotha consent set <subject> --purpose analytics --purpose personalization [--deny advertising] [--notice v3] [--region EU]
+bivrotha consent revoke <subject> [--purpose advertising] [--erase]
 ```
 
 These calls go to the edge with the property id and secret (`BIVROTHA_PROPERTY_ID` and

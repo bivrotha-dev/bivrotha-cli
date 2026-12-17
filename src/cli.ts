@@ -45,8 +45,8 @@ bivrotha events import <file.ndjson|.json> [--limit 100] [--purpose p]   short f
   profile: "bivrotha profile get <subject> [--purpose personalization] [--explain] [--include traits,interests]",
   recommend: "bivrotha recommend <subject> --slot <slot> [--limit 10] [--catalog items.json] [--purpose p]",
   flags: "bivrotha flags list|get|create|update|delete ...   manage flags (property-scoped: --property or --env)\nbivrotha flags eval <subject> [--name flagKey]   resolved variants for one person",
-  audience: "bivrotha audience members <audienceId> [--subject s] [--limit n]",
-  consent: "bivrotha consent get <subject>\nbivrotha consent set <subject> --purpose analytics [--purpose ...] [--source banner] [--receipt ref]\nbivrotha consent revoke <subject> [--purpose p]",
+  audience: "bivrotha audience members <audienceId> [--subject s] [--purpose p] [--limit n] [--cursor c]",
+  consent: "bivrotha consent get <subject>\nbivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny p] [--notice v] [--region EU]\nbivrotha consent revoke <subject> [--purpose p] [--erase]",
   query: `bivrotha query series <event> [--grain h|d] [--from 7d] [--to now]
 bivrotha query funnel signup,activate,purchase [--window 86400] [--from 30d]
 bivrotha query retention [--from 2026-12-01] [--limit cohorts]
