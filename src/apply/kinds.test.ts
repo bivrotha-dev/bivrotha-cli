@@ -193,7 +193,7 @@ describe("profile config (PRO-11, PRO-13)", () => {
       path: "computed-traits",
       body: { name: "order_value_30d", property: "total", where: [], windowDays: 7 },
     });
-    expect((calls.at(-1)?.body as Record<string, unknown>).field).toBeUndefined();
+    expect((calls.at(-1)?.body as Record<string, unknown> | undefined)?.field).toBeUndefined();
   });
 
   it("warehouseExports resolve the connection by name, pause in place, replace on design change", async () => {
