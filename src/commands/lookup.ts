@@ -68,7 +68,7 @@ export async function audienceMembers(e: Env): Promise<unknown> {
   const subject = str(e.args, "--subject");
   if (subject) return c.edge("GET", `v1/segments/${enc(id)}/membership/${enc(subject)}`);
   return c.mgmt("GET", `audiences/${enc(id)}/members`, {
-    query: { limit: str(e.args, "--limit") },
+    query: { limit: str(e.args, "--limit"), purpose: str(e.args, "--purpose"), cursor: str(e.args, "--cursor") },
   });
 }
 
@@ -82,16 +82,23 @@ export async function consent(e: Env): Promise<unknown> {
   const ps = a.all.get("--purpose") ?? [];
   if (sub === "get") return c.edge("GET", path);
   if (sub === "set") {
-    if (!ps.length) throw usage("bivrotha consent set <subject> --purpose analytics [--purpose ...]");
+    const deny = a.all.get("--deny") ?? [];
+    if (!ps.length && !deny.length)
+      throw usage("bivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny advertising]");
+    // The edge takes grant/deny lists (or a purposes map); a purposes array is rejected.
     return c.edge("PUT", path, {
       body: {
-        purposes: ps,
-        source: str(a, "--source") ?? "cli",
-        ...(str(a, "--receipt") ? { consentRef: str(a, "--receipt") } : {}),
+        grant: ps,
+        deny,
+        ...(str(a, "--notice") ? { noticeVersion: str(a, "--notice") } : {}),
+        ...(str(a, "--region") ? { region: str(a, "--region") } : {}),
       },
     });
   }
-  if (sub === "revoke") return c.edge("DELETE", path, { query: ps.length ? { purposes: ps.join(",") } : {} });
+  if (sub === "revoke")
+    return c.edge("DELETE", path, {
+      query: { ...(ps.length ? { purposes: ps.join(",") } : {}), ...(a.flags.has("--erase") ? { erase: "true" } : {}) },
+    });
   throw usage("bivrotha consent get|set|revoke <subject>");
 }
 

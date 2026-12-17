@@ -378,4 +378,13 @@ describe("run (CLI-10, CLI-16)", () => {
     expect(await run(["sources", "list", "--json", "--token", "t"], b.io, { ...deps, fetch: f })).toBe(0);
     expect(JSON.parse(b.o.join(""))).toEqual([{ id: "s1", name: "web" }]);
   });
+  it("consent set sends grant/deny lists the edge accepts; revoke passes erase", async () => {
+    const env = { ...deps.env, BIVROTHA_PROPERTY_ID: "p1", BIVROTHA_API_KEY: "bvk_x" };
+    const { f, calls } = fakeFetch({ "PUT /v1/consent/u1": [202, { status: "accepted" }], "DELETE /v1/consent/u1": [202, {}] });
+    const d = { ...deps, env, fetch: f };
+    expect(await run(["consent", "set", "u1", "--purpose", "analytics", "--deny", "advertising", "--json"], io().io, d)).toBe(0);
+    expect(calls[0]?.body).toEqual({ grant: ["analytics"], deny: ["advertising"] });
+    expect(await run(["consent", "revoke", "u1", "--erase", "--json"], io().io, d)).toBe(0);
+    expect(calls[1]?.url).toContain("erase=true");
+  });
 });
