@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import {
   type Api,
   applyChanges,
@@ -40,6 +40,9 @@ const VALUED = [
   "--source",
   "--confirm-env",
   "--comment",
+  "--target",
+  "--out",
+  "--plan",
 ];
 const positional = (args: string[]) =>
   args.find((a, i) => !a.startsWith("-") && !VALUED.includes(args[i - 1] ?? ""));
@@ -82,6 +85,39 @@ export function adoptYaml(drifted: Change[]): string {
   return stringifyYaml(doc);
 }
 
+/** Keeps changes matching any `--target kind` or `kind/name` (all of them when none is given). */
+export function targeted(changes: Change[], targets: string[]): Change[] {
+  if (!targets.length) return changes;
+  for (const t of targets) {
+    const k = t.split("/")[0] as (typeof KINDS)[number];
+    if (!KINDS.includes(k)) throw new Error(`--target ${t}: unknown kind (${KINDS.join(", ")})`);
+  }
+  return changes.filter((c) =>
+    targets.some((t) => t === c.kind || t === `${c.kind}/${c.name}`),
+  );
+}
+
+/** A saved plan (`plan --out`) is applied only while live state still yields the same digest. */
+export function checkSavedPlan(text: string, digest: string): void {
+  const saved = (JSON.parse(text) as { digest?: unknown }).digest;
+  if (typeof saved !== "string") throw new Error("--plan: not a saved plan file (no digest)");
+  if (saved !== digest)
+    throw new Error(
+      "--plan: saved plan is stale (config or live state changed since it was made); plan again",
+    );
+}
+
+/** File, env and targets a saved plan was made with, for those the apply command line leaves out. */
+export function savedPlanArgs(text: string, args: string[]): string[] {
+  const s = JSON.parse(text) as { file?: unknown; env?: unknown; targets?: unknown };
+  const out: string[] = [];
+  if (!positional(args) && typeof s.file === "string") out.push(s.file);
+  if (!opt(args, "--env") && typeof s.env === "string") out.push("--env", s.env);
+  if (!opts(args, "--target").length && Array.isArray(s.targets))
+    for (const t of s.targets) if (typeof t === "string") out.push("--target", t);
+  return out;
+}
+
 export function formatMarkdown(
   changes: Change[],
   o: { digest: string; approval?: string | undefined; env?: string | undefined },
@@ -119,7 +155,10 @@ async function prepare(args: string[], file: string, defaults: Partial<Api> = {}
   if (!["overwrite", "adopt", "fail"].includes(onDrift))
     throw new Error("--on-drift must be overwrite, adopt or fail");
   const drifted = all.filter((c) => c.drift);
-  const changes = onDrift === "adopt" ? all.filter((c) => !c.drift) : all;
+  const changes = targeted(
+    onDrift === "adopt" ? all.filter((c) => !c.drift) : all,
+    opts(args, "--target"),
+  );
   const policy = await fetchPolicy(api);
   const sens = policy.requireApproval ? sensitive(policy, changes) : [];
   const digest = planDigest(changes);
@@ -128,14 +167,18 @@ async function prepare(args: string[], file: string, defaults: Partial<Api> = {}
 
 export async function runConfig(
   cmd: string,
-  rest: string[],
+  argv: string[],
   io: IO,
   defaults: Partial<Api> = {},
 ): Promise<number> {
-  if (cmd === "approval") return approval(rest, io, defaults);
+  if (cmd === "approval") return approval(argv, io, defaults);
+  const saved = cmd === "apply" ? opt(argv, "--plan") : undefined;
+  const savedText = saved ? readFileSync(saved, "utf8") : undefined;
+  const rest = savedText ? [...argv, ...savedPlanArgs(savedText, argv)] : argv;
   const file = positional(rest);
   if (!file) throw new Error(`usage: net ${cmd} <config.yaml> --api <url>`);
   const p = await prepare(rest, file, defaults);
+  if (savedText) checkSavedPlan(savedText, p.digest);
   const json = rest.includes("--json");
   let approvalNote: string | undefined;
   let approved: { id: string } | null = null;
@@ -146,6 +189,23 @@ export async function runConfig(
       ? `Approval ${a.status} (${a.id}).`
       : `Needs a second approver: ${p.sens.map((s) => `${s.kind}/${s.name}`).join(", ")}. Run \`net approval request\`.`;
   }
+  const out = opt(rest, "--out");
+  if (out && cmd === "plan")
+    writeFileSync(
+      out,
+        `${JSON.stringify(
+        {
+          version: 1,
+          file,
+          env: p.env ?? null,
+          targets: opts(rest, "--target"),
+          digest: p.digest,
+          changes: p.changes.map((c) => ({ op: c.op, kind: c.kind, name: c.name })),
+        },
+        null,
+        2,
+      )}\n`,
+    );
   const md = opt(rest, "--markdown");
   if (md)
     writeFileSync(
@@ -198,7 +258,7 @@ export async function runConfig(
         return 1;
       }
     }
-    await applyChanges(p.api, p.changes);
+    await applyChanges(approved ? { ...p.api, approvalId: approved.id } : p.api, p.changes);
   }
   const gh = process.env.GITHUB_REPOSITORY;
   await recordState(p.api, {

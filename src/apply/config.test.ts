@@ -4,7 +4,13 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { run } from "../cli.ts";
 import { applyChanges, planAgainstLive, sensitive } from "./client.ts";
-import { adoptYaml, formatMarkdown } from "./command.ts";
+import {
+  adoptYaml,
+  checkSavedPlan,
+  formatMarkdown,
+  savedPlanArgs,
+  targeted,
+} from "./command.ts";
 import { KINDS } from "./kinds.ts";
 import { checkSecrets, loadConfig, mergeOverlay } from "./load.ts";
 import {
@@ -473,5 +479,32 @@ describe("stringifyYaml", () => {
       m: { "k k": null },
     };
     expect(parseYaml(stringifyYaml(v))).toEqual(v);
+  });
+});
+
+describe("plan --target and saved plans (CLI-11)", () => {
+  const ch = (kind: string, name: string) => ({ op: "create", kind, name }) as never;
+  it("keeps only targeted kinds and resources", () => {
+    const all = [ch("flags", "a"), ch("flags", "b"), ch("audiences", "x")];
+    expect(targeted(all, [])).toHaveLength(3);
+    expect(targeted(all, ["flags"]).map((c: { name: string }) => c.name)).toEqual(["a", "b"]);
+    expect(targeted(all, ["flags/b", "audiences"])).toHaveLength(2);
+    expect(() => targeted(all, ["nope/x"])).toThrow(/unknown kind/);
+  });
+  it("refuses a stale or malformed saved plan", () => {
+    expect(() => checkSavedPlan('{"digest":"abc"}', "abc")).not.toThrow();
+    expect(() => checkSavedPlan('{"digest":"abc"}', "def")).toThrow(/stale/);
+    expect(() => checkSavedPlan("{}", "abc")).toThrow(/not a saved plan/);
+  });
+  it("fills file, env and targets the apply command line leaves out", () => {
+    const t = JSON.stringify({ file: "b.yaml", env: "prod", targets: ["flags/a"] });
+    expect(savedPlanArgs(t, ["--plan", "p.json"])).toEqual([
+      "b.yaml",
+      "--env",
+      "prod",
+      "--target",
+      "flags/a",
+    ]);
+    expect(savedPlanArgs(t, ["c.yaml", "--env", "dev", "--target", "flags"])).toEqual([]);
   });
 });

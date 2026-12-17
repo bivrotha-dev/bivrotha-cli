@@ -75,13 +75,15 @@ bivrotha query breakdown [<event>] --by country|attr.plan|flag.key [--measure co
 bivrotha query json '{"event":"purchase","groupBy":["utm_source"],"measure":{"sum":"revenue"}}' | --file q.json
   Output: --output table|json|csv|yaml. Times: ISO 8601 or relative (90m, 24h, 7d).`,
   plan: `bivrotha plan <config.yaml> [--env <name>] [--var k=v]... [--prune] [--on-drift overwrite|adopt|fail]
-           [--detailed-exitcode] [--json] [--markdown <file>]
+           [--detailed-exitcode] [--json] [--markdown <file>] [--target kind[/name]]...
+           [--out plan.json]
   Diff the config against the live workspace; exit 2 on changes with --detailed-exitcode.
+  --target limits the plan to one kind or resource; --out saves it for \`apply --plan\`.
   Secrets only by reference: \${env:NAME}, \${file:./path}, \${vault:kv/data/path#field}. Variables: \${var:name}.
   JSON Schema for editors: https://bivrotha.com/schemas/config.v1.json
 Resource kinds:
 ${kindsHelp()}`,
-  apply: `bivrotha apply <config.yaml> (plan flags) [--yes] [--no-lock] [--confirm-env prod] [--source <label>]
+  apply: `bivrotha apply <config.yaml> (plan flags) [--plan plan.json] [--yes] [--no-lock] [--confirm-env prod] [--source <label>]
   Apply the diff (idempotent); asks first unless --yes; records state for drift. Exit 3: approval needed.`,
   approval: `bivrotha approval request <config.yaml> (plan flags) [--comment <text>]   ask a second person to approve this plan
 bivrotha approval approve|reject <id> [--comment <text>]`,
@@ -114,7 +116,7 @@ Start
   init, doctor, dev
 Data
   events send|tail|get|replay|import, profile get, recommend, flags eval, audience members,
-  consent get|set|revoke, query series|funnel|retention|sql
+  consent get|set|revoke, query series|funnel|retention|breakdown|json
 Resources (list|get|create|update|delete, plus actions)
   ${RESOURCES.map((r) => r.name).join(", ")}
   keys rotate|revoke <id>, tokens revoke <id>, properties verify <id>, destinations test <id>,
