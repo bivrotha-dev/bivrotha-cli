@@ -1,20 +1,28 @@
 {
   "name": "@bivrotha/cli",
   "version": "0.1.0",
-  "repository": { "type": "git", "url": "git+https://github.com/bivrotha-dev/bivrotha-cli.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bivrotha-dev/bivrotha-cli.git"
+  },
   "license": "Apache-2.0",
   "type": "module",
-  "bin": { "net": "./dist/bin.js" },
-  "files": ["dist"],
+  "bin": {
+    "net": "./dist/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "lint": "biome ci .",
     "test": "vitest run",
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "npm run build"
   },
   "devDependencies": {
-    "@biomejs/biome": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "@biomejs/biome": "2.6.9",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   }
 }
