@@ -43,7 +43,7 @@ bivrotha events get <eventId>              the event's fate (receipt, quarantine
 bivrotha events replay <deadLetterId...> | --all
 bivrotha events import <file.ndjson|.json> [--limit 100] [--purpose p]   short form: {"event","properties","subject"}`,
   profile: "bivrotha profile get <subject> [--purpose personalization] [--explain] [--include traits,interests]",
-  recommend: "bivrotha recommend <subject> --slot <slot> [--limit 10] [--catalog items.json] [--purpose p]",
+  recommend: "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--limit 10] [--body req.json] [--purpose p]",
   flags: "bivrotha flags list|get|create|update|delete ...   manage flags (property-scoped: --property or --env)\nbivrotha flags eval <subject> [--name flagKey]   resolved variants for one person",
   audience: "bivrotha audience members <audienceId> [--subject s] [--limit n]",
   consent: "bivrotha consent get <subject>\nbivrotha consent set <subject> --purpose analytics [--purpose ...] [--source banner] [--receipt ref]\nbivrotha consent revoke <subject> [--purpose p]",

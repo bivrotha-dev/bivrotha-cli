@@ -26,20 +26,28 @@ export async function profile(e: Env): Promise<unknown> {
   }
 }
 
-/** `recommend <subject> --slot s [--limit n] [--catalog file.json]` (CLI-6, P0-2). */
+/** `recommend <subject> --slot s | --catalog c [--strategy x] [--item id] [--body file.json]` (CLI-6, REC-12). */
 export async function recommend(e: Env): Promise<unknown> {
   const a = e.args;
-  const subject = need(a, 1, "bivrotha recommend <subject> --slot <slot>");
+  const use = "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--body file.json]";
+  const subject = need(a, 1, use);
   const slot = str(a, "--slot");
-  if (!slot) throw usage("bivrotha recommend <subject> --slot <slot>");
-  const cat = str(a, "--catalog") ?? str(a, "--file");
+  const catalog = str(a, "--catalog");
+  if (!slot && !catalog) throw usage(use);
+  // --body merges a full recommend body (filters, rules, candidateIds...); flags win.
+  const file = str(a, "--body") ?? str(a, "--file");
+  const extra = file ? (JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>) : {};
+  const opt = (k: string, v: string | undefined) => (v ? { [k]: v } : {});
   return client(e.ctx(), e.fetch).edge("POST", "v1/recommend", {
     body: {
+      ...extra,
       subject,
-      slot,
+      ...opt("slot", slot),
+      ...opt("catalog", catalog),
+      ...opt("strategy", str(a, "--strategy")),
+      ...opt("itemId", str(a, "--item")),
       purpose: purpose(e),
-      limit: Number(str(a, "--limit") ?? 10),
-      ...(cat ? { catalog: JSON.parse(readFileSync(cat, "utf8")) } : {}),
+      limit: Number(str(a, "--limit") ?? extra.limit ?? 10),
     },
   });
 }
