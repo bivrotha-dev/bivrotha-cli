@@ -167,13 +167,25 @@ describe("profile config (PRO-11, PRO-13)", () => {
   it("computedTraits maps field <-> property and is in sync when unchanged", async () => {
     const { ctx, calls } = fake({
       "GET computed-traits": [
-        { name: "order_value_30d", event: "order", where: [], property: "total", agg: "sum",
-          windowDays: 30, createdAt: "t" },
+        {
+          name: "order_value_30d",
+          event: "order",
+          where: [],
+          property: "total",
+          agg: "sum",
+          windowDays: 30,
+          createdAt: "t",
+        },
       ],
     });
     const live = await adapters.computedTraits.list(ctx, []);
-    const d = { name: "order_value_30d", event: "order", field: "total", agg: "sum",
-      windowDays: 30 } as Item;
+    const d = {
+      name: "order_value_30d",
+      event: "order",
+      field: "total",
+      agg: "sum",
+      windowDays: 30,
+    } as Item;
     expect(plan({ computedTraits: [d] }, { computedTraits: live })).toEqual([]);
     await adapters.computedTraits.create(ctx, { ...d, windowDays: 7 });
     expect(calls.at(-1)).toMatchObject({
@@ -184,30 +196,41 @@ describe("profile config (PRO-11, PRO-13)", () => {
     expect((calls.at(-1)?.body as Record<string, unknown>).field).toBeUndefined();
   });
 
-  it("warehouseExports resolve the connection by name, pause in place, replace on design change",
-    async () => {
-      const C = "22222222-2222-2222-2222-222222222222";
-      const { ctx, calls } = fake({
-        "GET warehouse/connections": [{ id: C, name: "lake" }],
-        "GET warehouse/exports": [
-          { id: "x1", name: "profiles-hourly", connectionId: C, dataset: "profiles",
-            format: "ndjson.gz", prefix: "", purpose: "analytics", intervalSeconds: 3600,
-            active: true },
-        ],
-        "POST warehouse/exports": { id: "x2" },
-      });
-      const live = await adapters.warehouseExports.list(ctx, []);
-      expect(live[0]?.connection).toBe("lake");
-      const d = { name: "profiles-hourly", connection: "lake", dataset: "profiles",
-        intervalSeconds: 3600 } as Item;
-      expect(plan({ warehouseExports: [d] }, { warehouseExports: live })).toEqual([]);
-      await adapters.warehouseExports.update(ctx, { ...d, active: false }, live[0] as Item);
-      expect(calls.at(-1)).toMatchObject({ method: "PATCH", body: { active: false } });
-      await adapters.warehouseExports.update(ctx, { ...d, intervalSeconds: 900 }, live[0] as Item);
-      expect(calls.map((c) => `${c.method} ${c.path}`)).toContain("DELETE warehouse/exports/x1");
-      expect(calls.at(-1)).toMatchObject({
-        method: "POST",
-        body: { connectionId: C, intervalSeconds: 900 },
-      });
+  it("warehouseExports resolve the connection by name, pause in place, replace on design change", async () => {
+    const C = "22222222-2222-2222-2222-222222222222";
+    const { ctx, calls } = fake({
+      "GET warehouse/connections": [{ id: C, name: "lake" }],
+      "GET warehouse/exports": [
+        {
+          id: "x1",
+          name: "profiles-hourly",
+          connectionId: C,
+          dataset: "profiles",
+          format: "ndjson.gz",
+          prefix: "",
+          purpose: "analytics",
+          intervalSeconds: 3600,
+          active: true,
+        },
+      ],
+      "POST warehouse/exports": { id: "x2" },
     });
+    const live = await adapters.warehouseExports.list(ctx, []);
+    expect(live[0]?.connection).toBe("lake");
+    const d = {
+      name: "profiles-hourly",
+      connection: "lake",
+      dataset: "profiles",
+      intervalSeconds: 3600,
+    } as Item;
+    expect(plan({ warehouseExports: [d] }, { warehouseExports: live })).toEqual([]);
+    await adapters.warehouseExports.update(ctx, { ...d, active: false }, live[0] as Item);
+    expect(calls.at(-1)).toMatchObject({ method: "PATCH", body: { active: false } });
+    await adapters.warehouseExports.update(ctx, { ...d, intervalSeconds: 900 }, live[0] as Item);
+    expect(calls.map((c) => `${c.method} ${c.path}`)).toContain("DELETE warehouse/exports/x1");
+    expect(calls.at(-1)).toMatchObject({
+      method: "POST",
+      body: { connectionId: C, intervalSeconds: 900 },
+    });
+  });
 });

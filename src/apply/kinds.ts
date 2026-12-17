@@ -243,8 +243,14 @@ async function connectionIds(ctx: Ctx): Promise<Map<string, string>> {
     m.set(String(r.name), String(r.id));
   return m;
 }
-export const EXPORT_DESIGN = ["connection", "dataset", "format", "prefix", "purpose",
-  "intervalSeconds"] as const;
+export const EXPORT_DESIGN = [
+  "connection",
+  "dataset",
+  "format",
+  "prefix",
+  "purpose",
+  "intervalSeconds",
+] as const;
 const exportCreate = async (ctx: Ctx, d: Item) => {
   const ref = String(d.connection ?? "");
   const id = /^[0-9a-f-]{36}$/i.test(ref) ? ref : (await connectionIds(ctx)).get(ref);
@@ -453,8 +459,7 @@ export const adapters = {
     // PUT upserts by name.
     create: async (ctx, d) => void (await ctx.call("PUT", "catalogs/slots", d)),
     update: async (ctx, d) => void (await ctx.call("PUT", "catalogs/slots", d)),
-    remove: async (ctx, l) =>
-      void (await ctx.call("DELETE", `catalogs/slots?name=${enc(l.name)}`)),
+    remove: async (ctx, l) => void (await ctx.call("DELETE", `catalogs/slots?name=${enc(l.name)}`)),
   },
   // REC-3/4: pull feeds keyed by catalog:url. A change replaces the feed (new hook token).
   catalogFeeds: {

@@ -4,13 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { run } from "../cli.ts";
 import { applyChanges, planAgainstLive, sensitive } from "./client.ts";
-import {
-  adoptYaml,
-  checkSavedPlan,
-  formatMarkdown,
-  savedPlanArgs,
-  targeted,
-} from "./command.ts";
+import { adoptYaml, checkSavedPlan, formatMarkdown, savedPlanArgs, targeted } from "./command.ts";
 import { KINDS } from "./kinds.ts";
 import { checkSecrets, loadConfig, mergeOverlay } from "./load.ts";
 import {

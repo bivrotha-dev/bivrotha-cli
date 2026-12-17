@@ -92,9 +92,7 @@ export function targeted(changes: Change[], targets: string[]): Change[] {
     const k = t.split("/")[0] as (typeof KINDS)[number];
     if (!KINDS.includes(k)) throw new Error(`--target ${t}: unknown kind (${KINDS.join(", ")})`);
   }
-  return changes.filter((c) =>
-    targets.some((t) => t === c.kind || t === `${c.kind}/${c.name}`),
-  );
+  return changes.filter((c) => targets.some((t) => t === c.kind || t === `${c.kind}/${c.name}`));
 }
 
 /** A saved plan (`plan --out`) is applied only while live state still yields the same digest. */
@@ -193,7 +191,7 @@ export async function runConfig(
   if (out && cmd === "plan")
     writeFileSync(
       out,
-        `${JSON.stringify(
+      `${JSON.stringify(
         {
           version: 1,
           file,

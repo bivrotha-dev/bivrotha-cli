@@ -202,27 +202,27 @@ Times are ISO 8601 or relative (`90m`, `24h`, `7d`). Add `--output csv` for a sp
 Each resource has `list`, `get`, `create`, `update` and `delete` where the API supports them,
 plus the actions shown.
 
-| Resource        | Aliases                     | Actions        | Notes                                   |
-| --------------- | --------------------------- | -------------- | --------------------------------------- |
-| orgs            | org                         |                | list, create                            |
-| properties      | property, props             | verify         |                                         |
-| keys            | key                         | rotate, revoke | property-scoped                         |
-| tokens          | token                       | revoke         |                                         |
-| sources         | source                      |                |                                         |
-| schemas         | schema                      |                | addressed by event name                 |
-| audiences       | audience                    |                | `audience members <id>`                 |
-| flags           | flag, experiments           |                | property-scoped; `flags eval <subject>` |
-| journeys        | journey                     | run            |                                         |
-| predictions     | prediction                  |                | addressed by name                       |
-| destinations    | destination, dest           | test           |                                         |
-| connectors      | connector                   |                |                                         |
-| transformations | transformation, tx          |                |                                         |
-| models          | warehouse, warehouse-models | run            | warehouse models                        |
-| warehouse-connections | warehouse-connection, wh-connections | | update rotates secrets only |
-| preference-definitions | preferences, prefs   |                | `update <key>` upserts a custom key     |
-| catalog         |                             |                | audience catalog                        |
-| rules           | identity-rules, identity    |                | identity rules                          |
-| users           | user, members               |                |                                         |
+| Resource               | Aliases                              | Actions        | Notes                                   |
+| ---------------------- | ------------------------------------ | -------------- | --------------------------------------- |
+| orgs                   | org                                  |                | list, create                            |
+| properties             | property, props                      | verify         |                                         |
+| keys                   | key                                  | rotate, revoke | property-scoped                         |
+| tokens                 | token                                | revoke         |                                         |
+| sources                | source                               |                |                                         |
+| schemas                | schema                               |                | addressed by event name                 |
+| audiences              | audience                             |                | `audience members <id>`                 |
+| flags                  | flag, experiments                    |                | property-scoped; `flags eval <subject>` |
+| journeys               | journey                              | run            |                                         |
+| predictions            | prediction                           |                | addressed by name                       |
+| destinations           | destination, dest                    | test           |                                         |
+| connectors             | connector                            |                |                                         |
+| transformations        | transformation, tx                   |                |                                         |
+| models                 | warehouse, warehouse-models          | run            | warehouse models                        |
+| warehouse-connections  | warehouse-connection, wh-connections |                | update rotates secrets only             |
+| preference-definitions | preferences, prefs                   |                | `update <key>` upserts a custom key     |
+| catalog                |                                      |                | audience catalog                        |
+| rules                  | identity-rules, identity             |                | identity rules                          |
+| users                  | user, members                        |                |                                         |
 
 ```
 bivrotha properties list
