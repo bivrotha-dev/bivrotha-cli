@@ -6,7 +6,14 @@ export interface Imported {
   unmapped: string[];
 }
 
-export const VENDORS = ["segment", "rudderstack", "amplitude", "mixpanel", "posthog", "ga4"] as const;
+export const VENDORS = [
+  "segment",
+  "rudderstack",
+  "amplitude",
+  "mixpanel",
+  "posthog",
+  "ga4",
+] as const;
 export type Vendor = (typeof VENDORS)[number];
 
 export const eventSlug = (name: string) =>
@@ -73,7 +80,9 @@ const pick = (r: Record<string, string>, ...ks: string[]) => {
   return "";
 };
 
-function build(byEvent: Map<string, { desc?: string; props: Map<string, Schema>; req: Set<string> }>): Schema[] {
+function build(
+  byEvent: Map<string, { desc?: string; props: Map<string, Schema>; req: Set<string> }>,
+): Schema[] {
   return [...byEvent.entries()].map(([name, e]) => ({
     type: "object" as const,
     title: eventSlug(name),
@@ -85,7 +94,10 @@ function build(byEvent: Map<string, { desc?: string; props: Map<string, Schema>;
 
 /** Amplitude Data "Export CSV" of the tracking plan: one row per event property. */
 export function importAmplitude(csv: string): Imported {
-  const byEvent = new Map<string, { desc?: string; props: Map<string, Schema>; req: Set<string> }>();
+  const byEvent = new Map<
+    string,
+    { desc?: string; props: Map<string, Schema>; req: Set<string> }
+  >();
   const unmapped: string[] = [];
   for (const r of parseCsv(csv)) {
     const ev = pick(r, "object name", "event type", "event name", "event");
@@ -112,15 +124,24 @@ export function importAmplitude(csv: string): Imported {
 /** Mixpanel Lexicon schemas export: {entries|results|schemas: [{entityType, name, schemaJson}]}. */
 export function importMixpanel(json: unknown): Imported {
   const j = json as Record<string, unknown>;
-  const list = (j.entries ?? j.results ?? j.schemas ?? (Array.isArray(json) ? json : [])) as Record<string, unknown>[];
+  const list = (j.entries ?? j.results ?? j.schemas ?? (Array.isArray(json) ? json : [])) as Record<
+    string,
+    unknown
+  >[];
   const unmapped: string[] = [];
   const events = list
     .filter((x) => (x.entityType ?? "event") === "event")
     .map((x) => {
       const sj = (x.schemaJson ?? {}) as Record<string, unknown>;
-      return { name: x.name, description: sj.description ?? x.description, rules: { properties: { properties: sj } } };
+      return {
+        name: x.name,
+        description: sj.description ?? x.description,
+        rules: { properties: { properties: sj } },
+      };
     });
-  for (const x of list) if ((x.entityType ?? "event") !== "event") unmapped.push(`${String(x.name)}: ${String(x.entityType)} entities not modeled`);
+  for (const x of list)
+    if ((x.entityType ?? "event") !== "event")
+      unmapped.push(`${String(x.name)}: ${String(x.entityType)} entities not modeled`);
   const r = importPlan({ events });
   return { schemas: r.schemas, unmapped: [...unmapped, ...r.unmapped] };
 }
@@ -138,7 +159,13 @@ export function importPostHog(json: unknown): Imported {
       unmapped.push(`${name || "?"}: PostHog built-in event skipped`);
       continue;
     }
-    schemas.push({ type: "object", title: eventSlug(name), ...(x.description ? { description: String(x.description) } : {}), properties: {}, required: [] });
+    schemas.push({
+      type: "object",
+      title: eventSlug(name),
+      ...(x.description ? { description: String(x.description) } : {}),
+      properties: {},
+      required: [],
+    });
   }
   return { schemas, unmapped };
 }
@@ -147,22 +174,46 @@ export function importPostHog(json: unknown): Imported {
 export function importGa4(text: string): Imported {
   const unmapped: string[] = [];
   const t = text.trim();
-  const auto = new Set(["first_visit", "session_start", "user_engagement", "page_view", "scroll", "click", "view_search_results", "file_download", "form_start", "form_submit", "video_start", "video_progress", "video_complete"]);
+  const auto = new Set([
+    "first_visit",
+    "session_start",
+    "user_engagement",
+    "page_view",
+    "scroll",
+    "click",
+    "view_search_results",
+    "file_download",
+    "form_start",
+    "form_submit",
+    "video_start",
+    "video_progress",
+    "video_complete",
+  ]);
   let items: { name: string; parameters?: Record<string, string> }[];
   if (t.startsWith("[") || t.startsWith("{")) {
     const j = JSON.parse(t) as unknown;
     const arr = (Array.isArray(j) ? j : ((j as { events?: unknown[] }).events ?? [])) as unknown[];
-    items = arr.map((x) => (typeof x === "string" ? { name: x } : (x as { name: string; parameters?: Record<string, string> })));
+    items = arr.map((x) =>
+      typeof x === "string"
+        ? { name: x }
+        : (x as { name: string; parameters?: Record<string, string> }),
+    );
   } else {
     // GA4 exports start with "#" comment lines before the header.
-    items = parseCsv(t.split(/\r?\n/).filter((l) => !l.startsWith("#")).join("\n")).map((r) => ({ name: pick(r, "event name", "event_name", "name") }));
+    items = parseCsv(
+      t
+        .split(/\r?\n/)
+        .filter((l) => !l.startsWith("#"))
+        .join("\n"),
+    ).map((r) => ({ name: pick(r, "event name", "event_name", "name") }));
   }
   const schemas: Schema[] = [];
   const seen = new Set<string>();
   for (const it of items) {
     if (!it?.name || seen.has(it.name)) continue;
     seen.add(it.name);
-    if (auto.has(it.name)) unmapped.push(`${it.name}: GA4 automatic event; map it to the standard vocabulary instead`);
+    if (auto.has(it.name))
+      unmapped.push(`${it.name}: GA4 automatic event; map it to the standard vocabulary instead`);
     const props: Record<string, Schema> = {};
     for (const [k, v] of Object.entries(it.parameters ?? {})) {
       const ty = TYPE[String(v).toLowerCase()];

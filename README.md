@@ -27,7 +27,7 @@ connectors:
   - connector: stripe
     sourceKey: acct_123
     property: shop.example.com
-    secret: ${env:STRIPE_WEBHOOK_SECRET}   # secrets only by reference
+    secret: ${env:STRIPE_WEBHOOK_SECRET} # secrets only by reference
 ```
 
 ```
@@ -128,16 +128,16 @@ bivrotha init [--property <id>] [--env dev] [--no-install]
 bivrotha doctor [--timeout 15] [--json]
 ```
 
-| Check | What it does |
-|---|---|
-| token | `GET /orgs` with the token |
-| org | an org is selected and the token can see it |
-| property | `GET /properties/{id}` |
-| domain | the property's domain verification state |
-| edge key | a dry-run event with the property id and secret |
-| clock | compares the local clock with the edge's `Date` header (fails beyond 60s) |
-| round trip | sends a test event and waits for its receipt (`GET /v1/events/{id}`) |
-| profile | reads the test subject's profile back |
+| Check      | What it does                                                              |
+| ---------- | ------------------------------------------------------------------------- |
+| token      | `GET /orgs` with the token                                                |
+| org        | an org is selected and the token can see it                               |
+| property   | `GET /properties/{id}`                                                    |
+| domain     | the property's domain verification state                                  |
+| edge key   | a dry-run event with the property id and secret                           |
+| clock      | compares the local clock with the edge's `Date` header (fails beyond 60s) |
+| round trip | sends a test event and waits for its receipt (`GET /v1/events/{id}`)      |
+| profile    | reads the test subject's profile back                                     |
 
 Every failure says what to run next. The exit code is 1 when any check fails, so `doctor` works as
 a CI step.
@@ -202,25 +202,25 @@ Times are ISO 8601 or relative (`90m`, `24h`, `7d`). Add `--output csv` for a sp
 Each resource has `list`, `get`, `create`, `update` and `delete` where the API supports them,
 plus the actions shown.
 
-| Resource | Aliases | Actions | Notes |
-|---|---|---|---|
-| orgs | org | | list, create |
-| properties | property, props | verify | |
-| keys | key | rotate, revoke | property-scoped |
-| tokens | token | revoke | |
-| sources | source | | |
-| schemas | schema | | addressed by event name |
-| audiences | audience | | `audience members <id>` |
-| flags | flag, experiments | | property-scoped; `flags eval <subject>` |
-| journeys | journey | run | |
-| predictions | prediction | | addressed by name |
-| destinations | destination, dest | test | |
-| connectors | connector | | |
-| transformations | transformation, tx | | |
-| models | warehouse, warehouse-models | run | warehouse models |
-| catalog | | | audience catalog |
-| rules | identity-rules, identity | | identity rules |
-| users | user, members | | |
+| Resource        | Aliases                     | Actions        | Notes                                   |
+| --------------- | --------------------------- | -------------- | --------------------------------------- |
+| orgs            | org                         |                | list, create                            |
+| properties      | property, props             | verify         |                                         |
+| keys            | key                         | rotate, revoke | property-scoped                         |
+| tokens          | token                       | revoke         |                                         |
+| sources         | source                      |                |                                         |
+| schemas         | schema                      |                | addressed by event name                 |
+| audiences       | audience                    |                | `audience members <id>`                 |
+| flags           | flag, experiments           |                | property-scoped; `flags eval <subject>` |
+| journeys        | journey                     | run            |                                         |
+| predictions     | prediction                  |                | addressed by name                       |
+| destinations    | destination, dest           | test           |                                         |
+| connectors      | connector                   |                |                                         |
+| transformations | transformation, tx          |                |                                         |
+| models          | warehouse, warehouse-models | run            | warehouse models                        |
+| catalog         |                             |                | audience catalog                        |
+| rules           | identity-rules, identity    |                | identity rules                          |
+| users           | user, members               |                |                                         |
 
 ```
 bivrotha properties list
@@ -315,33 +315,33 @@ Every command takes `--json` or `--output table|json|yaml|csv`, `--quiet`, `--no
 `login` needs `--token` or `--with-token`. Errors go to stderr with the API's error code, field and
 request id. An HTML page returned instead of JSON is reported as an error.
 
-| Code | Meaning |
-|---|---|
-| 0 | success |
-| 1 | error, or a failed `doctor` check |
-| 2 | usage error, or changes present with `plan --detailed-exitcode` |
-| 3 | authentication or permission (401, 403, no token) |
-| 4 | not found (404) |
-| 5 | invalid request (400, 409, 422) or plan drift |
-| 6 | service unavailable (5xx, 429, network) |
+| Code | Meaning                                                         |
+| ---- | --------------------------------------------------------------- |
+| 0    | success                                                         |
+| 1    | error, or a failed `doctor` check                               |
+| 2    | usage error, or changes present with `plan --detailed-exitcode` |
+| 3    | authentication or permission (401, 403, no token)               |
+| 4    | not found (404)                                                 |
+| 5    | invalid request (400, 409, 422) or plan drift                   |
+| 6    | service unavailable (5xx, 429, network)                         |
 
 ## Environment variables
 
 These names are shared with the MCP server and the SDKs.
 
-| Variable | Use |
-|---|---|
-| `BIVROTHA_TOKEN` | management API token (overrides the keychain) |
-| `BIVROTHA_API_URL` | management API origin, default `https://app.bivrotha.com` |
-| `BIVROTHA_EDGE_URL` | edge origin, default `https://edge.bivrotha.com` |
-| `BIVROTHA_ORG` | org id |
-| `BIVROTHA_PROPERTY_ID` | property id for edge calls |
-| `BIVROTHA_API_KEY` | property secret (`bvk_...`) for edge calls |
-| `BIVROTHA_PROFILE` | profile name |
-| `BIVROTHA_ENV` | environment name (same as `--env`) |
-| `BIVROTHA_CONFIG_DIR` | config directory, default `~/.config/bivrotha` |
-| `BIVROTHA_WEBHOOK_SECRET` | secret for `webhooks` commands |
-| `BIVROTHA_NO_UPDATE_NOTIFIER` | turns off the update notice |
+| Variable                      | Use                                                       |
+| ----------------------------- | --------------------------------------------------------- |
+| `BIVROTHA_TOKEN`              | management API token (overrides the keychain)             |
+| `BIVROTHA_API_URL`            | management API origin, default `https://app.bivrotha.com` |
+| `BIVROTHA_EDGE_URL`           | edge origin, default `https://edge.bivrotha.com`          |
+| `BIVROTHA_ORG`                | org id                                                    |
+| `BIVROTHA_PROPERTY_ID`        | property id for edge calls                                |
+| `BIVROTHA_API_KEY`            | property secret (`bvk_...`) for edge calls                |
+| `BIVROTHA_PROFILE`            | profile name                                              |
+| `BIVROTHA_ENV`                | environment name (same as `--env`)                        |
+| `BIVROTHA_CONFIG_DIR`         | config directory, default `~/.config/bivrotha`            |
+| `BIVROTHA_WEBHOOK_SECRET`     | secret for `webhooks` commands                            |
+| `BIVROTHA_NO_UPDATE_NOTIFIER` | turns off the update notice                               |
 
 Precedence: flags, then `BIVROTHA_*`, then the deprecated `NET_API_URL`, `NET_API_TOKEN` and
 `NET_ORG` (with a warning), then the profile.

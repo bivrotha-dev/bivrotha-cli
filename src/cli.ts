@@ -1,17 +1,24 @@
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { kindsHelp, runConfig } from "./apply/command.ts";
 import { type Args, CliError, EXIT, has, need, parseArgs, str, usage } from "./args.ts";
 import { envCmd, login, logout, use, whoami } from "./commands/auth.ts";
-import { kindsHelp, runConfig } from "./apply/command.ts";
 import { exportCmd, promote } from "./commands/config.ts";
 import { dev } from "./commands/dev.ts";
 import { doctor } from "./commands/doctor.ts";
 import type { Env, IO } from "./commands/env.ts";
 import { events } from "./commands/events.ts";
 import { init } from "./commands/init.ts";
-import { audienceMembers, consent, flagsEval, profile, query, recommend } from "./commands/lookup.ts";
+import {
+  audienceMembers,
+  consent,
+  flagsEval,
+  profile,
+  query,
+  recommend,
+} from "./commands/lookup.ts";
 import { webhooks } from "./commands/webhooks.ts";
-import { configDir, type Ctx, osSecrets, readConfig, resolveCtx, type Secrets } from "./ctx.ts";
+import { type Ctx, configDir, osSecrets, readConfig, resolveCtx, type Secrets } from "./ctx.ts";
 import { emitJsonSchema, emitProto, emitTypeScript } from "./emit.ts";
 import { emitDart, emitGo, emitKotlin, emitPython, emitSwift, trackedNames } from "./emit-langs.ts";
 import { FLAGS_HELP, runFlags } from "./flags.ts";
@@ -21,7 +28,13 @@ import { importVendor, VENDORS, type Vendor } from "./import/vendors.ts";
 import { COMMANDS, completion, updateNotice, VERSION } from "./meta.ts";
 import { outputMode, render } from "./output.ts";
 import { findResource, RESOURCES, runResource } from "./resources.ts";
-import { bumpSatisfies, diffSchemas, importPlan, type Schema, validateEventSchema } from "./schema.ts";
+import {
+  bumpSatisfies,
+  diffSchemas,
+  importPlan,
+  type Schema,
+  validateEventSchema,
+} from "./schema.ts";
 
 export type { IO };
 
@@ -31,22 +44,30 @@ export const COMMAND_HELP: Record<string, string> = {
   Device-code login when the server offers it, else paste a personal access token.
   The token goes to the OS keychain (macOS keychain, libsecret) or ~/.config/bivrotha/credentials.json (0600).
   CI: skip login and set BIVROTHA_TOKEN, or pass --token.`,
-  logout: "bivrotha logout [--profile p] [--forget]   remove the stored token (--forget also drops the profile)",
-  whoami: "bivrotha whoami   profile, API and edge URLs, org, property, environment, and the orgs the token can see",
+  logout:
+    "bivrotha logout [--profile p] [--forget]   remove the stored token (--forget also drops the profile)",
+  whoami:
+    "bivrotha whoami   profile, API and edge URLs, org, property, environment, and the orgs the token can see",
   use: "bivrotha use org|property|profile <id>   set the context of the current profile\nbivrotha use key <bvk_secret> [--property id]   store the edge secret for a property in the keychain",
   env: "bivrotha env list | set <name> <propertyId> | rm <name>   name environments, then use --env <name> on any command",
   init: "bivrotha init [--property id] [--env dev] [--no-install]\n  Detect the framework, create a property and a key, write the env file, install the SDK, write a snippet, send a test event.",
-  doctor: "bivrotha doctor [--timeout 15] [--json]\n  Checks token, org, property, domain verification, edge key, clock skew, a test event round trip and the profile read back. Exit 1 on any failure.",
+  doctor:
+    "bivrotha doctor [--timeout 15] [--json]\n  Checks token, org, property, domain verification, edge key, clock skew, a test event round trip and the profile read back. Exit 1 on any failure.",
   events: `bivrotha events send <name> [--data '{...}'] [--subject s] [--purpose analytics ...] [--dry-run]
 bivrotha events tail [--name e] [--subject s] [--status quarantined]   live, Ctrl-C to stop
 bivrotha events get <eventId>              the event's fate (receipt, quarantine or dead letter)
 bivrotha events replay <deadLetterId...> | --all
 bivrotha events import <file.ndjson|.json> [--limit 100] [--purpose p]   short form: {"event","properties","subject"}`,
-  profile: "bivrotha profile get <subject> [--purpose personalization] [--explain] [--include traits,interests]",
-  recommend: "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--limit 10] [--body req.json] [--purpose p]",
-  flags: "bivrotha flags list|get|create|update|delete ...   manage flags (property-scoped: --property or --env)\nbivrotha flags eval <subject> [--name flagKey]   resolved variants for one person",
-  audience: "bivrotha audience members <audienceId> [--subject s] [--purpose p] [--limit n] [--cursor c]",
-  consent: "bivrotha consent get <subject>\nbivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny p] [--notice v] [--region EU]\nbivrotha consent revoke <subject> [--purpose p] [--erase]",
+  profile:
+    "bivrotha profile get <subject> [--purpose personalization] [--explain] [--include traits,interests]",
+  recommend:
+    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--limit 10] [--body req.json] [--purpose p]",
+  flags:
+    "bivrotha flags list|get|create|update|delete ...   manage flags (property-scoped: --property or --env)\nbivrotha flags eval <subject> [--name flagKey]   resolved variants for one person",
+  audience:
+    "bivrotha audience members <audienceId> [--subject s] [--purpose p] [--limit n] [--cursor c]",
+  consent:
+    "bivrotha consent get <subject>\nbivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny p] [--notice v] [--region EU]\nbivrotha consent revoke <subject> [--purpose p] [--erase]",
   query: `bivrotha query series <event> [--grain h|d] [--from 7d] [--to now]
 bivrotha query funnel signup,activate,purchase [--window 86400] [--from 30d]
 bivrotha query retention [--from 2026-12-01] [--limit cohorts]
@@ -65,8 +86,10 @@ ${kindsHelp()}`,
   approval: `bivrotha approval request <config.yaml> (plan flags) [--comment <text>]   ask a second person to approve this plan
 bivrotha approval approve|reject <id> [--comment <text>]`,
   experiments: FLAGS_HELP.replaceAll("net ", "bivrotha "),
-  export: "bivrotha export [--out bivrotha.yaml] [--kinds properties,sources,...] [--format yaml|json]\n  Write the live account as config as code. Secrets become ${env:...} references. `pull` is an alias.",
-  promote: "bivrotha promote <fromEnv> <toEnv> [--kinds schemas,audiences,flags] [--dry-run] [--yes]   copy config between environments (never deletes)",
+  export:
+    "bivrotha export [--out bivrotha.yaml] [--kinds properties,sources,...] [--format yaml|json]\n  Write the live account as config as code. Secrets become ${env:...} references. `pull` is an alias.",
+  promote:
+    "bivrotha promote <fromEnv> <toEnv> [--kinds schemas,audiences,flags] [--dry-run] [--yes]   copy config between environments (never deletes)",
   generate: `bivrotha generate <schema-dir> --out <dir> [--format ts|swift|kotlin|python|go|dart|json-schema|proto] [--registry <url>] [--watch]
 bivrotha generate <schema-dir> --check <src-dir>   exit 1 when code tracks an event that has no schema`,
   schema: `bivrotha schema validate <schema-dir>
@@ -157,7 +180,8 @@ async function generate(a: Args, e: Env): Promise<number> {
   const dir = a.pos[1];
   const registry = str(a, "--registry");
   const check = str(a, "--check");
-  if (!dir && !registry) throw usage("bivrotha generate <schema-dir> --out <dir> | --check <src-dir>");
+  if (!dir && !registry)
+    throw usage("bivrotha generate <schema-dir> --out <dir> | --check <src-dir>");
   const load = async () => {
     const schemas = registry ? await fetchRegistry(registry, e.fetch) : loadDir(dir ?? "");
     const bad = schemas.flatMap((s) => validateEventSchema(s).map((x) => `${s.title}: ${x}`));
@@ -168,7 +192,8 @@ async function generate(a: Args, e: Env): Promise<number> {
     const known = new Set((await load()).map((s) => s.title));
     const missing: string[] = [];
     for (const f of walk(check))
-      for (const n of trackedNames(readFileSync(f, "utf8"))) if (!known.has(n)) missing.push(`${f}: tracks "${n}", which has no schema`);
+      for (const n of trackedNames(readFileSync(f, "utf8")))
+        if (!known.has(n)) missing.push(`${f}: tracks "${n}", which has no schema`);
     if (missing.length) {
       e.io.err(`${missing.join("\n")}\n`);
       return EXIT.ERROR;
@@ -257,7 +282,8 @@ function schemaCmd(a: Args, e: Env): number {
 
 function writeSchemas(e: Env, r: { schemas: Schema[]; unmapped: string[] }, out: string): number {
   mkdirSync(out, { recursive: true });
-  for (const s of r.schemas) writeFileSync(join(out, `${s.title}.schema.json`), `${JSON.stringify(s, null, 2)}\n`);
+  for (const s of r.schemas)
+    writeFileSync(join(out, `${s.title}.schema.json`), `${JSON.stringify(s, null, 2)}\n`);
   e.io.out(`imported ${r.schemas.length} schemas\n`);
   for (const u of r.unmapped) e.io.out(`unmapped ${u}\n`);
   return EXIT.OK;
@@ -280,7 +306,8 @@ function importCmd(a: Args, e: Env): number {
     if (out) writeFileSync(out, `${JSON.stringify(r.config, null, 2)}\n`);
     return EXIT.OK;
   }
-  if (!(VENDORS as readonly string[]).includes(vendor)) throw usage(`bivrotha import ${VENDORS.join("|")} <file>`);
+  if (!(VENDORS as readonly string[]).includes(vendor))
+    throw usage(`bivrotha import ${VENDORS.join("|")} <file>`);
   const out = str(a, "--out");
   if (!out) throw usage(`bivrotha import ${vendor} <file> --out <schema-dir>`);
   return writeSchemas(e, importVendor(vendor as Vendor, text), out);
@@ -336,7 +363,10 @@ async function dispatch(e: Env): Promise<unknown> {
       if (cmd !== "experiments" && a.pos[1] === "eval") return flagsEval(e);
       // flag CRUD, kill switch and experiments (flags.ts) take the raw argument list
       const ctx = e.ctx();
-      const argv = [...a.pos.slice(1), ...[...a.flags].flatMap(([k, v]) => (v === true ? [k] : [k, v]))];
+      const argv = [
+        ...a.pos.slice(1),
+        ...[...a.flags].flatMap(([k, v]) => (v === true ? [k] : [k, v])),
+      ];
       return runFlags(cmd === "experiments" ? "experiments" : "flags", argv, e.io, {
         base: ctx.apiUrl,
         token: ctx.token,
@@ -355,7 +385,10 @@ async function dispatch(e: Env): Promise<unknown> {
       try {
         ctx = e.ctx();
       } catch {}
-      const argv = [...a.pos.slice(1), ...[...a.all].flatMap(([k, vs]) => vs.flatMap((v) => [k, v]))];
+      const argv = [
+        ...a.pos.slice(1),
+        ...[...a.all].flatMap(([k, vs]) => vs.flatMap((v) => [k, v])),
+      ];
       for (const [k, v] of a.flags) if (v === true) argv.push(k);
       return runConfig(cmd, argv, e.io, { base: ctx.apiUrl, token: ctx.token, org: ctx.org });
     }
@@ -367,7 +400,8 @@ async function dispatch(e: Env): Promise<unknown> {
     case "generate":
       return generate(a, e);
     case "schema":
-      if (a.pos[1] === "validate" || a.pos[1] === "import" || a.pos[1] === "compat") return schemaCmd(a, e);
+      if (a.pos[1] === "validate" || a.pos[1] === "import" || a.pos[1] === "compat")
+        return schemaCmd(a, e);
       break;
     case "import":
       return importCmd(a, e);
@@ -375,7 +409,12 @@ async function dispatch(e: Env): Promise<unknown> {
     case "webhook":
       return webhooks(e);
     case "completion":
-      e.io.out(completion(need(a, 1, "bivrotha completion bash|zsh|fish"), RESOURCES.map((r) => r.name)));
+      e.io.out(
+        completion(
+          need(a, 1, "bivrotha completion bash|zsh|fish"),
+          RESOURCES.map((r) => r.name),
+        ),
+      );
       return EXIT.OK;
     case "version":
       e.io.out(`${VERSION}\n`);
@@ -399,14 +438,20 @@ export async function run(argv: string[], io: IO, deps: Deps = {}): Promise<numb
     io.out(`${VERSION}\n`);
     return EXIT.OK;
   }
-  if (!cmd || cmd === "help" || ((has(a, "--help", "-h") && !COMMAND_HELP[cmd]) && !findResource(cmd))) {
+  if (
+    !cmd ||
+    cmd === "help" ||
+    (has(a, "--help", "-h") && !COMMAND_HELP[cmd] && !findResource(cmd))
+  ) {
     const topic = cmd === "help" ? a.pos[1] : undefined;
     io.out(`${(topic && COMMAND_HELP[topic]) || HELP}\n`);
     return EXIT.OK;
   }
   if (has(a, "--help", "-h")) {
     const r = findResource(cmd);
-    const extra = r ? `bivrotha ${r.name} ${[...r.verbs, ...Object.keys(r.actions ?? {})].join("|")} [id] [--data '{...}' | --file f.json|yaml]${r.property ? "  (property-scoped: --property or --env)" : ""}${r.note ? `\n  ${r.note}` : ""}` : "";
+    const extra = r
+      ? `bivrotha ${r.name} ${[...r.verbs, ...Object.keys(r.actions ?? {})].join("|")} [id] [--data '{...}' | --file f.json|yaml]${r.property ? "  (property-scoped: --property or --env)" : ""}${r.note ? `\n  ${r.note}` : ""}`
+      : "";
     io.out(`${[COMMAND_HELP[cmd], extra].filter(Boolean).join("\n")}\n`);
     return EXIT.OK;
   }
@@ -444,7 +489,10 @@ export async function run(argv: string[], io: IO, deps: Deps = {}): Promise<numb
     },
     baseCtx: resolveCtx(parseArgs([]), {}, { profiles: {} }),
   };
-  const notice = e.tty && cmd !== "completion" && !quiet ? updateNotice(dir, env, e.fetch).catch(() => undefined) : undefined;
+  const notice =
+    e.tty && cmd !== "completion" && !quiet
+      ? updateNotice(dir, env, e.fetch).catch(() => undefined)
+      : undefined;
   let code: number;
   try {
     const res = await dispatch(e);

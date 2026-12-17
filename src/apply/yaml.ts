@@ -200,9 +200,11 @@ export function parseYaml(src: string): V {
 
 const PLAIN = /^[A-Za-z_/][A-Za-z0-9_ ./@-]*$/;
 const RESERVED = /^(true|false|null|~|yes|no|on|off)$/i;
-const key = (k: string) => (PLAIN.test(k) && !RESERVED.test(k) && !k.includes(" ") ? k : JSON.stringify(k));
+const key = (k: string) =>
+  PLAIN.test(k) && !RESERVED.test(k) && !k.includes(" ") ? k : JSON.stringify(k);
 function scalarOut(v: unknown): string {
-  if (typeof v === "string") return PLAIN.test(v) && !RESERVED.test(v) && v.trim() === v ? v : JSON.stringify(v);
+  if (typeof v === "string")
+    return PLAIN.test(v) && !RESERVED.test(v) && v.trim() === v ? v : JSON.stringify(v);
   return JSON.stringify(v ?? null);
 }
 

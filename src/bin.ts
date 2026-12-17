@@ -18,7 +18,8 @@ const ask = async (q: string) => {
 async function readStdin(): Promise<string> {
   let s = "";
   const d = new TextDecoder();
-  for await (const c of process.stdin as unknown as AsyncIterable<Uint8Array>) s += d.decode(c, { stream: true });
+  for await (const c of process.stdin as unknown as AsyncIterable<Uint8Array>)
+    s += d.decode(c, { stream: true });
   return s;
 }
 

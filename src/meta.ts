@@ -35,11 +35,26 @@ export const COMMANDS: Record<string, string[]> = {
   help: [],
 };
 
-const GLOBAL_FLAGS = ["--json", "--output", "--quiet", "--no-color", "--token", "--profile", "--env", "--org", "--property", "--api", "--edge", "--help", "--version"];
+const GLOBAL_FLAGS = [
+  "--json",
+  "--output",
+  "--quiet",
+  "--no-color",
+  "--token",
+  "--profile",
+  "--env",
+  "--org",
+  "--property",
+  "--api",
+  "--edge",
+  "--help",
+  "--version",
+];
 
 export function completion(shell: string, resources: string[]): string {
   const top = [...Object.keys(COMMANDS), ...resources].sort();
-  const subs = (c: string) => COMMANDS[c] ?? (resources.includes(c) ? ["list", "get", "create", "update", "delete"] : []);
+  const subs = (c: string) =>
+    COMMANDS[c] ?? (resources.includes(c) ? ["list", "get", "create", "update", "delete"] : []);
   if (shell === "bash")
     return `# bivrotha bash completion. Add to ~/.bashrc: source <(bivrotha completion bash)
 _bivrotha() {
@@ -49,7 +64,10 @@ _bivrotha() {
   fi
   if [[ "$cur" == -* ]]; then COMPREPLY=($(compgen -W "${GLOBAL_FLAGS.join(" ")}" -- "$cur")); return; fi
   case "\${COMP_WORDS[1]}" in
-${top.filter((c) => subs(c).length).map((c) => `    ${c}) COMPREPLY=($(compgen -W "${subs(c).join(" ")}" -- "$cur"));;`).join("\n")}
+${top
+  .filter((c) => subs(c).length)
+  .map((c) => `    ${c}) COMPREPLY=($(compgen -W "${subs(c).join(" ")}" -- "$cur"));;`)
+  .join("\n")}
   esac
 }
 complete -F _bivrotha bivrotha bv net
@@ -64,7 +82,10 @@ _bivrotha() {
     compadd -- ${GLOBAL_FLAGS.join(" ")}
   else
     case "$words[2]" in
-${top.filter((c) => subs(c).length).map((c) => `      ${c}) compadd -- ${subs(c).join(" ")};;`).join("\n")}
+${top
+  .filter((c) => subs(c).length)
+  .map((c) => `      ${c}) compadd -- ${subs(c).join(" ")};;`)
+  .join("\n")}
     esac
   fi
 }
@@ -75,7 +96,11 @@ compdef _bivrotha bivrotha bv net
 ${["bivrotha", "bv"].map((b) => `complete -c ${b} -f -n "__fish_use_subcommand" -a "${top.join(" ")}"`).join("\n")}
 ${top
   .filter((c) => subs(c).length)
-  .flatMap((c) => ["bivrotha", "bv"].map((b) => `complete -c ${b} -f -n "__fish_seen_subcommand_from ${c}" -a "${subs(c).join(" ")}"`))
+  .flatMap((c) =>
+    ["bivrotha", "bv"].map(
+      (b) => `complete -c ${b} -f -n "__fish_seen_subcommand_from ${c}" -a "${subs(c).join(" ")}"`,
+    ),
+  )
   .join("\n")}
 `;
   throw new Error("completion: bash, zsh or fish");
@@ -95,7 +120,12 @@ const DAY = 86_400_000;
  * Update notice (CLI-16): at most one registry check a day, only on a terminal, never in CI,
  * never blocking more than 1.5s. Returns the line to print, if any.
  */
-export async function updateNotice(dir: string, env: Record<string, string | undefined>, f: Fetch, now = Date.now()): Promise<string | undefined> {
+export async function updateNotice(
+  dir: string,
+  env: Record<string, string | undefined>,
+  f: Fetch,
+  now = Date.now(),
+): Promise<string | undefined> {
   if (env.CI || env.BIVROTHA_NO_UPDATE_NOTIFIER || env.NO_UPDATE_NOTIFIER) return undefined;
   const file = join(dir, "update-check.json");
   let state: { checkedAt?: number; latest?: string } = {};
@@ -107,7 +137,9 @@ export async function updateNotice(dir: string, env: Record<string, string | und
   if (!state.checkedAt || now - state.checkedAt > DAY) {
     try {
       const r = await Promise.race([
-        f("https://registry.npmjs.org/@bivrotha/cli/latest", { headers: { accept: "application/json" } }),
+        f("https://registry.npmjs.org/@bivrotha/cli/latest", {
+          headers: { accept: "application/json" },
+        }),
         new Promise<undefined>((res) => setTimeout(() => res(undefined), 1500)),
       ]);
       if (r?.ok) state.latest = String(((await r.json()) as { version?: string }).version ?? "");

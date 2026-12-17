@@ -163,7 +163,9 @@ export function consentRegions(v: unknown): Record<string, unknown>[] {
   if (!Array.isArray(v)) return [];
   return (v as Record<string, unknown>[])
     .map((r) => ({
-      region: String(r.region ?? "").trim().toUpperCase(),
+      region: String(r.region ?? "")
+        .trim()
+        .toUpperCase(),
       mode: r.mode,
       defaultPurposes: r.defaultPurposes ?? [],
       honorGpc: r.honorGpc ?? true,
@@ -299,7 +301,10 @@ export const adapters = {
     property: true,
     pending: "experiments API (FLG-2)",
     async list(ctx) {
-      return rowsOf(await ctx.call("GET", "experiments")).map((r) => ({ ...r, name: String(r.name) }));
+      return rowsOf(await ctx.call("GET", "experiments")).map((r) => ({
+        ...r,
+        name: String(r.name),
+      }));
     },
     create: async (ctx, d) =>
       void (await ctx.call("POST", "experiments", {

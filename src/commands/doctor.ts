@@ -32,7 +32,8 @@ export async function runDoctor(
   o: { roundTripMs?: number; now?: () => number } = {},
 ): Promise<Check[]> {
   const out: Check[] = [];
-  const add = (check: string, status: Status, detail: string) => out.push({ check, status, detail });
+  const add = (check: string, status: Status, detail: string) =>
+    out.push({ check, status, detail });
   const now = o.now ?? Date.now;
   const c: Client = client(ctx, f);
   for (const w of ctx.warnings) add("config", "warn", w);
@@ -50,33 +51,61 @@ export async function runDoctor(
     }
 
   // 2. org
-  if (!ctx.org) add("org", orgs.length === 1 ? "warn" : "fail", orgs.length === 1 ? `none selected; you have one: bivrotha use org ${orgs[0]?.id}` : "no org selected: bivrotha use org <id>");
-  else if (orgs.length && !orgs.some((x) => x.id === ctx.org)) add("org", "fail", `token has no access to org ${ctx.org}`);
+  if (!ctx.org)
+    add(
+      "org",
+      orgs.length === 1 ? "warn" : "fail",
+      orgs.length === 1
+        ? `none selected; you have one: bivrotha use org ${orgs[0]?.id}`
+        : "no org selected: bivrotha use org <id>",
+    );
+  else if (orgs.length && !orgs.some((x) => x.id === ctx.org))
+    add("org", "fail", `token has no access to org ${ctx.org}`);
   else add("org", ctx.token ? "pass" : "skip", ctx.org);
 
   // 3+4. property and domain verification
   let property: Record<string, unknown> | undefined;
-  if (!ctx.property) add("property", "fail", "no property: bivrotha use property <id> (or --property / --env)");
+  if (!ctx.property)
+    add("property", "fail", "no property: bivrotha use property <id> (or --property / --env)");
   else if (!ctx.token) add("property", "skip", "needs a token");
   else
     try {
-      property = (await c.mgmt("GET", `properties/${encodeURIComponent(ctx.property)}`)) as Record<string, unknown>;
-      add("property", "pass", `${String(property.name ?? ctx.property)} (${String(property.environment ?? "env ?")})`);
+      property = (await c.mgmt("GET", `properties/${encodeURIComponent(ctx.property)}`)) as Record<
+        string,
+        unknown
+      >;
+      add(
+        "property",
+        "pass",
+        `${String(property.name ?? ctx.property)} (${String(property.environment ?? "env ?")})`,
+      );
     } catch (e) {
       add("property", "fail", msg(e));
     }
   if (property) {
-    const domains = (property.domains ?? []) as { domain?: string; verified?: boolean; verifiedAt?: string }[];
-    const verified = property.verified === true || !!property.verifiedAt || domains.some((d) => d.verified || d.verifiedAt);
+    const domains = (property.domains ?? []) as {
+      domain?: string;
+      verified?: boolean;
+      verifiedAt?: string;
+    }[];
+    const verified =
+      property.verified === true ||
+      !!property.verifiedAt ||
+      domains.some((d) => d.verified || d.verifiedAt);
     if (verified) add("domain", "pass", "verified");
-    else if (!domains.length && property.verified === undefined) add("domain", "skip", "property reports no domain state");
+    else if (!domains.length && property.verified === undefined)
+      add("domain", "skip", "property reports no domain state");
     else add("domain", "warn", `not verified: bivrotha properties verify ${ctx.property}`);
   } else add("domain", "skip", "needs the property");
 
   // 5+6. edge key and clock skew (from the edge's Date header)
   let edgeOk = false;
   if (!ctx.apiKey || !ctx.property) {
-    add("edge key", "fail", "no edge secret: set BIVROTHA_API_KEY or run `bivrotha use key <bvk_...>`");
+    add(
+      "edge key",
+      "fail",
+      "no edge secret: set BIVROTHA_API_KEY or run `bivrotha use key <bvk_...>`",
+    );
     add("clock", "skip", "needs the edge");
   } else {
     const t0 = now();
@@ -85,13 +114,20 @@ export async function runDoctor(
       const skew = skewFrom(r.headers.get("date"), Math.round((t0 + now()) / 2));
       if (skew === undefined) add("clock", "skip", "edge sent no Date header");
       else
-        add("clock", Math.abs(skew) > MAX_SKEW_MS ? "fail" : "pass", `local clock is ${Math.round(skew / 1000)}s ${skew >= 0 ? "ahead of" : "behind"} the edge`);
+        add(
+          "clock",
+          Math.abs(skew) > MAX_SKEW_MS ? "fail" : "pass",
+          `local clock is ${Math.round(skew / 1000)}s ${skew >= 0 ? "ahead of" : "behind"} the edge`,
+        );
     } catch (e) {
       add("clock", "fail", `edge unreachable at ${ctx.edgeUrl}: ${msg(e)}`);
     }
     // A dry run proves the key without storing anything; edges without dry run store one test event.
     try {
-      await c.edge("POST", "v1/events", { query: { dryRun: 1 }, body: envelope("bivrotha_doctor", { check: "key" }, { test: true }) });
+      await c.edge("POST", "v1/events", {
+        query: { dryRun: 1 },
+        body: envelope("bivrotha_doctor", { check: "key" }, { test: true }),
+      });
       add("edge key", "pass", `property ${ctx.property} accepted`);
       edgeOk = true;
     } catch (e) {
@@ -121,13 +157,25 @@ export async function runDoctor(
       }
       await sleep(1000);
     }
-    if (!fate) add("round trip", "fail", `accepted, but no receipt for ${ev.eventId} within ${(o.roundTripMs ?? 15_000) / 1000}s (${lastErr})`);
-    else add("round trip", fate.status === "accepted" || fate.status === "stored" ? "pass" : "fail", `event ${ev.eventId}: ${String(fate.status)}${fate.reason ? ` (${String(fate.reason)})` : ""}`);
+    if (!fate)
+      add(
+        "round trip",
+        "fail",
+        `accepted, but no receipt for ${ev.eventId} within ${(o.roundTripMs ?? 15_000) / 1000}s (${lastErr})`,
+      );
+    else
+      add(
+        "round trip",
+        fate.status === "accepted" || fate.status === "stored" ? "pass" : "fail",
+        `event ${ev.eventId}: ${String(fate.status)}${fate.reason ? ` (${String(fate.reason)})` : ""}`,
+      );
   } catch (e) {
     add("round trip", "fail", msg(e));
   }
   try {
-    const p = await c.edge("GET", `v1/profiles/${encodeURIComponent(subject)}`, { query: { purpose: "analytics" } });
+    const p = await c.edge("GET", `v1/profiles/${encodeURIComponent(subject)}`, {
+      query: { purpose: "analytics" },
+    });
     add("profile", "pass", `read back (${JSON.stringify(p).length} bytes)`);
   } catch (e) {
     add("profile", "fail", msg(e));

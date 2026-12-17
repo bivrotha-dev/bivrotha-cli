@@ -92,12 +92,12 @@ describe("flags in config as code", () => {
     const live = { ...flagBody(cfg.flags?.[0] as never), start_at: "2026-12-17T10:00:00.000Z" };
     const same = fake([live]);
     expect(formatPlan(await planAgainstLive(same.api, cfg, false))).toMatch(/No changes/);
-    const drift = fake([{ ...live, enabled: false }, { ...live, key: "old" }]);
-    const c2 = await planAgainstLive(drift.api, cfg, true);
-    expect(c2.map((c) => `${c.op} ${c.name}`)).toEqual([
-      `update ${P}/new_nav`,
-      `delete ${P}/old`,
+    const drift = fake([
+      { ...live, enabled: false },
+      { ...live, key: "old" },
     ]);
+    const c2 = await planAgainstLive(drift.api, cfg, true);
+    expect(c2.map((c) => `${c.op} ${c.name}`)).toEqual([`update ${P}/new_nav`, `delete ${P}/old`]);
     await applyChanges(drift.api, c2);
     expect(drift.log.at(-1)).toMatchObject({ method: "DELETE" });
     expect(drift.log.at(-1)?.path).toContain("&key=old");

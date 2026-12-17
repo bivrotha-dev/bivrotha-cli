@@ -8,7 +8,8 @@ import type { Env } from "./env.ts";
 /** Field errors for one value against the registry's JSON Schema subset. Path-qualified, like the edge's 400s. */
 export function validateValue(s: Schema, v: unknown, path = "$"): string[] {
   if (v === undefined || v === null) return [];
-  if (s.enum && !s.enum.includes(v as string | number)) return [`${path}: must be one of ${s.enum.join(", ")}`];
+  if (s.enum && !s.enum.includes(v as string | number))
+    return [`${path}: must be one of ${s.enum.join(", ")}`];
   switch (s.type) {
     case "string":
       return typeof v === "string" ? [] : [`${path}: expected string`];
@@ -20,11 +21,15 @@ export function validateValue(s: Schema, v: unknown, path = "$"): string[] {
       return typeof v === "boolean" ? [] : [`${path}: expected boolean`];
     case "array":
       if (!Array.isArray(v)) return [`${path}: expected array`];
-      return s.items ? v.flatMap((x, i) => validateValue(s.items as Schema, x, `${path}[${i}]`)) : [];
+      return s.items
+        ? v.flatMap((x, i) => validateValue(s.items as Schema, x, `${path}[${i}]`))
+        : [];
     default: {
       if (typeof v !== "object" || Array.isArray(v)) return [`${path}: expected object`];
       const o = v as Record<string, unknown>;
-      const errs = (s.required ?? []).filter((r) => o[r] === undefined).map((r) => `${path}.${r}: required`);
+      const errs = (s.required ?? [])
+        .filter((r) => o[r] === undefined)
+        .map((r) => `${path}.${r}: required`);
       for (const [k, x] of Object.entries(o)) {
         const p = s.properties?.[k];
         if (p) errs.push(...validateValue(p, x, `${path}.${k}`));
@@ -45,21 +50,42 @@ export interface Receipt {
 }
 
 /** The edge envelope checks (T4, T5) plus the schema registry, each failure naming the field. */
-export function checkEvent(ev: Record<string, unknown>, schemas: Map<string, Schema>, strict: boolean): Receipt {
+export function checkEvent(
+  ev: Record<string, unknown>,
+  schemas: Map<string, Schema>,
+  strict: boolean,
+): Receipt {
   const id = String(ev.eventId ?? "");
   const env: string[] = [];
   if (!UUIDV7.test(id)) env.push("eventId: must be a UUIDv7");
   if (typeof ev.eventName !== "string" || !ev.eventName) env.push("eventName: required");
-  if (!Array.isArray(ev.purposes) || !ev.purposes.length) env.push("purposes: at least one purpose required");
-  if (typeof ev.occurredAt !== "string" || Number.isNaN(Date.parse(ev.occurredAt))) env.push("occurredAt: RFC 3339 time required");
+  if (!Array.isArray(ev.purposes) || !ev.purposes.length)
+    env.push("purposes: at least one purpose required");
+  if (typeof ev.occurredAt !== "string" || Number.isNaN(Date.parse(ev.occurredAt)))
+    env.push("occurredAt: RFC 3339 time required");
   const subj = ev.subject as Record<string, unknown> | undefined;
-  if (!subj || typeof subj !== "object" || !Object.values(subj).some((x) => typeof x === "string" && x))
+  if (
+    !subj ||
+    typeof subj !== "object" ||
+    !Object.values(subj).some((x) => typeof x === "string" && x)
+  )
     env.push("subject: one identifier required");
-  if (env.length) return { eventId: id, status: "rejected", reason: "invalid_envelope", errors: env };
+  if (env.length)
+    return { eventId: id, status: "rejected", reason: "invalid_envelope", errors: env };
   const s = schemas.get(String(ev.eventName));
-  if (!s) return strict ? { eventId: id, status: "quarantined", reason: "unknown_event", errors: [`eventName: no schema for ${String(ev.eventName)}`] } : { eventId: id, status: "accepted" };
+  if (!s)
+    return strict
+      ? {
+          eventId: id,
+          status: "quarantined",
+          reason: "unknown_event",
+          errors: [`eventName: no schema for ${String(ev.eventName)}`],
+        }
+      : { eventId: id, status: "accepted" };
   const errs = validateValue(s, ev.attributes ?? {}, "attributes");
-  return errs.length ? { eventId: id, status: "quarantined", reason: "schema_violation", errors: errs } : { eventId: id, status: "accepted" };
+  return errs.length
+    ? { eventId: id, status: "quarantined", reason: "schema_violation", errors: errs }
+    : { eventId: id, status: "accepted" };
 }
 
 export function loadSchemas(dir: string | undefined): Map<string, Schema> {
@@ -74,7 +100,8 @@ export function loadSchemas(dir: string | undefined): Map<string, Schema> {
 
 const CORS = {
   "access-control-allow-origin": "*",
-  "access-control-allow-headers": "content-type, x-bivrotha-property, x-bivrotha-secret, x-bivrotha-key, authorization",
+  "access-control-allow-headers":
+    "content-type, x-bivrotha-property, x-bivrotha-secret, x-bivrotha-key, authorization",
   "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
 };
 
@@ -88,7 +115,9 @@ export function dev(e: Env): Promise<number> {
   const json = e.args.flags.has("--json");
   const log = (r: Receipt, ev: Record<string, unknown>) => {
     if (json) return e.io.out(`${JSON.stringify({ ...r, event: ev })}\n`);
-    e.io.out(`${new Date().toISOString().slice(11, 19)}  ${r.status.padEnd(11)} ${String(ev.eventName ?? "?").padEnd(24)} ${JSON.stringify(ev.attributes ?? {})}\n`);
+    e.io.out(
+      `${new Date().toISOString().slice(11, 19)}  ${r.status.padEnd(11)} ${String(ev.eventName ?? "?").padEnd(24)} ${JSON.stringify(ev.attributes ?? {})}\n`,
+    );
     for (const x of r.errors ?? []) e.io.out(`            ${x}\n`);
   };
   const server = createServer((req, res) => {
@@ -102,11 +131,16 @@ export function dev(e: Env): Promise<number> {
       const url = new URL(req.url ?? "/", "http://localhost");
       const m = req.method ?? "GET";
       if (m === "OPTIONS") return send(204, {});
-      if (url.pathname === "/healthz") return send(200, { ok: true, mode: "dev", schemas: schemas.size });
+      if (url.pathname === "/healthz")
+        return send(200, { ok: true, mode: "dev", schemas: schemas.size });
       const got = /^\/v1\/events\/([^/]+)$/.exec(url.pathname);
       if (m === "GET" && got) {
         const f = fates.get(decodeURIComponent(got[1] ?? ""));
-        return f ? send(200, f) : send(404, { error: { code: "not_found", message: "no event with that id in this dev session" } });
+        return f
+          ? send(200, f)
+          : send(404, {
+              error: { code: "not_found", message: "no event with that id in this dev session" },
+            });
       }
       if (m === "POST" && /^\/v1\/(events|batch|identify|traits)$/.test(url.pathname)) {
         let body: unknown;
@@ -118,25 +152,45 @@ export function dev(e: Env): Promise<number> {
         }
         const b = body as Record<string, unknown>;
         const list = (Array.isArray(b.events) ? b.events : [b]) as Record<string, unknown>[];
-        if (url.searchParams.get("dryRun") === "1") return send(200, { dryRun: true, receipts: list.map((ev) => checkEvent(ev, schemas, strict)) });
+        if (url.searchParams.get("dryRun") === "1")
+          return send(200, {
+            dryRun: true,
+            receipts: list.map((ev) => checkEvent(ev, schemas, strict)),
+          });
         const isEvent = url.pathname === "/v1/events" || url.pathname === "/v1/batch";
         const receipts = list.map((ev) => {
-          const r = isEvent ? checkEvent(ev, schemas, strict) : ({ eventId: String(ev.eventId ?? ""), status: "accepted" } as Receipt);
+          const r = isEvent
+            ? checkEvent(ev, schemas, strict)
+            : ({ eventId: String(ev.eventId ?? ""), status: "accepted" } as Receipt);
           if (r.eventId) fates.set(r.eventId, r);
           log(r, isEvent ? ev : { eventName: url.pathname.slice(4), attributes: ev });
           return r;
         });
         const rejected = receipts.filter((r) => r.status === "rejected");
-        if (list.length === 1 && rejected.length) return send(400, { error: { code: "invalid_envelope", message: rejected[0]?.errors?.join("; "), fields: rejected[0]?.errors } });
-        return send(202, { accepted: receipts.filter((r) => r.status === "accepted").length, receipts });
+        if (list.length === 1 && rejected.length)
+          return send(400, {
+            error: {
+              code: "invalid_envelope",
+              message: rejected[0]?.errors?.join("; "),
+              fields: rejected[0]?.errors,
+            },
+          });
+        return send(202, {
+          accepted: receipts.filter((r) => r.status === "accepted").length,
+          receipts,
+        });
       }
       send(404, { error: { code: "not_found", message: `dev edge has no ${m} ${url.pathname}` } });
     });
   });
   return new Promise((resolve) => {
     server.listen(port, "127.0.0.1", () => {
-      e.io.err(`bivrotha dev edge on http://127.0.0.1:${port} (${schemas.size} schema(s)${dir ? ` from ${dir}` : ""}${strict ? ", strict" : ""})\n`);
-      e.io.err(`point an SDK at it: endpoint "http://127.0.0.1:${port}" (any property id and secret are accepted)\n`);
+      e.io.err(
+        `bivrotha dev edge on http://127.0.0.1:${port} (${schemas.size} schema(s)${dir ? ` from ${dir}` : ""}${strict ? ", strict" : ""})\n`,
+      );
+      e.io.err(
+        `point an SDK at it: endpoint "http://127.0.0.1:${port}" (any property id and secret are accepted)\n`,
+      );
       e.io.err("schemas reload every 2s; Ctrl-C to stop.\n");
     });
     let timer: unknown;

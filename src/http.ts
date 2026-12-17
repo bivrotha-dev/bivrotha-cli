@@ -55,13 +55,23 @@ export function client(ctx: Ctx, f: Fetch = fetch): Client {
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
     } catch (e) {
-      throw new CliError(`${method} ${url}: ${e instanceof Error ? e.message : e}`, EXIT.UNAVAILABLE);
+      throw new CliError(
+        `${method} ${url}: ${e instanceof Error ? e.message : e}`,
+        EXIT.UNAVAILABLE,
+      );
     }
     const text = await r.text();
-    if (!r.ok) throw new CliError(`${method} ${url.split("?")[0]}: ${errorText(r.status, text)}`, exitFor(r.status));
+    if (!r.ok)
+      throw new CliError(
+        `${method} ${url.split("?")[0]}: ${errorText(r.status, text)}`,
+        exitFor(r.status),
+      );
     if (!text) return null;
     if ((r.headers.get("content-type") ?? "").includes("text/html"))
-      throw new CliError(`${method} ${url}: got an HTML page, not JSON (wrong --api URL or unknown route)`, EXIT.NOT_FOUND);
+      throw new CliError(
+        `${method} ${url}: got an HTML page, not JSON (wrong --api URL or unknown route)`,
+        EXIT.NOT_FOUND,
+      );
     try {
       return JSON.parse(text) as unknown;
     } catch {
@@ -73,10 +83,18 @@ export function client(ctx: Ctx, f: Fetch = fetch): Client {
     fetch: f,
     mgmt(method, path, o = {}) {
       if (!ctx.token)
-        throw new CliError("not logged in: run `bivrotha login`, pass --token, or set BIVROTHA_TOKEN", EXIT.AUTH);
+        throw new CliError(
+          "not logged in: run `bivrotha login`, pass --token, or set BIVROTHA_TOKEN",
+          EXIT.AUTH,
+        );
       // Both org conventions (C5) until the API settles on one.
       const q: Query = { ...(ctx.org ? { org: ctx.org, orgId: ctx.org } : {}), ...o.query };
-      return go(`${ctx.apiUrl}/api/v1/${path.replace(/^\//, "")}${qs(q)}`, method, { authorization: `Bearer ${ctx.token}` }, o.body);
+      return go(
+        `${ctx.apiUrl}/api/v1/${path.replace(/^\//, "")}${qs(q)}`,
+        method,
+        { authorization: `Bearer ${ctx.token}` },
+        o.body,
+      );
     },
     edge(method, path, o = {}) {
       if (!ctx.apiKey || !ctx.property)
@@ -84,10 +102,15 @@ export function client(ctx: Ctx, f: Fetch = fetch): Client {
           "edge calls need BIVROTHA_PROPERTY_ID (or --property / --env) and BIVROTHA_API_KEY (bvk_ secret), or `bivrotha keys use <secret>`",
           EXIT.AUTH,
         );
-      return go(`${ctx.edgeUrl}/${path.replace(/^\//, "")}${qs(o.query)}`, method, {
-        "x-bivrotha-property": ctx.property,
-        "x-bivrotha-secret": ctx.apiKey,
-      }, o.body);
+      return go(
+        `${ctx.edgeUrl}/${path.replace(/^\//, "")}${qs(o.query)}`,
+        method,
+        {
+          "x-bivrotha-property": ctx.property,
+          "x-bivrotha-secret": ctx.apiKey,
+        },
+        o.body,
+      );
     },
   };
 }

@@ -21,7 +21,8 @@ export async function profile(e: Env): Promise<unknown> {
     return await c.edge("GET", `v1/profiles/${enc(subject)}`, { query });
   } catch (err) {
     // Edges without the one-call profile (PRO-1) still serve features.
-    if (!(err instanceof CliError) || (err.code !== EXIT.NOT_FOUND && !/405/.test(err.message))) throw err;
+    if (!(err instanceof CliError) || (err.code !== EXIT.NOT_FOUND && !/405/.test(err.message)))
+      throw err;
     return c.edge("GET", `v1/profiles/${enc(subject)}/features`, { query });
   }
 }
@@ -29,7 +30,8 @@ export async function profile(e: Env): Promise<unknown> {
 /** `recommend <subject> --slot s | --catalog c [--strategy x] [--item id] [--body file.json]` (CLI-6, REC-12). */
 export async function recommend(e: Env): Promise<unknown> {
   const a = e.args;
-  const use = "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--body file.json]";
+  const use =
+    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--body file.json]";
   const subject = need(a, 1, use);
   const slot = str(a, "--slot");
   const catalog = str(a, "--catalog");
@@ -68,7 +70,11 @@ export async function audienceMembers(e: Env): Promise<unknown> {
   const subject = str(e.args, "--subject");
   if (subject) return c.edge("GET", `v1/segments/${enc(id)}/membership/${enc(subject)}`);
   return c.mgmt("GET", `audiences/${enc(id)}/members`, {
-    query: { limit: str(e.args, "--limit"), purpose: str(e.args, "--purpose"), cursor: str(e.args, "--cursor") },
+    query: {
+      limit: str(e.args, "--limit"),
+      purpose: str(e.args, "--purpose"),
+      cursor: str(e.args, "--cursor"),
+    },
   });
 }
 
@@ -84,7 +90,9 @@ export async function consent(e: Env): Promise<unknown> {
   if (sub === "set") {
     const deny = a.all.get("--deny") ?? [];
     if (!ps.length && !deny.length)
-      throw usage("bivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny advertising]");
+      throw usage(
+        "bivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny advertising]",
+      );
     // The edge takes grant/deny lists (or a purposes map); a purposes array is rejected.
     return c.edge("PUT", path, {
       body: {
@@ -97,7 +105,10 @@ export async function consent(e: Env): Promise<unknown> {
   }
   if (sub === "revoke")
     return c.edge("DELETE", path, {
-      query: { ...(ps.length ? { purposes: ps.join(",") } : {}), ...(a.flags.has("--erase") ? { erase: "true" } : {}) },
+      query: {
+        ...(ps.length ? { purposes: ps.join(",") } : {}),
+        ...(a.flags.has("--erase") ? { erase: "true" } : {}),
+      },
     });
   throw usage("bivrotha consent get|set|revoke <subject>");
 }
@@ -128,14 +139,16 @@ export async function query(e: Env): Promise<unknown> {
   const to = instant(str(a, "--to"), 0);
   if (kind === "series") {
     const event = str(a, "--event") ?? a.pos[2];
-    if (!event) throw usage("bivrotha query series <event> [--grain hour|day] [--from 7d] [--to now]");
+    if (!event)
+      throw usage("bivrotha query series <event> [--grain hour|day] [--from 7d] [--to now]");
     const grain = str(a, "--grain") ?? "day";
     if (!["h", "d", "hour", "day"].includes(grain)) throw usage("--grain is hour or day");
     return c.mgmt("GET", "analytics/series", { query: { event, grain, from, to } });
   }
   if (kind === "funnel") {
     const steps = (str(a, "--steps") ?? a.pos.slice(2).join(",")).split(",").filter(Boolean);
-    if (steps.length < 2 || steps.length > 5) throw usage("bivrotha query funnel step1,step2[,..5] [--window 86400]");
+    if (steps.length < 2 || steps.length > 5)
+      throw usage("bivrotha query funnel step1,step2[,..5] [--window 86400]");
     return c.mgmt("GET", "analytics/funnel", {
       query: { steps: steps.join(","), from, to, windowSeconds: str(a, "--window") },
     });
@@ -146,20 +159,31 @@ export async function query(e: Env): Promise<unknown> {
     });
   if (kind === "breakdown") {
     const by = str(a, "--by");
-    if (!by) throw usage("bivrotha query breakdown [<event>] --by country|attr.plan|flag.key [--measure count|uniques]");
+    if (!by)
+      throw usage(
+        "bivrotha query breakdown [<event>] --by country|attr.plan|flag.key [--measure count|uniques]",
+      );
     return c.mgmt("GET", "analytics/breakdown", {
       query: { event: str(a, "--event") ?? a.pos[2], by, measure: str(a, "--measure"), from, to },
     });
   }
   if (kind === "json" || kind === "sql") {
     // `sql` is the old name; there is no SQL endpoint, the JSON query (POST /analytics/query) replaces it.
-    const raw = str(a, "--file") ? readFileSync(str(a, "--file") as string, "utf8") : a.pos.slice(2).join(" ");
-    if (!raw) throw usage(`bivrotha query json '{"event":"purchase","groupBy":["country"]}' | --file q.json`);
+    const raw = str(a, "--file")
+      ? readFileSync(str(a, "--file") as string, "utf8")
+      : a.pos.slice(2).join(" ");
+    if (!raw)
+      throw usage(
+        `bivrotha query json '{"event":"purchase","groupBy":["country"]}' | --file q.json`,
+      );
     let body: Record<string, unknown>;
     try {
       body = JSON.parse(raw) as Record<string, unknown>;
     } catch {
-      throw new CliError("query json needs a JSON object (see docs/analytics.md, POST /analytics/query)", EXIT.USAGE);
+      throw new CliError(
+        "query json needs a JSON object (see docs/analytics.md, POST /analytics/query)",
+        EXIT.USAGE,
+      );
     }
     return c.mgmt("POST", "analytics/query", { body: { from, to, ...body } });
   }

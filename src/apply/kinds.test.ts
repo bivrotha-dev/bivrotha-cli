@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adapters, consentRegions, type Ctx, type Item } from "./kinds.ts";
+import { adapters, type Ctx, consentRegions, type Item } from "./kinds.ts";
 import { plan } from "./plan.ts";
 
 const P = "11111111-1111-1111-1111-111111111111";
@@ -24,7 +24,9 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
     const live = await adapters.sdkConfig.list(ctx, [{ name: P, property: "web" } as Item]);
     expect(live).toEqual([{ enabled: false, name: P, propertyId: P }]);
     const none = fake({ [`GET sdk-config?propertyId=${P}`]: { config: {}, updatedAt: null } });
-    expect(await adapters.sdkConfig.list(none.ctx, [{ name: P, property: "web" } as Item])).toEqual([]);
+    expect(await adapters.sdkConfig.list(none.ctx, [{ name: P, property: "web" } as Item])).toEqual(
+      [],
+    );
   });
 
   it("consent PUTs {propertyId, regions} and reads back only the property's rows", async () => {
@@ -32,7 +34,16 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
       [`GET consent/settings?propertyId=${P}`]: {
         regions: [
           { propertyId: null, region: "*", mode: "opt_out" },
-          { propertyId: P, region: "EU", mode: "opt_in", defaultPurposes: [], honorGpc: true, honorDnt: false, verifyConsentRef: false, updatedAt: "t" },
+          {
+            propertyId: P,
+            region: "EU",
+            mode: "opt_in",
+            defaultPurposes: [],
+            honorGpc: true,
+            honorDnt: false,
+            verifyConsentRef: false,
+            updatedAt: "t",
+          },
         ],
       },
     });
@@ -50,22 +61,55 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
   });
 
   it("consentRegions sorts and fills API defaults", () => {
-    expect(consentRegions([{ region: "uk", mode: "opt_in" }, { region: "*", mode: "opt_out", honorGpc: false }])).toEqual([
-      { region: "*", mode: "opt_out", defaultPurposes: [], honorGpc: false, honorDnt: false, verifyConsentRef: false },
-      { region: "UK", mode: "opt_in", defaultPurposes: [], honorGpc: true, honorDnt: false, verifyConsentRef: false },
+    expect(
+      consentRegions([
+        { region: "uk", mode: "opt_in" },
+        { region: "*", mode: "opt_out", honorGpc: false },
+      ]),
+    ).toEqual([
+      {
+        region: "*",
+        mode: "opt_out",
+        defaultPurposes: [],
+        honorGpc: false,
+        honorDnt: false,
+        verifyConsentRef: false,
+      },
+      {
+        region: "UK",
+        mode: "opt_in",
+        defaultPurposes: [],
+        honorGpc: true,
+        honorDnt: false,
+        verifyConsentRef: false,
+      },
     ]);
   });
 
   it("experiments POST with propertyId and PATCH design fields by id", async () => {
     const { ctx, calls } = fake({});
-    const d = { name: "checkout-test", property: "web", flagKey: "checkout", primaryMetric: "purchase" } as Item;
+    const d = {
+      name: "checkout-test",
+      property: "web",
+      flagKey: "checkout",
+      primaryMetric: "purchase",
+    } as Item;
     await adapters.experiments.create(ctx, d);
     expect(calls[0]).toEqual({
       method: "POST",
       path: "experiments",
-      body: { name: "checkout-test", flagKey: "checkout", primaryMetric: "purchase", propertyId: P },
+      body: {
+        name: "checkout-test",
+        flagKey: "checkout",
+        primaryMetric: "purchase",
+        propertyId: P,
+      },
     });
-    await adapters.experiments.update(ctx, { ...d, propertyId: P }, { name: "checkout-test", id: "e1" });
+    await adapters.experiments.update(
+      ctx,
+      { ...d, propertyId: P },
+      { name: "checkout-test", id: "e1" },
+    );
     expect(calls[1]).toEqual({
       method: "PATCH",
       path: "experiments/e1",
@@ -84,8 +128,15 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
   });
 
   it("warehouse connections never compare secrets and replace on config change", async () => {
-    const live = [{ name: "dw", id: "c1", driver: "postgres", config: {}, secretKeys: ["dsn"] }] as Item[];
-    const same = { name: "dw", driver: "postgres", config: {}, secrets: { dsn: "postgres://x" } } as Item;
+    const live = [
+      { name: "dw", id: "c1", driver: "postgres", config: {}, secretKeys: ["dsn"] },
+    ] as Item[];
+    const same = {
+      name: "dw",
+      driver: "postgres",
+      config: {},
+      secrets: { dsn: "postgres://x" },
+    } as Item;
     expect(plan({ warehouseConnections: [same] }, { warehouseConnections: live })).toEqual([]);
     const { ctx, calls } = fake({});
     await adapters.warehouseConnections.update(ctx, { ...same, driver: "mysql" }, live[0] as Item);

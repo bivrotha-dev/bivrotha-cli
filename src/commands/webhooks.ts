@@ -9,7 +9,13 @@ export function sign(secret: string, body: string, unix: number): string {
   return `t=${unix},v1=${createHmac("sha256", secret).update(`${unix}.${body}`).digest("hex")}`;
 }
 
-export function verify(secret: string, header: string, body: string, nowUnix: number, toleranceS = 300): { ok: boolean; reason?: string } {
+export function verify(
+  secret: string,
+  header: string,
+  body: string,
+  nowUnix: number,
+  toleranceS = 300,
+): { ok: boolean; reason?: string } {
   let t = "";
   const v1: string[] = [];
   for (const p of header.split(",")) {
@@ -19,8 +25,10 @@ export function verify(secret: string, header: string, body: string, nowUnix: nu
     if (k === "v1") v1.push(val);
   }
   const ts = Number(t);
-  if (!t || !Number.isInteger(ts) || !v1.length) return { ok: false, reason: "malformed signature header" };
-  if (Math.abs(nowUnix - ts) > toleranceS) return { ok: false, reason: `timestamp outside ${toleranceS}s tolerance` };
+  if (!t || !Number.isInteger(ts) || !v1.length)
+    return { ok: false, reason: "malformed signature header" };
+  if (Math.abs(nowUnix - ts) > toleranceS)
+    return { ok: false, reason: `timestamp outside ${toleranceS}s tolerance` };
   const want = new TextEncoder().encode(sign(secret, body, ts).split("v1=")[1] ?? "");
   // Several v1 entries are allowed during secret rotation.
   const hit = v1.some((v) => {
@@ -40,8 +48,15 @@ export async function webhooks(e: Env): Promise<unknown> {
   if (sub === "verify") {
     const header = str(a, "--signature");
     const file = str(a, "--file");
-    if (!secret || !header || !file) throw usage("bivrotha webhooks verify --secret s --signature 't=..,v1=..' --file body.json");
-    const r = verify(secret, header, readFileSync(file, "utf8"), now(), Number(str(a, "--tolerance") ?? 300));
+    if (!secret || !header || !file)
+      throw usage("bivrotha webhooks verify --secret s --signature 't=..,v1=..' --file body.json");
+    const r = verify(
+      secret,
+      header,
+      readFileSync(file, "utf8"),
+      now(),
+      Number(str(a, "--tolerance") ?? 300),
+    );
     if (!r.ok) throw new CliError(`invalid: ${r.reason}`, EXIT.INVALID);
     return { valid: true };
   }
@@ -52,10 +67,21 @@ export async function webhooks(e: Env): Promise<unknown> {
   }
   if (sub === "trigger") {
     // Send a signed sample delivery to a local endpoint, to test a receiver end to end.
-    const url = need(a, 2, "bivrotha webhooks trigger <url> --secret s [--event name] [--data '{...}']");
+    const url = need(
+      a,
+      2,
+      "bivrotha webhooks trigger <url> --secret s [--event name] [--data '{...}']",
+    );
     if (!secret) throw usage("--secret (or BIVROTHA_WEBHOOK_SECRET) is required");
     const event = str(a, "--event") ?? "destination.delivery";
-    const body = str(a, "--data") ?? JSON.stringify({ type: event, id: `evt_test_${now()}`, createdAt: new Date().toISOString(), data: { test: true } });
+    const body =
+      str(a, "--data") ??
+      JSON.stringify({
+        type: event,
+        id: `evt_test_${now()}`,
+        createdAt: new Date().toISOString(),
+        data: { test: true },
+      });
     const r = await e.fetch(url, {
       method: "POST",
       headers: {
@@ -91,13 +117,25 @@ function listen(e: Env, secret: string | undefined): Promise<number> {
         return Array.isArray(v) ? v[0] : v;
       };
       const sig = h("x-bivrotha-signature");
-      const check = secret ? (sig ? verify(secret, sig, body, now()) : { ok: false, reason: "no signature header" }) : undefined;
-      e.io.out(`${new Date().toISOString().slice(11, 19)}  ${h("x-bivrotha-event") ?? req.method}  ${check ? (check.ok ? "signature ok" : `SIGNATURE ${check.reason}`) : "unverified (no --secret)"}  ${body.slice(0, 200)}\n`);
+      const check = secret
+        ? sig
+          ? verify(secret, sig, body, now())
+          : { ok: false, reason: "no signature header" }
+        : undefined;
+      e.io.out(
+        `${new Date().toISOString().slice(11, 19)}  ${h("x-bivrotha-event") ?? req.method}  ${check ? (check.ok ? "signature ok" : `SIGNATURE ${check.reason}`) : "unverified (no --secret)"}  ${body.slice(0, 200)}\n`,
+      );
       let status = check && !check.ok ? 401 : 200;
       if (fwd && status === 200) {
         try {
           const headers: Record<string, string> = {};
-          for (const k of ["content-type", "user-agent", "x-bivrotha-event", "x-bivrotha-delivery", "x-bivrotha-signature"]) {
+          for (const k of [
+            "content-type",
+            "user-agent",
+            "x-bivrotha-event",
+            "x-bivrotha-delivery",
+            "x-bivrotha-signature",
+          ]) {
             const v = h(k);
             if (v) headers[k] = v;
           }
@@ -115,7 +153,9 @@ function listen(e: Env, secret: string | undefined): Promise<number> {
   });
   return new Promise((resolve) => {
     server.listen(port, "127.0.0.1", () =>
-      e.io.err(`listening on http://127.0.0.1:${port}${fwd ? `, forwarding to ${fwd}` : ""}${secret ? ", verifying signatures" : ""}. Ctrl-C to stop.\n`),
+      e.io.err(
+        `listening on http://127.0.0.1:${port}${fwd ? `, forwarding to ${fwd}` : ""}${secret ? ", verifying signatures" : ""}. Ctrl-C to stop.\n`,
+      ),
     );
     process.on("SIGINT", () => {
       server.close();

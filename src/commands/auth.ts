@@ -88,7 +88,11 @@ export async function login(e: Env, a: Args): Promise<number> {
   const profile: Profile = { ...prev, apiUrl, ...(org ? { org } : {}) };
   const edge = str(a, "--edge");
   if (edge) profile.edgeUrl = edge;
-  const next: ConfigFile = { ...cfg, current: name, profiles: { ...cfg.profiles, [name]: profile } };
+  const next: ConfigFile = {
+    ...cfg,
+    current: name,
+    profiles: { ...cfg.profiles, [name]: profile },
+  };
   e.secrets.set(`token:${name}`, token);
   writeConfig(e.dir, next);
   e.io.err(`Logged in to ${apiUrl} as profile "${name}" (token in ${e.secrets.kind}).\n`);

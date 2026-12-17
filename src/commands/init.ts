@@ -6,7 +6,18 @@ import { readConfig, writeConfig } from "../ctx.ts";
 import { client, envelope } from "../http.ts";
 import type { Env } from "./env.ts";
 
-export type Framework = "next" | "react" | "vue" | "svelte" | "node" | "react-native" | "python" | "go" | "ruby" | "php" | "html";
+export type Framework =
+  | "next"
+  | "react"
+  | "vue"
+  | "svelte"
+  | "node"
+  | "react-native"
+  | "python"
+  | "go"
+  | "ruby"
+  | "php"
+  | "html";
 
 export interface Detected {
   framework: Framework;
@@ -19,27 +30,105 @@ export interface Detected {
 }
 
 const pm = (dir: string): string =>
-  existsSync(join(dir, "pnpm-lock.yaml")) ? "pnpm" : existsSync(join(dir, "yarn.lock")) ? "yarn" : existsSync(join(dir, "bun.lockb")) ? "bun" : "npm";
+  existsSync(join(dir, "pnpm-lock.yaml"))
+    ? "pnpm"
+    : existsSync(join(dir, "yarn.lock"))
+      ? "yarn"
+      : existsSync(join(dir, "bun.lockb"))
+        ? "bun"
+        : "npm";
 
 /** Look at the project files, not the network (CLI-3). */
 export function detect(dir: string): Detected {
   const has = (f: string) => existsSync(join(dir, f));
   if (has("package.json")) {
-    const p = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+    const p = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
     const deps = { ...p.dependencies, ...p.devDependencies };
     const m = pm(dir);
     const add = (pkg: string): [string, string[]] => [m, [m === "npm" ? "install" : "add", pkg]];
-    if (deps["react-native"]) return { framework: "react-native", pkg: "@bivrotha/react-native", install: add("@bivrotha/react-native"), envFile: ".env", publicPrefix: "" };
-    if (deps.next) return { framework: "next", pkg: "@bivrotha/sdk", install: add("@bivrotha/sdk"), envFile: ".env.local", publicPrefix: "NEXT_PUBLIC_" };
-    if (deps.vue || deps.nuxt) return { framework: "vue", pkg: "@bivrotha/sdk", install: add("@bivrotha/sdk"), envFile: ".env", publicPrefix: "VITE_" };
-    if (deps.svelte || deps["@sveltejs/kit"]) return { framework: "svelte", pkg: "@bivrotha/sdk", install: add("@bivrotha/sdk"), envFile: ".env", publicPrefix: "PUBLIC_" };
-    if (deps.react) return { framework: "react", pkg: "@bivrotha/sdk", install: add("@bivrotha/sdk"), envFile: ".env", publicPrefix: deps.vite ? "VITE_" : "REACT_APP_" };
-    return { framework: "node", pkg: "@bivrotha/node", install: add("@bivrotha/node"), envFile: ".env", publicPrefix: "" };
+    if (deps["react-native"])
+      return {
+        framework: "react-native",
+        pkg: "@bivrotha/react-native",
+        install: add("@bivrotha/react-native"),
+        envFile: ".env",
+        publicPrefix: "",
+      };
+    if (deps.next)
+      return {
+        framework: "next",
+        pkg: "@bivrotha/sdk",
+        install: add("@bivrotha/sdk"),
+        envFile: ".env.local",
+        publicPrefix: "NEXT_PUBLIC_",
+      };
+    if (deps.vue || deps.nuxt)
+      return {
+        framework: "vue",
+        pkg: "@bivrotha/sdk",
+        install: add("@bivrotha/sdk"),
+        envFile: ".env",
+        publicPrefix: "VITE_",
+      };
+    if (deps.svelte || deps["@sveltejs/kit"])
+      return {
+        framework: "svelte",
+        pkg: "@bivrotha/sdk",
+        install: add("@bivrotha/sdk"),
+        envFile: ".env",
+        publicPrefix: "PUBLIC_",
+      };
+    if (deps.react)
+      return {
+        framework: "react",
+        pkg: "@bivrotha/sdk",
+        install: add("@bivrotha/sdk"),
+        envFile: ".env",
+        publicPrefix: deps.vite ? "VITE_" : "REACT_APP_",
+      };
+    return {
+      framework: "node",
+      pkg: "@bivrotha/node",
+      install: add("@bivrotha/node"),
+      envFile: ".env",
+      publicPrefix: "",
+    };
   }
-  if (has("requirements.txt") || has("pyproject.toml")) return { framework: "python", pkg: "bivrotha", install: ["pip", ["install", "bivrotha"]], envFile: ".env", publicPrefix: "" };
-  if (has("go.mod")) return { framework: "go", pkg: "github.com/bivrotha-dev/bivrotha-go", install: ["go", ["get", "github.com/bivrotha-dev/bivrotha-go"]], envFile: ".env", publicPrefix: "" };
-  if (has("Gemfile")) return { framework: "ruby", pkg: "bivrotha", install: ["bundle", ["add", "bivrotha"]], envFile: ".env", publicPrefix: "" };
-  if (has("composer.json")) return { framework: "php", pkg: "bivrotha/bivrotha", install: ["composer", ["require", "bivrotha/bivrotha"]], envFile: ".env", publicPrefix: "" };
+  if (has("requirements.txt") || has("pyproject.toml"))
+    return {
+      framework: "python",
+      pkg: "bivrotha",
+      install: ["pip", ["install", "bivrotha"]],
+      envFile: ".env",
+      publicPrefix: "",
+    };
+  if (has("go.mod"))
+    return {
+      framework: "go",
+      pkg: "github.com/bivrotha-dev/bivrotha-go",
+      install: ["go", ["get", "github.com/bivrotha-dev/bivrotha-go"]],
+      envFile: ".env",
+      publicPrefix: "",
+    };
+  if (has("Gemfile"))
+    return {
+      framework: "ruby",
+      pkg: "bivrotha",
+      install: ["bundle", ["add", "bivrotha"]],
+      envFile: ".env",
+      publicPrefix: "",
+    };
+  if (has("composer.json"))
+    return {
+      framework: "php",
+      pkg: "bivrotha/bivrotha",
+      install: ["composer", ["require", "bivrotha/bivrotha"]],
+      envFile: ".env",
+      publicPrefix: "",
+    };
   return { framework: "html", envFile: ".env", publicPrefix: "" };
 }
 
@@ -51,7 +140,10 @@ export function snippet(d: Detected, edgeUrl: string): { file: string; code: str
     case "react":
     case "vue":
     case "svelte": {
-      const env = d.publicPrefix === "NEXT_PUBLIC_" || d.publicPrefix === "REACT_APP_" ? `process.env.${pub}` : `import.meta.env.${pub}`;
+      const env =
+        d.publicPrefix === "NEXT_PUBLIC_" || d.publicPrefix === "REACT_APP_"
+          ? `process.env.${pub}`
+          : `import.meta.env.${pub}`;
       return {
         file: "bivrotha.ts",
         code: `import { init, track } from "@bivrotha/sdk";
@@ -130,14 +222,20 @@ export async function init(e: Env): Promise<number> {
   const d = detect(cwd);
   const ctx = e.ctx();
   const c = client(ctx, e.fetch);
-  if (!ctx.org) throw new CliError("pick an org first: bivrotha use org <id> (see bivrotha orgs list)", EXIT.USAGE);
+  if (!ctx.org)
+    throw new CliError(
+      "pick an org first: bivrotha use org <id> (see bivrotha orgs list)",
+      EXIT.USAGE,
+    );
   const say = (s: string) => e.io.err(`${s}\n`);
   say(`Detected ${d.framework}${d.pkg ? ` (SDK ${d.pkg})` : ""}.`);
 
   let propertyId = str(a, "--property") ?? ctx.property;
   let publicKey = "";
   if (!propertyId) {
-    const p = (await c.mgmt("POST", "properties", { body: { orgId: ctx.org, environment: str(a, "--env") ?? "dev" } })) as { id: string; publicKey?: string };
+    const p = (await c.mgmt("POST", "properties", {
+      body: { orgId: ctx.org, environment: str(a, "--env") ?? "dev" },
+    })) as { id: string; publicKey?: string };
     propertyId = p.id;
     publicKey = p.publicKey ?? "";
     say(`Created property ${propertyId} (${str(a, "--env") ?? "dev"}).`);
@@ -145,7 +243,10 @@ export async function init(e: Env): Promise<number> {
     const p = (await c.mgmt("GET", `properties/${propertyId}`)) as { publicKey?: string };
     publicKey = p.publicKey ?? "";
   }
-  const key = (await c.mgmt("POST", "keys", { body: { orgId: ctx.org, propertyId } })) as { secret?: string; id?: string };
+  const key = (await c.mgmt("POST", "keys", { body: { orgId: ctx.org, propertyId } })) as {
+    secret?: string;
+    id?: string;
+  };
   if (!key.secret) throw new CliError("key creation returned no secret");
   say(`Issued a server key (${key.id ?? "new"}).`);
 
@@ -198,6 +299,8 @@ export async function init(e: Env): Promise<number> {
     say(`Test event failed: ${err instanceof Error ? err.message : err}`);
     return EXIT.ERROR;
   }
-  say(`\nNext: wire ${s.file} into your app, then run \`bivrotha doctor\` and \`bivrotha events tail\`.`);
+  say(
+    `\nNext: wire ${s.file} into your app, then run \`bivrotha doctor\` and \`bivrotha events tail\`.`,
+  );
   return EXIT.OK;
 }

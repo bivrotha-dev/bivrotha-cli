@@ -179,8 +179,7 @@ export async function runConfig(
       `Kept ${p.drifted.length} dashboard edit(s). Paste these live values into your config:\n${adoptYaml(p.drifted)}`,
     );
 
-  if (cmd === "plan")
-    return rest.includes("--detailed-exitcode") && p.changes.length ? 2 : 0;
+  if (cmd === "plan") return rest.includes("--detailed-exitcode") && p.changes.length ? 2 : 0;
 
   if (p.sens.length && !approved) {
     io.err(
@@ -227,7 +226,12 @@ async function approval(rest: string[], io: IO, defaults: Partial<Api> = {}): Pr
     return 0;
   }
   if ((sub === "approve" || sub === "reject") && args[0]) {
-    const a = await decideApproval(apiFrom(args, process.env, defaults), args[0], sub, opt(args, "--comment") ?? "");
+    const a = await decideApproval(
+      apiFrom(args, process.env, defaults),
+      args[0],
+      sub,
+      opt(args, "--comment") ?? "",
+    );
     io.out(`Approval ${a.id}: ${a.status}\n`);
     return 0;
   }

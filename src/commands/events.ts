@@ -84,7 +84,11 @@ export async function events(e: Env): Promise<unknown> {
   const sub = need(a, 1, "bivrotha events send|tail|get|replay|import");
   const c = client(e.ctx(), e.fetch);
   if (sub === "send") {
-    const name = need(a, 2, "bivrotha events send <name> [--data '{...}'] [--subject s] [--purpose p] [--dry-run]");
+    const name = need(
+      a,
+      2,
+      "bivrotha events send <name> [--data '{...}'] [--subject s] [--purpose p] [--dry-run]",
+    );
     const ev = toEnvelope(
       {
         name,
@@ -94,7 +98,10 @@ export async function events(e: Env): Promise<unknown> {
       purposes(a),
     );
     // EDGE-4 dry run: validate and report, store nothing.
-    return c.edge("POST", "v1/events", { body: ev, query: has(a, "--dry-run") ? { dryRun: 1 } : {} });
+    return c.edge("POST", "v1/events", {
+      body: ev,
+      query: has(a, "--dry-run") ? { dryRun: 1 } : {},
+    });
   }
   if (sub === "get") {
     const id = need(a, 2, "bivrotha events get <eventId>");
@@ -107,13 +114,18 @@ export async function events(e: Env): Promise<unknown> {
       const hit = [...(j.quarantine ?? []), ...(j.dlq ?? [])].find((x) =>
         JSON.stringify(x).includes(id),
       );
-      if (!hit) throw new CliError(`event ${id}: no receipt, not quarantined, not dead-lettered`, EXIT.NOT_FOUND);
+      if (!hit)
+        throw new CliError(
+          `event ${id}: no receipt, not quarantined, not dead-lettered`,
+          EXIT.NOT_FOUND,
+        );
       return hit;
     }
   }
   if (sub === "replay") {
     const ids = a.pos.slice(2);
-    if (!ids.length && !has(a, "--all")) throw usage("bivrotha events replay <deadLetterId...> | --all");
+    if (!ids.length && !has(a, "--all"))
+      throw usage("bivrotha events replay <deadLetterId...> | --all");
     let list = ids;
     if (has(a, "--all")) {
       const j = (await c.mgmt("GET", "events")) as { dlq?: { id: string }[] };
@@ -129,14 +141,17 @@ export async function events(e: Env): Promise<unknown> {
     let accepted = 0;
     const failures: unknown[] = [];
     for (let i = 0; i < rows.length; i += size) {
-      const r = (await c.edge("POST", "v1/batch", { body: { events: rows.slice(i, i + size) } })) as {
+      const r = (await c.edge("POST", "v1/batch", {
+        body: { events: rows.slice(i, i + size) },
+      })) as {
         accepted?: number;
         rejected?: unknown[];
         errors?: unknown[];
       };
       accepted += r?.accepted ?? 0;
       failures.push(...(r?.rejected ?? r?.errors ?? []));
-      if (!has(a, "--quiet", "-q")) e.io.err(`sent ${Math.min(i + size, rows.length)}/${rows.length}\n`);
+      if (!has(a, "--quiet", "-q"))
+        e.io.err(`sent ${Math.min(i + size, rows.length)}/${rows.length}\n`);
     }
     return { total: rows.length, accepted, failures };
   }
@@ -155,8 +170,14 @@ async function tail(e: Env): Promise<number> {
   let r = await c.fetch(`${ctx.apiUrl}/api/v1/events/tail?${q}`, { headers });
   if (r.status === 404 || r.status === 405)
     r = await c.fetch(`${ctx.apiUrl}/api/v1/observability/tail?${q}`, { headers });
-  if (!r.ok) throw new CliError(`tail: HTTP ${r.status}`, r.status === 401 || r.status === 403 ? EXIT.AUTH : EXIT.ERROR);
-  const body = r.body as { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> } } | undefined;
+  if (!r.ok)
+    throw new CliError(
+      `tail: HTTP ${r.status}`,
+      r.status === 401 || r.status === 403 ? EXIT.AUTH : EXIT.ERROR,
+    );
+  const body = r.body as
+    | { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> } }
+    | undefined;
   if (!body) throw new CliError("tail: no stream body");
   const reader = body.getReader();
   const dec = new TextDecoder();
@@ -184,4 +205,3 @@ async function tail(e: Env): Promise<number> {
     }
   }
 }
-

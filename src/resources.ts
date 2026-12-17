@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { type Args, CliError, EXIT, need, str, usage } from "./args.ts";
 import { parseYaml } from "./apply/yaml.ts";
+import { type Args, CliError, EXIT, need, str, usage } from "./args.ts";
 import type { Client } from "./http.ts";
 
 export type Verb = "list" | "get" | "create" | "update" | "delete";
@@ -48,20 +48,117 @@ export const RESOURCES: Resource[] = [
     actions: { rotate: ["POST", "rotate"], revoke: ["DELETE", ""] },
     note: "delete and revoke are the same call; rotate keeps the old key for the grace window",
   },
-  { name: "tokens", aliases: ["token"], path: "tokens", verbs: ["list", "create", "delete"], key: "path", actions: { revoke: ["DELETE", ""] } },
-  { name: "sources", aliases: ["source"], path: "sources", verbs: ["list", "get", "create", "update", "delete"], key: "path", update: "PUT" },
-  { name: "schemas", aliases: ["schema"], path: "schemas", verbs: ["list", "get", "create", "update", "delete"], key: "event", update: "PUT-collection" },
-  { name: "audiences", aliases: ["audience"], path: "audiences", verbs: ["list", "get", "create", "update", "delete"], key: "path", getById: true, update: "PUT" },
-  { name: "flags", aliases: ["flag", "experiments"], path: "flags", verbs: ["list", "get", "create", "update", "delete"], key: "key", update: "PUT-collection", property: true },
-  { name: "journeys", aliases: ["journey"], path: "journeys", verbs: ["list", "get", "create"], key: "path", actions: { run: ["POST", ""] } },
-  { name: "predictions", aliases: ["prediction"], path: "predictions", verbs: ["list", "get", "create", "delete"], key: "name" },
-  { name: "destinations", aliases: ["destination", "dest"], path: "destinations", verbs: ["list", "get", "create", "update", "delete"], key: "path", getById: true, update: "PUT", actions: { test: ["POST", "test"] } },
-  { name: "connectors", aliases: ["connector"], path: "connectors", verbs: ["list", "get", "create"], key: "path" },
-  { name: "transformations", aliases: ["transformation", "tx"], path: "transformations", verbs: ["list", "get", "create", "update", "delete"], key: "path", update: "PUT" },
-  { name: "models", aliases: ["warehouse", "warehouse-models", "model"], path: "warehouse/models", verbs: ["list", "get", "create", "delete"], key: "id", actions: { run: ["PATCH", ""] } },
-  { name: "catalog", path: "audiences/catalog", verbs: ["list", "get", "update"], key: "id", update: "PUT-collection" },
-  { name: "rules", aliases: ["identity-rules", "identity"], path: "identity/rules", verbs: ["list", "get", "create"], key: "id" },
-  { name: "users", aliases: ["user", "members"], path: "users", verbs: ["list", "get", "create"], key: "id" },
+  {
+    name: "tokens",
+    aliases: ["token"],
+    path: "tokens",
+    verbs: ["list", "create", "delete"],
+    key: "path",
+    actions: { revoke: ["DELETE", ""] },
+  },
+  {
+    name: "sources",
+    aliases: ["source"],
+    path: "sources",
+    verbs: ["list", "get", "create", "update", "delete"],
+    key: "path",
+    update: "PUT",
+  },
+  {
+    name: "schemas",
+    aliases: ["schema"],
+    path: "schemas",
+    verbs: ["list", "get", "create", "update", "delete"],
+    key: "event",
+    update: "PUT-collection",
+  },
+  {
+    name: "audiences",
+    aliases: ["audience"],
+    path: "audiences",
+    verbs: ["list", "get", "create", "update", "delete"],
+    key: "path",
+    getById: true,
+    update: "PUT",
+  },
+  {
+    name: "flags",
+    aliases: ["flag", "experiments"],
+    path: "flags",
+    verbs: ["list", "get", "create", "update", "delete"],
+    key: "key",
+    update: "PUT-collection",
+    property: true,
+  },
+  {
+    name: "journeys",
+    aliases: ["journey"],
+    path: "journeys",
+    verbs: ["list", "get", "create"],
+    key: "path",
+    actions: { run: ["POST", ""] },
+  },
+  {
+    name: "predictions",
+    aliases: ["prediction"],
+    path: "predictions",
+    verbs: ["list", "get", "create", "delete"],
+    key: "name",
+  },
+  {
+    name: "destinations",
+    aliases: ["destination", "dest"],
+    path: "destinations",
+    verbs: ["list", "get", "create", "update", "delete"],
+    key: "path",
+    getById: true,
+    update: "PUT",
+    actions: { test: ["POST", "test"] },
+  },
+  {
+    name: "connectors",
+    aliases: ["connector"],
+    path: "connectors",
+    verbs: ["list", "get", "create"],
+    key: "path",
+  },
+  {
+    name: "transformations",
+    aliases: ["transformation", "tx"],
+    path: "transformations",
+    verbs: ["list", "get", "create", "update", "delete"],
+    key: "path",
+    update: "PUT",
+  },
+  {
+    name: "models",
+    aliases: ["warehouse", "warehouse-models", "model"],
+    path: "warehouse/models",
+    verbs: ["list", "get", "create", "delete"],
+    key: "id",
+    actions: { run: ["PATCH", ""] },
+  },
+  {
+    name: "catalog",
+    path: "audiences/catalog",
+    verbs: ["list", "get", "update"],
+    key: "id",
+    update: "PUT-collection",
+  },
+  {
+    name: "rules",
+    aliases: ["identity-rules", "identity"],
+    path: "identity/rules",
+    verbs: ["list", "get", "create"],
+    key: "id",
+  },
+  {
+    name: "users",
+    aliases: ["user", "members"],
+    path: "users",
+    verbs: ["list", "get", "create"],
+    key: "id",
+  },
 ];
 
 export function findResource(name: string): Resource | undefined {
@@ -100,7 +197,8 @@ export async function runResource(c: Client, r: Resource, a: Args): Promise<unkn
   if (action) {
     const id = need(a, 2, `bivrotha ${r.name} ${verb} <id>`);
     const [m, sub] = action;
-    if (r.key === "path") return c.mgmt(m, [r.path, id, sub].filter(Boolean).join("/"), { query: pq });
+    if (r.key === "path")
+      return c.mgmt(m, [r.path, id, sub].filter(Boolean).join("/"), { query: pq });
     return c.mgmt(m, r.path, { query: { ...pq, [r.key]: id } });
   }
   if (!(r.verbs as string[]).includes(verb)) {
@@ -122,20 +220,27 @@ export async function runResource(c: Client, r: Resource, a: Args): Promise<unkn
     case "create":
       return c.mgmt("POST", r.path, {
         query: pq,
-        body: { ...(c.ctx.org && r.path === "properties" ? { orgId: c.ctx.org } : {}), ...readBody(a) },
+        body: {
+          ...(c.ctx.org && r.path === "properties" ? { orgId: c.ctx.org } : {}),
+          ...readBody(a),
+        },
       });
     case "update": {
       const body = readBody(a);
       if (r.update === "PUT-collection") {
         const id = a.pos[2];
-        return c.mgmt("PUT", r.path, { query: pq, body: id ? { [r.key === "event" ? "eventName" : r.key]: id, ...body } : body });
+        return c.mgmt("PUT", r.path, {
+          query: pq,
+          body: id ? { [r.key === "event" ? "eventName" : r.key]: id, ...body } : body,
+        });
       }
       const id = need(a, 2, `bivrotha ${r.name} update <id> --data '{...}'`);
       return c.mgmt(r.update ?? "PUT", `${r.path}/${encodeURIComponent(id)}`, { query: pq, body });
     }
     case "delete": {
       const id = need(a, 2, `bivrotha ${r.name} delete <id>`);
-      if (r.key === "path") return c.mgmt("DELETE", `${r.path}/${encodeURIComponent(id)}`, { query: pq });
+      if (r.key === "path")
+        return c.mgmt("DELETE", `${r.path}/${encodeURIComponent(id)}`, { query: pq });
       return c.mgmt("DELETE", r.path, { query: { ...pq, [r.key]: id } });
     }
   }

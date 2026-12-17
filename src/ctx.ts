@@ -86,7 +86,10 @@ export function osSecrets(dir: string): Secrets {
       // -w as the last argument makes `security` prompt; the value is passed as an argument instead.
       // shortcut: the token is briefly visible in the process list to the same user, upgrade to a keychain binding if that matters.
       set: (a, v) => {
-        if (ok("security", ["add-generic-password", "-U", "-s", SERVICE, "-a", a, "-w", v]) === undefined)
+        if (
+          ok("security", ["add-generic-password", "-U", "-s", SERVICE, "-a", a, "-w", v]) ===
+          undefined
+        )
           throw new CliError("could not write to the macOS keychain");
       },
       delete: (a) => void ok("security", ["delete-generic-password", "-s", SERVICE, "-a", a]),
@@ -94,11 +97,15 @@ export function osSecrets(dir: string): Secrets {
   if (platform() === "linux" && ok("secret-tool", ["--version"]) !== undefined)
     return {
       kind: "libsecret",
-      get: (a) => ok("secret-tool", ["lookup", "service", SERVICE, "account", a])?.trim() || undefined,
+      get: (a) =>
+        ok("secret-tool", ["lookup", "service", SERVICE, "account", a])?.trim() || undefined,
       set: (a, v) => {
         if (
-          ok("secret-tool", ["store", "--label", "Bivrotha CLI", "service", SERVICE, "account", a], v) ===
-          undefined
+          ok(
+            "secret-tool",
+            ["store", "--label", "Bivrotha CLI", "service", SERVICE, "account", a],
+            v,
+          ) === undefined
         )
           throw new CliError("could not write to the secret service");
       },
@@ -144,7 +151,10 @@ export function resolveCtx(
   const profileName = str(a, "--profile") ?? v("PROFILE") ?? file.current ?? "default";
   const profile = file.profiles[profileName] ?? {};
   if (str(a, "--profile") && !file.profiles[profileName])
-    throw new CliError(`no profile "${profileName}"; run: bivrotha login --profile ${profileName}`, EXIT.USAGE);
+    throw new CliError(
+      `no profile "${profileName}"; run: bivrotha login --profile ${profileName}`,
+      EXIT.USAGE,
+    );
   const envName = str(a, "--env") ?? v("ENV");
   let property = str(a, "--property") ?? v("PROPERTY_ID");
   if (envName) {
@@ -165,7 +175,10 @@ export function resolveCtx(
     profileName,
     profile,
     apiUrl: (str(a, "--api") ?? v("API_URL") ?? profile.apiUrl ?? DEFAULT_API).replace(/\/+$/, ""),
-    edgeUrl: (str(a, "--edge") ?? v("EDGE_URL") ?? profile.edgeUrl ?? DEFAULT_EDGE).replace(/\/+$/, ""),
+    edgeUrl: (str(a, "--edge") ?? v("EDGE_URL") ?? profile.edgeUrl ?? DEFAULT_EDGE).replace(
+      /\/+$/,
+      "",
+    ),
     token,
     org: str(a, "--org") ?? v("ORG") ?? profile.org,
     property,

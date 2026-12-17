@@ -51,9 +51,10 @@ declare module "node:http" {
     writeHead(status: number, headers?: Record<string, string>): void;
     end(body?: string): void;
   }
-  export function createServer(
-    l: (req: IncomingMessage, res: ServerResponse) => void,
-  ): { listen(port: number, host: string, cb?: () => void): void; close(): void };
+  export function createServer(l: (req: IncomingMessage, res: ServerResponse) => void): {
+    listen(port: number, host: string, cb?: () => void): void;
+    close(): void;
+  };
 }
 declare module "node:readline/promises" {
   export function createInterface(o: { input: unknown; output: unknown }): {
