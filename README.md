@@ -1,4 +1,4 @@
-# Bivrotha CLI
+# @bivrotha/cli
 
 `bivrotha` (alias `bv`) manages a Bivrotha account from the terminal and from CI: sign in, create a
 property and send the first event, check an integration end to end, look up profiles, query
