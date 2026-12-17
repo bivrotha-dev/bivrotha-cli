@@ -126,7 +126,7 @@ function fakeApi(init: { policy?: { requireApproval: boolean; sensitiveKinds: st
       st.approvals.push(a);
       return ok(a, 201);
     }
-    if (path === "experiments")
+    if (path === "consent/settings")
       return { ok: false, status: 404, json: async () => ({ error: "not_found" }) };
     return ok([]);
   };
@@ -340,8 +340,8 @@ describe("adapters", () => {
   it("says which endpoint is missing for kinds the server lacks", async () => {
     const f = fakeApi();
     await expect(
-      planAgainstLive(api(f.http as never), configFromRaw({ experiments: [{ name: "e" }] }), false),
-    ).rejects.toThrow(/FLG-2/);
+      planAgainstLive(api(f.http as never), configFromRaw({ consent: [{ propertyId: P1 }] }), false),
+    ).rejects.toThrow(/consent settings API \(CON-2/);
   });
 
   it("never compares write-only secrets", () => {
