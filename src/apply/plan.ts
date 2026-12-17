@@ -43,6 +43,7 @@ export function configFromRaw(raw: Record<string, unknown> | null): Config {
     cfg[k as Kind] = list.map((raw0) => {
       const it = raw0 as Record<string, unknown>;
       if (!it || typeof it !== "object") throw new Error(`${k}: items must be maps`);
+      a.check?.(it);
       const name = typeof it.name === "string" && it.name ? it.name : a.label?.(it);
       if (!name || name === "undefined") throw new Error(`${k}: item without name`);
       const item = { ...it, name } as Item;

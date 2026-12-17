@@ -30,6 +30,8 @@ export interface Adapter {
   key(i: Item): string;
   /** Display name when the YAML item has no `name` (keyed by property, email...). */
   label?(raw: Record<string, unknown>): string;
+  /** Throws on a YAML item this kind cannot take (runs before the name is resolved). */
+  check?(raw: Record<string, unknown>): void;
   /** A single map in the YAML instead of a list. */
   singleton?: boolean;
   /** Items reference a property by `property: <name|uuid>` or `propertyId`. */
@@ -276,6 +278,23 @@ export const adapters = {
   flags: {
     key: scoped,
     property: true,
+    // docs/flags.md writes a flag as propertyId + key; the key is then its name.
+    check(r) {
+      if (r.key === undefined) return;
+      if (!(r.propertyId ?? r.property)) throw new Error("flags: an item needs propertyId and key");
+      if (r.name !== undefined && r.name !== r.key)
+        throw new Error(`flags: name must be the key "${String(r.key)}"`);
+    },
+    label: (r) => String(r.key),
+    // live lists the key as the name and schedule times as ISO instants (toISOString)
+    view(d) {
+      const v: Item = { ...without(d, "key"), name: d.name };
+      for (const t of ["start_at", "end_at"] as const) {
+        const ms = typeof d[t] === "string" ? Date.parse(d[t] as string) : Number.NaN;
+        if (!Number.isNaN(ms)) v[t] = new Date(ms).toISOString();
+      }
+      return v;
+    },
     async list(ctx, desired) {
       const out: Item[] = [];
       for (const p of propIds(ctx, desired))

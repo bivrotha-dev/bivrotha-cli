@@ -80,6 +80,14 @@ const VALUED = new Set([
   "--reason",
   "--flag",
   "--ship",
+  "--body",
+  "--by",
+  "--deny",
+  "--item",
+  "--measure",
+  "--notice",
+  "--region",
+  "--strategy",
 ]);
 
 export interface Args {

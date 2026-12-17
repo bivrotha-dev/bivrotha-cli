@@ -70,7 +70,7 @@ flags:
 describe("flags in config as code", () => {
   it("names flags by property and key and rejects a mismatched name", () => {
     const cfg = parseConfig(yaml);
-    expect(cfg.flags?.[0]?.name).toBe(`${P}/new_nav`);
+    expect(cfg.flags?.[0]?.name).toBe("new_nav");
     expect(() => parseConfig(`flags:\n  - key: x\n`)).toThrow(/propertyId and key/);
     expect(() =>
       parseConfig(`flags:\n  - propertyId: "${P}"\n    key: x\n    name: other\n`),
@@ -81,7 +81,7 @@ describe("flags in config as code", () => {
     const cfg = parseConfig(yaml);
     const empty = fake();
     const changes = await planAgainstLive(empty.api, cfg, false);
-    expect(changes.map((c) => `${c.op} ${c.name}`)).toEqual([`create ${P}/new_nav`]);
+    expect(changes.map((c) => `${c.op} ${c.name}`)).toEqual(["create new_nav"]);
     await applyChanges({ ...empty.api, confirmProd: true }, changes);
     const put = empty.log.find((l) => l.method === "PUT");
     expect(put?.path).toMatch(new RegExp(`^flags\\?propertyId=${P}&org=o1&orgId=o1$`));
@@ -97,7 +97,7 @@ describe("flags in config as code", () => {
       { ...live, key: "old" },
     ]);
     const c2 = await planAgainstLive(drift.api, cfg, true);
-    expect(c2.map((c) => `${c.op} ${c.name}`)).toEqual([`update ${P}/new_nav`, `delete ${P}/old`]);
+    expect(c2.map((c) => `${c.op} ${c.name}`)).toEqual(["update new_nav", "delete old"]);
     await applyChanges(drift.api, c2);
     expect(drift.log.at(-1)).toMatchObject({ method: "DELETE" });
     expect(drift.log.at(-1)?.path).toContain("&key=old");
