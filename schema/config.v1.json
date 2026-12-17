@@ -698,7 +698,6 @@
         "required": [
           "name",
           "driver",
-          "dsnEnv",
           "query",
           "primaryKey",
           "mapping"
@@ -733,9 +732,15 @@
               "bigquery"
             ]
           },
+          "connectionId": {
+            "type": "string",
+            "description": "A self-serve warehouse connection (warehouseConnections) with sealed credentials."
+          },
           "dsnEnv": {
             "type": "string",
-            "pattern": "^BV_WH_[A-Z0-9_]+$"
+            "pattern": "^BV_WH_[A-Z0-9_]+$",
+            "deprecated": true,
+            "description": "Deprecated operator-only env var; refused unless the operator enables it. Use connectionId."
           },
           "query": {
             "type": "string",
