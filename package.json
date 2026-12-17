@@ -1,11 +1,21 @@
 {
   "name": "@bivrotha/cli",
-  "version": "0.1.0",
-  "repository": { "type": "git", "url": "git+https://github.com/bivrotha-dev/bivrotha-cli.git" },
+  "version": "0.2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bivrotha-dev/bivrotha-cli.git"
+  },
   "license": "Apache-2.0",
   "type": "module",
-  "bin": { "net": "./dist/bin.js" },
-  "files": ["dist"],
+  "bin": {
+    "bivrotha": "./dist/bin.js",
+    "bv": "./dist/bin.js",
+    "net": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "action"
+  ],
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "lint": "biome ci .",
@@ -16,5 +26,18 @@
     "@biomejs/biome": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
-  }
+  },
+  "description": "Bivrotha CLI: login, init, doctor, events, profiles, analytics, every resource, and config as code (plan/apply/export).",
+  "keywords": [
+    "bivrotha",
+    "cdp",
+    "cli",
+    "analytics",
+    "consent",
+    "config-as-code"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "homepage": "https://bivrotha.com/docs/cli"
 }

@@ -1,0 +1,121 @@
+/** Stable exit codes (CLI-10). Documented in the README; never renumber. */
+export const EXIT = {
+  OK: 0,
+  ERROR: 1,
+  /** Bad usage. Also "changes present" for `plan --detailed-exitcode` (Terraform convention). */
+  USAGE: 2,
+  AUTH: 3,
+  NOT_FOUND: 4,
+  INVALID: 5,
+  UNAVAILABLE: 6,
+} as const;
+
+export class CliError extends Error {
+  constructor(
+    message: string,
+    readonly code: number = EXIT.ERROR,
+  ) {
+    super(message);
+  }
+}
+export const usage = (m: string) => new CliError(`usage: ${m}`, EXIT.USAGE);
+
+/** Flags that take a value. Everything else starting with "-" is a boolean switch. */
+const VALUED = new Set([
+  "--api",
+  "--edge",
+  "--org",
+  "--property",
+  "--token",
+  "--profile",
+  "--env",
+  "--output",
+  "-o",
+  "--out",
+  "--format",
+  "--registry",
+  "--map",
+  "--target",
+  "--plan",
+  "--slot",
+  "--purpose",
+  "--limit",
+  "--name",
+  "--subject",
+  "--status",
+  "--event",
+  "--from",
+  "--to",
+  "--grain",
+  "--steps",
+  "--window",
+  "--sql",
+  "--data",
+  "--file",
+  "--port",
+  "--forward-to",
+  "--secret",
+  "--signature",
+  "--schemas",
+  "--src",
+  "--lang",
+  "--framework",
+  "--interval",
+  "--kinds",
+  "--tolerance",
+  "--expires",
+  "--role",
+  "--scopes",
+  "--timeout",
+  "--include",
+  "--source",
+  "--receipt",
+  "--catalog",
+  "--check",
+]);
+
+export interface Args {
+  pos: string[];
+  /** Last value per flag; repeated flags are in `all`. */
+  flags: Map<string, string | true>;
+  all: Map<string, string[]>;
+}
+
+export function parseArgs(argv: string[]): Args {
+  const a: Args = { pos: [], flags: new Map(), all: new Map() };
+  for (let i = 0; i < argv.length; i++) {
+    const t = argv[i] ?? "";
+    if (t === "--") {
+      a.pos.push(...argv.slice(i + 1));
+      break;
+    }
+    if (!t.startsWith("-") || t === "-") {
+      a.pos.push(t);
+      continue;
+    }
+    const eq = t.indexOf("=");
+    const k = eq > 0 ? t.slice(0, eq) : t;
+    let v: string | true = true;
+    if (eq > 0) v = t.slice(eq + 1);
+    else if (VALUED.has(k)) {
+      const n = argv[i + 1];
+      if (n === undefined) throw usage(`${k} needs a value`);
+      v = n;
+      i++;
+    }
+    a.flags.set(k, v);
+    if (typeof v === "string") a.all.set(k, [...(a.all.get(k) ?? []), v]);
+  }
+  return a;
+}
+
+export const str = (a: Args, k: string): string | undefined => {
+  const v = a.flags.get(k);
+  return typeof v === "string" ? v : undefined;
+};
+export const has = (a: Args, ...k: string[]) => k.some((x) => a.flags.has(x));
+export function need(a: Args, i: number, what: string): string {
+  const v = a.pos[i];
+  if (!v) throw usage(what);
+  return v;
+}

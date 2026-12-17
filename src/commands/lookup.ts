@@ -1,0 +1,136 @@
+import { readFileSync } from "node:fs";
+import { CliError, EXIT, has, need, str, usage } from "../args.ts";
+import { type Client, client } from "../http.ts";
+import type { Env } from "./env.ts";
+
+const enc = encodeURIComponent;
+const purpose = (e: Env) => str(e.args, "--purpose") ?? "personalization";
+
+/** `profile get <subject> [--explain] [--purpose p] [--include a,b]` (CLI-6, PRO-1, PRO-4). */
+export async function profile(e: Env): Promise<unknown> {
+  const a = e.args;
+  if (a.pos[1] !== "get") throw usage("bivrotha profile get <subject> [--explain] [--purpose p]");
+  const subject = need(a, 2, "bivrotha profile get <subject>");
+  const c = client(e.ctx(), e.fetch);
+  const query = {
+    purpose: purpose(e),
+    ...(has(a, "--explain") ? { explain: 1 } : {}),
+    ...(str(a, "--include") ? { include: str(a, "--include") } : {}),
+  };
+  try {
+    return await c.edge("GET", `v1/profiles/${enc(subject)}`, { query });
+  } catch (err) {
+    // Edges without the one-call profile (PRO-1) still serve features.
+    if (!(err instanceof CliError) || (err.code !== EXIT.NOT_FOUND && !/405/.test(err.message))) throw err;
+    return c.edge("GET", `v1/profiles/${enc(subject)}/features`, { query });
+  }
+}
+
+/** `recommend <subject> --slot s [--limit n] [--catalog file.json]` (CLI-6, P0-2). */
+export async function recommend(e: Env): Promise<unknown> {
+  const a = e.args;
+  const subject = need(a, 1, "bivrotha recommend <subject> --slot <slot>");
+  const slot = str(a, "--slot");
+  if (!slot) throw usage("bivrotha recommend <subject> --slot <slot>");
+  const cat = str(a, "--catalog") ?? str(a, "--file");
+  return client(e.ctx(), e.fetch).edge("POST", "v1/recommend", {
+    body: {
+      subject,
+      slot,
+      purpose: purpose(e),
+      limit: Number(str(a, "--limit") ?? 10),
+      ...(cat ? { catalog: JSON.parse(readFileSync(cat, "utf8")) } : {}),
+    },
+  });
+}
+
+/** `flags eval <subject> [--name key]`: resolved variants for one person. */
+export async function flagsEval(e: Env): Promise<unknown> {
+  const subject = need(e.args, 2, "bivrotha flags eval <subject> [--name flagKey]");
+  const r = await client(e.ctx(), e.fetch).edge("GET", "v1/flags", {
+    query: { subject, ...(str(e.args, "--name") ? { key: str(e.args, "--name") } : {}) },
+  });
+  return r;
+}
+
+/** `audience members <id> [--subject s]`: the list, or a yes/no for one subject via the edge. */
+export async function audienceMembers(e: Env): Promise<unknown> {
+  const id = need(e.args, 2, "bivrotha audience members <audienceId> [--subject s]");
+  const c = client(e.ctx(), e.fetch);
+  const subject = str(e.args, "--subject");
+  if (subject) return c.edge("GET", `v1/segments/${enc(id)}/membership/${enc(subject)}`);
+  return c.mgmt("GET", `audiences/${enc(id)}/members`, {
+    query: { limit: str(e.args, "--limit") },
+  });
+}
+
+/** `consent get|set|revoke <subject> [--purpose p ...] [--source s] [--receipt r]` (CON-4, CON-6). */
+export async function consent(e: Env): Promise<unknown> {
+  const a = e.args;
+  const sub = need(a, 1, "bivrotha consent get|set|revoke <subject>");
+  const subject = need(a, 2, `bivrotha consent ${sub} <subject>`);
+  const c: Client = client(e.ctx(), e.fetch);
+  const path = `v1/consent/${enc(subject)}`;
+  const ps = a.all.get("--purpose") ?? [];
+  if (sub === "get") return c.edge("GET", path);
+  if (sub === "set") {
+    if (!ps.length) throw usage("bivrotha consent set <subject> --purpose analytics [--purpose ...]");
+    return c.edge("PUT", path, {
+      body: {
+        purposes: ps,
+        source: str(a, "--source") ?? "cli",
+        ...(str(a, "--receipt") ? { consentRef: str(a, "--receipt") } : {}),
+      },
+    });
+  }
+  if (sub === "revoke") return c.edge("DELETE", path, { query: ps.length ? { purposes: ps.join(",") } : {} });
+  throw usage("bivrotha consent get|set|revoke <subject>");
+}
+
+const DAY = 86_400_000;
+/** Accept ISO instants, dates, or relative "7d"/"24h"; default window is the last 7 days. */
+export function instant(v: string | undefined, fallback: number, now = Date.now()): string {
+  if (!v) return new Date(now - fallback).toISOString();
+  const m = /^(\d+)([dhm])$/.exec(v);
+  if (m) {
+    const n = Number(m[1]);
+    const unit = m[2] === "d" ? DAY : m[2] === "h" ? 3_600_000 : 60_000;
+    return new Date(now - n * unit).toISOString();
+  }
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) throw new CliError(`not a time: ${v}`, EXIT.USAGE);
+  return d.toISOString();
+}
+
+/** `query series|funnel|retention|sql` (CLI-7). Output follows --output (table/json/csv). */
+export async function query(e: Env): Promise<unknown> {
+  const a = e.args;
+  const kind = need(a, 1, "bivrotha query series|funnel|retention|sql");
+  const c = client(e.ctx(), e.fetch);
+  const from = instant(str(a, "--from"), 7 * DAY);
+  const to = instant(str(a, "--to"), 0);
+  if (kind === "series") {
+    const event = str(a, "--event") ?? a.pos[2];
+    if (!event) throw usage("bivrotha query series <event> [--grain h|d] [--from 7d] [--to now]");
+    const grain = str(a, "--grain") ?? "d";
+    if (grain !== "h" && grain !== "d") throw usage("--grain is h or d");
+    return c.mgmt("GET", "analytics/series", { query: { event, grain, from, to } });
+  }
+  if (kind === "funnel") {
+    const steps = (str(a, "--steps") ?? a.pos.slice(2).join(",")).split(",").filter(Boolean);
+    if (steps.length < 2 || steps.length > 5) throw usage("bivrotha query funnel step1,step2[,..5] [--window 86400]");
+    return c.mgmt("GET", "analytics/funnel", {
+      query: { steps: steps.join(","), from, to, windowSeconds: str(a, "--window") },
+    });
+  }
+  if (kind === "retention")
+    return c.mgmt("GET", "analytics/retention", {
+      query: { from: from.slice(0, 10), cohorts: str(a, "--limit") },
+    });
+  if (kind === "sql") {
+    const sql = str(a, "--sql") ?? a.pos.slice(2).join(" ");
+    if (!sql) throw usage("bivrotha query sql \"select ...\"");
+    return c.mgmt("POST", "analytics/sql", { body: { sql } });
+  }
+  throw usage("bivrotha query series|funnel|retention|sql");
+}

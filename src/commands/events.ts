@@ -1,0 +1,187 @@
+import { readFileSync } from "node:fs";
+import { type Args, CliError, EXIT, has, need, str, usage } from "../args.ts";
+import { client, envelope } from "../http.ts";
+import { readBody } from "../resources.ts";
+import type { Env } from "./env.ts";
+
+const purposes = (a: Args) => a.all.get("--purpose") ?? [];
+
+/** Parse NDJSON or a JSON array (or {events:[...]}) into raw event objects. */
+export function parseEventFile(text: string): Record<string, unknown>[] {
+  const t = text.trim();
+  if (!t) return [];
+  if (t.startsWith("[")) return JSON.parse(t) as Record<string, unknown>[];
+  if (t.startsWith("{") && !t.includes("\n")) {
+    const j = JSON.parse(t) as { events?: Record<string, unknown>[] };
+    return j.events ?? [j as Record<string, unknown>];
+  }
+  return t
+    .split(/\r?\n/)
+    .filter((l) => l.trim())
+    .map((l, i) => {
+      try {
+        return JSON.parse(l) as Record<string, unknown>;
+      } catch {
+        throw new CliError(`line ${i + 1}: not JSON`, EXIT.INVALID);
+      }
+    });
+}
+
+/** Accepts full envelopes or the short form {event|name, properties|attributes, subject?, accountId?}. */
+export function toEnvelope(r: Record<string, unknown>, defaults: string[] = []) {
+  if (typeof r.eventName === "string" && typeof r.eventId === "string") return r;
+  const name = r.eventName ?? r.event ?? r.name;
+  if (typeof name !== "string" || !name) throw new CliError("event without a name", EXIT.INVALID);
+  const subj = r.subject;
+  const env = envelope(name, (r.attributes ?? r.properties ?? {}) as Record<string, unknown>, {
+    ...(typeof subj === "string" ? { subject: subj } : {}),
+    ...(typeof r.accountId === "string" ? { accountId: r.accountId } : {}),
+    purposes: Array.isArray(r.purposes) ? (r.purposes as string[]) : defaults,
+  });
+  if (typeof r.timestamp === "string" || typeof r.occurredAt === "string")
+    env.occurredAt = String(r.occurredAt ?? r.timestamp);
+  if (subj && typeof subj === "object") (env as { subject: unknown }).subject = subj;
+  return env;
+}
+
+/** Parse one SSE stream chunk buffer into complete events; returns [events, rest]. */
+export function parseSse(buf: string): [{ id?: string; event?: string; data: string }[], string] {
+  const out: { id?: string; event?: string; data: string }[] = [];
+  const blocks = buf.split(/\r?\n\r?\n/);
+  const rest = blocks.pop() ?? "";
+  for (const b of blocks) {
+    const ev: { id?: string; event?: string; data: string } = { data: "" };
+    for (const line of b.split(/\r?\n/)) {
+      if (line.startsWith(":")) continue;
+      const i = line.indexOf(":");
+      const k = i < 0 ? line : line.slice(0, i);
+      const v = i < 0 ? "" : line.slice(i + 1).replace(/^ /, "");
+      if (k === "data") ev.data += (ev.data ? "\n" : "") + v;
+      else if (k === "id") ev.id = v;
+      else if (k === "event") ev.event = v;
+    }
+    if (ev.data) out.push(ev);
+  }
+  return [out, rest];
+}
+
+/** Filter for `events tail` (name, subject, status), matched against common row shapes. */
+export function tailMatch(row: Record<string, unknown>, a: Args): boolean {
+  const name = str(a, "--name") ?? str(a, "--event");
+  const subject = str(a, "--subject");
+  const status = str(a, "--status");
+  const s = row.subject as Record<string, unknown> | string | undefined;
+  const subjects = typeof s === "string" ? [s] : Object.values(s ?? {}).map(String);
+  if (row.subjectId) subjects.push(String(row.subjectId));
+  if (name && ![row.eventName, row.event, row.name].includes(name)) return false;
+  if (subject && !subjects.includes(subject)) return false;
+  if (status && ![row.status, row.outcome].includes(status)) return false;
+  return true;
+}
+
+export async function events(e: Env): Promise<unknown> {
+  const a = e.args;
+  const sub = need(a, 1, "bivrotha events send|tail|get|replay|import");
+  const c = client(e.ctx(), e.fetch);
+  if (sub === "send") {
+    const name = need(a, 2, "bivrotha events send <name> [--data '{...}'] [--subject s] [--purpose p] [--dry-run]");
+    const ev = toEnvelope(
+      {
+        name,
+        attributes: readBody(a),
+        ...(str(a, "--subject") ? { subject: str(a, "--subject") } : {}),
+      },
+      purposes(a),
+    );
+    // EDGE-4 dry run: validate and report, store nothing.
+    return c.edge("POST", "v1/events", { body: ev, query: has(a, "--dry-run") ? { dryRun: 1 } : {} });
+  }
+  if (sub === "get") {
+    const id = need(a, 2, "bivrotha events get <eventId>");
+    try {
+      return await c.edge("GET", `v1/events/${encodeURIComponent(id)}`);
+    } catch (err) {
+      if (!(err instanceof CliError) || err.code !== EXIT.NOT_FOUND) throw err;
+      // Older edges have no receipts endpoint: look in quarantine and dead letters.
+      const j = (await c.mgmt("GET", "events")) as { quarantine?: unknown[]; dlq?: unknown[] };
+      const hit = [...(j.quarantine ?? []), ...(j.dlq ?? [])].find((x) =>
+        JSON.stringify(x).includes(id),
+      );
+      if (!hit) throw new CliError(`event ${id}: no receipt, not quarantined, not dead-lettered`, EXIT.NOT_FOUND);
+      return hit;
+    }
+  }
+  if (sub === "replay") {
+    const ids = a.pos.slice(2);
+    if (!ids.length && !has(a, "--all")) throw usage("bivrotha events replay <deadLetterId...> | --all");
+    let list = ids;
+    if (has(a, "--all")) {
+      const j = (await c.mgmt("GET", "events")) as { dlq?: { id: string }[] };
+      list = (j.dlq ?? []).map((x) => x.id);
+    }
+    if (!list.length) return { replayed: 0 };
+    return c.mgmt("POST", "events", { body: { ids: list } });
+  }
+  if (sub === "import") {
+    const file = need(a, 2, "bivrotha events import <file.ndjson|file.json> [--limit 100]");
+    const rows = parseEventFile(readFileSync(file, "utf8")).map((r) => toEnvelope(r, purposes(a)));
+    const size = Math.min(500, Math.max(1, Number(str(a, "--limit") ?? 100)));
+    let accepted = 0;
+    const failures: unknown[] = [];
+    for (let i = 0; i < rows.length; i += size) {
+      const r = (await c.edge("POST", "v1/batch", { body: { events: rows.slice(i, i + size) } })) as {
+        accepted?: number;
+        rejected?: unknown[];
+        errors?: unknown[];
+      };
+      accepted += r?.accepted ?? 0;
+      failures.push(...(r?.rejected ?? r?.errors ?? []));
+      if (!has(a, "--quiet", "-q")) e.io.err(`sent ${Math.min(i + size, rows.length)}/${rows.length}\n`);
+    }
+    return { total: rows.length, accepted, failures };
+  }
+  if (sub === "tail") return tail(e);
+  throw usage("bivrotha events send|tail|get|replay|import");
+}
+
+/** Live stream: the debugger feed (events/tail) when the server has it, else the delivery log. */
+async function tail(e: Env): Promise<number> {
+  const c = client(e.ctx(), e.fetch);
+  const ctx = c.ctx;
+  if (!ctx.token) throw new CliError("not logged in", EXIT.AUTH);
+  const json = has(e.args, "--json") || e.args.flags.get("--output") === "json";
+  const q = `orgId=${encodeURIComponent(ctx.org ?? "")}${ctx.property ? `&propertyId=${encodeURIComponent(ctx.property)}` : ""}`;
+  const headers = { authorization: `Bearer ${ctx.token}`, accept: "text/event-stream" };
+  let r = await c.fetch(`${ctx.apiUrl}/api/v1/events/tail?${q}`, { headers });
+  if (r.status === 404 || r.status === 405)
+    r = await c.fetch(`${ctx.apiUrl}/api/v1/observability/tail?${q}`, { headers });
+  if (!r.ok) throw new CliError(`tail: HTTP ${r.status}`, r.status === 401 || r.status === 403 ? EXIT.AUTH : EXIT.ERROR);
+  const body = r.body as { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> } } | undefined;
+  if (!body) throw new CliError("tail: no stream body");
+  const reader = body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  e.io.err(`tailing ${ctx.org ?? "(no org)"}; Ctrl-C to stop\n`);
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return EXIT.OK;
+    buf += dec.decode(value, { stream: true });
+    const [evs, rest] = parseSse(buf);
+    buf = rest;
+    for (const ev of evs) {
+      let row: Record<string, unknown>;
+      try {
+        row = JSON.parse(ev.data) as Record<string, unknown>;
+      } catch {
+        continue;
+      }
+      if (!tailMatch(row, e.args)) continue;
+      if (json) e.io.out(`${JSON.stringify(row)}\n`);
+      else
+        e.io.out(
+          `${String(row.at ?? row.occurredAt ?? row.createdAt ?? new Date().toISOString())}  ${String(row.status ?? row.outcome ?? "-").padEnd(11)} ${String(row.eventName ?? row.event ?? row.name ?? "-").padEnd(24)} ${String(row.reason ?? row.error ?? "")}\n`,
+        );
+    }
+  }
+}
+

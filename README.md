@@ -1,11 +1,346 @@
 # Bivrotha CLI
 
-Command-line tool for managing Bivrotha properties, schemas and destinations as code.
+`bivrotha` (alias `bv`) manages a Bivrotha account from the terminal and from CI: sign in, create a
+property and send the first event, check an integration end to end, look up profiles, query
+analytics, manage every resource, and keep configuration in git (`plan`, `apply`, `export`).
 
 ```
 npm install -g @bivrotha/cli
+bivrotha login
+bivrotha init          # in your app's directory: property, key, env file, SDK, snippet, test event
+bivrotha doctor        # token, org, property, domain, key, clock, event round trip, profile read
 ```
 
-Docs: https://bivrotha.com/docs
+`net`, the 0.1 binary name, still works for one release and prints a deprecation warning.
 
-This repository is a read-only mirror of the SDK in the Bivrotha monorepo. Open issues here; changes land upstream and sync automatically.
+## Contents
+
+- [Authentication and context](#authentication-and-context)
+- [Getting started: init, doctor, dev](#getting-started)
+- [Events](#events)
+- [Lookups: profiles, recommendations, flags, audiences, consent](#lookups)
+- [Analytics](#analytics)
+- [Resources](#resources)
+- [Config as code](#config-as-code)
+- [Typed tracking code](#typed-tracking-code)
+- [Importing tracking plans](#importing-tracking-plans)
+- [Webhooks](#webhooks)
+- [Output, scripting and exit codes](#output-scripting-and-exit-codes)
+- [Environment variables](#environment-variables)
+- [Shell completion and updates](#shell-completion-and-updates)
+
+## Authentication and context
+
+```
+bivrotha login [--profile work] [--api https://app.bivrotha.com] [--org <id>]
+bivrotha login --token bvpat_...           # non-interactive
+echo "$TOKEN" | bivrotha login --with-token
+bivrotha whoami
+bivrotha logout [--forget]
+```
+
+`login` uses the device-code flow when the server offers it (a code to confirm in the browser);
+otherwise it opens the token page and asks you to paste a personal access token. The token is
+checked with `GET /orgs` before anything is saved.
+
+Tokens are stored in the OS keychain: the macOS keychain (`security`) or the Secret Service on
+Linux (`secret-tool`). Without either, they go to `~/.config/bivrotha/credentials.json`, mode 0600.
+Profiles (API URL, edge URL, org, property, environments) live in `~/.config/bivrotha/config.json`
+and never contain a secret.
+
+Contexts and profiles:
+
+```
+bivrotha use org <orgId>
+bivrotha use property <propertyId>
+bivrotha use key bvk_...                 # edge secret for the current property, kept in the keychain
+bivrotha use profile <name>
+bivrotha --profile staging whoami        # one-off
+```
+
+Environments map a name to a property, so any command takes `--env`:
+
+```
+bivrotha env set dev   <devPropertyId>
+bivrotha env set prod  <prodPropertyId>
+bivrotha env list
+bivrotha flags list --env prod
+bivrotha promote dev prod [--kinds schemas,audiences,flags] [--dry-run] [--yes]
+```
+
+`promote` copies schemas, audiences and flags from one environment to another. It creates and
+updates; it never deletes.
+
+In CI, skip `login` and set `BIVROTHA_TOKEN` (or pass `--token`).
+
+## Getting started
+
+### init
+
+```
+bivrotha init [--property <id>] [--env dev] [--no-install]
+```
+
+1. Detects the project: Next.js, React, Vue, Svelte, React Native, Node, Python, Go, Ruby, PHP, or
+   plain HTML. The package manager comes from the lock file.
+2. Creates a property (`dev` unless `--env` says otherwise) or uses `--property`.
+3. Issues a server key.
+4. Writes `.env.local` (Next.js) or `.env`: `BIVROTHA_PROPERTY_ID`, `BIVROTHA_API_KEY`,
+   `BIVROTHA_EDGE_URL` and the browser-safe public key with the framework's public prefix. Other
+   lines in the file are kept, and the file is added to `.gitignore`.
+5. Installs the SDK (skip with `--no-install`).
+6. Writes a snippet file (`bivrotha.ts`, `bivrotha.mjs`, `bivrotha_client.py` or `bivrotha.html`)
+   and never overwrites an existing one.
+7. Sends a test event and prints the next step.
+
+### doctor
+
+```
+bivrotha doctor [--timeout 15] [--json]
+```
+
+| Check | What it does |
+|---|---|
+| token | `GET /orgs` with the token |
+| org | an org is selected and the token can see it |
+| property | `GET /properties/{id}` |
+| domain | the property's domain verification state |
+| edge key | a dry-run event with the property id and secret |
+| clock | compares the local clock with the edge's `Date` header (fails beyond 60s) |
+| round trip | sends a test event and waits for its receipt (`GET /v1/events/{id}`) |
+| profile | reads the test subject's profile back |
+
+Every failure says what to run next. The exit code is 1 when any check fails, so `doctor` works as
+a CI step.
+
+### dev: a local edge
+
+```
+bivrotha dev [--port 8787] [--schemas ./schemas] [--strict] [--json]
+```
+
+Serves `/v1/events`, `/v1/batch`, `/v1/identify`, `/v1/traits`, `/v1/events/{id}` and `/healthz`
+on `127.0.0.1`. It checks the envelope the way the edge does (UUIDv7 id, at least one purpose, a
+subject, a time) and validates attributes against your `*.schema.json` files, naming the field in
+every error. `--strict` quarantines events that have no schema. Point an SDK's `endpoint` at it;
+any property id and secret are accepted. Schemas reload every two seconds.
+
+## Events
+
+```
+bivrotha events send signup --data '{"plan":"free"}' [--subject anon-1] [--purpose PURPOSE_ANALYTICS] [--dry-run]
+bivrotha events tail [--name purchase] [--subject u1] [--status quarantined] [--json]
+bivrotha events get <eventId>
+bivrotha events replay <deadLetterId...> | --all
+bivrotha events import events.ndjson [--limit 100]
+```
+
+`send` builds a valid envelope (UUIDv7 id, time, purposes). `import` takes NDJSON or a JSON array,
+either full envelopes or the short form `{"event": "...", "properties": {...}, "subject": "..."}`,
+and sends them to `/v1/batch` in batches. `get` returns the event's receipt, or finds it in
+quarantine or the dead-letter queue. `tail` streams until Ctrl-C.
+
+## Lookups
+
+```
+bivrotha profile get <subject> [--purpose personalization] [--explain] [--include traits,interests]
+bivrotha recommend <subject> --slot home [--limit 10] [--catalog items.json]
+bivrotha flags eval <subject> [--name checkout_v2]
+bivrotha audience members <audienceId> [--subject u1]
+bivrotha consent get <subject>
+bivrotha consent set <subject> --purpose analytics --purpose personalization [--source banner] [--receipt <ref>]
+bivrotha consent revoke <subject> [--purpose advertising]
+```
+
+These calls go to the edge with the property id and secret (`BIVROTHA_PROPERTY_ID` and
+`BIVROTHA_API_KEY`, or `use property` and `use key`).
+
+## Analytics
+
+```
+bivrotha query series purchase --grain d --from 30d
+bivrotha query funnel signup,activate,purchase --window 86400 --from 30d
+bivrotha query retention --from 2026-12-01
+bivrotha query sql "select event_name, count(*) from events group by 1"
+```
+
+Times are ISO 8601 or relative (`90m`, `24h`, `7d`). Add `--output csv` for a spreadsheet,
+`--json` for a script.
+
+## Resources
+
+Each resource has `list`, `get`, `create`, `update` and `delete` where the API supports them,
+plus the actions shown.
+
+| Resource | Aliases | Actions | Notes |
+|---|---|---|---|
+| orgs | org | | list, create |
+| properties | property, props | verify | |
+| keys | key | rotate, revoke | property-scoped |
+| tokens | token | revoke | |
+| sources | source | | |
+| schemas | schema | | addressed by event name |
+| audiences | audience | | `audience members <id>` |
+| flags | flag, experiments | | property-scoped; `flags eval <subject>` |
+| journeys | journey | run | |
+| predictions | prediction | | addressed by name |
+| destinations | destination, dest | test | |
+| connectors | connector | | |
+| transformations | transformation, tx | | |
+| models | warehouse, warehouse-models | run | warehouse models |
+| catalog | | | audience catalog |
+| rules | identity-rules, identity | | identity rules |
+| users | user, members | | |
+
+```
+bivrotha properties list
+bivrotha properties create --data '{"environment":"dev"}'
+bivrotha keys create --data '{"propertyId":"...","expiresInDays":90}'
+bivrotha keys rotate <keyId>
+bivrotha flags update checkout_v2 --file flag.yaml --env staging
+bivrotha destinations test <id>
+```
+
+Bodies come from `--data '<json>'`, `--data @file.json` or `--file file.json|yaml`. `--name x`
+sets the `name` field.
+
+## Config as code
+
+The file covers properties, sources, destinations, audiences, schemas and transformations.
+
+```
+bivrotha export --out bivrotha.yaml        # start from the live account (alias: pull)
+bivrotha plan bivrotha.yaml                # adds (+), changes (~) and deletes (-)
+bivrotha plan bivrotha.yaml --prune --target destinations/hook --out plan.json --detailed-exitcode
+bivrotha apply bivrotha.yaml [--prune] [--yes]
+bivrotha apply --plan plan.json
+```
+
+- `plan` compares only the fields the file names, so values the server manages never show as
+  drift. A dashboard edit to a field the file names appears as a change (`~`) back to the file's
+  value.
+- `--target kind` or `--target kind/name` limits the plan to those resources. It can be repeated.
+- `--detailed-exitcode` exits 0 when there are no changes, 2 when there are changes, and 1 on
+  error.
+- `--out plan.json` saves the plan. `apply --plan plan.json` recomputes it and refuses to run if
+  the live state or the file changed since, so what was reviewed is what gets applied.
+- `${env:NAME}` in the file is read from the environment. A missing variable is an error, never an
+  empty string. `export` writes destination secrets this way and lists the variables to set.
+- `apply` asks before changing anything and counts deletions. On a non-terminal it needs `--yes`.
+
+## Typed tracking code
+
+```
+bivrotha generate ./schemas --out ./gen --format ts|swift|kotlin|python|go|dart|json-schema|proto
+bivrotha generate ./schemas --out ./gen --watch
+bivrotha generate --registry https://.../schemas --out ./gen
+bivrotha generate ./schemas --check ./src     # exit 1 when code tracks an event that has no schema
+bivrotha schema validate ./schemas
+bivrotha schema compat ./old ./new             # exit 1 when a breaking change lacks a major bump
+```
+
+Each event becomes one type carrying its wire name (`eventName`), with nested objects as nested
+types and optional fields where the schema does not require them. `--check` scans `track(...)`,
+`capture(...)` and `logEvent(...)` calls with a literal name.
+
+Compatibility levels for `schema compat` are `none`, `minor` (an optional field added) and `major`
+(a field removed, a new required field, a type change).
+
+The GitHub Action in `action/` runs `schema validate` and `schema compat` on pull requests.
+
+## Importing tracking plans
+
+```
+bivrotha schema import plan.json --out ./schemas                  # Segment Protocols / RudderStack plan
+bivrotha import rudderstack plan.json --out ./schemas
+bivrotha import amplitude taxonomy.csv --out ./schemas            # Amplitude Data CSV export
+bivrotha import mixpanel lexicon.json --out ./schemas             # Mixpanel Lexicon schemas export
+bivrotha import posthog event_definitions.json --out ./schemas    # PostHog event definitions API
+bivrotha import ga4 events.csv --out ./schemas                    # GA4 Events report CSV or a JSON list
+bivrotha import segment workspace.json [--out config.json] [--map slug=catalogId]   # sources and destinations
+```
+
+Every importer prints what it could not convert and why. Fields of type `object` are not
+converted, and PostHog's `$` events and GA4's automatic events are reported, not imported.
+
+## Webhooks
+
+```
+bivrotha webhooks listen --port 8788 --forward-to http://localhost:3000/hook --secret $SECRET
+bivrotha webhooks verify --secret $SECRET --signature 't=..,v1=..' --file body.json
+bivrotha webhooks sign --secret $SECRET --file body.json
+bivrotha webhooks trigger http://localhost:3000/hook --secret $SECRET --event destination.delivery
+```
+
+The signature is `X-Bivrotha-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, "<t>.<body>")>`,
+the same scheme as the delivery service. `verify` accepts several `v1` values, for secret rotation,
+and a 300-second timestamp tolerance (`--tolerance`). `listen` verifies each delivery, prints it
+and forwards the exact body and headers to your app. Expose it with a tunnel or point a webhook
+destination at it. The secret can also come from `BIVROTHA_WEBHOOK_SECRET`.
+
+## Output, scripting and exit codes
+
+Every command takes `--json` or `--output table|json|yaml|csv`, `--quiet`, `--no-color` and
+`--help`. Prompts appear only on a terminal: without one, `apply` and `promote` need `--yes`, and
+`login` needs `--token` or `--with-token`. Errors go to stderr with the API's error code, field and
+request id. An HTML page returned instead of JSON is reported as an error.
+
+| Code | Meaning |
+|---|---|
+| 0 | success |
+| 1 | error, or a failed `doctor` check |
+| 2 | usage error, or changes present with `plan --detailed-exitcode` |
+| 3 | authentication or permission (401, 403, no token) |
+| 4 | not found (404) |
+| 5 | invalid request (400, 409, 422) or plan drift |
+| 6 | service unavailable (5xx, 429, network) |
+
+## Environment variables
+
+These names are shared with the MCP server and the SDKs.
+
+| Variable | Use |
+|---|---|
+| `BIVROTHA_TOKEN` | management API token (overrides the keychain) |
+| `BIVROTHA_API_URL` | management API origin, default `https://app.bivrotha.com` |
+| `BIVROTHA_EDGE_URL` | edge origin, default `https://edge.bivrotha.com` |
+| `BIVROTHA_ORG` | org id |
+| `BIVROTHA_PROPERTY_ID` | property id for edge calls |
+| `BIVROTHA_API_KEY` | property secret (`bvk_...`) for edge calls |
+| `BIVROTHA_PROFILE` | profile name |
+| `BIVROTHA_ENV` | environment name (same as `--env`) |
+| `BIVROTHA_CONFIG_DIR` | config directory, default `~/.config/bivrotha` |
+| `BIVROTHA_WEBHOOK_SECRET` | secret for `webhooks` commands |
+| `BIVROTHA_NO_UPDATE_NOTIFIER` | turns off the update notice |
+
+Precedence: flags, then `BIVROTHA_*`, then the deprecated `NET_API_URL`, `NET_API_TOKEN` and
+`NET_ORG` (with a warning), then the profile.
+
+## Shell completion and updates
+
+```
+source <(bivrotha completion bash)      # ~/.bashrc
+source <(bivrotha completion zsh)       # ~/.zshrc
+bivrotha completion fish > ~/.config/fish/completions/bivrotha.fish
+bivrotha --version
+```
+
+On a terminal the CLI checks the npm registry at most once a day and prints a line when a newer
+version exists. It never checks in CI (`CI` set) or with `BIVROTHA_NO_UPDATE_NOTIFIER`.
+
+## Server routes this version expects
+
+Most commands use routes the API serves today. These depend on routes that are being added. They
+fall back where they can and report a clear error where they cannot:
+
+- `POST /api/v1/auth/device` and `/api/v1/auth/device/token` (RFC 8628) for device login. Without
+  them, `login` falls back to pasting a token.
+- `GET /v1/events/{id}` (event receipts) for `events get` and the `doctor` round trip. Without it,
+  `events get` searches quarantine and dead letters.
+- `GET /v1/profiles/{subject}` (one-call profile). Without it, the CLI reads `/features`.
+- `GET|PUT|DELETE /v1/consent/{subject}` for `consent`.
+- `GET /api/v1/events/tail` (live event stream). Without it, `tail` follows the delivery log.
+- `GET /api/v1/audiences/{id}/members` and `POST /api/v1/analytics/sql`.
+
+This repository is a read-only mirror of the SDK in the Bivrotha monorepo. Open issues here;
+changes land upstream and sync automatically.
