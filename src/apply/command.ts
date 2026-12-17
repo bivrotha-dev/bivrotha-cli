@@ -76,7 +76,8 @@ export function adoptYaml(drifted: Change[]): string {
     const item: Record<string, unknown> = { name: c.desired.name };
     if (c.desired.property) item.property = c.desired.property;
     for (const f of fs) item[f] = c.live[f];
-    (doc[c.kind] ??= []).push(item as Item);
+    doc[c.kind] ??= [];
+    doc[c.kind].push(item as Item);
   }
   return stringifyYaml(doc);
 }

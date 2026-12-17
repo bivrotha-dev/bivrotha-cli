@@ -66,7 +66,10 @@ export function mergeOverlay(base: Obj, over: Obj, path = ""): Obj {
 
 /** Throws on a secret field holding an inline value instead of a reference. */
 export function checkSecrets(v: unknown, path = ""): void {
-  if (Array.isArray(v)) v.forEach((x, i) => checkSecrets(x, `${path}[${i}]`));
+  if (Array.isArray(v))
+    v.forEach((x, i) => {
+      checkSecrets(x, `${path}[${i}]`);
+    });
   else if (isObj(v))
     for (const [k, x] of Object.entries(v)) {
       const p = path ? `${path}.${k}` : k;

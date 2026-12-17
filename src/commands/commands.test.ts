@@ -37,7 +37,9 @@ const mem = (init: Record<string, string> = {}): Secrets => {
   return {
     kind: "memory",
     get: (k) => m[k],
-    set: (k, v) => void (m[k] = v),
+    set: (k, v) => {
+      m[k] = v;
+    },
     delete: (k) => void delete m[k],
   };
 };
@@ -616,7 +618,7 @@ describe("run (CLI-10, CLI-16)", () => {
       ),
     ).toBe(0);
     expect(calls[1]?.body).toMatchObject({ groupBy: ["utm_source"] });
-    expect(typeof (calls[1]?.body as { from?: unknown }).from).toBe("string");
+    expect(typeof (calls[1]?.body as { from?: unknown })?.from).toBe("string");
     expect(await run(["query", "json", "not json", "--token", "t"], io().io, d)).toBe(EXIT.USAGE);
   });
   it("returns the auth exit code without a token and --json output with one", async () => {
