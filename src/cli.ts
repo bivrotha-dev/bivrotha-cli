@@ -50,7 +50,8 @@ bivrotha events import <file.ndjson|.json> [--limit 100] [--purpose p]   short f
   query: `bivrotha query series <event> [--grain h|d] [--from 7d] [--to now]
 bivrotha query funnel signup,activate,purchase [--window 86400] [--from 30d]
 bivrotha query retention [--from 2026-12-01] [--limit cohorts]
-bivrotha query sql "select ..."
+bivrotha query breakdown [<event>] --by country|attr.plan|flag.key [--measure count|uniques]
+bivrotha query json '{"event":"purchase","groupBy":["utm_source"],"measure":{"sum":"revenue"}}' | --file q.json
   Output: --output table|json|csv|yaml. Times: ISO 8601 or relative (90m, 24h, 7d).`,
   plan: `bivrotha plan <config.yaml> [--env <name>] [--var k=v]... [--prune] [--on-drift overwrite|adopt|fail]
            [--detailed-exitcode] [--json] [--markdown <file>]

@@ -110,18 +110,20 @@ export function instant(v: string | undefined, fallback: number, now = Date.now(
   return d.toISOString();
 }
 
-/** `query series|funnel|retention|sql` (CLI-7). Output follows --output (table/json/csv). */
+const QUERY_USAGE = "bivrotha query series|funnel|retention|breakdown|json";
+
+/** `query series|funnel|retention|breakdown|json` (CLI-7, AN-1..AN-4). Output follows --output (table/json/csv). */
 export async function query(e: Env): Promise<unknown> {
   const a = e.args;
-  const kind = need(a, 1, "bivrotha query series|funnel|retention|sql");
+  const kind = need(a, 1, QUERY_USAGE);
   const c = client(e.ctx(), e.fetch);
   const from = instant(str(a, "--from"), 7 * DAY);
   const to = instant(str(a, "--to"), 0);
   if (kind === "series") {
     const event = str(a, "--event") ?? a.pos[2];
-    if (!event) throw usage("bivrotha query series <event> [--grain h|d] [--from 7d] [--to now]");
-    const grain = str(a, "--grain") ?? "d";
-    if (grain !== "h" && grain !== "d") throw usage("--grain is h or d");
+    if (!event) throw usage("bivrotha query series <event> [--grain hour|day] [--from 7d] [--to now]");
+    const grain = str(a, "--grain") ?? "day";
+    if (!["h", "d", "hour", "day"].includes(grain)) throw usage("--grain is hour or day");
     return c.mgmt("GET", "analytics/series", { query: { event, grain, from, to } });
   }
   if (kind === "funnel") {
@@ -135,10 +137,24 @@ export async function query(e: Env): Promise<unknown> {
     return c.mgmt("GET", "analytics/retention", {
       query: { from: from.slice(0, 10), cohorts: str(a, "--limit") },
     });
-  if (kind === "sql") {
-    const sql = str(a, "--sql") ?? a.pos.slice(2).join(" ");
-    if (!sql) throw usage("bivrotha query sql \"select ...\"");
-    return c.mgmt("POST", "analytics/sql", { body: { sql } });
+  if (kind === "breakdown") {
+    const by = str(a, "--by");
+    if (!by) throw usage("bivrotha query breakdown [<event>] --by country|attr.plan|flag.key [--measure count|uniques]");
+    return c.mgmt("GET", "analytics/breakdown", {
+      query: { event: str(a, "--event") ?? a.pos[2], by, measure: str(a, "--measure"), from, to },
+    });
   }
-  throw usage("bivrotha query series|funnel|retention|sql");
+  if (kind === "json" || kind === "sql") {
+    // `sql` is the old name; there is no SQL endpoint, the JSON query (POST /analytics/query) replaces it.
+    const raw = str(a, "--file") ? readFileSync(str(a, "--file") as string, "utf8") : a.pos.slice(2).join(" ");
+    if (!raw) throw usage(`bivrotha query json '{"event":"purchase","groupBy":["country"]}' | --file q.json`);
+    let body: Record<string, unknown>;
+    try {
+      body = JSON.parse(raw) as Record<string, unknown>;
+    } catch {
+      throw new CliError("query json needs a JSON object (see docs/analytics.md, POST /analytics/query)", EXIT.USAGE);
+    }
+    return c.mgmt("POST", "analytics/query", { body: { from, to, ...body } });
+  }
+  throw usage(QUERY_USAGE);
 }
