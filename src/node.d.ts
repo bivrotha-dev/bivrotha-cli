@@ -10,6 +10,7 @@ declare module "node:fs" {
   export function rmSync(p: string, o?: { force?: boolean }): void;
   export function statSync(p: string): { isDirectory(): boolean; mtimeMs: number };
   export function watch(p: string, l: () => void): { close(): void };
+  export function mkdtempSync(prefix: string): string;
 }
 declare module "node:crypto" {
   export function createHash(alg: string): { update(s: string): { digest(enc: "hex"): string } };
@@ -24,9 +25,11 @@ declare module "node:path" {
   export function join(...p: string[]): string;
   export function dirname(p: string): string;
   export function relative(from: string, to: string): string;
+  export function resolve(...p: string[]): string;
 }
 declare module "node:os" {
   export function homedir(): string;
+  export function tmpdir(): string;
   export function platform(): string;
 }
 declare module "node:child_process" {

@@ -72,6 +72,14 @@ const VALUED = new Set([
   "--receipt",
   "--catalog",
   "--check",
+  "--var",
+  "--on-drift",
+  "--markdown",
+  "--confirm-env",
+  "--comment",
+  "--reason",
+  "--flag",
+  "--ship",
 ]);
 
 export interface Args {

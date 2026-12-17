@@ -1,0 +1,244 @@
+import { writeFileSync } from "node:fs";
+import {
+  type Api,
+  applyChanges,
+  decideApproval,
+  fetchPolicy,
+  fetchState,
+  findApproval,
+  planWithState,
+  recordState,
+  requestApproval,
+  sensitive,
+} from "./client.ts";
+import { adapter, type Item, KINDS } from "./kinds.ts";
+import { loadConfig } from "./load.ts";
+import { type Change, comparedFields, formatPlan, planDigest } from "./plan.ts";
+import { stringifyYaml } from "./yaml.ts";
+
+/** `net plan|apply|approval` (config as code, CFG-1..8). Exit codes: 0 ok, 1 error, 2 changes (--detailed-exitcode), 3 approval needed. */
+
+export interface IO {
+  out(s: string): void;
+  err(s: string): void;
+  confirm?(question: string): Promise<boolean>;
+}
+
+const opt = (args: string[], name: string) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+const opts = (args: string[], name: string) =>
+  args.flatMap((a, i) => (a === name && args[i + 1] ? [args[i + 1] as string] : []));
+const VALUED = [
+  "--api",
+  "--org",
+  "--env",
+  "--var",
+  "--on-drift",
+  "--markdown",
+  "--source",
+  "--confirm-env",
+  "--comment",
+];
+const positional = (args: string[]) =>
+  args.find((a, i) => !a.startsWith("-") && !VALUED.includes(args[i - 1] ?? ""));
+
+/** `defaults` is the CLI profile (bivrotha login / use); flags and environment variables win over it. */
+export function apiFrom(args: string[], env = process.env, defaults: Partial<Api> = {}): Api {
+  const base = opt(args, "--api") ?? env.BIVROTHA_API_URL ?? env.NET_API_URL ?? defaults.base;
+  if (!base) throw new Error("set --api <url> or BIVROTHA_API_URL");
+  return {
+    base,
+    token: env.BIVROTHA_API_TOKEN ?? env.NET_API_TOKEN ?? defaults.token,
+    org: opt(args, "--org") ?? env.BIVROTHA_ORG ?? env.NET_ORG ?? defaults.org,
+    http: fetch,
+    confirmEnv: opt(args, "--confirm-env"),
+  };
+}
+
+function varsFrom(args: string[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const kv of opts(args, "--var")) {
+    const i = kv.indexOf("=");
+    if (i < 1) throw new Error(`--var ${kv}: expected name=value`);
+    out[kv.slice(0, i)] = kv.slice(i + 1);
+  }
+  return out;
+}
+
+/** Live values of drifted resources, as YAML to paste over the file's entries (adopt). */
+export function adoptYaml(drifted: Change[]): string {
+  const doc: Record<string, Item[]> = {};
+  for (const c of drifted) {
+    if (!c.live || !c.desired) continue;
+    const fs = comparedFields(c.kind, c.desired);
+    const item: Record<string, unknown> = { name: c.desired.name };
+    if (c.desired.property) item.property = c.desired.property;
+    for (const f of fs) item[f] = c.live[f];
+    (doc[c.kind] ??= []).push(item as Item);
+  }
+  return stringifyYaml(doc);
+}
+
+export function formatMarkdown(
+  changes: Change[],
+  o: { digest: string; approval?: string | undefined; env?: string | undefined },
+): string {
+  const head = `### Bivrotha plan${o.env ? ` (${o.env})` : ""}\n\n`;
+  if (!changes.length) return `${head}No changes. Live state matches config.\n`;
+  const sym = { create: "+", update: "~", delete: "-" };
+  const rows = changes.map((c) => {
+    const fields = Object.keys(c.fields ?? {}).join(", ") || "-";
+    const drift = c.drift ? "**edited outside config**" : "";
+    return `| \`${sym[c.op]}\` ${c.op} | \`${c.kind}/${c.name}\` | ${fields} | ${drift} |`;
+  });
+  const n = (op: string) => changes.filter((c) => c.op === op).length;
+  const total = `**${n("create")}** to create, **${n("update")}** to update, **${n("delete")}** to delete.`;
+  return [
+    `${head}| | resource | fields | drift |\n|---|---|---|---|\n${rows.join("\n")}\n`,
+    total,
+    ...(o.approval ? [o.approval] : []),
+    `<sub>plan digest \`${o.digest.slice(0, 12)}\`; secret values are never shown</sub>\n`,
+  ].join("\n\n");
+}
+
+async function prepare(args: string[], file: string, defaults: Partial<Api> = {}) {
+  const api = apiFrom(args, process.env, defaults);
+  const env = opt(args, "--env");
+  const desired = await loadConfig(file, { env, vars: varsFrom(args) });
+  const state = await fetchState(api);
+  const { changes: all, desired: resolved } = await planWithState(
+    api,
+    desired,
+    args.includes("--prune"),
+    state,
+  );
+  const onDrift = opt(args, "--on-drift") ?? "overwrite";
+  if (!["overwrite", "adopt", "fail"].includes(onDrift))
+    throw new Error("--on-drift must be overwrite, adopt or fail");
+  const drifted = all.filter((c) => c.drift);
+  const changes = onDrift === "adopt" ? all.filter((c) => !c.drift) : all;
+  const policy = await fetchPolicy(api);
+  const sens = policy.requireApproval ? sensitive(policy, changes) : [];
+  const digest = planDigest(changes);
+  return { api, env, resolved, changes, drifted, onDrift, sens, digest };
+}
+
+export async function runConfig(
+  cmd: string,
+  rest: string[],
+  io: IO,
+  defaults: Partial<Api> = {},
+): Promise<number> {
+  if (cmd === "approval") return approval(rest, io, defaults);
+  const file = positional(rest);
+  if (!file) throw new Error(`usage: net ${cmd} <config.yaml> --api <url>`);
+  const p = await prepare(rest, file, defaults);
+  const json = rest.includes("--json");
+  let approvalNote: string | undefined;
+  let approved: { id: string } | null = null;
+  if (p.sens.length) {
+    const a = await findApproval(p.api, p.digest);
+    if (a?.status === "approved") approved = a;
+    approvalNote = a
+      ? `Approval ${a.status} (${a.id}).`
+      : `Needs a second approver: ${p.sens.map((s) => `${s.kind}/${s.name}`).join(", ")}. Run \`net approval request\`.`;
+  }
+  const md = opt(rest, "--markdown");
+  if (md)
+    writeFileSync(
+      md,
+      formatMarkdown(p.changes, { digest: p.digest, approval: approvalNote, env: p.env }),
+    );
+  if (json)
+    io.out(
+      `${JSON.stringify(
+        {
+          digest: p.digest,
+          changes: p.changes.map(({ desired: _d, live: _l, ...c }) => c),
+          drifted: p.drifted.map((c) => `${c.kind}/${c.name}`),
+          approval: p.sens.length
+            ? { required: true, id: approved?.id ?? null }
+            : { required: false },
+        },
+        null,
+        2,
+      )}\n`,
+    );
+  else {
+    io.out(formatPlan(p.changes));
+    if (approvalNote) io.out(`${approvalNote}\n`);
+  }
+  if (p.drifted.length && p.onDrift === "fail") {
+    io.err(`${p.drifted.length} resource(s) edited outside config; refusing (--on-drift fail)\n`);
+    return 1;
+  }
+  if (p.drifted.length && p.onDrift === "adopt")
+    io.err(
+      `Kept ${p.drifted.length} dashboard edit(s). Paste these live values into your config:\n${adoptYaml(p.drifted)}`,
+    );
+
+  if (cmd === "plan")
+    return rest.includes("--detailed-exitcode") && p.changes.length ? 2 : 0;
+
+  if (p.sens.length && !approved) {
+    io.err(
+      "apply refused: this plan changes sensitive settings and needs an approval for its digest\n",
+    );
+    return 3;
+  }
+  if (p.changes.length) {
+    if (!rest.includes("--yes") && !rest.includes("-y")) {
+      if (!io.confirm) throw new Error("not a terminal: pass --yes to apply without a prompt");
+      const del = p.changes.filter((c) => c.op === "delete").length;
+      const warn = del ? `, including ${del} DELETION(S) that cannot be undone` : "";
+      if (!(await io.confirm(`Apply ${p.changes.length} change(s)${warn}?`))) {
+        io.err("aborted, nothing applied\n");
+        return 1;
+      }
+    }
+    await applyChanges(p.api, p.changes);
+  }
+  const gh = process.env.GITHUB_REPOSITORY;
+  await recordState(p.api, {
+    desired: p.resolved,
+    changes: p.changes,
+    source: opt(rest, "--source") ?? (gh ? `${gh}:${file}` : file),
+    planDigest: p.digest,
+    approvalId: approved?.id,
+    locked: !rest.includes("--no-lock"),
+  });
+  return 0;
+}
+
+async function approval(rest: string[], io: IO, defaults: Partial<Api> = {}): Promise<number> {
+  const [sub, ...args] = rest;
+  if (sub === "request") {
+    const file = positional(args);
+    if (!file) throw new Error("usage: net approval request <config.yaml>");
+    const p = await prepare(args, file, defaults);
+    if (!p.changes.length) {
+      io.out("No changes; nothing to approve.\n");
+      return 0;
+    }
+    const a = await requestApproval(p.api, p.digest, p.changes, opt(args, "--comment") ?? "");
+    io.out(`Approval ${a.status}: ${a.id}\nAn approver runs: net approval approve ${a.id}\n`);
+    return 0;
+  }
+  if ((sub === "approve" || sub === "reject") && args[0]) {
+    const a = await decideApproval(apiFrom(args, process.env, defaults), args[0], sub, opt(args, "--comment") ?? "");
+    io.out(`Approval ${a.id}: ${a.status}\n`);
+    return 0;
+  }
+  throw new Error(
+    "usage: net approval request <config.yaml> | net approval approve|reject <id> [--comment text]",
+  );
+}
+
+/** Kinds and whether this CLI can only plan them until the server ships the endpoint. */
+export const kindsHelp = () =>
+  KINDS.map((k) => {
+    const p = adapter(k).pending;
+    return `  ${k}${p ? `  (needs ${p})` : ""}`;
+  }).join("\n");

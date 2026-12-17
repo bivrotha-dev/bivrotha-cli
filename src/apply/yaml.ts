@@ -197,3 +197,38 @@ export function parseYaml(src: string): V {
   if (pos < lines.length) throw new Error(`yaml: unexpected content "${lines[pos]?.text}"`);
   return r;
 }
+
+const PLAIN = /^[A-Za-z_/][A-Za-z0-9_ ./@-]*$/;
+const RESERVED = /^(true|false|null|~|yes|no|on|off)$/i;
+const key = (k: string) => (PLAIN.test(k) && !RESERVED.test(k) && !k.includes(" ") ? k : JSON.stringify(k));
+function scalarOut(v: unknown): string {
+  if (typeof v === "string") return PLAIN.test(v) && !RESERVED.test(v) && v.trim() === v ? v : JSON.stringify(v);
+  return JSON.stringify(v ?? null);
+}
+
+/** Block-style YAML that parseYaml reads back (used to print adopted live values). */
+export function stringifyYaml(v: unknown, ind = ""): string {
+  if (Array.isArray(v)) {
+    if (!v.length) return "[]\n";
+    return v
+      .map((x) => {
+        const body = stringifyYaml(x, `${ind}  `);
+        return x && typeof x === "object" && Object.keys(x).length
+          ? `${ind}- ${body.slice(ind.length + 2)}`
+          : `${ind}- ${body.trimStart()}`;
+      })
+      .join("");
+  }
+  if (v && typeof v === "object") {
+    const es = Object.entries(v as Record<string, unknown>);
+    if (!es.length) return "{}\n";
+    return es
+      .map(([k, x]) =>
+        x && typeof x === "object" && Object.keys(x).length
+          ? `${ind}${key(k)}:\n${stringifyYaml(x, `${ind}  `)}`
+          : `${ind}${key(k)}: ${stringifyYaml(x, "").trimStart()}`,
+      )
+      .join("");
+  }
+  return `${scalarOut(v)}\n`;
+}

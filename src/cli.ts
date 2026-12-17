@@ -2,7 +2,8 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "n
 import { join } from "node:path";
 import { type Args, CliError, EXIT, has, need, parseArgs, str, usage } from "./args.ts";
 import { envCmd, login, logout, use, whoami } from "./commands/auth.ts";
-import { exportCmd, planApply, promote } from "./commands/config.ts";
+import { kindsHelp, runConfig } from "./apply/command.ts";
+import { exportCmd, promote } from "./commands/config.ts";
 import { dev } from "./commands/dev.ts";
 import { doctor } from "./commands/doctor.ts";
 import type { Env, IO } from "./commands/env.ts";
@@ -51,8 +52,17 @@ bivrotha query funnel signup,activate,purchase [--window 86400] [--from 30d]
 bivrotha query retention [--from 2026-12-01] [--limit cohorts]
 bivrotha query sql "select ..."
   Output: --output table|json|csv|yaml. Times: ISO 8601 or relative (90m, 24h, 7d).`,
-  plan: "bivrotha plan <config.yaml> [--prune] [--target kind[/name] ...] [--out plan.json] [--detailed-exitcode]\n  --detailed-exitcode: 0 no changes, 1 error, 2 changes present. ${env:NAME} in the file is read from the environment.",
-  apply: "bivrotha apply <config.yaml> [--prune] [--target kind/name] [--yes]\nbivrotha apply --plan plan.json   apply a saved plan; refuses if live state drifted since\n  --confirm-prod: required to change a prod property.",
+  plan: `bivrotha plan <config.yaml> [--env <name>] [--var k=v]... [--prune] [--on-drift overwrite|adopt|fail]
+           [--detailed-exitcode] [--json] [--markdown <file>]
+  Diff the config against the live workspace; exit 2 on changes with --detailed-exitcode.
+  Secrets only by reference: \${env:NAME}, \${file:./path}, \${vault:kv/data/path#field}. Variables: \${var:name}.
+  JSON Schema for editors: https://bivrotha.com/schemas/config.v1.json
+Resource kinds:
+${kindsHelp()}`,
+  apply: `bivrotha apply <config.yaml> (plan flags) [--yes] [--no-lock] [--confirm-env prod] [--source <label>]
+  Apply the diff (idempotent); asks first unless --yes; records state for drift. Exit 3: approval needed.`,
+  approval: `bivrotha approval request <config.yaml> (plan flags) [--comment <text>]   ask a second person to approve this plan
+bivrotha approval approve|reject <id> [--comment <text>]`,
   experiments: FLAGS_HELP.replaceAll("net ", "bivrotha "),
   export: "bivrotha export [--out bivrotha.yaml] [--kinds properties,sources,...] [--format yaml|json]\n  Write the live account as config as code. Secrets become ${env:...} references. `pull` is an alias.",
   promote: "bivrotha promote <fromEnv> <toEnv> [--kinds schemas,audiences,flags] [--dry-run] [--yes]   copy config between environments (never deletes)",
@@ -337,7 +347,17 @@ async function dispatch(e: Env): Promise<unknown> {
       return query(e);
     case "plan":
     case "apply":
-      return planApply(e, cmd);
+    case "approval": {
+      // config as code (apply/command.ts); the CLI profile supplies api, token and org unless flags or env do
+      // --env here names a config environment overlay, which the profile may not know: fall back to env/flags
+      let ctx: Partial<Ctx> = {};
+      try {
+        ctx = e.ctx();
+      } catch {}
+      const argv = [...a.pos.slice(1), ...[...a.all].flatMap(([k, vs]) => vs.flatMap((v) => [k, v]))];
+      for (const [k, v] of a.flags) if (v === true) argv.push(k);
+      return runConfig(cmd, argv, e.io, { base: ctx.apiUrl, token: ctx.token, org: ctx.org });
+    }
     case "export":
     case "pull":
       return exportCmd(e);

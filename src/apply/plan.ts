@@ -1,18 +1,12 @@
 import { createHash } from "node:crypto";
+import { adapter, type Item, KINDS, type Kind, stable } from "./kinds.ts";
 import { parseYaml } from "./yaml.ts";
 
-export const KINDS = [
-  "properties",
-  "sources",
-  "destinations",
-  "audiences",
-  "schemas",
-  "transformations",
-  "flags",
-] as const;
-export type Kind = (typeof KINDS)[number];
-export type Item = Record<string, unknown> & { name: string };
+export { type Item, KINDS, type Kind } from "./kinds.ts";
 export type Config = Partial<Record<Kind, Item[]>>;
+
+/** Top-level keys that are not resources (handled by load.ts). */
+export const META = ["$schema", "version", "variables", "environments"];
 
 export interface Change {
   op: "create" | "update" | "delete";
@@ -22,113 +16,159 @@ export interface Change {
   fields?: Record<string, [unknown, unknown]>;
   id?: string;
   desired?: Item;
+  live?: Item;
+  /** The live resource differs from what the last apply wrote: someone edited it outside the file (CFG-5). */
+  drift?: boolean;
 }
 
-/**
- * Flags are keyed by property and flag key, so an item's identity is `<propertyId>/<key>`; `name`
- * may be omitted (FLG-8).
- */
-export function flagName(it: Record<string, unknown>): void {
-  if (typeof it.propertyId !== "string" || typeof it.key !== "string")
-    throw new Error("flags: every flag needs propertyId and key");
-  const want = `${it.propertyId}/${it.key}`;
-  if (it.name !== undefined && it.name !== want)
-    throw new Error(`flags: name must be "${want}" or omitted`);
-  it.name = want;
-}
+/** Resource digests recorded by the last apply, by `${kind}/${key}`. */
+export type State = Map<string, string>;
 
 export function parseConfig(text: string): Config {
   const t = text.trimStart();
   const raw = (t.startsWith("{") ? JSON.parse(text) : parseYaml(text)) as Record<string, unknown>;
+  return configFromRaw(raw);
+}
+
+export function configFromRaw(raw: Record<string, unknown> | null): Config {
   const cfg: Config = {};
   for (const [k, v] of Object.entries(raw ?? {})) {
-    if (!(KINDS as readonly string[]).includes(k)) throw new Error(`unknown resource kind "${k}"`);
-    if (!Array.isArray(v)) throw new Error(`${k}: expected a list`);
+    if (META.includes(k)) continue;
+    if (!(KINDS as readonly string[]).includes(k))
+      throw new Error(`unknown resource kind "${k}" (known: ${KINDS.join(", ")})`);
+    const a = adapter(k as Kind);
+    const list = a.singleton && v && !Array.isArray(v) ? [v] : v;
+    if (!Array.isArray(list)) throw new Error(`${k}: expected a ${a.singleton ? "map" : "list"}`);
     const seen = new Set<string>();
-    for (const it of v as Item[]) {
-      if (k === "flags") flagName(it);
-      if (typeof it?.name !== "string" || !it.name) throw new Error(`${k}: item without name`);
-      if (seen.has(it.name)) throw new Error(`${k}: duplicate name "${it.name}"`);
-      seen.add(it.name);
-    }
-    cfg[k as Kind] = v as Item[];
+    cfg[k as Kind] = list.map((raw0) => {
+      const it = raw0 as Record<string, unknown>;
+      if (!it || typeof it !== "object") throw new Error(`${k}: items must be maps`);
+      const name = typeof it.name === "string" && it.name ? it.name : a.label?.(it);
+      if (!name || name === "undefined") throw new Error(`${k}: item without name`);
+      const item = { ...it, name } as Item;
+      const key = a.key(item);
+      if (seen.has(key)) throw new Error(`${k}: duplicate "${key}"`);
+      seen.add(key);
+      return item;
+    });
   }
   return cfg;
 }
 
 const eq = (a: unknown, b: unknown): boolean => stable(a) === stable(b);
-function stable(v: unknown): string {
-  if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;
-  if (v && typeof v === "object")
-    return `{${Object.keys(v)
-      .sort()
-      .map((k) => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`)
-      .join(",")}}`;
-  return JSON.stringify(v ?? null);
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+
+/** Fields of a desired item that the plan compares (and that the state digest covers). */
+export function comparedFields(kind: Kind, d: Item): string[] {
+  const a = adapter(kind);
+  return Object.keys(d).filter(
+    (k) =>
+      k !== "name" &&
+      k !== "property" &&
+      !a.writeOnly?.includes(k) &&
+      (a.compare?.includes(k) ?? true),
+  );
 }
 
-/** The destinations API lists config as per-key sha256 digests (never values); compare the same way. */
-const sha = (v: unknown) => createHash("sha256").update(String(v)).digest("hex");
-function view(kind: Kind, d: Item): Item {
-  if (kind === "flags") {
-    // The API returns times as ISO with milliseconds; compare instants, not spellings.
-    const t = (v: unknown) =>
-      typeof v === "string" && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : v;
-    const out: Item = { ...d };
-    for (const k of ["start_at", "end_at"]) if (k in out) out[k] = t(out[k]);
-    return out;
-  }
-  const c = d.config;
-  if (kind !== "destinations" || !c || typeof c !== "object") return d;
-  return { ...d, config: Object.fromEntries(Object.entries(c).map(([k, v]) => [k, sha(v)])) };
+/** sha256 of an item projected onto the fields the file manages; same value for desired (viewed) and live when in sync. */
+export function resourceDigest(kind: Kind, fields: string[], i: Record<string, unknown>): string {
+  return sha(stable(Object.fromEntries(fields.map((f) => [f, i[f] ?? null]))));
 }
 
-// A source stores only its name (write key), property and tags; other YAML fields cannot be stored, so never count as drift.
-const STORED: Partial<Record<Kind, string[]>> = { sources: ["propertyId", "tags"] };
+const viewed = (kind: Kind, d: Item) => adapter(kind).view?.(d) ?? d;
 
 /** Desired vs live. Only fields named in the config are compared, so server-managed fields never cause drift. */
-export function plan(
-  desired: Config,
-  live: Partial<Record<Kind, Item[]>>,
-  prune = false,
-): Change[] {
+export function plan(desired: Config, live: Config, prune = false, state?: State): Change[] {
   const out: Change[] = [];
   for (const kind of KINDS) {
     const want = desired[kind];
     if (!want) continue; // kind not managed by this file
-    const have = new Map((live[kind] ?? []).map((i) => [i.name, i]));
+    const a = adapter(kind);
+    const have = new Map((live[kind] ?? []).map((i) => [a.key(i), i]));
     for (const d of want) {
-      const l = have.get(d.name);
-      have.delete(d.name);
+      const key = a.key(d);
+      const l = have.get(key);
+      have.delete(key);
+      const recorded = state?.get(`${kind}/${key}`);
       if (!l) {
-        out.push({ op: "create", kind, name: d.name, desired: d });
+        // Recorded but gone: deleted in the dashboard.
+        const drift = recorded ? { drift: true } : {};
+        out.push({ op: "create", kind, name: d.name, desired: d, ...drift });
         continue;
       }
+      const v = viewed(kind, d);
+      const fs = comparedFields(kind, d);
       const fields: Record<string, [unknown, unknown]> = {};
-      for (const [k, v] of Object.entries(view(kind, d)))
-        if ((STORED[kind]?.includes(k) ?? true) && !eq(l[k], v)) fields[k] = [l[k], v];
-      if (Object.keys(fields).length)
-        out.push({ op: "update", kind, name: d.name, fields, id: String(l.id ?? ""), desired: d });
+      for (const k of fs) if (!eq(l[k], v[k])) fields[k] = [l[k], v[k]];
+      if (!Object.keys(fields).length) continue;
+      const drift = recorded !== undefined && recorded !== resourceDigest(kind, fs, l);
+      out.push({
+        op: "update",
+        kind,
+        name: d.name,
+        fields,
+        id: String(l.id ?? ""),
+        desired: d,
+        live: l,
+        ...(drift ? { drift } : {}),
+      });
     }
-    if (prune)
+    if (prune && a.remove)
       for (const l of have.values())
-        out.push({ op: "delete", kind, name: l.name, id: String(l.id ?? "") });
+        out.push({ op: "delete", kind, name: l.name, id: String(l.id ?? ""), live: l });
   }
   return out;
 }
 
-const SECRET = /config|key|secret|token|password|credential/i;
+const SECRET = /config|key|secret|token|password|credential|dsn/i;
 const redact = (k: string, v: unknown) => (SECRET.test(k) ? "***" : JSON.stringify(v ?? null));
+
+const DRIFT = "  [drift: edited outside config]";
 
 export function formatPlan(changes: Change[]): string {
   if (!changes.length) return "No changes. Live state matches config.\n";
   const sym = { create: "+", update: "~", delete: "-" };
   const lines = changes.flatMap((c) => [
-    `${sym[c.op]} ${c.kind}/${c.name} (${c.op})`,
+    `${sym[c.op]} ${c.kind}/${c.name} (${c.op})${c.drift ? DRIFT : ""}`,
     ...Object.entries(c.fields ?? {}).map(
       ([k, [a, b]]) => `    ${k}: ${redact(k, a)} -> ${redact(k, b)}`,
     ),
   ]);
   const n = (o: string) => changes.filter((c) => c.op === o).length;
-  return `${lines.join("\n")}\n\nPlan: ${n("create")} to create, ${n("update")} to update, ${n("delete")} to delete.\n`;
+  const d = changes.filter((c) => c.drift).length;
+  const drift = d
+    ? ` ${d} drifted (edited outside config; apply overwrites, --on-drift adopt keeps them).`
+    : "";
+  const counts = `${n("create")} to create, ${n("update")} to update, ${n("delete")} to delete.`;
+  return `${lines.join("\n")}\n\nPlan: ${counts}${drift}\n`;
+}
+
+/** What an approver signs off: op, kind, name and changed fields of each change. */
+export const summarize = (changes: Change[]) =>
+  changes.map((c) => ({
+    op: c.op,
+    kind: c.kind,
+    name: c.name,
+    fields: c.op === "update" ? Object.keys(c.fields ?? {}) : comparedFieldsOf(c),
+  }));
+const comparedFieldsOf = (c: Change) => (c.desired ? comparedFields(c.kind, c.desired) : []);
+
+/** Binds an approval to the exact content: summary plus desired values (secrets only as their sha256). */
+export function planDigest(changes: Change[]): string {
+  return sha(
+    stable(
+      changes.map((c) => ({
+        op: c.op,
+        kind: c.kind,
+        name: c.name,
+        desired: c.desired ? viewed(c.kind, hashSecrets(c.kind, c.desired)) : null,
+      })),
+    ),
+  );
+}
+function hashSecrets(kind: Kind, d: Item): Item {
+  const w = adapter(kind).writeOnly ?? [];
+  return Object.fromEntries(
+    Object.entries(d).map(([k, v]) => [k, w.includes(k) ? sha(stable(v)) : v]),
+  ) as Item;
 }

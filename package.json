@@ -14,7 +14,8 @@
   },
   "files": [
     "dist",
-    "action"
+    "action",
+    "schema"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
