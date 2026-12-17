@@ -318,7 +318,6 @@ export const adapters = {
   experiments: {
     key: byName,
     property: true,
-    pending: "experiments API (FLG-2)",
     async list(ctx) {
       return rowsOf(await ctx.call("GET", "experiments")).map((r) => ({
         ...r,
@@ -398,7 +397,6 @@ export const adapters = {
   // Section 8: catalog definitions (item fields, feeds) as config.
   catalog: {
     key: byName,
-    pending: "catalogs API (REC-4)",
     compare: ["description"],
     async list(ctx) {
       return rowsOf(await ctx.call("GET", "catalogs")).map((r) => ({ ...r, name: String(r.name) }));
@@ -426,7 +424,6 @@ export const adapters = {
   warehouseConnections: rest("warehouse/connections", {
     compare: ["driver", "config"],
     writeOnly: ["secrets"],
-    pending: "warehouse connections API (WH-1)",
     // PUT /{id} only rotates secrets; a driver or config change replaces the connection
     // (the API refuses the delete with 409 while a model or export still uses it).
     async update(ctx, d, l) {
@@ -481,6 +478,24 @@ export const adapters = {
     // POST upserts the member's grant.
     update: async (ctx, d) => void (await ctx.call("POST", "users", userBody(ctx, d))),
   },
+  // PREF-3: custom preference keys (the standard keys are built in and not managed here).
+  preferenceDefinitions: {
+    key: byName,
+    compare: ["type", "allowed", "description"],
+    async list(ctx) {
+      const j = (await ctx.call("GET", "preferences/definitions")) as { custom?: unknown[] } | null;
+      return rowsOf(j?.custom ?? []).map((r) => ({
+        name: String(r.key),
+        type: r.type,
+        allowed: r.allowed ?? [],
+        description: r.description ?? "",
+      }));
+    },
+    create: (ctx, d) => prefPut(ctx, d),
+    update: (ctx, d) => prefPut(ctx, d),
+    remove: async (ctx, l) =>
+      void (await ctx.call("DELETE", `preferences/definitions?key=${enc(l.name)}`)),
+  },
   handoff: {
     key: byProperty,
     label: (r) => String(r.property ?? r.propertyId),
@@ -497,6 +512,15 @@ export const adapters = {
     remove: (ctx, l) => handoffPut(ctx, l, false),
   },
 } satisfies Record<string, Adapter>;
+
+async function prefPut(ctx: Ctx, d: Item) {
+  await ctx.call("PUT", "preferences/definitions", {
+    key: d.name,
+    type: d.type,
+    allowed: d.allowed ?? [],
+    description: d.description ?? "",
+  });
+}
 
 /** Apply order: properties first (others reference them), handoff last. */
 export const KINDS = Object.keys(adapters) as Kind[];

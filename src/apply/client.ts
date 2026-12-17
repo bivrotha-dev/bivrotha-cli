@@ -24,6 +24,8 @@ export interface Api {
   http: Http;
   /** x-confirm-environment for writes to prod properties (flags). */
   confirmEnv?: string | undefined;
+  /** Approved approval sent as x-config-approval: the server gates sensitive writes on it (CFG-8). */
+  approvalId?: string | undefined;
 }
 
 export class ApiError extends Error {
@@ -46,6 +48,7 @@ export async function call(
   const headers: Record<string, string> = { "content-type": "application/json", ...extra };
   if (api.token) headers.authorization = `Bearer ${api.token}`;
   if (api.confirmProd) headers["x-confirm-environment"] = "prod";
+  if (api.approvalId) headers["x-config-approval"] = api.approvalId;
   const o = api.org ? encodeURIComponent(api.org) : "";
   const q = api.org ? `${path.includes("?") ? "&" : "?"}org=${o}&orgId=${o}` : "";
   const r = await api.http(`${api.base.replace(/\/$/, "")}/api/v1/${path}${q}`, {

@@ -1063,6 +1063,48 @@
         }
       }
     },
+    "preferenceDefinitions": {
+      "type": "array",
+      "description": "Custom preference keys (PREF-3). Standard keys are built in.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "type"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "type": {
+            "enum": [
+              "string",
+              "number",
+              "boolean",
+              "string_list",
+              "enum",
+              "enum_list",
+              "price_band"
+            ]
+          },
+          "allowed": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "maxItems": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      }
+    },
     "handoff": {
       "type": "array",
       "description": "Network-ID handoff per property (the sharing switch). Sensitive (CFG-8).",
