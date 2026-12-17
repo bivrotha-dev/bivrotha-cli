@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import { adapters, consentRegions, type Ctx, type Item } from "./kinds.ts";
+import { plan } from "./plan.ts";
+
+const P = "11111111-1111-1111-1111-111111111111";
+
+function fake(answers: Record<string, unknown>) {
+  const calls: { method: string; path: string; body?: unknown }[] = [];
+  const ctx: Ctx = {
+    props: new Map([["web", P]]),
+    call: async (method, path, body) => {
+      calls.push({ method, path, body });
+      return answers[`${method} ${path}`] ?? null;
+    },
+  };
+  return { ctx, calls };
+}
+
+describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
+  it("sdkConfig unwraps GET {config} and skips properties that never saved one", async () => {
+    const { ctx } = fake({
+      [`GET sdk-config?propertyId=${P}`]: { config: { enabled: false }, updatedAt: "t" },
+    });
+    const live = await adapters.sdkConfig.list(ctx, [{ name: P, property: "web" } as Item]);
+    expect(live).toEqual([{ enabled: false, name: P, propertyId: P }]);
+    const none = fake({ [`GET sdk-config?propertyId=${P}`]: { config: {}, updatedAt: null } });
+    expect(await adapters.sdkConfig.list(none.ctx, [{ name: P, property: "web" } as Item])).toEqual([]);
+  });
+
+  it("consent PUTs {propertyId, regions} and reads back only the property's rows", async () => {
+    const { ctx, calls } = fake({
+      [`GET consent/settings?propertyId=${P}`]: {
+        regions: [
+          { propertyId: null, region: "*", mode: "opt_out" },
+          { propertyId: P, region: "EU", mode: "opt_in", defaultPurposes: [], honorGpc: true, honorDnt: false, verifyConsentRef: false, updatedAt: "t" },
+        ],
+      },
+    });
+    const d = { name: P, property: "web", regions: [{ region: "eu", mode: "opt_in" }] } as Item;
+    const live = await adapters.consent.list(ctx, [d]);
+    const desired = { ...d, propertyId: P };
+    // Defaults and case are normalised, so YAML that omits them is in sync.
+    expect(plan({ consent: [desired] }, { consent: live })).toEqual([]);
+    await adapters.consent.update(ctx, desired, live[0] as Item);
+    expect(calls.at(-1)).toMatchObject({
+      method: "PUT",
+      path: "consent/settings",
+      body: { propertyId: P, regions: [{ region: "eu", mode: "opt_in" }] },
+    });
+  });
+
+  it("consentRegions sorts and fills API defaults", () => {
+    expect(consentRegions([{ region: "uk", mode: "opt_in" }, { region: "*", mode: "opt_out", honorGpc: false }])).toEqual([
+      { region: "*", mode: "opt_out", defaultPurposes: [], honorGpc: false, honorDnt: false, verifyConsentRef: false },
+      { region: "UK", mode: "opt_in", defaultPurposes: [], honorGpc: true, honorDnt: false, verifyConsentRef: false },
+    ]);
+  });
+
+  it("experiments POST with propertyId and PATCH design fields by id", async () => {
+    const { ctx, calls } = fake({});
+    const d = { name: "checkout-test", property: "web", flagKey: "checkout", primaryMetric: "purchase" } as Item;
+    await adapters.experiments.create(ctx, d);
+    expect(calls[0]).toEqual({
+      method: "POST",
+      path: "experiments",
+      body: { name: "checkout-test", flagKey: "checkout", primaryMetric: "purchase", propertyId: P },
+    });
+    await adapters.experiments.update(ctx, { ...d, propertyId: P }, { name: "checkout-test", id: "e1" });
+    expect(calls[1]).toEqual({
+      method: "PATCH",
+      path: "experiments/e1",
+      body: { name: "checkout-test", primaryMetric: "purchase" },
+    });
+  });
+
+  it("catalog upserts by name and deletes by ?name", async () => {
+    const { ctx, calls } = fake({});
+    await adapters.catalog.create(ctx, { name: "shop", description: "Products" } as Item);
+    await adapters.catalog.remove?.(ctx, { name: "shop" } as Item);
+    expect(calls).toEqual([
+      { method: "PUT", path: "catalogs", body: { name: "shop", description: "Products" } },
+      { method: "DELETE", path: "catalogs?name=shop", body: undefined },
+    ]);
+  });
+
+  it("warehouse connections never compare secrets and replace on config change", async () => {
+    const live = [{ name: "dw", id: "c1", driver: "postgres", config: {}, secretKeys: ["dsn"] }] as Item[];
+    const same = { name: "dw", driver: "postgres", config: {}, secrets: { dsn: "postgres://x" } } as Item;
+    expect(plan({ warehouseConnections: [same] }, { warehouseConnections: live })).toEqual([]);
+    const { ctx, calls } = fake({});
+    await adapters.warehouseConnections.update(ctx, { ...same, driver: "mysql" }, live[0] as Item);
+    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual([
+      "DELETE warehouse/connections/c1",
+      "POST warehouse/connections",
+    ]);
+  });
+});

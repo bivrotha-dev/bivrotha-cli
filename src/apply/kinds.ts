@@ -109,7 +109,19 @@ function rest(path: string, extra: Partial<Adapter> = {}): Adapter {
 }
 
 /** One document per property at `path?propertyId=` (GET reads it, PUT replaces it). */
-function perProperty(path: string, pending: string): Adapter {
+function perProperty(
+  path: string,
+  pending: string,
+  o: {
+    /** GET answer -> the document's fields (sdk-config wraps them in `config`). */
+    read?(doc: Record<string, unknown>, propertyId: string): Record<string, unknown> | null;
+    /** PUT body from the YAML item (default: the item without name/property). */
+    body?(d: Item, propertyId: string): unknown;
+    /** PUT path (default: `path?propertyId=`). */
+    putPath?: string;
+    view?(d: Item): Item;
+  } = {},
+): Adapter {
   return {
     key: byProperty,
     label: (r) => String(r.property ?? r.propertyId),
@@ -122,19 +134,43 @@ function perProperty(path: string, pending: string): Adapter {
           string,
           unknown
         > | null;
-        if (doc && typeof doc === "object" && !Array.isArray(doc))
-          out.push({ ...doc, name: p, propertyId: p });
+        if (!doc || typeof doc !== "object" || Array.isArray(doc)) continue;
+        const fields = o.read ? o.read(doc, p) : doc;
+        if (fields) out.push({ ...fields, name: p, propertyId: p });
       }
       return out;
     },
-    create: (ctx, d) => putDoc(ctx, path, d),
-    update: async (ctx, d) => putDoc(ctx, path, d),
+    ...(o.view ? { view: o.view } : {}),
+    create: (ctx, d) => putDoc(ctx, path, d, o),
+    update: async (ctx, d) => putDoc(ctx, path, d, o),
   };
 }
-async function putDoc(ctx: Ctx, path: string, d: Item) {
+async function putDoc(
+  ctx: Ctx,
+  path: string,
+  d: Item,
+  o: { body?(d: Item, propertyId: string): unknown; putPath?: string },
+) {
   const p = pid(ctx, d);
-  const body = without(d, "name", "property", "propertyId");
-  await ctx.call("PUT", `${path}?propertyId=${enc(p)}`, body);
+  const body = o.body ? o.body(d, p) : without(d, "name", "property", "propertyId");
+  // sdk-config, like flags, needs the environment confirmed for prod properties.
+  const h = ctx.confirmEnv ? { "x-confirm-environment": ctx.confirmEnv } : undefined;
+  await ctx.call("PUT", o.putPath ?? `${path}?propertyId=${enc(p)}`, body, h);
+}
+
+/** Consent region policy with the API's defaults filled in and a stable order, so YAML and live compare equal. */
+export function consentRegions(v: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(v)) return [];
+  return (v as Record<string, unknown>[])
+    .map((r) => ({
+      region: String(r.region ?? "").trim().toUpperCase(),
+      mode: r.mode,
+      defaultPurposes: r.defaultPurposes ?? [],
+      honorGpc: r.honorGpc ?? true,
+      honorDnt: r.honorDnt ?? false,
+      verifyConsentRef: r.verifyConsentRef ?? false,
+    }))
+    .sort((a, b) => (a.region < b.region ? -1 : a.region > b.region ? 1 : 0));
 }
 
 const FLAG_DEFAULTS = { variants: [], audience: null, rollout_pct: 100 };
@@ -258,7 +294,27 @@ export const adapters = {
     },
   },
   // FLG-2: experiments as their own object (hypothesis, metrics, schedule).
-  experiments: rest("experiments", { pending: "experiments API (FLG-2)" }),
+  experiments: {
+    key: byName,
+    property: true,
+    pending: "experiments API (FLG-2)",
+    async list(ctx) {
+      return rowsOf(await ctx.call("GET", "experiments")).map((r) => ({ ...r, name: String(r.name) }));
+    },
+    create: async (ctx, d) =>
+      void (await ctx.call("POST", "experiments", {
+        ...without(d, "property"),
+        propertyId: pid(ctx, d),
+      })),
+    // Design fields only, and only while the experiment is a draft (the API answers 409 otherwise).
+    update: async (ctx, d, l) =>
+      void (await ctx.call(
+        "PATCH",
+        `experiments/${enc(String(l.id))}`,
+        without(d, "property", "propertyId", "flagKey"),
+      )),
+    remove: async (ctx, l) => void (await ctx.call("DELETE", `experiments/${enc(String(l.id))}`)),
+  },
   journeys: {
     key: byName,
     async list(ctx) {
@@ -316,7 +372,20 @@ export const adapters = {
     remove: connectorRemove,
   },
   // Section 8: catalog definitions (item fields, feeds) as config.
-  catalog: rest("catalog/definitions", { pending: "catalog definitions API (section 8)" }),
+  catalog: {
+    key: byName,
+    pending: "catalogs API (REC-4)",
+    compare: ["description"],
+    async list(ctx) {
+      return rowsOf(await ctx.call("GET", "catalogs")).map((r) => ({ ...r, name: String(r.name) }));
+    },
+    // PUT upserts by name.
+    create: async (ctx, d) =>
+      void (await ctx.call("PUT", "catalogs", { name: d.name, description: d.description ?? "" })),
+    update: async (ctx, d) =>
+      void (await ctx.call("PUT", "catalogs", { name: d.name, description: d.description ?? "" })),
+    remove: async (ctx, l) => void (await ctx.call("DELETE", `catalogs?name=${enc(l.name)}`)),
+  },
   identityRules: {
     key: () => "default",
     label: () => "default",
@@ -329,9 +398,17 @@ export const adapters = {
     update: (ctx, d) => saveRules(ctx, d),
   },
   // WH-1: encrypted, self-serve warehouse connections; credentials go in by ${env:...} reference.
+  // Secret values are sealed server-side and never listed back, so only driver and config are compared.
   warehouseConnections: rest("warehouse/connections", {
-    writeOnly: ["password", "dsn", "connectionString", "credentials", "privateKey"],
+    compare: ["driver", "config"],
+    writeOnly: ["secrets"],
     pending: "warehouse connections API (WH-1)",
+    // PUT /{id} only rotates secrets; a driver or config change replaces the connection
+    // (the API refuses the delete with 409 while a model or export still uses it).
+    async update(ctx, d, l) {
+      await ctx.call("DELETE", `warehouse/connections/${enc(String(l.id))}`);
+      await ctx.call("POST", "warehouse/connections", without(d, "property"));
+    },
   }),
   warehouseModels: {
     key: byName,
@@ -351,9 +428,20 @@ export const adapters = {
     remove: modelRemove,
   },
   // CON-2 / CON-8 / CON-12: jurisdiction defaults, retention, GPC per property.
-  consent: perProperty("consent/settings", "consent settings API (CON-2, CON-8)"),
+  consent: perProperty("consent/settings", "consent settings API (CON-2, CON-12)", {
+    // GET also returns the org-wide rows (propertyId null); a property item manages only its own.
+    read: (doc, p) => {
+      const mine = rowsOf(doc.regions ?? []).filter((r) => r.propertyId === p);
+      return mine.length ? { regions: consentRegions(mine) } : null;
+    },
+    body: (d, p) => ({ propertyId: p, regions: d.regions ?? [] }),
+    putPath: "consent/settings",
+    view: (d) => ({ ...d, regions: consentRegions(d.regions) }),
+  }),
   // WEB-14: the SDK remote config document per property.
-  sdkConfig: perProperty("sdk-config", "SDK remote config API (WEB-14)"),
+  sdkConfig: perProperty("sdk-config", "SDK remote config API (WEB-14)", {
+    read: (doc) => (doc.updatedAt ? ((doc.config as Record<string, unknown>) ?? {}) : null),
+  }),
   users: {
     key: (i) => `${String(i.email ?? i.name)}@${String(i.propertyId ?? i.property ?? "*")}`,
     label: (r) => String(r.email),
