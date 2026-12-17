@@ -295,6 +295,17 @@ bivrotha import segment workspace.json [--out config.json] [--map slug=catalogId
 Every importer prints what it could not convert and why. Fields of type `object` are not
 converted, and PostHog's `$` events and GA4's automatic events are reported, not imported.
 
+## Any API call
+
+Every management endpoint is reachable without a dedicated command; the dashboard's
+"Copy as CLI" tab prints these. Org comes from your profile (or `BIVROTHA_ORG`).
+
+```
+bivrotha api GET '/keys?propertyId=PROPERTY_ID'
+bivrotha api PUT '/properties/PROPERTY_ID' --data '{"sharingMode":"private"}'
+bivrotha api POST /orgs/ORG_ID/verification
+```
+
 ## Webhooks
 
 ```

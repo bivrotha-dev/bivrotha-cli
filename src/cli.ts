@@ -2,6 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "n
 import { join } from "node:path";
 import { kindsHelp, runConfig } from "./apply/command.ts";
 import { type Args, CliError, EXIT, has, need, parseArgs, str, usage } from "./args.ts";
+import { api } from "./commands/api.ts";
 import { envCmd, login, logout, use, whoami } from "./commands/auth.ts";
 import { exportCmd, promote } from "./commands/config.ts";
 import { dev } from "./commands/dev.ts";
@@ -106,6 +107,8 @@ bivrotha webhooks sign --secret s --file body.json
 bivrotha webhooks trigger <url> --secret s [--event name] [--data '{...}']
   Secret may come from BIVROTHA_WEBHOOK_SECRET.`,
   completion: "bivrotha completion bash|zsh|fish",
+  api: `bivrotha api GET|POST|PUT|PATCH|DELETE /path[?query] [--data '{...}' | --file f.json|yaml]
+  Any management API call (the dashboard's "Copy as CLI" uses this). Org comes from your profile.`,
 };
 
 export const HELP = `bivrotha ${VERSION} - Bivrotha developer CLI (alias: bv; \`net\` is deprecated)
@@ -124,7 +127,7 @@ Resources (list|get|create|update|delete, plus actions)
 Config as code
   plan, apply, export (pull), promote, generate, schema validate|import|compat, import <vendor>
 Tools
-  webhooks listen|verify|sign|trigger, completion bash|zsh|fish, version
+  api <METHOD> /path, webhooks listen|verify|sign|trigger, completion bash|zsh|fish, version
 
 Global flags
   --json, --output table|json|yaml|csv, --quiet, --no-color, --profile p, --env name,
@@ -328,6 +331,8 @@ async function dispatch(e: Env): Promise<unknown> {
   const a = e.args;
   const cmd = a.pos[0] ?? "";
   switch (cmd) {
+    case "api":
+      return api(e);
     case "login":
       return login(e, a);
     case "logout":
