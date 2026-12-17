@@ -190,7 +190,8 @@ These calls go to the edge with the property id and secret (`BIVROTHA_PROPERTY_I
 bivrotha query series purchase --grain d --from 30d
 bivrotha query funnel signup,activate,purchase --window 86400 --from 30d
 bivrotha query retention --from 2026-12-01
-bivrotha query sql "select event_name, count(*) from events group by 1"
+bivrotha query breakdown purchase --by utm_source --from 30d
+bivrotha query json '{"event":"purchase","groupBy":["utm_source"],"measure":{"sum":"revenue"}}'
 ```
 
 Times are ISO 8601 or relative (`90m`, `24h`, `7d`). Add `--output csv` for a spreadsheet,
@@ -369,7 +370,7 @@ fall back where they can and report a clear error where they cannot:
 - `GET /v1/profiles/{subject}` (one-call profile). Without it, the CLI reads `/features`.
 - `GET|PUT|DELETE /v1/consent/{subject}` for `consent`.
 - `GET /api/v1/events/tail` (live event stream). Without it, `tail` follows the delivery log.
-- `GET /api/v1/audiences/{id}/members` and `POST /api/v1/analytics/sql`.
+- `GET /api/v1/audiences/{id}/members`.
 
 This repository is a read-only mirror of the SDK in the Bivrotha monorepo. Open issues here;
 changes land upstream and sync automatically.

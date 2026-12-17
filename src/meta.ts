@@ -19,7 +19,7 @@ export const COMMANDS: Record<string, string[]> = {
   recommend: [],
   consent: ["get", "set", "revoke"],
   audience: ["members"],
-  query: ["series", "funnel", "retention", "sql"],
+  query: ["series", "funnel", "retention", "breakdown", "json"],
   plan: [],
   apply: [],
   export: [],

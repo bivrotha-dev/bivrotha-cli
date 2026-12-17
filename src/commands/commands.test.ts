@@ -356,6 +356,19 @@ describe("run (CLI-10, CLI-16)", () => {
     const u = io();
     expect(await run(["frobnicate"], u.io, deps)).toBe(EXIT.USAGE);
   });
+  it("query breakdown and query json hit the analytics routes (no /analytics/sql)", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/analytics/breakdown": [200, { rows: [] }],
+      "POST /api/v1/analytics/query": [200, { rows: [] }],
+    });
+    const d = { ...deps, fetch: f };
+    expect(await run(["query", "breakdown", "purchase", "--by", "country", "--json", "--token", "t"], io().io, d)).toBe(0);
+    expect(calls[0]?.url).toMatch(/\/analytics\/breakdown\?.*event=purchase.*by=country/);
+    expect(await run(["query", "json", '{"groupBy":["utm_source"]}', "--json", "--token", "t"], io().io, d)).toBe(0);
+    expect(calls[1]?.body).toMatchObject({ groupBy: ["utm_source"] });
+    expect(typeof (calls[1]?.body as { from?: unknown }).from).toBe("string");
+    expect(await run(["query", "json", "not json", "--token", "t"], io().io, d)).toBe(EXIT.USAGE);
+  });
   it("returns the auth exit code without a token and --json output with one", async () => {
     const a = io();
     expect(await run(["sources", "list"], a.io, deps)).toBe(EXIT.AUTH);
