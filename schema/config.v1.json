@@ -994,12 +994,9 @@
           },
           "purposes": {
             "type": "object",
-            "description": "Event glob -> purpose.",
+            "description": "Event glob -> purpose (any CON-1 spelling).",
             "additionalProperties": {
-              "enum": [
-                "analytics",
-                "personalization"
-              ]
+              "$ref": "#/$defs/purpose"
             }
           },
           "slots": {
