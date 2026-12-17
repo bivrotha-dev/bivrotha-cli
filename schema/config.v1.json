@@ -551,7 +551,20 @@
               "wordpress",
               "webflow",
               "bigcommerce",
-              "generic"
+              "generic",
+              "auth0",
+              "okta",
+              "clerk",
+              "supabase",
+              "paddle",
+              "chargebee",
+              "contentful",
+              "sanity",
+              "ghost",
+              "typeform",
+              "vercel",
+              "netlify",
+              "cloudflare"
             ]
           },
           "sourceKey": {
