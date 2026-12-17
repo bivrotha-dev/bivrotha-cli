@@ -340,7 +340,11 @@ describe("adapters", () => {
   it("says which endpoint is missing for kinds the server lacks", async () => {
     const f = fakeApi();
     await expect(
-      planAgainstLive(api(f.http as never), configFromRaw({ consent: [{ propertyId: P1 }] }), false),
+      planAgainstLive(
+        api(f.http as never),
+        configFromRaw({ consent: [{ propertyId: P1 }] }),
+        false,
+      ),
     ).rejects.toThrow(/consent settings API \(CON-2/);
   });
 
