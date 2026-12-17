@@ -7,6 +7,7 @@ export const VERSION = "0.2.0";
 
 /** Command tree for help and shell completion (CLI-16). */
 export const COMMANDS: Record<string, string[]> = {
+  api: ["GET", "POST", "PUT", "PATCH", "DELETE"],
   login: [],
   logout: [],
   whoami: [],
