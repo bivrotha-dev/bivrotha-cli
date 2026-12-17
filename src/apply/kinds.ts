@@ -225,6 +225,37 @@ const userBody = (ctx: Ctx, d: Item) => {
   return b;
 };
 
+// PRO-11: computed traits are upserted by name (PUT). The YAML calls the aggregated event field
+// `field` (the API's `property`), since `property:` in the file always names a Bivrotha property.
+export const traitBody = (d: Item) => {
+  const b: Record<string, unknown> = { where: [], ...without(d, "field", "property") };
+  if (d.field !== undefined) b.property = d.field;
+  return b;
+};
+const traitPut = async (ctx: Ctx, d: Item) =>
+  void (await ctx.call("PUT", "computed-traits", traitBody(d)));
+
+/** Warehouse connection name -> id (exports name their sink by connection name or id). */
+async function connectionIds(ctx: Ctx): Promise<Map<string, string>> {
+  const m = new Map<string, string>();
+  for (const r of rowsOf(await ctx.call("GET", "warehouse/connections")))
+    m.set(String(r.name), String(r.id));
+  return m;
+}
+export const EXPORT_DESIGN = ["connection", "dataset", "format", "prefix", "purpose",
+  "intervalSeconds"] as const;
+const exportCreate = async (ctx: Ctx, d: Item) => {
+  const ref = String(d.connection ?? "");
+  const id = /^[0-9a-f-]{36}$/i.test(ref) ? ref : (await connectionIds(ctx)).get(ref);
+  if (!id) throw new Error(`warehouseExports "${d.name}": unknown connection "${ref}"`);
+  const r = (await ctx.call("POST", "warehouse/exports", {
+    ...without(d, "connection", "active"),
+    connectionId: id,
+  })) as { id?: string } | null;
+  if (d.active === false && r?.id)
+    await ctx.call("PATCH", `warehouse/exports/${enc(r.id)}`, { active: false });
+};
+
 const savePrediction = async (ctx: Ctx, d: Item) => {
   await ctx.call("POST", "predictions", { orgId: ctx.org, spec: d });
 };
@@ -450,6 +481,50 @@ export const adapters = {
       await modelCreate(ctx, d);
     },
     remove: modelRemove,
+  },
+  // PRO-11: counters and aggregates over events, returned on the profile.
+  computedTraits: {
+    key: byName,
+    compare: ["event", "where", "field", "agg", "windowDays"],
+    async list(ctx) {
+      return rowsOf(await ctx.call("GET", "computed-traits")).map((r) => ({
+        ...without(r as Item, "property"),
+        name: String(r.name),
+        ...(r.property !== undefined ? { field: r.property } : {}),
+      }));
+    },
+    create: traitPut,
+    update: traitPut,
+    remove: async (ctx, l) =>
+      void (await ctx.call("DELETE", `computed-traits?name=${enc(l.name)}`)),
+  },
+  // PRO-13 / WH-2: scheduled exports (profiles, events, audience membership, consent receipts).
+  warehouseExports: {
+    key: byName,
+    compare: [...EXPORT_DESIGN, "active"],
+    async list(ctx) {
+      const names = new Map([...(await connectionIds(ctx))].map(([n, id]) => [id, n]));
+      return rowsOf(await ctx.call("GET", "warehouse/exports")).map((r) => ({
+        ...r,
+        name: String(r.name),
+        connection: names.get(String(r.connectionId)) ?? r.connectionId,
+      }));
+    },
+    create: exportCreate,
+    // Only `active` can change in place; any design change replaces the export (the next run
+    // starts from the beginning of the dataset).
+    async update(ctx, d, l) {
+      const same = EXPORT_DESIGN.every((k) => d[k] === undefined || stable(d[k]) === stable(l[k]));
+      if (!same) {
+        await ctx.call("DELETE", `warehouse/exports/${enc(String(l.id))}`);
+        return exportCreate(ctx, d);
+      }
+      await ctx.call("PATCH", `warehouse/exports/${enc(String(l.id))}`, {
+        active: d.active ?? true,
+      });
+    },
+    remove: async (ctx, l) =>
+      void (await ctx.call("DELETE", `warehouse/exports/${enc(String(l.id))}`)),
   },
   // CON-2 / CON-8 / CON-12: jurisdiction defaults, retention, GPC per property.
   consent: perProperty("consent/settings", "consent settings API (CON-2, CON-12)", {

@@ -788,6 +788,150 @@
         }
       }
     },
+    "warehouseExports": {
+      "type": "array",
+      "description": "Scheduled warehouse exports (PRO-13, WH-2): profiles, events, audience membership or consent receipts to a warehouse connection. Only `active` changes in place; any other change replaces the export.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "connection",
+          "dataset"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "connection": {
+            "type": "string",
+            "description": "Name or id of a warehouseConnections item."
+          },
+          "dataset": {
+            "enum": [
+              "events",
+              "profiles",
+              "audience_membership",
+              "consent_receipts"
+            ]
+          },
+          "format": {
+            "enum": [
+              "ndjson.gz",
+              "csv"
+            ],
+            "default": "ndjson.gz"
+          },
+          "prefix": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[A-Za-z0-9._\\-/]*$"
+          },
+          "purpose": {
+            "enum": [
+              "analytics",
+              "personalization",
+              "advertising",
+              "marketing"
+            ],
+            "default": "analytics"
+          },
+          "intervalSeconds": {
+            "type": "integer",
+            "minimum": 300,
+            "maximum": 604800,
+            "default": 3600
+          },
+          "active": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      }
+    },
+    "computedTraits": {
+      "type": "array",
+      "description": "Computed traits (PRO-11): counters and aggregates over events, returned in the profile's `computed` section.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "event",
+          "agg",
+          "windowDays"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "event": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "where": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "required": [
+                "path",
+                "op"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "op": {
+                  "enum": [
+                    "eq",
+                    "ne",
+                    "gt",
+                    "gte",
+                    "lt",
+                    "lte",
+                    "contains",
+                    "exists"
+                  ]
+                },
+                "value": {}
+              }
+            }
+          },
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Event field the aggregate reads; required unless agg is count or last_at."
+          },
+          "agg": {
+            "enum": [
+              "count",
+              "sum",
+              "avg",
+              "min",
+              "max",
+              "first",
+              "last",
+              "unique_count",
+              "last_at",
+              "most_frequent"
+            ]
+          },
+          "windowDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 366
+          }
+        }
+      }
+    },
     "consent": {
       "type": "array",
       "description": "Consent jurisdiction defaults of one property (CON-2, CON-12): PUT /consent/settings replaces its region set. Org-wide rows and retention are not managed here. Sensitive (CFG-8).",
