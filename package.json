@@ -1,6 +1,8 @@
 {
   "name": "@bivrotha/cli",
   "version": "0.1.0",
+  "repository": { "type": "git", "url": "git+https://github.com/bivrotha-dev/bivrotha-cli.git" },
+  "license": "Apache-2.0",
   "type": "module",
   "bin": { "net": "./dist/bin.js" },
   "files": ["dist"],
