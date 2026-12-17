@@ -1,7 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { applyChanges, planAgainstLive } from "./apply/client.ts";
-import { formatPlan, parseConfig } from "./apply/plan.ts";
+import { kindsHelp, runConfig } from "./apply/command.ts";
 import { emitJsonSchema, emitProto, emitTypeScript } from "./emit.ts";
 import { DEFAULT_CATALOG_MAP, formatReport, importSegment } from "./import/segment.ts";
 import {
@@ -19,13 +18,23 @@ Usage:
   net schema validate <schema-dir>
   net schema import <plan.json> --out <dir>   Segment/RudderStack tracking plan -> *.schema.json + unmapped report
   net schema compat <old-dir> <new-dir>     exit 1 if a change needs a bigger version bump than declared (CI gate)
-  net plan <config.yaml> --api <url> [--org <id>] [--prune]    diff config against the live workspace
-  net apply <config.yaml> --api <url> [--org <id>] [--prune] [--yes]
-                                           apply the diff (idempotent); asks first unless --yes; token from NET_API_TOKEN, org from NET_ORG
+  net plan <config.yaml> --api <url> [--org <id>] [--env <name>] [--var k=v]... [--prune]
+           [--on-drift overwrite|adopt|fail] [--detailed-exitcode] [--json] [--markdown <file>]
+                                           diff config against the live workspace; exit 2 on changes with --detailed-exitcode
+  net apply <config.yaml> (same flags) [--yes] [--no-lock] [--confirm-env prod] [--source <label>]
+                                           apply the diff (idempotent); asks first unless --yes; records state for drift
+  net approval request <config.yaml> (same flags) [--comment <text>]   ask a second person to approve this plan
+  net approval approve|reject <id> --api <url> [--org <id>] [--comment <text>]
   net import segment <export.json> [--out <config.yaml>] [--map slug=catalogId]   dry-run report; --out writes JSON config
   net --help
 
-Schema files are *.schema.json (JSON Schema subset, title = event name, optional "x-version").`;
+Schema files are *.schema.json (JSON Schema subset, title = event name, optional "x-version").
+Config: token from BIVROTHA_API_TOKEN (or NET_API_TOKEN), org from BIVROTHA_ORG (or NET_ORG), url from BIVROTHA_API_URL.
+Secrets only by reference: \${env:NAME}, \${file:./path}, \${vault:kv/data/path#field}. Variables: \${var:name}.
+JSON Schema for editors: https://bivrotha.com/schemas/config.v1.json
+Exit codes: 0 ok, 1 error, 2 changes (plan --detailed-exitcode), 3 approval needed (apply).
+Resource kinds:
+${kindsHelp()}`;
 
 export interface IO {
   out(s: string): void;
@@ -126,35 +135,7 @@ export async function run(args: string[], io: IO): Promise<number> {
       }
       return fail;
     }
-    if ((cmd === "plan" || cmd === "apply") && rest[0]) {
-      const api = opt(rest, "--api") ?? process.env.NET_API_URL;
-      if (!api) throw new Error(`usage: net ${cmd} <config.yaml> --api <url>`);
-      const a = {
-        base: api,
-        token: process.env.NET_API_TOKEN,
-        org: opt(rest, "--org") ?? process.env.NET_ORG,
-        http: fetch,
-      };
-      const changes = await planAgainstLive(
-        a,
-        parseConfig(readFileSync(rest[0], "utf8")),
-        rest.includes("--prune"),
-      );
-      io.out(formatPlan(changes));
-      if (cmd === "apply" && changes.length) {
-        if (!rest.includes("--yes") && !rest.includes("-y")) {
-          if (!io.confirm) throw new Error("not a terminal: pass --yes to apply without a prompt");
-          const del = changes.filter((c) => c.op === "delete").length;
-          const warn = del ? `, including ${del} DELETION(S) that cannot be undone` : "";
-          if (!(await io.confirm(`Apply ${changes.length} change(s)${warn}?`))) {
-            io.err("aborted, nothing applied\n");
-            return 1;
-          }
-        }
-        await applyChanges(a, changes);
-      }
-      return 0;
-    }
+    if (cmd === "plan" || cmd === "apply" || cmd === "approval") return await runConfig(cmd, rest, io);
     if (cmd === "import" && rest[0] === "segment" && rest[1]) {
       const map = { ...DEFAULT_CATALOG_MAP };
       rest.forEach((x, i) => {

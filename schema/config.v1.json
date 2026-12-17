@@ -1,0 +1,372 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bivrotha.com/schemas/config.v1.json",
+  "title": "Bivrotha config as code",
+  "description": "The file `net plan` / `net apply` manage. Each top-level key is a resource kind; kinds you leave out are not touched. Add `# yaml-language-server: $schema=https://bivrotha.com/schemas/config.v1.json` as the first line for completion in editors.",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "secretRef": {
+      "type": "string",
+      "pattern": "^\\$\\{(env|file|vault):[^}]+\\}$",
+      "description": "Secrets are never inline: ${env:NAME}, ${file:./path} (relative to the config file) or ${vault:kv/data/path#field} (VAULT_ADDR, VAULT_TOKEN)."
+    },
+    "propertyRef": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A property by uuid, by name, or by one of its verified domains."
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "purpose": { "type": "string", "pattern": "^PURPOSE_[A-Z_]+$" },
+    "overlay": {
+      "type": "object",
+      "description": "Same shape as the file; lists merge by item identity, maps deep-merge, `$delete: true` drops an item.",
+      "additionalProperties": true
+    },
+    "json": { "type": "object", "additionalProperties": true }
+  },
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "variables": {
+      "type": "object",
+      "description": "Referenced as ${var:name}; overridden by environments.<env>.variables and --var name=value. ${var:env} is the --env name.",
+      "additionalProperties": { "type": ["string", "number", "boolean", "array", "object"] }
+    },
+    "environments": {
+      "type": "object",
+      "description": "Overlays chosen with --env <name>; a sibling file <config>.<env>.yaml is merged after this block.",
+      "additionalProperties": { "$ref": "#/$defs/overlay" }
+    },
+    "properties": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "$ref": "#/$defs/name" },
+          "nicheNode": { "type": ["string", "null"], "maxLength": 200 },
+          "sharingMode": {
+            "enum": ["private", "network", "collab"],
+            "description": "Sensitive: may need a second approver (CFG-8)."
+          },
+          "environment": { "enum": ["dev", "staging", "prod"] }
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "$ref": "#/$defs/name" },
+          "propertyId": { "type": ["string", "null"] },
+          "property": { "$ref": "#/$defs/propertyRef" },
+          "tags": { "type": "array", "items": { "type": "string" }, "maxItems": 50 }
+        }
+      }
+    },
+    "destinations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "catalogId"],
+        "properties": {
+          "name": { "$ref": "#/$defs/name" },
+          "catalogId": { "type": "string" },
+          "config": {
+            "type": "object",
+            "description": "Fields named like secrets (apiKey, token, secret, password...) must be a secret reference.",
+            "additionalProperties": true
+          },
+          "enabled": { "type": "boolean" }
+        }
+      }
+    },
+    "audiences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "$ref": "#/$defs/name" },
+          "definition": { "$ref": "#/$defs/json" },
+          "purpose": { "type": "string" },
+          "kMin": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "schemas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "description": "Event schemas; name is the event name.",
+        "properties": {
+          "name": { "$ref": "#/$defs/name" },
+          "jsonSchema": { "$ref": "#/$defs/json" },
+          "version": { "type": "string" }
+        }
+      }
+    },
+    "transformations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "kind"],
+        "properties": {
+          "name": { "$ref": "#/$defs/name" },
+          "eventName": { "type": "string" },
+          "kind": { "enum": ["dsl", "js"] },
+          "spec": { "$ref": "#/$defs/json" },
+          "source": { "type": "string" },
+          "active": { "type": "boolean" }
+        }
+      }
+    },
+    "flags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "enabled", "default_variant"],
+        "anyOf": [{ "required": ["property"] }, { "required": ["propertyId"] }],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{0,63}$", "description": "The flag key." },
+          "property": { "$ref": "#/$defs/propertyRef" },
+          "propertyId": { "type": "string" },
+          "enabled": { "type": "boolean" },
+          "default_variant": { "type": "string", "minLength": 1 },
+          "variants": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "required": ["key", "weight"],
+              "properties": { "key": { "type": "string" }, "weight": { "type": "integer", "minimum": 0 } }
+            }
+          },
+          "audience": { "type": ["string", "null"] },
+          "rollout_pct": { "type": "number", "minimum": 0, "maximum": 100 }
+        }
+      }
+    },
+    "experiments": {
+      "type": "array",
+      "description": "Needs the experiments API (FLG-2).",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "$ref": "#/$defs/name" },
+          "flag": { "type": "string" },
+          "hypothesis": { "type": "string" },
+          "primaryMetric": { "type": "string" },
+          "guardrails": { "type": "array", "items": { "type": "string" } },
+          "startAt": { "type": "string", "format": "date-time" },
+          "stopAt": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "journeys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "$ref": "#/$defs/name" },
+          "status": { "enum": ["draft", "live", "paused"] },
+          "definition": { "$ref": "#/$defs/json", "description": "A changed definition publishes the next immutable version." }
+        }
+      }
+    },
+    "predictions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "features", "purpose", "l2", "learning_rate", "epochs", "holdout_pct", "min_examples"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 64 },
+          "features": { "type": "array", "items": { "type": "string" }, "maxItems": 100 },
+          "purpose": {
+            "enum": ["PURPOSE_PERSONALIZATION", "PURPOSE_ANALYTICS", "PURPOSE_ADVERTISING", "PURPOSE_RECOMMENDATIONS", "PURPOSE_MEASUREMENT", "PURPOSE_RESEARCH"]
+          },
+          "l2": { "type": "number", "minimum": 0, "maximum": 100 },
+          "learning_rate": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
+          "epochs": { "type": "integer", "minimum": 1, "maximum": 5000 },
+          "holdout_pct": { "type": "integer", "minimum": 1, "maximum": 50 },
+          "min_examples": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "connectors": {
+      "type": "array",
+      "description": "Inbound connector sources; identity is connector/sourceKey. A change re-registers the source.",
+      "items": {
+        "type": "object",
+        "required": ["connector", "sourceKey", "secret"],
+        "anyOf": [{ "required": ["property"] }, { "required": ["propertyId"] }],
+        "properties": {
+          "connector": { "enum": ["shopify", "stripe", "woocommerce", "wordpress", "webflow", "bigcommerce", "generic"] },
+          "sourceKey": { "type": "string", "minLength": 1, "maxLength": 253 },
+          "property": { "$ref": "#/$defs/propertyRef" },
+          "propertyId": { "type": "string" },
+          "secret": { "$ref": "#/$defs/secretRef" },
+          "apiToken": { "$ref": "#/$defs/secretRef" },
+          "purposes": { "type": "array", "items": { "$ref": "#/$defs/purpose" } },
+          "mapping": { "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      }
+    },
+    "catalog": {
+      "type": "array",
+      "description": "Catalog definitions (section 8); needs the catalog definitions API.",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "$ref": "#/$defs/name" },
+          "property": { "$ref": "#/$defs/propertyRef" },
+          "fields": { "$ref": "#/$defs/json" },
+          "feed": { "$ref": "#/$defs/json" }
+        }
+      }
+    },
+    "identityRules": {
+      "type": "object",
+      "description": "Identity resolution rules (one per org). A change saves a new version for future observations.",
+      "required": ["priority"],
+      "properties": {
+        "priority": {
+          "type": "array",
+          "items": { "enum": ["network_handoff", "contact_token", "account_id", "property_id"] },
+          "uniqueItems": true
+        },
+        "limits": {
+          "type": "object",
+          "propertyNames": { "enum": ["network_handoff", "contact_token", "account_id", "property_id"] },
+          "additionalProperties": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "warehouseConnections": {
+      "type": "array",
+      "description": "Encrypted warehouse connections (WH-1); credentials only by secret reference.",
+      "items": {
+        "type": "object",
+        "required": ["name", "driver"],
+        "properties": {
+          "name": { "$ref": "#/$defs/name" },
+          "driver": { "enum": ["postgres", "mysql", "bigquery"] },
+          "dsn": { "$ref": "#/$defs/secretRef" },
+          "credentials": { "$ref": "#/$defs/secretRef" },
+          "password": { "$ref": "#/$defs/secretRef" }
+        }
+      }
+    },
+    "warehouseModels": {
+      "type": "array",
+      "description": "Warehouse sync models. A change replaces the model.",
+      "items": {
+        "type": "object",
+        "required": ["name", "driver", "dsnEnv", "query", "primaryKey", "mapping"],
+        "anyOf": [{ "required": ["property"] }, { "required": ["propertyId"] }],
+        "properties": {
+          "name": { "type": "string", "maxLength": 80 },
+          "property": { "$ref": "#/$defs/propertyRef" },
+          "propertyId": { "type": "string" },
+          "driver": { "enum": ["postgres", "mysql", "bigquery"] },
+          "dsnEnv": { "type": "string", "pattern": "^BV_WH_[A-Z0-9_]+$" },
+          "query": { "type": "string", "maxLength": 20000 },
+          "primaryKey": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+          "watermarkColumn": { "type": "string" },
+          "intervalSeconds": { "type": "integer", "minimum": 60, "maximum": 604800 },
+          "mapping": {
+            "type": "object",
+            "required": ["subjectColumn", "purposes"],
+            "properties": {
+              "subjectColumn": { "type": "string" },
+              "accountColumn": { "type": "string" },
+              "timeColumn": { "type": "string" },
+              "eventPrefix": { "type": "string", "maxLength": 80 },
+              "purposes": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "consent": {
+      "type": "array",
+      "description": "Consent settings per property (CON-2 jurisdiction defaults, CON-8 retention, CON-12 GPC). Sensitive (CFG-8).",
+      "items": {
+        "type": "object",
+        "anyOf": [{ "required": ["property"] }, { "required": ["propertyId"] }],
+        "properties": {
+          "property": { "$ref": "#/$defs/propertyRef" },
+          "propertyId": { "type": "string" },
+          "jurisdictions": {
+            "type": "object",
+            "description": "Region (EU, UK, US-CA, CA-QC, default...) -> opt-in or opt-out.",
+            "additionalProperties": { "enum": ["opt-in", "opt-out"] }
+          },
+          "retention": {
+            "type": "object",
+            "description": "Days to keep, by purpose or event name ('default' for the rest).",
+            "additionalProperties": { "type": "integer", "minimum": 1 }
+          },
+          "gpc": { "type": "object", "additionalProperties": { "enum": ["honor", "ignore", "hard-stop"] } },
+          "sensitiveCategories": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "sdkConfig": {
+      "type": "array",
+      "description": "The SDK remote config document per property (WEB-14), fetched by the SDK at init.",
+      "items": {
+        "type": "object",
+        "anyOf": [{ "required": ["property"] }, { "required": ["propertyId"] }],
+        "properties": {
+          "property": { "$ref": "#/$defs/propertyRef" },
+          "propertyId": { "type": "string" },
+          "collect": { "type": "boolean", "description": "Kill switch (WEB-15)." },
+          "sampling": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 } },
+          "autocapture": { "$ref": "#/$defs/json" },
+          "allowEvents": { "type": "array", "items": { "type": "string" } },
+          "denyEvents": { "type": "array", "items": { "type": "string" } },
+          "redact": { "type": "array", "items": { "type": "string" } },
+          "batch": { "$ref": "#/$defs/json" },
+          "plugins": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "users": {
+      "type": "array",
+      "description": "Members and their role grants; identity is email plus property. Sensitive (CFG-8).",
+      "items": {
+        "type": "object",
+        "required": ["email", "role"],
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "role": { "enum": ["owner", "admin", "analyst", "developer", "approver", "viewer"] },
+          "property": { "$ref": "#/$defs/propertyRef" },
+          "propertyId": { "type": "string" },
+          "environment": { "enum": ["dev", "staging", "prod"] }
+        }
+      }
+    },
+    "handoff": {
+      "type": "array",
+      "description": "Network-ID handoff per property (the sharing switch). Sensitive (CFG-8).",
+      "items": {
+        "type": "object",
+        "required": ["enabled"],
+        "anyOf": [{ "required": ["property"] }, { "required": ["propertyId"] }],
+        "properties": {
+          "property": { "$ref": "#/$defs/propertyRef" },
+          "propertyId": { "type": "string" },
+          "enabled": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

@@ -5,7 +5,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "bin": { "net": "./dist/bin.js" },
-  "files": ["dist"],
+  "files": ["dist", "schema"],
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "lint": "biome ci .",
