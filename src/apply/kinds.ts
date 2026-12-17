@@ -89,6 +89,7 @@ const propIds = (ctx: Ctx, desired: Item[]) => [
 ];
 
 const byName = (i: Item) => i.name;
+const feedKey = (i: Record<string, unknown>) => `${String(i.catalog)}:${String(i.url)}`;
 const scoped = (i: Item) => `${String(i.propertyId ?? i.property)}/${i.name}`;
 const byProperty = (i: Item) => String(i.propertyId ?? i.property);
 
@@ -409,6 +410,41 @@ export const adapters = {
     update: async (ctx, d) =>
       void (await ctx.call("PUT", "catalogs", { name: d.name, description: d.description ?? "" })),
     remove: async (ctx, l) => void (await ctx.call("DELETE", `catalogs?name=${enc(l.name)}`)),
+  },
+  // REC-4: named recommendation slots (catalog + strategy + rules + experiment flag).
+  recommendationSlots: {
+    key: byName,
+    compare: ["catalog", "strategy", "filters", "rules", "limit", "flagKey", "variantStrategies"],
+    async list(ctx) {
+      return rowsOf(await ctx.call("GET", "catalogs/slots")).map((r) => ({
+        ...r,
+        name: String(r.name),
+      }));
+    },
+    // PUT upserts by name.
+    create: async (ctx, d) => void (await ctx.call("PUT", "catalogs/slots", d)),
+    update: async (ctx, d) => void (await ctx.call("PUT", "catalogs/slots", d)),
+    remove: async (ctx, l) =>
+      void (await ctx.call("DELETE", `catalogs/slots?name=${enc(l.name)}`)),
+  },
+  // REC-3/4: pull feeds keyed by catalog:url. A change replaces the feed (new hook token).
+  catalogFeeds: {
+    key: (i) => feedKey(i),
+    label: (r) => feedKey(r),
+    compare: ["format", "mode", "everyMinutes"],
+    async list(ctx) {
+      return rowsOf(await ctx.call("GET", "catalogs/feeds")).map((r) => ({
+        ...r,
+        name: feedKey(r),
+      }));
+    },
+    create: async (ctx, d) => void (await ctx.call("POST", "catalogs/feeds", without(d, "name"))),
+    async update(ctx, d, l) {
+      await ctx.call("DELETE", `catalogs/feeds?id=${enc(String(l.id))}`);
+      await ctx.call("POST", "catalogs/feeds", without(d, "name"));
+    },
+    remove: async (ctx, l) =>
+      void (await ctx.call("DELETE", `catalogs/feeds?id=${enc(String(l.id))}`)),
   },
   identityRules: {
     key: () => "default",

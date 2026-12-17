@@ -127,6 +127,22 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
     ]);
   });
 
+  it("recommendation slots upsert by name; feeds key by catalog:url and replace", async () => {
+    const { ctx, calls } = fake({});
+    const slot = { name: "home", catalog: "shop", strategy: "for_you" } as Item;
+    await adapters.recommendationSlots.create(ctx, slot);
+    await adapters.recommendationSlots.remove?.(ctx, slot);
+    const feed = { catalog: "shop", url: "https://x.test/f.xml", format: "product_xml" };
+    expect(adapters.catalogFeeds.key({ ...feed, name: "" })).toBe("shop:https://x.test/f.xml");
+    await adapters.catalogFeeds.update(ctx, { ...feed, name: "" }, { ...feed, name: "", id: "f1" });
+    expect(calls).toEqual([
+      { method: "PUT", path: "catalogs/slots", body: slot },
+      { method: "DELETE", path: "catalogs/slots?name=home", body: undefined },
+      { method: "DELETE", path: "catalogs/feeds?id=f1", body: undefined },
+      { method: "POST", path: "catalogs/feeds", body: feed },
+    ]);
+  });
+
   it("warehouse connections never compare secrets and replace on config change", async () => {
     const live = [
       { name: "dw", id: "c1", driver: "postgres", config: {}, secretKeys: ["dsn"] },
