@@ -22,25 +22,9 @@
       "maxLength": 300
     },
     "purpose": {
-      "description": "A consent purpose: the short name (analytics) or the proto spelling (PURPOSE_ANALYTICS).",
-      "anyOf": [
-        {
-          "enum": [
-            "personalization",
-            "analytics",
-            "advertising",
-            "recommendations",
-            "measurement",
-            "research",
-            "security",
-            "clean_room"
-          ]
-        },
-        {
-          "type": "string",
-          "pattern": "^PURPOSE_[A-Z_]+$"
-        }
-      ]
+      "description": "A consent purpose in any accepted spelling: the short name (analytics), an alias (personalisation, functional, ads, marketing, ...) or the proto name in either case (PURPOSE_ANALYTICS, purpose_analytics). Hyphens are accepted for underscores. The server normalizes to the short name.",
+      "type": "string",
+      "pattern": "^(?:PURPOSE_[A-Z_-]+|(?:purpose_)?(?:personalization|analytics|advertising|recommendations|measurement|research|security|clean[_-]room|personalisation|personalize|functional|necessary|ads|marketing|recommendation|cleanroom))$"
     },
     "overlay": {
       "type": "object",
@@ -204,7 +188,7 @@
             "$ref": "#/$defs/json"
           },
           "purpose": {
-            "type": "string"
+            "$ref": "#/$defs/purpose"
           },
           "kMin": {
             "type": "integer",
@@ -523,14 +507,7 @@
             "maxItems": 100
           },
           "purpose": {
-            "enum": [
-              "PURPOSE_PERSONALIZATION",
-              "PURPOSE_ANALYTICS",
-              "PURPOSE_ADVERTISING",
-              "PURPOSE_RECOMMENDATIONS",
-              "PURPOSE_MEASUREMENT",
-              "PURPOSE_RESEARCH"
-            ]
+            "$ref": "#/$defs/purpose"
           },
           "l2": {
             "type": "number",
@@ -808,7 +785,7 @@
         "allowedPurposes": {
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "#/$defs/purpose"
           },
           "uniqueItems": true
         },
@@ -1062,12 +1039,7 @@
             "pattern": "^[A-Za-z0-9._\\-/]*$"
           },
           "purpose": {
-            "enum": [
-              "analytics",
-              "personalization",
-              "advertising",
-              "marketing"
-            ],
+            "$ref": "#/$defs/purpose",
             "default": "analytics"
           },
           "intervalSeconds": {
