@@ -523,7 +523,8 @@ export const RESOURCES: Resource[] = [
     why: {
       create: "aspects are the standard map; send custom fields through schemas",
       update: "override a standard aspect with `aspects override <key> --data …`",
-      delete: "disable a standard aspect with `aspects override <key> --data '{\"disabled\":true}'`",
+      delete:
+        "disable a standard aspect with `aspects override <key> --data '{\"disabled\":true}'`",
     },
     key: "path",
     getById: true,
