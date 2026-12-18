@@ -50,15 +50,25 @@ export async function profile(e: Env): Promise<unknown> {
 }
 
 /**
- * PRO-12: `group get <id> [--purpose p] [--limit n] [--after c]` (rolled-up group profile) and
+ * PRO-12: `group list [--after c] [--limit n]`, `group delete <id>`,
+ * `group get <id> [--purpose p] [--limit n] [--after c]` (rolled-up group profile) and
  * `group set <id> --data '{"kind","traits","members"|"addMembers"|"removeMembers"}'`.
  */
 export async function group(e: Env): Promise<unknown> {
   const a = e.args;
-  const use = "bivrotha group get|set <groupId> [--purpose p] [--limit n] [--data '{...}']";
+  const use =
+    "bivrotha group list [--after c] [--limit n] | get|set|delete <groupId> [--purpose p] [--limit n] [--data '{...}']";
   const sub = a.pos[1];
-  const id = need(a, 2, use);
   const c = client(e.ctx(), e.fetch);
+  if (sub === "list") {
+    const query = {
+      ...(str(a, "--limit") ? { limit: str(a, "--limit") } : {}),
+      ...(str(a, "--after") ? { after: str(a, "--after") } : {}),
+    };
+    return c.edge("GET", "v1/groups", { query });
+  }
+  const id = need(a, 2, use);
+  if (sub === "delete") return c.edge("DELETE", `v1/groups/${enc(id)}`);
   if (sub === "set") return c.edge("PUT", `v1/groups/${enc(id)}`, { body: readBody(a) });
   if (sub !== "get") throw usage(use);
   const query = {
