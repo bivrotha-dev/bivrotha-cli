@@ -162,12 +162,17 @@ bivrotha events tail [--name purchase] [--subject u1] [--status quarantined] [--
 bivrotha events get <eventId>
 bivrotha events replay <deadLetterId...> | --all
 bivrotha events import events.ndjson [--limit 100]
+bivrotha events import export.ndjson --backfill [--from mixpanel|posthog|amplitude] [--account-ids]
 ```
 
 `send` builds a valid envelope (UUIDv7 id, time, purposes). `import` takes NDJSON or a JSON array,
 either full envelopes or the short form `{"event": "...", "properties": {...}, "subject": "..."}`,
-and sends them to `/v1/batch` in batches. `get` returns the event's receipt, or finds it in
-quarantine or the dead-letter queue. `tail` streams until Ctrl-C.
+and sends them to `/v1/batch` in batches. `--backfill` sends to `/v1/import` instead (events up to
+395 days old, batches of 1,000, their own rate limit). `--from` reads another tool's raw event
+export (see the [migration guides](https://bivrotha.com/docs/migrate/mixpanel)); its dedupe ids
+become stable event ids, so running the same file twice adds nothing. `--account-ids` treats the
+tool's distinct id as your user id (`accountId`) instead of an anonymous id. `get` returns the
+event's receipt, or finds it in quarantine or the dead-letter queue. `tail` streams until Ctrl-C.
 
 ## Lookups
 

@@ -58,7 +58,8 @@ export const COMMAND_HELP: Record<string, string> = {
 bivrotha events tail [--name e] [--subject s] [--status quarantined]   live, Ctrl-C to stop
 bivrotha events get <eventId>              the event's fate (receipt, quarantine or dead letter)
 bivrotha events replay <deadLetterId...> | --all
-bivrotha events import <file.ndjson|.json> [--limit 100] [--purpose p]   short form: {"event","properties","subject"}`,
+bivrotha events import <file.ndjson|.json> [--limit 100] [--purpose p]   short form: {"event","properties","subject"}
+bivrotha events import <file> --backfill [--from mixpanel|posthog|amplitude] [--account-ids]`,
   profile:
     "bivrotha profile get <subject> [--purpose personalization] [--explain] [--include traits,interests]",
   recommend:

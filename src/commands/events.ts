@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { type Args, CliError, EXIT, has, need, str, usage } from "../args.ts";
 import { client, envelope } from "../http.ts";
+import { fromHistory, HISTORY_SOURCES, type HistorySource } from "../import/history.ts";
 import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
 
@@ -41,6 +42,7 @@ export function toEnvelope(r: Record<string, unknown>, defaults: string[] = []) 
   if (typeof r.timestamp === "string" || typeof r.occurredAt === "string")
     env.occurredAt = String(r.occurredAt ?? r.timestamp);
   if (subj && typeof subj === "object") (env as { subject: unknown }).subject = subj;
+  if (typeof r.eventId === "string") env.eventId = r.eventId; // the source's id, so re-runs dedupe
   return env;
 }
 
@@ -136,12 +138,24 @@ export async function events(e: Env): Promise<unknown> {
   }
   if (sub === "import") {
     const file = need(a, 2, "bivrotha events import <file.ndjson|file.json> [--limit 100]");
-    const rows = parseEventFile(readFileSync(file, "utf8")).map((r) => toEnvelope(r, purposes(a)));
-    const size = Math.min(500, Math.max(1, Number(str(a, "--limit") ?? 100)));
-    let accepted = 0;
+    // --backfill sends to /v1/import: real past times up to 395 days, its own rate limit.
+    const backfill = has(a, "--backfill");
+    const from = str(a, "--from");
+    if (from && !(HISTORY_SOURCES as readonly string[]).includes(from))
+      throw usage(`bivrotha events import <file> --from ${HISTORY_SOURCES.join("|")} --backfill`);
     const failures: unknown[] = [];
+    const raw = parseEventFile(readFileSync(file, "utf8")).flatMap((r, i) => {
+      if (!from) return [r];
+      const ev = fromHistory(from as HistorySource, r, has(a, "--account-ids"));
+      if (typeof ev === "string") failures.push({ row: i + 1, error: ev });
+      return typeof ev === "string" ? [] : [ev as unknown as Record<string, unknown>];
+    });
+    const rows = raw.map((r) => toEnvelope(r, purposes(a)));
+    const max = backfill ? 1000 : 500;
+    const size = Math.min(max, Math.max(1, Number(str(a, "--limit") ?? (backfill ? 1000 : 100))));
+    let accepted = 0;
     for (let i = 0; i < rows.length; i += size) {
-      const r = (await c.edge("POST", "v1/batch", {
+      const r = (await c.edge("POST", backfill ? "v1/import" : "v1/batch", {
         body: { events: rows.slice(i, i + size) },
       })) as {
         accepted?: number;
