@@ -122,7 +122,7 @@ describe("bivrotha flags / experiments", () => {
     ]);
     const o = io();
     expect(await runFlags("flags", ["list", "--property", P], o.io, f.api)).toBe(0);
-    expect(o.out.join("")).toContain("new_nav\ton\tboolean\t1 rules\t50%\ton:1");
+    expect(o.out.join("")).toContain("new_nav\ton\tboolean\t1 rules\t50%\tunguarded\ton:1");
     await runFlags("flags", ["get", "new_nav", "--property", P], o.io, f.api);
     const y = io();
     await runFlags("flags", ["list", "--property", P, "-o", "yaml"], y.io, f.api);

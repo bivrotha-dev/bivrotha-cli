@@ -317,7 +317,7 @@ async function listenRelay(e: Env, secret: string | undefined): Promise<number> 
           }
           const why = err instanceof Error ? err.message : String(err);
           e.io.err(`relay stream dropped (${why}); retrying\n`);
-          await new Promise((t) => setTimeout(t, Math.min(30_000, 1000 * 2 ** attempt)));
+          await new Promise<void>((t) => setTimeout(t, Math.min(30_000, 1000 * 2 ** attempt)));
         }
       }
       resolve(EXIT.OK);

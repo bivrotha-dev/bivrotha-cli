@@ -60,7 +60,9 @@ export function fromHistory(
   row: Obj,
   accountIds = false,
 ): ShortEvent | string {
-  let e: Partial<ShortEvent> & { distinct?: string };
+  let e: { [K in keyof ShortEvent]?: ShortEvent[K] | undefined } & {
+    distinct?: string | undefined;
+  };
   if (source === "mixpanel") {
     const p = (row.properties ?? {}) as Obj;
     e = {
@@ -97,5 +99,7 @@ export function fromHistory(
   }
   if (!e.subject && !e.accountId) return "no subject";
   const { distinct: _d, ...out } = e;
-  return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined)) as ShortEvent;
+  return Object.fromEntries(
+    Object.entries(out).filter(([, v]) => v !== undefined),
+  ) as unknown as ShortEvent;
 }

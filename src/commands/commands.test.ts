@@ -677,7 +677,7 @@ describe("run (CLI-10, CLI-16)", () => {
   it("events import --backfill --from mixpanel converts rows and posts to /v1/import", async () => {
     const env = { ...deps.env, BIVROTHA_PROPERTY_ID: "p1", BIVROTHA_API_KEY: "bvk_x" };
     const { f, calls } = fakeFetch({ "POST /v1/import": [202, { accepted: 1 }] });
-    const dir = `${process.env.TMPDIR ?? "/tmp"}/bv-history-${process.pid}`;
+    const dir = `${process.env.TMPDIR ?? "/tmp"}/bv-history-${Date.now()}`;
     mkdirSync(dir, { recursive: true });
     const file = `${dir}/mp.ndjson`;
     const row = { event: "Signed Up", properties: { time: 1767225600, distinct_id: "d1", a: 1 } };

@@ -307,6 +307,23 @@ export const RESOURCES: Resource[] = [
     note: "list shows the property's SDK remote config; update --data '{...}' replaces it",
   },
   {
+    name: "event-policy",
+    path: "events/policy",
+    verbs: ["list", "update"],
+    key: "propertyId",
+    update: "PUT-collection",
+    property: true,
+    note: "list shows the property's event policy; update --data '{...}' replaces it",
+  },
+  {
+    name: "schema-settings",
+    path: "schemas/settings",
+    verbs: ["list", "update"],
+    key: "eventName",
+    update: "PUT-collection",
+    note: 'update <event> --data \'{"compatibility":"minor"}\' sets an event\'s schema settings',
+  },
+  {
     name: "handoff",
     path: "handoff",
     verbs: ["list", "get", "update"],

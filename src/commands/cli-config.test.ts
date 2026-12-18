@@ -143,6 +143,10 @@ describe("resources match config kinds (CLI-4a, CLI-4c)", () => {
       identityRules: "rules",
       consent: "consent-settings",
       preferenceDefinitions: "preference-definitions",
+      memberPolicy: "member-policy",
+      preferenceCentre: "preference-centre",
+      eventPolicy: "event-policy",
+      schemaSettings: "schema-settings",
     };
     for (const k of KINDS) expect(findResource(byKind[k] ?? k), k).toBeDefined();
   });

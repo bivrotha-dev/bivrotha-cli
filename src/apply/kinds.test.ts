@@ -46,7 +46,7 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
     const { ctx, calls } = fake({
       "GET schemas/settings": [{ eventName: "purchase", compatibility: "minor", sensitive: {} }],
     });
-    const live = await adapters.schemaSettings.list(ctx, []);
+    const live = await adapters.schemaSettings.list(ctx);
     expect(live[0]?.name).toBe("purchase");
     await adapters.schemaSettings.create(ctx, {
       name: "signup",
@@ -286,10 +286,10 @@ describe("org singletons (K1, PREF-4)", () => {
         licensing: false,
       },
     });
-    const live = await adapters.memberPolicy.list(ctx, []);
+    const live = await adapters.memberPolicy.list(ctx);
     const d = { name: "default", allowedPurposes: ["PURPOSE_SECURITY", "analytics"] } as Item;
     expect(plan({ memberPolicy: [d] }, { memberPolicy: live })).toEqual([]);
-    await adapters.memberPolicy.update(ctx, { ...d, allowedPurposes: ["ads"] }, live[0] as Item);
+    await adapters.memberPolicy.update(ctx, { ...d, allowedPurposes: ["ads"] });
     expect(calls.at(-1)).toMatchObject({
       method: "PUT",
       path: "consent/member-policy",
@@ -311,10 +311,10 @@ describe("org singletons (K1, PREF-4)", () => {
         frameAncestors: [],
       },
     });
-    const live = await adapters.preferenceCentre.list(ctx, []);
+    const live = await adapters.preferenceCentre.list(ctx);
     const d = { name: "default", accent: "#112233" } as Item;
     expect(plan({ preferenceCentre: [d] }, { preferenceCentre: live })).toEqual([]);
-    await adapters.preferenceCentre.update(ctx, { ...d, theme: "dark" }, live[0] as Item);
+    await adapters.preferenceCentre.update(ctx, { ...d, theme: "dark" });
     expect(calls.at(-1)).toMatchObject({
       method: "PUT",
       path: "consent/preference-centre",
