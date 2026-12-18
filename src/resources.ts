@@ -152,8 +152,7 @@ export const RESOURCES: Resource[] = [
     actionFlags: { status: { "--status": "status" } },
     note:
       "update <id> --data '{\"definition\":{..}}' publishes a version, '{\"status\":\"paused\"}' sets status; " +
-      "delete needs the journey paused first",
-    note:
+      "delete needs the journey paused first; " +
       "publish <id> --data '{\"definition\":{...}}' ships the next version; " +
       "status <id> --status draft|live|paused",
   },
@@ -303,7 +302,7 @@ export const RESOURCES: Resource[] = [
     update: "PUT",
     actions: { run: ["POST", "run"] },
     note:
-      'create --data \'{"catalog":..,"url":"https://..","format":"csv"}\'; ' + "run <id> pulls now; ' +
+      'create --data \'{"catalog":..,"url":"https://..","format":"csv"}\'; run <id> pulls now; ' +
       "update <id> replaces the feed (new id and hookToken)",
   },
   {
