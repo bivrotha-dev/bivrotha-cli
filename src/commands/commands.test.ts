@@ -215,7 +215,7 @@ describe("resources (CLI-4)", () => {
     const { f, calls } = fakeFetch({
       "POST /api/v1/keys/k1/rotate": [200, { id: "k1" }],
       "DELETE /api/v1/flags": [200, {}],
-      "GET /api/v1/predictions": [200, [{ name: "churn", id: "x" }]],
+      "GET /api/v1/predictions/churn": [200, { name: "churn", id: "x" }],
       "PUT /api/v1/schemas": [200, {}],
     });
     const c = client(ctx, f);
@@ -686,7 +686,8 @@ describe("run (CLI-10, CLI-16)", () => {
     const args = ["events", "import", file, "--backfill", "--from", "mixpanel", "--json"];
     expect(await run(args, o.io, { ...deps, env, fetch: f })).toBe(0);
     expect(calls[0]?.url).toMatch(/\/v1\/import$/);
-    const ev = (calls[0]?.body as { events: Record<string, unknown>[] }).events;
+    const body = calls[0]?.body as { events: Record<string, unknown>[] };
+    const ev = body.events;
     expect(ev).toHaveLength(1);
     expect(ev[0]).toMatchObject({
       eventName: "Signed Up",
