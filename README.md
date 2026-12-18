@@ -131,14 +131,14 @@ bivrotha doctor [--timeout 15] [--json]
 
 | Check      | What it does                                                              |
 | ---------- | ------------------------------------------------------------------------- |
-| token | `GET /orgs` with the token |
-| org | an org is selected and the token can see it |
-| property | `GET /properties/{id}` |
-| domain | the property's domain verification state |
+| token      | `GET /orgs` with the token                                                |
+| org        | an org is selected and the token can see it                               |
+| property   | `GET /properties/{id}`                                                    |
+| domain     | the property's domain verification state                                  |
 | edge key   | a dry-run event with the property id and secret                           |
-| clock | compares the local clock with the edge's `Date` header (fails beyond 60s) |
+| clock      | compares the local clock with the edge's `Date` header (fails beyond 60s) |
 | round trip | sends a test event and waits for its receipt (`GET /v1/events/{id}`)      |
-| profile | reads the test subject's profile back |
+| profile    | reads the test subject's profile back                                     |
 
 Every failure says what to run next. The exit code is 1 when any check fails, so `doctor` works as
 a CI step.
@@ -222,47 +222,47 @@ Singletons (one object per org or property) read with `get` = `list` and write w
 listed in `bivrotha <resource> --help` with the reason (for example consent receipts are
 immutable, billing is computed from usage, and an empty member policy would drop every event).
 
-| Resource               | Aliases                              | Actions                     | Notes                                           |
-| ---------------------- | ------------------------------------ | --------------------------- | ----------------------------------------------- |
-| orgs | org |  | delete only an org with no properties |
-| properties | property, props | verify |  |
-| keys | key | rotate, revoke | property-scoped |
-| tokens | token | revoke | `update` renames; scopes are fixed |
-| sources | source |  |  |
-| schemas | schema |  | addressed by event name |
-| audiences | audience |  | `audience members <id>` |
-| flags | flag | kill | property-scoped; `flags eval <subject>` |
-| experiments | experiment | start, stop, results | design fields change only in draft |
-| journeys | journey | run, publish, status, stats | `status <id> --status live`; delete needs it paused |
-| predictions | prediction |  | addressed by name |
-| destinations | destination, dest | test |  |
-| connectors | connector |  | id is `<connector>/<sourceKey>`; update = purposes/mapping |
-| transformations | transformation, tx |  |  |
-| models | warehouse, warehouse-models | run | warehouse models |
-| warehouse-connections | warehouse-connection, wh-connections |  | update rotates secrets only |
-| preference-definitions | preferences, prefs |  | `update <key>` upserts a custom key |
-| audience-catalog | audiences-catalog |  | audience template catalog |
-| catalogs | catalog, recommendation-catalogs |  | recommendation catalogs (kind `catalog`) |
-| catalog-items | items |  | `--catalog <name>`; upsert by id |
-| recommendation-slots | slots, catalog-slots, slot |  | upsert by name |
-| catalog-feeds | feeds, feed | run | `run <id>` pulls now; update replaces the feed |
-| computed-traits | computed-trait, traits |  | upsert by name |
-| warehouse-exports | warehouse-export, exports |  | update changes `active` only |
-| sdk-config | sdkconfig |  | property-scoped singleton; delete restores defaults |
-| handoff |  |  | `update <propertyId> --data '{"enabled":true}'`; delete turns it off |
-| rules | identity-rules, identity |  | singleton, versioned; delete saves the defaults |
-| users | user, members |  | update changes role or scope; invite with `invitations` |
-| consent-settings | consent-config |  | per property; delete clears overrides |
-| consent-purposes | purposes |  | read-only purpose vocabulary |
-| consent-subject | consent-receipts |  | `get <subject>`; receipts are immutable |
-| billing |  |  | read-only: plan, usage, forecast |
-| invoices | invoice |  | read-only billing invoices |
-| invitations | invitation, invites, invite |  | invite by email; no update (re-invite) |
-| event-policy |  |  | property-scoped singleton; delete restores defaults |
-| schema-settings |  |  | per event; delete restores defaults |
-| member-policy | member-policies |  | singleton; no delete (would drop every event) |
-| preference-centre | preference-center |  | singleton; delete restores default branding |
-| billing-identity |  |  | singleton; delete unlinks |
+| Resource               | Aliases                              | Actions                     | Notes                                                                |
+| ---------------------- | ------------------------------------ | --------------------------- | -------------------------------------------------------------------- |
+| orgs                   | org                                  |                             | delete only an org with no properties                                |
+| properties             | property, props                      | verify                      |                                                                      |
+| keys                   | key                                  | rotate, revoke              | property-scoped                                                      |
+| tokens                 | token                                | revoke                      | `update` renames; scopes are fixed                                   |
+| sources                | source                               |                             |                                                                      |
+| schemas                | schema                               |                             | addressed by event name                                              |
+| audiences              | audience                             |                             | `audience members <id>`                                              |
+| flags                  | flag                                 | kill                        | property-scoped; `flags eval <subject>`                              |
+| experiments            | experiment                           | start, stop, results        | design fields change only in draft                                   |
+| journeys               | journey                              | run, publish, status, stats | `status <id> --status live`; delete needs it paused                  |
+| predictions            | prediction                           |                             | addressed by name                                                    |
+| destinations           | destination, dest                    | test                        |                                                                      |
+| connectors             | connector                            |                             | id is `<connector>/<sourceKey>`; update = purposes/mapping           |
+| transformations        | transformation, tx                   |                             |                                                                      |
+| models                 | warehouse, warehouse-models          | run                         | warehouse models                                                     |
+| warehouse-connections  | warehouse-connection, wh-connections |                             | update rotates secrets only                                          |
+| preference-definitions | preferences, prefs                   |                             | `update <key>` upserts a custom key                                  |
+| audience-catalog       | audiences-catalog                    |                             | audience template catalog                                            |
+| catalogs               | catalog, recommendation-catalogs     |                             | recommendation catalogs (kind `catalog`)                             |
+| catalog-items          | items                                |                             | `--catalog <name>`; upsert by id                                     |
+| recommendation-slots   | slots, catalog-slots, slot           |                             | upsert by name                                                       |
+| catalog-feeds          | feeds, feed                          | run                         | `run <id>` pulls now; update replaces the feed                       |
+| computed-traits        | computed-trait, traits               |                             | upsert by name                                                       |
+| warehouse-exports      | warehouse-export, exports            |                             | update changes `active` only                                         |
+| sdk-config             | sdkconfig                            |                             | property-scoped singleton; delete restores defaults                  |
+| handoff                |                                      |                             | `update <propertyId> --data '{"enabled":true}'`; delete turns it off |
+| rules                  | identity-rules, identity             |                             | singleton, versioned; delete saves the defaults                      |
+| users                  | user, members                        |                             | update changes role or scope; invite with `invitations`              |
+| consent-settings       | consent-config                       |                             | per property; delete clears overrides                                |
+| consent-purposes       | purposes                             |                             | read-only purpose vocabulary                                         |
+| consent-subject        | consent-receipts                     |                             | `get <subject>`; receipts are immutable                              |
+| billing                |                                      |                             | read-only: plan, usage, forecast                                     |
+| invoices               | invoice                              |                             | read-only billing invoices                                           |
+| invitations            | invitation, invites, invite          |                             | invite by email; no update (re-invite)                               |
+| event-policy           |                                      |                             | property-scoped singleton; delete restores defaults                  |
+| schema-settings        |                                      |                             | per event; delete restores defaults                                  |
+| member-policy          | member-policies                      |                             | singleton; no delete (would drop every event)                        |
+| preference-centre      | preference-center                    |                             | singleton; delete restores default branding                          |
+| billing-identity       |                                      |                             | singleton; delete unlinks                                            |
 
 ```
 bivrotha properties list

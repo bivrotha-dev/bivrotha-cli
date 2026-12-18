@@ -501,7 +501,9 @@ export async function run(argv: string[], io: IO, deps: Deps = {}): Promise<numb
   if (has(a, "--help", "-h")) {
     const r = findResource(cmd);
     const extra = r
-      ? `bivrotha ${r.name} ${[...r.verbs, ...Object.keys(r.actions ?? {})].join("|")} [id] [--data '{...}' | --file f.json|yaml]${r.property ? "  (property-scoped: --property or --env)" : ""}${r.note ? `\n  ${r.note}` : ""}${Object.entries(r.why ?? {})
+      ? `bivrotha ${r.name} ${[...r.verbs, ...Object.keys(r.actions ?? {})].join("|")} [id] [--data '{...}' | --file f.json|yaml]${r.property ? "  (property-scoped: --property or --env)" : ""}${r.note ? `\n  ${r.note}` : ""}${Object.entries(
+          r.why ?? {},
+        )
           .map(([v, w]) => `\n  no ${v}: ${w}`)
           .join("")}`
       : "";

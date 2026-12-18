@@ -40,7 +40,10 @@ export interface Resource {
   /** One object per org/property: `get` reads it (same as list) and `create` writes it (same as update). */
   singleton?: boolean;
   /** `delete <id>` on a resource with no DELETE route: the PUT that restores the defaults. */
-  deleteAs?: (id: string, org?: string) => { query?: Record<string, string>; body: Record<string, unknown> };
+  deleteAs?: (
+    id: string,
+    org?: string,
+  ) => { query?: Record<string, string>; body: Record<string, unknown> };
   /** Why each verb that is left out does not apply; shown in help and in the "no verb" error. */
   why?: Partial<Record<Verb, string>>;
   note?: string;
@@ -48,7 +51,8 @@ export interface Resource {
 
 const READ_ONLY_BILLING: Resource["why"] = {
   create: "billing data is computed from metered usage, not written by hand",
-  update: "billing data is computed from metered usage; change the plan with `bivrotha billing-identity`",
+  update:
+    "billing data is computed from metered usage; change the plan with `bivrotha billing-identity`",
   delete: "billing records are kept for accounting",
 };
 
@@ -96,7 +100,7 @@ export const RESOURCES: Resource[] = [
     key: "path",
     getById: true,
     update: "PATCH",
-    note: "update <id> --data '{\"name\":\"ci\"}' renames; scopes and read-only are fixed (create a new token)",
+    note: 'update <id> --data \'{"name":"ci"}\' renames; scopes and read-only are fixed (create a new token)',
     actions: { revoke: ["DELETE", ""] },
   },
   {
@@ -151,7 +155,7 @@ export const RESOURCES: Resource[] = [
     actionBody: ["run", "publish", "status"],
     actionFlags: { status: { "--status": "status" } },
     note:
-      "update <id> --data '{\"definition\":{..}}' publishes a version, '{\"status\":\"paused\"}' sets status; " +
+      'update <id> --data \'{"definition":{..}}\' publishes a version, \'{"status":"paused"}\' sets status; ' +
       "delete needs the journey paused first; " +
       "publish <id> --data '{\"definition\":{...}}' ships the next version; " +
       "status <id> --status draft|live|paused",
@@ -337,7 +341,8 @@ export const RESOURCES: Resource[] = [
     property: true,
     singleton: true,
     deleteAs: (id) => ({ query: { propertyId: id }, body: {} }),
-    note: "list/get show the property's SDK remote config; create/update --data '{...}' replace it; " +
+    note:
+      "list/get show the property's SDK remote config; create/update --data '{...}' replace it; " +
       "delete <propertyId> restores the defaults",
   },
   {
@@ -349,7 +354,8 @@ export const RESOURCES: Resource[] = [
     property: true,
     singleton: true,
     deleteAs: (id) => ({ query: { propertyId: id }, body: {} }),
-    note: "list/get show the property's event policy; create/update --data '{...}' replace it; " +
+    note:
+      "list/get show the property's event policy; create/update --data '{...}' replace it; " +
       "delete <propertyId> restores the defaults (warn, flag, no rules)",
   },
   {
@@ -360,7 +366,8 @@ export const RESOURCES: Resource[] = [
     create: "PUT",
     deleteAs: (id) => ({ body: { eventName: id, compatibility: "major", sensitive: {} } }),
     update: "PUT-collection",
-    note: 'update <event> --data \'{"compatibility":"minor"}\' sets an event\'s schema settings; ' +
+    note:
+      'update <event> --data \'{"compatibility":"minor"}\' sets an event\'s schema settings; ' +
       "delete <event> restores the defaults",
   },
   {
@@ -372,7 +379,8 @@ export const RESOURCES: Resource[] = [
     key: "propertyId",
     update: "PUT-collection",
     orgBody: true,
-    note: "update <propertyId> --data '{\"enabled\":true}' turns the Network-ID handoff on or off; " +
+    note:
+      "update <propertyId> --data '{\"enabled\":true}' turns the Network-ID handoff on or off; " +
       "delete <propertyId> turns it off",
   },
   {
@@ -421,8 +429,9 @@ export const RESOURCES: Resource[] = [
     orgBody: true,
     singleton: true,
     deleteAs: (id, org) => ({ body: { orgId: org, propertyId: id, regions: [] } }),
-    note: "list/get show the consent settings; create/update --data '{...}' replace them " +
-      "('{\"cmp\":\"<catalog id>\"}' picks the org's consent platform, null = default); " +
+    note:
+      "list/get show the consent settings; create/update --data '{...}' replace them " +
+      '(\'{"cmp":"<catalog id>"}\' picks the org\'s consent platform, null = default); ' +
       "delete <propertyId> clears the property's overrides so the org-wide rows apply",
   },
   {
@@ -447,7 +456,8 @@ export const RESOURCES: Resource[] = [
     key: "subject",
     getQuery: true,
     why: {
-      create: "receipts are written when the subject consents (edge or preference centre), never by hand",
+      create:
+        "receipts are written when the subject consents (edge or preference centre), never by hand",
       update: "receipts are immutable evidence; a new choice writes a new receipt",
       delete: "receipts are immutable evidence; erase the subject through a rights request instead",
     },
@@ -549,10 +559,14 @@ export function findResource(name: string): Resource | undefined {
 /** REC-3: open a replace session, PUT the items in chunks of 1000, commit; abort on any failure. */
 async function replaceCatalog(c: Client, a: Args, catalog: string): Promise<unknown> {
   const f = str(a, "--file");
-  if (!f) throw usage("bivrotha catalog-items replace --catalog <name> --file items.json (a JSON array)");
+  if (!f)
+    throw usage("bivrotha catalog-items replace --catalog <name> --file items.json (a JSON array)");
   const items = JSON.parse(readFileSync(f, "utf8")) as unknown;
-  if (!Array.isArray(items) || items.length === 0) throw new CliError("--file must hold a non-empty JSON array", EXIT.USAGE);
-  const { replaceId } = (await c.mgmt("POST", "catalogs/items/replace", { body: { catalog } })) as { replaceId: string };
+  if (!Array.isArray(items) || items.length === 0)
+    throw new CliError("--file must hold a non-empty JSON array", EXIT.USAGE);
+  const { replaceId } = (await c.mgmt("POST", "catalogs/items/replace", { body: { catalog } })) as {
+    replaceId: string;
+  };
   try {
     let upserted = 0;
     for (let i = 0; i < items.length; i += 1000) {
@@ -561,12 +575,16 @@ async function replaceCatalog(c: Client, a: Args, catalog: string): Promise<unkn
       })) as { upserted?: number };
       upserted += r?.upserted ?? 0;
     }
-    const done = (await c.mgmt("POST", "catalogs/items/replace/commit", { body: { catalog, replaceId } })) as {
+    const done = (await c.mgmt("POST", "catalogs/items/replace/commit", {
+      body: { catalog, replaceId },
+    })) as {
       deleted?: number;
     };
     return { catalog, replaceId, upserted, deleted: done?.deleted ?? 0 };
   } catch (e) {
-    await c.mgmt("DELETE", "catalogs/items/replace", { query: { replaceId } }).catch(() => undefined);
+    await c
+      .mgmt("DELETE", "catalogs/items/replace", { query: { replaceId } })
+      .catch(() => undefined);
     throw e;
   }
 }
@@ -608,7 +626,8 @@ export async function runResource(c: Client, r: Resource, a: Args): Promise<unkn
   const pq = { ...(r.property && c.ctx.property ? { propertyId: c.ctx.property } : {}), ...fq };
   // Bulk routes take the item inside a list; their flag params belong in the body on writes.
   const wrap = (body: Record<string, unknown>) => (r.bulk ? { ...fq, [r.bulk]: [body] } : body);
-  if (r.path === "catalogs/items" && verb === "replace") return replaceCatalog(c, a, fq.catalog ?? "default");
+  if (r.path === "catalogs/items" && verb === "replace")
+    return replaceCatalog(c, a, fq.catalog ?? "default");
   const action = r.actions?.[verb];
   if (action) {
     const id = need(a, 2, `bivrotha ${r.name} ${verb} <id>`);

@@ -76,7 +76,10 @@ describe("verb coverage (CLI-4)", () => {
     return calls[0];
   };
   it("maps the new verbs to their routes", async () => {
-    expect((await run(["journeys", "delete", "j1"]))?.slice(0, 2)).toEqual(["DELETE", "journeys/j1"]);
+    expect((await run(["journeys", "delete", "j1"]))?.slice(0, 2)).toEqual([
+      "DELETE",
+      "journeys/j1",
+    ]);
     expect((await run(["tokens", "update", "t1", "--data", '{"name":"x"}']))?.slice(0, 2)).toEqual([
       "PATCH",
       "tokens/t1",
@@ -87,7 +90,10 @@ describe("verb coverage (CLI-4)", () => {
       { query: { id: "f1" }, body: {} },
     ]);
     expect((await run(["rules", "delete"]))?.slice(0, 2)).toEqual(["DELETE", "identity/rules"]);
-    expect((await run(["member-policy", "get"]))?.slice(0, 2)).toEqual(["GET", "consent/member-policy"]);
+    expect((await run(["member-policy", "get"]))?.slice(0, 2)).toEqual([
+      "GET",
+      "consent/member-policy",
+    ]);
     expect((await run(["handoff", "delete", "p1"]))?.[2]).toEqual({
       query: {},
       body: { orgId: "o1", propertyId: "p1", enabled: false },
