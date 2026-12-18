@@ -104,7 +104,7 @@ describe("flags in config as code", () => {
   });
 });
 
-describe("net flags / experiments", () => {
+describe("bivrotha flags / experiments", () => {
   const io = () => {
     const out: string[] = [];
     return { out, io: { out: (s: string) => void out.push(s) } };
@@ -124,6 +124,9 @@ describe("net flags / experiments", () => {
     expect(await runFlags("flags", ["list", "--property", P], o.io, f.api)).toBe(0);
     expect(o.out.join("")).toContain("new_nav\ton\tboolean\t1 rules\t50%\ton:1");
     await runFlags("flags", ["get", "new_nav", "--property", P], o.io, f.api);
+    const y = io();
+    await runFlags("flags", ["list", "--property", P, "-o", "yaml"], y.io, f.api);
+    expect(y.out.join("")).toContain("key: new_nav");
     await expect(runFlags("flags", ["get", "zzz", "--property", P], o.io, f.api)).rejects.toThrow(
       /not found/,
     );

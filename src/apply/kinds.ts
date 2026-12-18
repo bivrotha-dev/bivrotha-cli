@@ -178,10 +178,33 @@ export function consentRegions(v: unknown): Record<string, unknown>[] {
     .sort((a, b) => (a.region < b.region ? -1 : a.region > b.region ? 1 : 0));
 }
 
+/** FLG-7 rollout guardrails ride on the flag itself (same checks as the API); null when fine. */
+export function flagGuardrailError(r: Record<string, unknown>): string | null {
+  const gs = r.guardrails;
+  if (gs !== undefined) {
+    if (!Array.isArray(gs) || gs.length > 10) return "guardrails: a list of at most 10";
+    const seen = new Set<string>();
+    for (const g of gs as Item[]) {
+      const p = Number(g?.max_drop_pct);
+      if (typeof g?.event !== "string" || !g.event) return "guardrails: each needs an event";
+      if (seen.has(g.event)) return `guardrails: duplicate event "${g.event}"`;
+      seen.add(g.event);
+      if (!(typeof g.max_drop_pct === "number" && p > 0 && p <= 100))
+        return `guardrails: ${g.event}: max_drop_pct must be above 0 and at most 100`;
+    }
+  }
+  const d = r.guardrail_baseline_days;
+  if (d !== undefined && !(Number.isInteger(d) && (d as number) >= 1 && (d as number) <= 28))
+    return "guardrail_baseline_days must be a whole number from 1 to 28";
+  return null;
+}
+
 const FLAG_DEFAULTS = { variants: [], audience: null, rollout_pct: 100 };
+/** Server-managed flag fields; listed back but never written. */
+const FLAG_READ_ONLY = ["killed_at", "kill_reason", "guardrails_since", "guardrail_result"];
 export const flagBody = (d: Item) => ({
   ...FLAG_DEFAULTS,
-  ...without(d, "name", "property", "propertyId"),
+  ...without(d, "name", "property", "propertyId", ...FLAG_READ_ONLY),
   key: d.name,
 });
 const flagWrite = async (ctx: Ctx, d: Item) => {
@@ -217,7 +240,7 @@ const modelCreate = async (ctx: Ctx, d: Item) => {
   });
 };
 const modelRemove = async (ctx: Ctx, l: Item) =>
-  void (await ctx.call("DELETE", `warehouse/models?id=${enc(String(l.id))}`));
+  void (await ctx.call("DELETE", `warehouse/models/${enc(String(l.id))}`));
 
 const userBody = (ctx: Ctx, d: Item) => {
   const b: Record<string, unknown> = { orgId: ctx.org, email: d.email, role: d.role };
@@ -318,6 +341,8 @@ export const adapters = {
     property: true,
     // docs/flags.md writes a flag as propertyId + key; the key is then its name.
     check(r) {
+      const g = flagGuardrailError(r);
+      if (g) throw new Error(`flags: ${g}`);
       if (r.key === undefined) return;
       if (!(r.propertyId ?? r.property)) throw new Error("flags: an item needs propertyId and key");
       if (r.name !== undefined && r.name !== r.key)
@@ -513,10 +538,12 @@ export const adapters = {
       }));
     },
     create: modelCreate,
-    // No update route: replace keeps the name; the next run re-syncs from the stored watermark-less start.
+    // PUT keeps the id and run history; the server resets the watermark only when keys change.
     async update(ctx, d, l) {
-      await modelRemove(ctx, l);
-      await modelCreate(ctx, d);
+      await ctx.call("PUT", `warehouse/models/${enc(String(l.id))}`, {
+        ...without(d, "property", "id"),
+        propertyId: pid(ctx, d),
+      });
     },
     remove: modelRemove,
   },
@@ -591,8 +618,17 @@ export const adapters = {
       }));
     },
     create: async (ctx, d) => void (await ctx.call("POST", "users", userBody(ctx, d))),
-    // POST upserts the member's grant.
-    update: async (ctx, d) => void (await ctx.call("POST", "users", userBody(ctx, d))),
+    // PATCH /users/{userId} changes the role or scope of the existing grant.
+    async update(ctx, d, l) {
+      const { email: _e, role: _r, ...scope } = userBody(ctx, d);
+      await ctx.call("PATCH", `users/${enc(String(l.userId))}`, {
+        ...scope,
+        role: d.role,
+        environment: d.environment ?? null,
+      });
+    },
+    // DELETE removes the member from the org (every property scope); the last owner is refused.
+    remove: async (ctx, l) => void (await ctx.call("DELETE", `users/${enc(String(l.userId))}`)),
   },
   // PREF-3: custom preference keys (the standard keys are built in and not managed here).
   preferenceDefinitions: {

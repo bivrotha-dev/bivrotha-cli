@@ -476,6 +476,23 @@ describe("init (CLI-3)", () => {
     );
     expect(mergeEnv("", { X: "1" })).toBe("X=1\n");
   });
+  it("detects native and game projects", () => {
+    const at = (files: Record<string, string>) => {
+      const d = `/tmp/__bv_init_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+      for (const [f, c] of Object.entries(files)) {
+        mkdirSync(`${d}/${f}`.replace(/\/[^/]+$/, ""), { recursive: true });
+        writeFileSync(`${d}/${f}`, c);
+      }
+      return detect(d).framework;
+    };
+    expect(at({ "Package.swift": "" })).toBe("swift");
+    expect(at({ "App.xcodeproj/project.pbxproj": "" })).toBe("swift");
+    expect(at({ "build.gradle.kts": 'plugins { kotlin("jvm") }' })).toBe("kotlin");
+    expect(at({ "pom.xml": "<project/>" })).toBe("java");
+    expect(at({ "pubspec.yaml": "name: app" })).toBe("flutter");
+    expect(at({ "ProjectSettings/ProjectVersion.txt": "", "Game.csproj": "" })).toBe("unity");
+    expect(at({ "App.csproj": "<Project/>" })).toBe("dotnet");
+  });
 });
 
 describe("codegen (CLI-12)", () => {

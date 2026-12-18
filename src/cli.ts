@@ -150,7 +150,7 @@ Environment (shared with the MCP server and SDKs)
 
 Exit codes
   0 ok, 1 error, 2 usage (or changes with plan --detailed-exitcode), 3 auth, 4 not found,
-  5 invalid request, 6 service unavailable
+  5 invalid request, 6 service unavailable, 7 approval needed
 
 Run \`bivrotha <command> --help\` for details.`;
 

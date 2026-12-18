@@ -1,15 +1,18 @@
 import { type Api, call } from "./apply/client.ts";
+import { parseArgs } from "./args.ts";
+import { outputMode, render } from "./output.ts";
 
-/** Help lines for `net flags` and `net experiments` (FLG-8). */
-export const FLAGS_HELP = `  net flags list --property <id> [--json]       flags of a property (ruleset v2)
-  net flags get <key> --property <id>          one flag as JSON
-  net flags kill <key> --property <id> --reason <text> [--confirm-prod]
-                                           kill switch: off now; SDKs serve the default on refresh
-  net experiments list [--property <id>] [--flag <key>] [--json]
-  net experiments results <id>             readout: per-variant rates, lift, p-value, guardrails, decision
-  net experiments start <id> [--confirm-prod]
-  net experiments stop <id> [--ship <variant>] [--confirm-prod]
-  (all take --api <url> --org <id>; token from BIVROTHA_TOKEN)`;
+/** Help lines for `bivrotha flags` and `bivrotha experiments` (FLG-8). */
+export const FLAGS_HELP = `  bivrotha flags list --property <id>             flags of a property (ruleset v2)
+  bivrotha flags get <key> --property <id>        one flag
+  bivrotha flags kill <key> --property <id> --reason <text> [--confirm-prod]
+                                       kill switch: off now; SDKs serve the default on refresh
+  bivrotha experiments list [--property <id>] [--flag <key>]
+  bivrotha experiments results <id>       readout: rates, lift, p-value, guardrails, decision
+  bivrotha experiments start <id> [--confirm-prod]
+  bivrotha experiments stop <id> [--ship <variant>] [--confirm-prod]
+  (all take --api <url> --org <id> and --json | --output table|json|yaml|csv;
+   token from BIVROTHA_TOKEN)`;
 
 interface IO {
   out(s: string): void;
@@ -19,9 +22,18 @@ const opt = (args: string[], name: string) => {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : undefined;
 };
-const VALUED = new Set(["--property", "--reason", "--flag", "--ship", "--api", "--org"]);
+const VALUED = new Set([
+  "--property",
+  "--reason",
+  "--flag",
+  "--ship",
+  "--api",
+  "--org",
+  "--output",
+  "-o",
+]);
 const positional = (args: string[]) =>
-  args.filter((a, i) => !a.startsWith("--") && !VALUED.has(args[i - 1] ?? ""));
+  args.filter((a, i) => !a.startsWith("-") && !VALUED.has(args[i - 1] ?? ""));
 const enc = encodeURIComponent;
 const need = (v: string | undefined, usage: string): string => {
   if (!v) throw new Error(`usage: ${usage}`);
@@ -72,7 +84,7 @@ function resultText(r: Row): string {
   return `${lines.join("\n")}\n`;
 }
 
-/** `net flags ...` and `net experiments ...`; returns the exit code. */
+/** `bivrotha flags ...` and `bivrotha experiments ...`; returns the exit code. */
 export async function runFlags(
   cmd: "flags" | "experiments",
   rest: string[],
@@ -83,10 +95,14 @@ export async function runFlags(
   const pos = positional(args);
   const prop = opt(args, "--property");
   const a: Api = { ...api, confirmProd: args.includes("--confirm-prod") };
-  const json = args.includes("--json");
-  const print = (v: unknown) => io.out(`${JSON.stringify(v, null, 2)}\n`);
+  const parsed = parseArgs(args);
+  const mode = outputMode(parsed);
+  const json = mode !== "table";
+  // Single objects default to JSON; an explicit --output (table included) wins.
+  const explicit = parsed.flags.has("--output") || parsed.flags.has("-o");
+  const print = (v: unknown) => io.out(render(v, json || explicit ? mode : "json"));
   if (cmd === "flags") {
-    const p = () => `flags?propertyId=${enc(need(prop, `net flags ${sub} --property <id>`))}`;
+    const p = () => `flags?propertyId=${enc(need(prop, `bivrotha flags ${sub} --property <id>`))}`;
     if (sub === "list") {
       const rows = ((await call(a, "GET", p())) as Row[] | null) ?? [];
       if (json) print(rows);
@@ -94,16 +110,16 @@ export async function runFlags(
       return 0;
     }
     if (sub === "get") {
-      const key = need(pos[0], "net flags get <key> --property <id>");
+      const key = need(pos[0], "bivrotha flags get <key> --property <id>");
       const f = (((await call(a, "GET", p())) as Row[] | null) ?? []).find((x) => x.key === key);
       if (!f) throw new Error(`flag ${key} not found`);
       print(f);
       return 0;
     }
     if (sub === "kill") {
-      const key = need(pos[0], "net flags kill <key> --property <id> --reason <text>");
-      const reason = need(opt(args, "--reason"), "net flags kill <key> --reason <text>");
-      const id = enc(need(prop, "net flags kill <key> --property <id>"));
+      const key = need(pos[0], "bivrotha flags kill <key> --property <id> --reason <text>");
+      const reason = need(opt(args, "--reason"), "bivrotha flags kill <key> --reason <text>");
+      const id = enc(need(prop, "bivrotha flags kill <key> --property <id>"));
       print(await call(a, "POST", `flags/kill?propertyId=${id}&key=${enc(key)}`, { reason }));
       return 0;
     }
@@ -123,7 +139,7 @@ export async function runFlags(
         );
       return 0;
     }
-    const id = enc(need(pos[0], `net experiments ${sub} <id>`));
+    const id = enc(need(pos[0], `bivrotha experiments ${sub} <id>`));
     if (sub === "results") {
       const r = (await call(a, "GET", `experiments/${id}/results`)) as Row;
       if (json) print(r);
@@ -140,5 +156,5 @@ export async function runFlags(
       return 0;
     }
   }
-  throw new Error(`unknown command: net ${cmd} ${sub}\n${FLAGS_HELP}`);
+  throw new Error(`unknown command: bivrotha ${cmd} ${sub}\n${FLAGS_HELP}`);
 }

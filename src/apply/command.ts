@@ -14,9 +14,14 @@ import {
 import { adapter, type Item, KINDS } from "./kinds.ts";
 import { loadConfig } from "./load.ts";
 import { type Change, comparedFields, formatPlan, planDigest } from "./plan.ts";
+import { EXIT, parseArgs } from "../args.ts";
+import { outputMode, render } from "../output.ts";
 import { stringifyYaml } from "./yaml.ts";
 
-/** `net plan|apply|approval` (config as code, CFG-1..8). Exit codes: 0 ok, 1 error, 2 changes (--detailed-exitcode), 3 approval needed. */
+/**
+ * `bivrotha plan|apply|approval` (config as code, CFG-1..8). Exit codes (args.ts EXIT): 0 ok,
+ * 1 error, 2 changes (--detailed-exitcode), 7 approval needed.
+ */
 
 export interface IO {
   out(s: string): void;
@@ -183,10 +188,10 @@ export async function runConfig(
   const savedText = saved ? readFileSync(saved, "utf8") : undefined;
   const rest = savedText ? [...argv, ...savedPlanArgs(savedText, argv)] : argv;
   const file = positional(rest);
-  if (!file) throw new Error(`usage: net ${cmd} <config.yaml> --api <url>`);
+  if (!file) throw new Error(`usage: bivrotha ${cmd} <config.yaml> --api <url>`);
   const p = await prepare(rest, file, defaults);
   if (savedText) checkSavedPlan(savedText, p.digest);
-  const json = rest.includes("--json");
+  const mode = outputMode(parseArgs(rest));
   let approvalNote: string | undefined;
   let approved: { id: string } | null = null;
   if (p.sens.length) {
@@ -194,7 +199,8 @@ export async function runConfig(
     if (a?.status === "approved") approved = a;
     approvalNote = a
       ? `Approval ${a.status} (${a.id}).`
-      : `Needs a second approver: ${p.sens.map((s) => `${s.kind}/${s.name}`).join(", ")}. Run \`net approval request\`.`;
+      : `Needs a second approver: ${p.sens.map((s) => `${s.kind}/${s.name}`).join(", ")}. ` +
+        "Run `bivrotha approval request`.";
   }
   const out = opt(rest, "--out");
   if (out && cmd === "plan")
@@ -219,9 +225,11 @@ export async function runConfig(
       md,
       formatMarkdown(p.changes, { digest: p.digest, approval: approvalNote, env: p.env }),
     );
-  if (json)
+  if (mode === "csv")
+    io.out(render(p.changes.map(({ desired: _d, live: _l, ...c }) => c), mode));
+  else if (mode !== "table")
     io.out(
-      `${JSON.stringify(
+      render(
         {
           digest: p.digest,
           changes: p.changes.map(({ desired: _d, live: _l, ...c }) => c),
@@ -230,9 +238,8 @@ export async function runConfig(
             ? { required: true, id: approved?.id ?? null }
             : { required: false },
         },
-        null,
-        2,
-      )}\n`,
+        mode,
+      ),
     );
   else {
     io.out(formatPlan(p.changes));
@@ -253,7 +260,7 @@ export async function runConfig(
     io.err(
       "apply refused: this plan changes sensitive settings and needs an approval for its digest\n",
     );
-    return 3;
+    return EXIT.APPROVAL;
   }
   if (p.changes.length) {
     if (!rest.includes("--yes") && !rest.includes("-y")) {
@@ -283,14 +290,17 @@ async function approval(rest: string[], io: IO, defaults: Partial<Api> = {}): Pr
   const [sub, ...args] = rest;
   if (sub === "request") {
     const file = positional(args);
-    if (!file) throw new Error("usage: net approval request <config.yaml>");
+    if (!file) throw new Error("usage: bivrotha approval request <config.yaml>");
     const p = await prepare(args, file, defaults);
     if (!p.changes.length) {
       io.out("No changes; nothing to approve.\n");
       return 0;
     }
     const a = await requestApproval(p.api, p.digest, p.changes, opt(args, "--comment") ?? "");
-    io.out(`Approval ${a.status}: ${a.id}\nAn approver runs: net approval approve ${a.id}\n`);
+    const mode = outputMode(parseArgs(args));
+    if (mode !== "table") io.out(render(a, mode));
+    else
+      io.out(`Approval ${a.status}: ${a.id}\nAn approver runs: bivrotha approval approve ${a.id}\n`);
     return 0;
   }
   if ((sub === "approve" || sub === "reject") && args[0]) {
@@ -300,11 +310,13 @@ async function approval(rest: string[], io: IO, defaults: Partial<Api> = {}): Pr
       sub,
       opt(args, "--comment") ?? "",
     );
-    io.out(`Approval ${a.id}: ${a.status}\n`);
+    const mode = outputMode(parseArgs(args));
+    io.out(mode === "table" ? `Approval ${a.id}: ${a.status}\n` : render(a, mode));
     return 0;
   }
   throw new Error(
-    "usage: net approval request <config.yaml> | net approval approve|reject <id> [--comment text]",
+    "usage: bivrotha approval request <config.yaml> | " +
+      "bivrotha approval approve|reject <id> [--comment text]",
   );
 }
 
