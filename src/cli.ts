@@ -78,7 +78,7 @@ bivrotha group set <groupId> --data '{"kind":"company","traits":{},"addMembers":
     "bivrotha audience members <audienceId> [--subject s] [--purpose p] [--limit n] [--cursor c]",
   consent:
     "bivrotha consent get <subject>\nbivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny p] [--notice v] [--region EU]\nbivrotha consent revoke <subject> [--purpose p] [--erase]",
-  query: `bivrotha query series <event> [--grain h|d] [--from 7d] [--to now]
+  query: `bivrotha query series <event> [--grain hour|day] [--from 7d] [--to now]
 bivrotha query funnel signup,activate,purchase [--window 86400] [--from 30d]
 bivrotha query retention [--from 2026-12-01] [--limit cohorts]
 bivrotha query breakdown [<event>] --by country|attr.plan|flag.key [--measure count|uniques]
