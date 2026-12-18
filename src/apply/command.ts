@@ -49,12 +49,20 @@ const positional = (args: string[]) =>
 
 /** `defaults` is the CLI profile (bivrotha login / use); flags and environment variables win over it. */
 export function apiFrom(args: string[], env = process.env, defaults: Partial<Api> = {}): Api {
-  const base = opt(args, "--api") ?? env.BIVROTHA_API_URL ?? env.NET_API_URL ?? defaults.base;
+  const legacy = (name: string, old: string) => {
+    if (env[name]) return env[name];
+    if (env[old]) process.stderr.write(`warning: ${old} is deprecated; use ${name}\n`);
+    return env[old] || undefined;
+  };
+  // BIVROTHA_TOKEN matches ctx.ts; BIVROTHA_API_TOKEN stays as a deprecated alias.
+  const token = env.BIVROTHA_TOKEN || legacy("BIVROTHA_TOKEN", "BIVROTHA_API_TOKEN")
+    || legacy("BIVROTHA_TOKEN", "NET_API_TOKEN");
+  const base = opt(args, "--api") ?? legacy("BIVROTHA_API_URL", "NET_API_URL") ?? defaults.base;
   if (!base) throw new Error("set --api <url> or BIVROTHA_API_URL");
   return {
     base,
-    token: env.BIVROTHA_API_TOKEN ?? env.NET_API_TOKEN ?? defaults.token,
-    org: opt(args, "--org") ?? env.BIVROTHA_ORG ?? env.NET_ORG ?? defaults.org,
+    token: token ?? defaults.token,
+    org: opt(args, "--org") ?? legacy("BIVROTHA_ORG", "NET_ORG") ?? defaults.org,
     http: fetch,
     confirmEnv: opt(args, "--confirm-env"),
   };

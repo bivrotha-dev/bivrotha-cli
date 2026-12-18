@@ -9,7 +9,7 @@ export const FLAGS_HELP = `  net flags list --property <id> [--json]       flags
   net experiments results <id>             readout: per-variant rates, lift, p-value, guardrails, decision
   net experiments start <id> [--confirm-prod]
   net experiments stop <id> [--ship <variant>] [--confirm-prod]
-  (all take --api <url> --org <id>; token from NET_API_TOKEN)`;
+  (all take --api <url> --org <id>; token from BIVROTHA_TOKEN)`;
 
 interface IO {
   out(s: string): void;
