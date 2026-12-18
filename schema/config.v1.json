@@ -779,6 +779,45 @@
         }
       }
     },
+    "preferenceCentre": {
+      "type": "object",
+      "description": "Branding of the hosted preference centre (/preferences?org=<id>) and the https origins allowed to frame it (one per org).",
+      "properties": {
+        "title": { "type": ["string", "null"], "maxLength": 120 },
+        "logoUrl": { "type": ["string", "null"], "pattern": "^https://" },
+        "accent": { "type": ["string", "null"], "pattern": "^#[0-9a-fA-F]{6}$" },
+        "background": { "type": ["string", "null"], "pattern": "^#[0-9a-fA-F]{6}$" },
+        "text": { "type": ["string", "null"], "pattern": "^#[0-9a-fA-F]{6}$" },
+        "theme": { "enum": ["light", "dark", "auto"] },
+        "frameAncestors": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^https://" },
+          "maxItems": 20,
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "memberPolicy": {
+      "type": "object",
+      "description": "The org's member policy (one per org): purposes it may process at all; events whose purposes fall outside it are dropped. Network sharing follows the properties' sharing modes.",
+      "required": [
+        "allowedPurposes"
+      ],
+      "properties": {
+        "allowedPurposes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "licensing": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
     "identityRules": {
       "type": "object",
       "description": "Identity resolution rules (one per org). A change saves a new version for future observations.",
