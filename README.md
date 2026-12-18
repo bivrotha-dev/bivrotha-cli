@@ -38,7 +38,7 @@ bivrotha approval request bivrotha.yaml        # when the org requires a second 
 bivrotha approval approve <id>
 ```
 
-Kinds: properties, sources, destinations, audiences, schemas, transformations, flags, experiments, journeys, predictions, connectors, catalog, recommendationSlots, catalogFeeds, identityRules, warehouseConnections, warehouseModels, consent, sdkConfig, users, preferenceDefinitions, handoff. Environments overlay with `environments.<env>` or a sibling file `bivrotha.<env>.yaml`. Each apply records what it wrote, so the next plan flags dashboard edits as drift. The JSON Schema ships in this package at `schema/config.v1.json`. Exit codes: 0 ok, 1 error, 2 changes, 7 approval needed. GitHub Action: `bivrotha-dev/bivrotha-action@v1`.
+Kinds: properties, sources, destinations, audiences, schemas, transformations, flags, experiments, journeys, predictions, connectors, catalog, recommendationSlots, catalogFeeds, identityRules, warehouseConnections, warehouseModels, computedTraits, warehouseExports, consent, sdkConfig, users, preferenceDefinitions, handoff. Environments overlay with `environments.<env>` or a sibling file `bivrotha.<env>.yaml`. Each apply records what it wrote, so the next plan flags dashboard edits as drift. The JSON Schema ships in this package at `schema/config.v1.json`. Exit codes: 0 ok, 1 error, 2 changes, 7 approval needed. GitHub Action: `bivrotha-dev/bivrotha-action@v1`.
 
 Docs: https://bivrotha.com/docs
 
@@ -224,7 +224,8 @@ plus the actions shown.
 | sources                | source                               |                |                                         |
 | schemas                | schema                               |                | addressed by event name                 |
 | audiences              | audience                             |                | `audience members <id>`                 |
-| flags                  | flag, experiments                    |                | property-scoped; `flags eval <subject>` |
+| flags                  | flag                                 | kill           | property-scoped; `flags eval <subject>` |
+| experiments            | experiment                           | start, stop, results | design fields change only in draft      |
 | journeys               | journey                              | run, publish, status, stats | `status <id> --status live` |
 | predictions            | prediction                           |                | addressed by name                       |
 | destinations           | destination, dest                    | test           |                                         |
@@ -233,10 +234,20 @@ plus the actions shown.
 | models                 | warehouse, warehouse-models          | run            | warehouse models                        |
 | warehouse-connections  | warehouse-connection, wh-connections |                | update rotates secrets only             |
 | preference-definitions | preferences, prefs                   |                | `update <key>` upserts a custom key     |
-| catalog                |                                      |                | audience catalog                        |
+| audience-catalog       | audiences-catalog                    |                | audience template catalog               |
+| catalogs               | catalog, recommendation-catalogs     |                | recommendation catalogs (kind `catalog`) |
+| catalog-items          | items                                |                | `--catalog <name>`; upsert by id        |
+| recommendation-slots   | slots, catalog-slots, slot           |                | upsert by name                          |
+| catalog-feeds          | feeds, feed                          | run            | pull feeds; `run <id>` pulls now        |
+| computed-traits        | computed-trait, traits               |                | upsert by name                          |
+| warehouse-exports      | warehouse-export, exports            |                | update changes `active` only            |
+| sdk-config             | sdkconfig                            |                | property-scoped; list and update        |
+| handoff                |                                      |                | `update <propertyId> --data '{"enabled":true}'` |
 | rules                  | identity-rules, identity             |                | identity rules                          |
 | users                  | user, members                        |                | update changes role or scope            |
 | consent-settings       | consent-config                       |                | org consent settings; list and update   |
+| consent-purposes       | purposes                             |                | purpose vocabulary                      |
+| consent-subject        | consent-receipts                     |                | `get <subject>`: receipts, revoked too  |
 | billing                |                                      |                | plan, usage against quota, forecast     |
 | invoices               | invoice                              |                | billing invoices                        |
 
@@ -247,14 +258,32 @@ bivrotha keys create --data '{"propertyId":"...","expiresInDays":90}'
 bivrotha keys rotate <keyId> [--overlap-hours 24]   # old key valid for n hours; 0 revokes it now
 bivrotha flags update checkout_v2 --file flag.yaml --env staging
 bivrotha destinations test <id>
+bivrotha catalog-items create --catalog shop --data '{"id":"sku1","title":"Shoe"}'
+bivrotha experiments start <id>
 ```
+
+Every config-as-code kind has a resource here: `catalog` is `catalogs`, `recommendationSlots`
+is `recommendation-slots`, `catalogFeeds` is `catalog-feeds`, `computedTraits` is
+`computed-traits`, `warehouseExports` is `warehouse-exports`, `sdkConfig` is `sdk-config`,
+`identityRules` is `rules` and `consent` is `consent-settings`.
+
+### Preferences
+
+```
+bivrotha preferences get <subject>
+bivrotha preferences history <subject> [--limit 100]   # who or what set each value
+bivrotha preferences set <subject> --data '{"newsletter":true}' [--source stated]
+bivrotha preferences clear <subject>
+```
+
+`preferences list|update|delete` manage the definitions (`preference-definitions`).
 
 Bodies come from `--data '<json>'`, `--data @file.json` or `--file file.json|yaml`. `--name x`
 sets the `name` field.
 
 ## Config as code
 
-The file covers every kind listed above: properties, sources, destinations, audiences, schemas, transformations, flags, experiments, journeys, predictions, connectors, catalog, recommendationSlots, catalogFeeds, identityRules, warehouseConnections, warehouseModels, consent, sdkConfig, users, preferenceDefinitions and handoff.
+The file covers every kind listed above: properties, sources, destinations, audiences, schemas, transformations, flags, experiments, journeys, predictions, connectors, catalog, recommendationSlots, catalogFeeds, identityRules, warehouseConnections, warehouseModels, computedTraits, warehouseExports, consent, sdkConfig, users, preferenceDefinitions and handoff.
 
 ```
 bivrotha export --out bivrotha.yaml        # start from the live account (alias: pull)
@@ -329,13 +358,20 @@ bivrotha webhooks listen --port 8788 --forward-to http://localhost:3000/hook --s
 bivrotha webhooks verify --secret $SECRET --signature 't=..,v1=..' --file body.json
 bivrotha webhooks sign --secret $SECRET --file body.json
 bivrotha webhooks trigger http://localhost:3000/hook --secret $SECRET --event destination.delivery
+bivrotha webhooks listen --relay --forward-to http://localhost:3000/hook --secret $SECRET
+bivrotha webhooks relay create [--hours 24] | list | delete <relayId>
 ```
 
 The signature is `X-Bivrotha-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, "<t>.<body>")>`,
 the same scheme as the delivery service. `verify` accepts several `v1` values, for secret rotation,
 and a 300-second timestamp tolerance (`--tolerance`). `listen` verifies each delivery, prints it
-and forwards the exact body and headers to your app. Expose it with a tunnel or point a webhook
-destination at it. The secret can also come from `BIVROTHA_WEBHOOK_SECRET`.
+and forwards the exact body and headers to your app. The secret can also come from
+`BIVROTHA_WEBHOOK_SECRET`.
+
+Production cannot reach 127.0.0.1, so `listen --relay` creates a hosted relay URL (printed on
+start, deleted on Ctrl-C) and streams what it receives. Point a `webhook.cli_relay` destination
+(`relay_url`) or a management webhook at it. `--relay-id <id>` reuses a relay from
+`webhooks relay create`. With `--output json|yaml|csv` each delivery is one record.
 
 ## Output, scripting and exit codes
 

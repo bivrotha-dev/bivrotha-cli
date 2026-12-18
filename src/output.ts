@@ -10,6 +10,22 @@ export function outputMode(a: Args): Mode {
   throw new CliError(`--output must be table, json, yaml or csv (got ${o})`, EXIT.USAGE);
 }
 
+/** The mode only when asked for (--json, --output, -o); text commands keep text otherwise. */
+export function explicitMode(a: Args): Mode | undefined {
+  return has(a, "--json") || str(a, "--output") || str(a, "-o") ? outputMode(a) : undefined;
+}
+
+/**
+ * One record of a stream (events tail, webhooks listen) in the chosen mode: json is one line per
+ * record (NDJSON), yaml a `---` document per record, csv a row (header before the first).
+ */
+export function streamLine(row: Record<string, unknown>, mode: Mode, first: boolean): string {
+  if (mode === "json") return `${JSON.stringify(row)}\n`;
+  if (mode === "yaml") return `---\n${yamlDoc(row)}`;
+  const csv = render([row], "csv");
+  return first ? csv : csv.slice(csv.indexOf("\n") + 1);
+}
+
 const PLAIN = /^[A-Za-z_/][\w./@ -]*$/;
 const RESERVED = /^(true|false|null|yes|no|on|off|~)$/i;
 

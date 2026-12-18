@@ -1,8 +1,11 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { CliError, EXIT, need, str, usage } from "../args.ts";
+import { CliError, EXIT, has, need, str, usage } from "../args.ts";
+import { client } from "../http.ts";
+import { explicitMode, type Mode, streamLine } from "../output.ts";
 import type { Env } from "./env.ts";
+import { parseSse } from "./events.ts";
 
 /** Same scheme as network/internal/webhook: "t=<unix>,v1=<hex hmac-sha256(secret, t + "." + body)>". */
 export function sign(secret: string, body: string, unix: number): string {
@@ -43,7 +46,7 @@ const secretOf = (e: Env) => str(e.args, "--secret") ?? e.env.BIVROTHA_WEBHOOK_S
 
 export async function webhooks(e: Env): Promise<unknown> {
   const a = e.args;
-  const sub = need(a, 1, "bivrotha webhooks listen|verify|sign|trigger");
+  const sub = need(a, 1, "bivrotha webhooks listen|verify|sign|trigger|relay");
   const secret = secretOf(e);
   if (sub === "verify") {
     const header = str(a, "--signature");
@@ -96,57 +99,106 @@ export async function webhooks(e: Env): Promise<unknown> {
     return { status: r.status, ok: r.ok };
   }
   if (sub === "listen") return listen(e, secret);
-  throw usage("bivrotha webhooks listen|verify|sign|trigger");
+  if (sub === "relay") return relayCmd(e);
+  throw usage("bivrotha webhooks listen|verify|sign|trigger|relay");
+}
+
+const FORWARD_HEADERS = [
+  "content-type",
+  "user-agent",
+  "x-bivrotha-event",
+  "x-bivrotha-delivery",
+  "x-bivrotha-signature",
+  "x-bivrotha-batch-id",
+];
+
+/** UTF-8 of the whole body at once: per-chunk decoding corrupts a split multibyte character. */
+export function bodyText(chunks: Uint8Array[]): string {
+  const all = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
+  let at = 0;
+  for (const c of chunks) {
+    all.set(c, at);
+    at += c.length;
+  }
+  return new TextDecoder().decode(all);
+}
+
+/**
+ * One delivery (local or relayed): check the signature over the exact body, print it in the chosen
+ * output mode and forward body and headers unchanged. Returns the HTTP status to answer with.
+ */
+export async function handleDelivery(
+  e: Env,
+  d: { method: string; headers: Record<string, string>; body: string },
+  opts: {
+    secret: string | undefined;
+    fwd: string | undefined;
+    mode: Mode | undefined;
+    first: { v: boolean };
+  },
+): Promise<number> {
+  const sig = d.headers["x-bivrotha-signature"];
+  const check = opts.secret
+    ? sig
+      ? verify(opts.secret, sig, d.body, now())
+      : { ok: false, reason: "no signature header" }
+    : undefined;
+  let status = check && !check.ok ? 401 : 200;
+  let forwarded: number | string | null = null;
+  if (opts.fwd && status === 200) {
+    const headers: Record<string, string> = {};
+    for (const k of FORWARD_HEADERS) {
+      const v = d.headers[k];
+      if (v) headers[k] = v;
+    }
+    try {
+      const r = await e.fetch(opts.fwd, { method: d.method, headers, body: d.body });
+      status = r.status;
+      forwarded = r.status;
+    } catch (err) {
+      status = 502;
+      forwarded = `failed: ${err instanceof Error ? err.message : err}`;
+    }
+  }
+  const event = d.headers["x-bivrotha-event"] ?? d.method;
+  const signature = check ? (check.ok ? "ok" : check.reason) : "unverified";
+  if (opts.mode && opts.mode !== "table") {
+    const row = { at: new Date().toISOString(), event, signature, status, forwarded, body: d.body };
+    e.io.out(streamLine(row, opts.mode, opts.first.v));
+    opts.first.v = false;
+    return status;
+  }
+  e.io.out(
+    `${new Date().toISOString().slice(11, 19)}  ${event}  ${check ? (check.ok ? "signature ok" : `SIGNATURE ${check.reason}`) : "unverified (no --secret)"}  ${d.body.slice(0, 200)}\n`,
+  );
+  if (forwarded !== null) e.io.out(`            -> ${opts.fwd} ${forwarded}\n`);
+  return status;
 }
 
 /**
  * `webhooks listen [--port 8788] [--forward-to http://localhost:3000/hook] [--secret s]`:
- * receives deliveries (point a webhook destination or a tunnel at it), checks the signature,
- * prints them and forwards the exact body and headers to the local app.
+ * receives deliveries on 127.0.0.1, checks the signature, prints them and forwards the exact
+ * body and headers to the local app. `--relay` (or `--relay-id <id>`) instead subscribes to a
+ * hosted relay URL that production destinations can reach (CLI-15).
  */
 function listen(e: Env, secret: string | undefined): Promise<number> {
+  if (has(e.args, "--relay") || str(e.args, "--relay-id")) return listenRelay(e, secret);
   const port = Number(str(e.args, "--port") ?? 8788);
   const fwd = str(e.args, "--forward-to");
+  const mode = explicitMode(e.args);
+  const first = { v: true };
   const server = createServer((req, res) => {
     const chunks: Uint8Array[] = [];
-    req.on("data", (c) => chunks.push(c));
+    req.on("data", (c: Uint8Array) => chunks.push(c));
     req.on("end", async () => {
-      const body = chunks.map((c) => new TextDecoder().decode(c)).join("");
-      const h = (k: string) => {
-        const v = req.headers[k];
-        return Array.isArray(v) ? v[0] : v;
-      };
-      const sig = h("x-bivrotha-signature");
-      const check = secret
-        ? sig
-          ? verify(secret, sig, body, now())
-          : { ok: false, reason: "no signature header" }
-        : undefined;
-      e.io.out(
-        `${new Date().toISOString().slice(11, 19)}  ${h("x-bivrotha-event") ?? req.method}  ${check ? (check.ok ? "signature ok" : `SIGNATURE ${check.reason}`) : "unverified (no --secret)"}  ${body.slice(0, 200)}\n`,
+      const headers: Record<string, string> = {};
+      for (const [k, v] of Object.entries(req.headers))
+        if (v !== undefined) headers[k] = Array.isArray(v) ? (v[0] ?? "") : v;
+      const status = await handleDelivery(
+        e,
+        { method: req.method ?? "POST", headers, body: bodyText(chunks) },
+        { secret, fwd, mode, first },
       );
-      let status = check && !check.ok ? 401 : 200;
-      if (fwd && status === 200) {
-        try {
-          const headers: Record<string, string> = {};
-          for (const k of [
-            "content-type",
-            "user-agent",
-            "x-bivrotha-event",
-            "x-bivrotha-delivery",
-            "x-bivrotha-signature",
-          ]) {
-            const v = h(k);
-            if (v) headers[k] = v;
-          }
-          const r = await e.fetch(fwd, { method: req.method ?? "POST", headers, body });
-          status = r.status;
-          e.io.out(`            -> ${fwd} ${r.status}\n`);
-        } catch (err) {
-          status = 502;
-          e.io.out(`            -> ${fwd} failed: ${err instanceof Error ? err.message : err}\n`);
-        }
-      }
       res.writeHead(status, { "content-type": "application/json" });
       res.end(JSON.stringify({ received: true }));
     });
@@ -161,5 +213,115 @@ function listen(e: Env, secret: string | undefined): Promise<number> {
       server.close();
       resolve(EXIT.OK);
     });
+  });
+}
+
+/** `webhooks relay create [--hours 24] | list | delete <id>`: manage hosted relay URLs. */
+async function relayCmd(e: Env): Promise<unknown> {
+  const c = client(e.ctx(), e.fetch);
+  const sub = e.args.pos[2] ?? "list";
+  if (sub === "create")
+    return c.mgmt("POST", "webhooks/relay", {
+      body: { orgId: c.ctx.org, hours: Number(str(e.args, "--hours") ?? 24) },
+    });
+  if (sub === "list") return c.mgmt("GET", "webhooks/relay");
+  if (sub === "delete") {
+    const id = need(e.args, 3, "bivrotha webhooks relay delete <relayId>");
+    await c.mgmt("DELETE", "webhooks/relay", { query: { relayId: id } });
+    return { deleted: id };
+  }
+  throw usage("bivrotha webhooks relay create [--hours 24] | list | delete <relayId>");
+}
+
+/**
+ * Subscribe to a relay's SSE stream and handle every delivery like a local one. Without
+ * --relay-id a relay is created for the session and deleted on Ctrl-C.
+ */
+async function listenRelay(e: Env, secret: string | undefined): Promise<number> {
+  const c = client(e.ctx(), e.fetch);
+  const ctx = c.ctx;
+  if (!ctx.token) throw new CliError("not logged in", EXIT.AUTH);
+  const fwd = str(e.args, "--forward-to");
+  const mode = explicitMode(e.args);
+  const first = { v: true };
+  let relayId = str(e.args, "--relay-id");
+  const own = !relayId;
+  if (!relayId) {
+    const r = (await c.mgmt("POST", "webhooks/relay", {
+      body: { orgId: ctx.org, hours: Number(str(e.args, "--hours") ?? 24) },
+    })) as { id: string; url: string; expiresAt: string };
+    relayId = r.id;
+    e.io.err(`relay URL (until ${r.expiresAt}): ${r.url}\n`);
+    e.io.err("point a webhook.cli_relay destination (relay_url) or a webhook at it\n");
+  }
+  const ctl = new AbortController();
+  const stop = async () => {
+    ctl.abort();
+    if (own) await c.mgmt("DELETE", "webhooks/relay", { query: { relayId } }).catch(() => null);
+  };
+  const q = `orgId=${encodeURIComponent(ctx.org ?? "")}&relayId=${encodeURIComponent(relayId)}`;
+  const headers: Record<string, string> = {
+    authorization: `Bearer ${ctx.token}`,
+    accept: "text/event-stream",
+  };
+  const how = `${fwd ? `, forwarding to ${fwd}` : ""}${secret ? ", verifying signatures" : ""}`;
+  e.io.err(`relay ${relayId}${how}. Ctrl-C to stop.\n`);
+  return new Promise((resolve) => {
+    process.on("SIGINT", () => {
+      void stop().then(() => resolve(EXIT.OK));
+    });
+    // Reconnect with Last-Event-ID, so nothing received while the stream was down is lost.
+    const loop = async () => {
+      let last = "";
+      for (let attempt = 0; !ctl.signal.aborted; attempt++) {
+        try {
+          const r = await c.fetch(`${ctx.apiUrl}/api/v1/webhooks/relay?${q}`, {
+            headers: last ? { ...headers, "last-event-id": last } : headers,
+            signal: ctl.signal,
+          });
+          if (r.status === 404) throw new CliError(`relay ${relayId} not found`, EXIT.NOT_FOUND);
+          if (!r.ok || !r.body) throw new Error(`relay stream: HTTP ${r.status}`);
+          attempt = 0;
+          const reader = (
+            r.body as { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> } }
+          ).getReader();
+          const dec = new TextDecoder();
+          let buf = "";
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buf += dec.decode(value, { stream: true });
+            const [evs, rest] = parseSse(buf);
+            buf = rest;
+            for (const ev of evs) {
+              if (ev.id) last = ev.id;
+              let m: { method?: string; headers?: Record<string, string>; body?: string };
+              try {
+                m = JSON.parse(ev.data);
+              } catch {
+                continue;
+              }
+              await handleDelivery(
+                e,
+                { method: m.method ?? "POST", headers: m.headers ?? {}, body: m.body ?? "" },
+                { secret, fwd, mode, first },
+              );
+            }
+          }
+        } catch (err) {
+          if (ctl.signal.aborted) break;
+          if (err instanceof CliError) {
+            e.io.err(`error: ${err.message}\n`);
+            await stop();
+            return resolve(err.code);
+          }
+          const why = err instanceof Error ? err.message : String(err);
+          e.io.err(`relay stream dropped (${why}); retrying\n`);
+          await new Promise((t) => setTimeout(t, Math.min(30_000, 1000 * 2 ** attempt)));
+        }
+      }
+      resolve(EXIT.OK);
+    };
+    void loop();
   });
 }

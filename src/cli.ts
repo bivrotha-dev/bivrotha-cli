@@ -15,6 +15,7 @@ import {
   consent,
   flagsEval,
   group,
+  preferences,
   profile,
   query,
   recommend,
@@ -77,6 +78,11 @@ bivrotha group set <groupId> --data '{"kind":"company","traits":{},"addMembers":
     "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--limit 10] [--body req.json] [--purpose p]",
   flags:
     "bivrotha flags list|get|create|update|delete ...   manage flags (property-scoped: --property or --env)\nbivrotha flags eval <subject> [--name flagKey]   resolved variants for one person",
+  preferences: `bivrotha preferences get <subject>                stored preferences
+bivrotha preferences history <subject> [--limit 100]  who or what set each value, newest first
+bivrotha preferences set <subject> --data '{"newsletter":true}' [--source stated|inferred|network]
+bivrotha preferences clear <subject>
+bivrotha preferences list|update|delete ...      the definitions (preference-definitions)`,
   audience:
     "bivrotha audience members <audienceId> [--subject s] [--purpose p] [--limit n] [--cursor c]",
   consent:
@@ -133,11 +139,12 @@ Start
 Data
   events send|tail|get|replay|import|delete|refund|refunds|policy|traces,
   profile get|changes|alias, group get|set, recommend, flags eval, audience members,
-  consent get|set|revoke, query series|funnel|retention|breakdown|content|json
+  consent get|set|revoke, preferences get|history|set|clear,
+  query series|funnel|retention|breakdown|content|json
 Resources (list|get|create|update|delete, plus actions)
   ${RESOURCES.map((r) => r.name).join(", ")}
   keys rotate|revoke <id>, tokens revoke <id>, properties verify <id>, destinations test <id>,
-  journeys run <id>, models run <id>
+  journeys run <id>, models run <id>, experiments start|stop|results <id>, catalog-feeds run <id>
 Config as code
   plan, apply, export (pull), promote, generate, schema validate|import|compat, import <vendor>
 Tools
@@ -375,6 +382,11 @@ async function dispatch(e: Env): Promise<unknown> {
       return group(e);
     case "consent":
       return consent(e);
+    case "preferences":
+    case "prefs":
+      // get|history|set|clear <subject>; list|update|delete stay on preference-definitions
+      if (["get", "history", "set", "clear"].includes(a.pos[1] ?? "")) return preferences(e);
+      break;
     case "audience":
       if (a.pos[1] === "members") return audienceMembers(e);
       break;
@@ -385,6 +397,13 @@ async function dispatch(e: Env): Promise<unknown> {
     case "flag":
     case "experiments": {
       if (cmd !== "experiments" && a.pos[1] === "eval") return flagsEval(e);
+      // Plain CRUD (and the experiment design verbs) go through the resource table.
+      const fancy =
+        cmd === "experiments" ? ["list", "results", "start", "stop"] : ["list", "get", "kill"];
+      if (!fancy.includes(a.pos[1] ?? "")) {
+        const res = findResource(cmd === "experiments" ? "experiments" : "flags");
+        if (res) return runResource(client(e.ctx(), e.fetch), res, a);
+      }
       // flag CRUD, kill switch and experiments (flags.ts) take the raw argument list
       const ctx = e.ctx();
       const argv = [

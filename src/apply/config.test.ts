@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -370,6 +370,27 @@ describe("adapters", () => {
         .filter((k) => !["$schema", "version", "variables", "environments"].includes(k))
         .sort(),
     ).toEqual([...KINDS].sort());
+  });
+
+  it("docs name every kind the schema has (CFG-2)", () => {
+    const schema = JSON.parse(readFileSync("schema/config.v1.json", "utf8"));
+    const kinds = Object.keys(schema.properties).filter(
+      (k) => !["$schema", "version", "variables", "environments"].includes(k),
+    );
+    const readme = readFileSync("README.md", "utf8");
+    const lists = [
+      readme.match(/^Kinds: (.+)\.$/m)?.[1] ?? "",
+      readme.match(/^The file covers every kind listed above: (.+)\.$/m)?.[1] ?? "",
+    ];
+    // The monorepo guide; absent in the published CLI mirror.
+    const guide = "../../docs/ai-agents.md";
+    const covers = /^The file covers every kind in the schema: (.+?)\. /m;
+    if (existsSync(guide)) lists.push(readFileSync(guide, "utf8").match(covers)?.[1] ?? "");
+    for (const l of lists) {
+      const named = new Set(l.split(/,\s*|\s+and\s+/).map((x) => x.replace(/`/g, "").trim()));
+      expect([...kinds].filter((k) => !named.has(k))).toEqual([]);
+    }
+    expect(schema.description).not.toMatch(/`net (plan|apply)`/);
   });
 });
 

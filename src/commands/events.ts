@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { type Args, CliError, EXIT, has, need, str, usage } from "../args.ts";
 import { client, envelope } from "../http.ts";
 import { fromHistory, HISTORY_SOURCES, type HistorySource } from "../import/history.ts";
+import { outputMode, streamLine } from "../output.ts";
 import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
 
@@ -243,7 +244,8 @@ async function tail(e: Env): Promise<number> {
   const c = client(e.ctx(), e.fetch);
   const ctx = c.ctx;
   if (!ctx.token) throw new CliError("not logged in", EXIT.AUTH);
-  const json = has(e.args, "--json") || e.args.flags.get("--output") === "json";
+  const mode = outputMode(e.args);
+  let first = true;
   const q = `orgId=${encodeURIComponent(ctx.org ?? "")}${ctx.property ? `&propertyId=${encodeURIComponent(ctx.property)}` : ""}`;
   const headers = { authorization: `Bearer ${ctx.token}`, accept: "text/event-stream" };
   let r = await c.fetch(`${ctx.apiUrl}/api/v1/events/tail?${q}`, { headers });
@@ -276,8 +278,10 @@ async function tail(e: Env): Promise<number> {
         continue;
       }
       if (!tailMatch(row, e.args)) continue;
-      if (json) e.io.out(`${JSON.stringify(row)}\n`);
-      else
+      if (mode !== "table") {
+        e.io.out(streamLine(row, mode, first));
+        first = false;
+      } else
         e.io.out(
           `${String(row.at ?? row.occurredAt ?? row.createdAt ?? new Date().toISOString())}  ${String(row.status ?? row.outcome ?? "-").padEnd(11)} ${String(row.eventName ?? row.event ?? row.name ?? "-").padEnd(24)} ${String(row.reason ?? row.error ?? "")}\n`,
         );

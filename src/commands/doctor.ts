@@ -1,6 +1,7 @@
-import { EXIT, has, str } from "../args.ts";
+import { EXIT, str } from "../args.ts";
 import type { Ctx } from "../ctx.ts";
 import { type Client, client, envelope, type Fetch } from "../http.ts";
+import { outputMode, render } from "../output.ts";
 import type { Env } from "./env.ts";
 
 export type Status = "pass" | "warn" | "fail" | "skip";
@@ -188,8 +189,9 @@ export async function doctor(e: Env): Promise<unknown> {
     ...(str(e.args, "--timeout") ? { roundTripMs: Number(str(e.args, "--timeout")) * 1000 } : {}),
   });
   const failed = checks.filter((c) => c.status === "fail").length;
-  if (has(e.args, "--json") || e.args.flags.get("--output") === "json") {
-    e.io.out(`${JSON.stringify({ ok: !failed, checks }, null, 2)}\n`);
+  const mode = outputMode(e.args);
+  if (mode !== "table") {
+    e.io.out(render(mode === "csv" ? checks : { ok: !failed, checks }, mode));
     return failed ? EXIT.ERROR : EXIT.OK;
   }
   const mark = { pass: "ok  ", warn: "warn", fail: "FAIL", skip: "skip" };

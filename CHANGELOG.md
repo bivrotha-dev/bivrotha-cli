@@ -6,6 +6,22 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `preferences get|history|set|clear <subject>`: stored preferences and who or what set each value.
+- Resources for every config kind: `catalogs` (recommendation catalogs; `catalog` now means these,
+  the audience template catalog is `audience-catalog`), `catalog-items`, `recommendation-slots`,
+  `catalog-feeds` (`run <id>`), `computed-traits`, `warehouse-exports`, `sdk-config`, `handoff`,
+  `experiments` (create/get/update/delete next to `results|start|stop`), `consent-purposes`,
+  `consent-subject`. `flags create|update|delete` go to the API (they printed usage before).
+- `webhooks relay create|list|delete` and `webhooks listen --relay [--relay-id id]`: a hosted relay
+  URL production destinations (`webhook.cli_relay`) can reach, streamed to localhost.
+- `--output json|yaml|csv` (and `-o`) on `doctor`, `events tail`, `webhooks listen` and `init`.
+
+### Fixed
+
+- `webhooks listen` decoded each chunk separately, corrupting multibyte characters split across
+  chunks (and failing the signature check).
+- `--key`, `--conversion`, `--segments` and `--after` take values (`query content` ignored them).
+
 - `consent set` sends grant/deny; `consent revoke --erase`; `audience members --purpose/--cursor`.
 - `query json` and `query breakdown` replace the removed `/analytics/sql`.
 - `recommend` sends the one recommend body; `--catalog` is a catalog name.
