@@ -606,6 +606,35 @@ export const adapters = {
   sdkConfig: perProperty("sdk-config", "SDK remote config API (WEB-14)", {
     read: (doc) => (doc.updatedAt ? ((doc.config as Record<string, unknown>) ?? {}) : null),
   }),
+  // EV-5 / EV-13: PII mode, schema mode, sampling and daily budgets per property.
+  eventPolicy: perProperty("events/policy", "event policy API (EV-5, EV-13)", {
+    // A property that never saved a policy answers the defaults with isDefault: nothing live.
+    read: (doc) =>
+      doc.isDefault
+        ? null
+        : {
+            schemaMode: doc.schemaMode,
+            piiMode: doc.piiMode,
+            vocabulary: doc.vocabulary,
+            rules: doc.rules ?? {},
+          },
+    body: (d) => eventPolicyView(d),
+    view: (d) => ({ ...d, ...eventPolicyView(d) }),
+  }),
+  // EV-4 / EV-5: per event name, allowed schema changes and sensitive fields. No delete route.
+  schemaSettings: {
+    key: byName,
+    compare: ["compatibility", "sensitive"],
+    async list(ctx) {
+      return rowsOf(await ctx.call("GET", "schemas/settings")).map((r) => ({
+        ...r,
+        name: String(r.eventName),
+      }));
+    },
+    view: (d) => ({ ...d, ...schemaSettingsView(d) }),
+    create: (ctx, d) => schemaSettingsPut(ctx, d),
+    update: (ctx, d) => schemaSettingsPut(ctx, d),
+  },
   users: {
     key: (i) => `${String(i.email ?? i.name)}@${String(i.propertyId ?? i.property ?? "*")}`,
     label: (r) => String(r.email),
@@ -664,6 +693,26 @@ export const adapters = {
     remove: (ctx, l) => handoffPut(ctx, l, false),
   },
 } satisfies Record<string, Adapter>;
+
+/** The event policy with the API's defaults, so a YAML that leaves fields out compares equal. */
+export const eventPolicyView = (d: Record<string, unknown>) => ({
+  schemaMode: d.schemaMode ?? "warn",
+  piiMode: d.piiMode ?? "flag",
+  vocabulary: d.vocabulary ?? "v1",
+  rules: d.rules ?? {},
+});
+
+/** Schema settings with the API's defaults; purposes are stored lower case without PURPOSE_. */
+export function schemaSettingsView(d: Record<string, unknown>) {
+  const sensitive: Record<string, string[]> = {};
+  for (const [k, v] of Object.entries((d.sensitive ?? {}) as Record<string, string[]>))
+    sensitive[k] = (v ?? []).map((p) => p.replace(/^PURPOSE_/i, "").toLowerCase());
+  return { compatibility: d.compatibility ?? "major", sensitive };
+}
+
+async function schemaSettingsPut(ctx: Ctx, d: Item) {
+  await ctx.call("PUT", "schemas/settings", { eventName: d.name, ...schemaSettingsView(d) });
+}
 
 async function prefPut(ctx: Ctx, d: Item) {
   await ctx.call("PUT", "preferences/definitions", {

@@ -1360,6 +1360,116 @@
         }
       }
     },
+    "eventPolicy": {
+      "type": "array",
+      "description": "The event policy of one property (EV-5, EV-13): PUT /events/policy?propertyId= replaces it. Omitted fields take the API defaults (warn, flag, v1, no rules).",
+      "items": {
+        "type": "object",
+        "anyOf": [
+          {
+            "required": [
+              "property"
+            ]
+          },
+          {
+            "required": [
+              "propertyId"
+            ]
+          }
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "property": {
+            "$ref": "#/$defs/propertyRef"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "schemaMode": {
+            "enum": [
+              "off",
+              "warn",
+              "quarantine",
+              "reject"
+            ]
+          },
+          "piiMode": {
+            "enum": [
+              "off",
+              "flag",
+              "redact",
+              "block"
+            ]
+          },
+          "vocabulary": {
+            "const": "v1"
+          },
+          "rules": {
+            "type": "object",
+            "description": "Event name (or *) -> sampling and daily budget.",
+            "maxProperties": 500,
+            "propertyNames": {
+              "pattern": "^(\\*|[a-z][a-z0-9_.]{0,63})$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "sampleRate": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "dailyBudget": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000000000
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemaSettings": {
+      "type": "array",
+      "description": "Per event name (EV-4, EV-5): which schema changes are allowed and which attributes are sensitive (attribute -> purposes allowed to keep it). PUT /schemas/settings; there is no delete, so --prune leaves them.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.]{0,63}$",
+            "description": "The event name."
+          },
+          "compatibility": {
+            "enum": [
+              "none",
+              "minor",
+              "major"
+            ]
+          },
+          "sensitive": {
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+            },
+            "additionalProperties": {
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
     "users": {
       "type": "array",
       "description": "Members and their role grants; identity is email plus property. Sensitive (CFG-8).",

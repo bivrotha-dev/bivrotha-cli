@@ -17,6 +17,48 @@ function fake(answers: Record<string, unknown>) {
 }
 
 describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
+  it("eventPolicy skips default policies and PUTs the document with defaults filled", async () => {
+    const { ctx, calls } = fake({
+      [`GET events/policy?propertyId=${P}`]: {
+        propertyId: P,
+        schemaMode: "warn",
+        piiMode: "redact",
+        vocabulary: "v1",
+        rules: {},
+        isDefault: false,
+      },
+    });
+    const live = await adapters.eventPolicy.list(ctx, [{ name: P, property: "web" } as Item]);
+    const doc = { schemaMode: "warn", piiMode: "redact", vocabulary: "v1", rules: {} };
+    expect(live).toEqual([{ ...doc, name: P, propertyId: P }]);
+    const dflt = fake({ [`GET events/policy?propertyId=${P}`]: { isDefault: true } });
+    expect(await adapters.eventPolicy.list(dflt.ctx, [{ name: P } as Item])).toEqual([]);
+    const d = { name: P, property: "web", piiMode: "block" };
+    await adapters.eventPolicy.update(ctx, d, live[0] as Item);
+    expect(calls.at(-1)).toMatchObject({
+      method: "PUT",
+      path: `events/policy?propertyId=${P}`,
+      body: { schemaMode: "warn", piiMode: "block", vocabulary: "v1", rules: {} },
+    });
+  });
+
+  it("schemaSettings keys by event name and PUTs normalised purposes", async () => {
+    const { ctx, calls } = fake({
+      "GET schemas/settings": [{ eventName: "purchase", compatibility: "minor", sensitive: {} }],
+    });
+    const live = await adapters.schemaSettings.list(ctx, []);
+    expect(live[0]?.name).toBe("purchase");
+    await adapters.schemaSettings.create(ctx, {
+      name: "signup",
+      sensitive: { email: ["PURPOSE_SUPPORT"] },
+    });
+    expect(calls.at(-1)).toEqual({
+      method: "PUT",
+      path: "schemas/settings",
+      body: { eventName: "signup", compatibility: "major", sensitive: { email: ["support"] } },
+    });
+  });
+
   it("sdkConfig unwraps GET {config} and skips properties that never saved one", async () => {
     const { ctx } = fake({
       [`GET sdk-config?propertyId=${P}`]: { config: { enabled: false }, updatedAt: "t" },
