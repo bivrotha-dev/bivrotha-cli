@@ -10,6 +10,7 @@ import { doctor } from "./commands/doctor.ts";
 import type { Env, IO } from "./commands/env.ts";
 import { events } from "./commands/events.ts";
 import { init } from "./commands/init.ts";
+import { LOOKALIKE_HELP, lookalike } from "./commands/lookalike.ts";
 import {
   audienceMembers,
   consent,
@@ -129,6 +130,7 @@ bivrotha webhooks verify --secret s --signature 't=..,v1=..' --file body.json [-
 bivrotha webhooks sign --secret s --file body.json
 bivrotha webhooks trigger <url> --secret s [--event name] [--data '{...}']
   Secret may come from BIVROTHA_WEBHOOK_SECRET.`,
+  lookalike: LOOKALIKE_HELP,
   completion: "bivrotha completion bash|zsh|fish",
   api: `bivrotha api GET|POST|PUT|PATCH|DELETE /path[?query] [--data '{...}' | --file f.json|yaml]
   Any management API call (the dashboard's "Copy as CLI" uses this). Org comes from your profile.`,
@@ -143,6 +145,7 @@ Start
 Data
   events send|tail|get|replay|import|delete|refund|refunds|revenue|policy|schema-settings|traces,
   profile get|changes|alias, group list|get|set|delete, recommend, flags eval, audience members,
+  lookalike config|seeds|query|backtest,
   consent get|set|revoke, preferences get|history|set|clear,
   query series|funnel|retention|breakdown|content|json
 Resources (list|get|create|update|delete, plus actions)
@@ -381,6 +384,9 @@ async function dispatch(e: Env): Promise<unknown> {
       return profile(e);
     case "recommend":
       return recommend(e);
+    case "lookalike":
+    case "lookalikes":
+      return lookalike(e);
     case "group":
     case "groups":
       return group(e);

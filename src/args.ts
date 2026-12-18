@@ -102,6 +102,16 @@ const VALUED = new Set([
   "--after",
   "--conversion",
   "--segments",
+  "--k",
+  "--horizon",
+  "--outcomes",
+  "--dp-epsilon",
+  "--ref",
+  "--context",
+  "--scope",
+  "--anonymous-id",
+  "--account-id",
+  "--consent",
 ]);
 
 export interface Args {
