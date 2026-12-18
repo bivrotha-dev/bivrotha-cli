@@ -37,7 +37,12 @@ function flagLine(f: Row): string {
   const variants = Array.isArray(f.variants)
     ? (f.variants as Row[]).map((v) => `${String(v.key)}:${String(v.weight)}`).join(" ")
     : "";
-  return `${String(f.key)}\t${state}\t${String(f.type ?? "string")}\t${rules} rules\t${String(f.rollout_pct)}%\t${variants}`;
+  const g = Array.isArray(f.guardrails) ? f.guardrails.length : 0;
+  const res = f.guardrail_result as Row | null | undefined;
+  const guard = g ? `${g} guardrails${res?.breached ? " BREACHED" : ""}` : "unguarded";
+  const type = String(f.type ?? "string");
+  const share = `${String(f.rollout_pct)}%`;
+  return `${String(f.key)}\t${state}\t${type}\t${rules} rules\t${share}\t${guard}\t${variants}`;
 }
 
 function resultText(r: Row): string {
