@@ -421,7 +421,8 @@ export const RESOURCES: Resource[] = [
     orgBody: true,
     singleton: true,
     deleteAs: (id, org) => ({ body: { orgId: org, propertyId: id, regions: [] } }),
-    note: "list/get show the consent settings; create/update --data '{...}' replace them; " +
+    note: "list/get show the consent settings; create/update --data '{...}' replace them " +
+      "('{\"cmp\":\"<catalog id>\"}' picks the org's consent platform, null = default); " +
       "delete <propertyId> clears the property's overrides so the org-wide rows apply",
   },
   {

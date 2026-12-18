@@ -74,7 +74,9 @@ bivrotha events traces [--subject s] [--since <iso>] [--limit 100]   live debugg
   [--keys interest.*]   feature keys or globs
 bivrotha profile changes [--after cursor] [--subject s] [--limit 100] [--legacy]   the change feed
 bivrotha profile alias <anonymousId> <accountId>   join at login: profileId, merged, eventsMoved`,
-  group: `bivrotha group get <groupId> [--purpose analytics] [--limit 50] [--after cursor]
+  group: `bivrotha group list [--after cursor] [--limit 100]
+bivrotha group get <groupId> [--purpose analytics] [--limit 50] [--after cursor]
+bivrotha group delete <groupId>
 bivrotha group set <groupId> --data '{"kind":"company","traits":{},"addMembers":[{"subject":"u1"}]}'`,
   recommend:
     "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--limit 10] [--body req.json] [--purpose p]",
@@ -140,7 +142,7 @@ Start
   init, doctor, dev
 Data
   events send|tail|get|replay|import|delete|refund|refunds|revenue|policy|schema-settings|traces,
-  profile get|changes|alias, group get|set, recommend, flags eval, audience members,
+  profile get|changes|alias, group list|get|set|delete, recommend, flags eval, audience members,
   consent get|set|revoke, preferences get|history|set|clear,
   query series|funnel|retention|breakdown|content|json
 Resources (list|get|create|update|delete, plus actions)
