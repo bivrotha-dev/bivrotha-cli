@@ -237,6 +237,16 @@ export const RESOURCES: Resource[] = [
     note: "plan, usage against quota and the month-end forecast",
   },
   {
+    name: "billing-identity",
+    path: "billing/identity",
+    verbs: ["list", "update"],
+    key: "path",
+    update: "PUT-collection",
+    note:
+      "list shows the org this one pays through and its billing group; " +
+      "update --data '{\"billingOrgId\":\"…\",\"platform\":null,\"externalRef\":null}' links it",
+  },
+  {
     name: "invoices",
     aliases: ["invoice"],
     path: "billing/invoices",
