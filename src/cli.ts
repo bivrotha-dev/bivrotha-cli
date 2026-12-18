@@ -73,6 +73,7 @@ bivrotha events import <file.ndjson|.json> [--limit 100] [--purpose p]   short f
 bivrotha query funnel signup,activate,purchase [--window 86400] [--from 30d]
 bivrotha query retention [--from 2026-12-01] [--limit cohorts]
 bivrotha query breakdown [<event>] --by country|attr.plan|flag.key [--measure count|uniques]
+bivrotha query content [<click event>] [--key post_id] [--conversion purchase] [--segments id,..]
 bivrotha query json '{"event":"purchase","groupBy":["utm_source"],"measure":{"sum":"revenue"}}' | --file q.json
   Output: --output table|json|csv|yaml. Times: ISO 8601 or relative (90m, 24h, 7d).`,
   plan: `bivrotha plan <config.yaml> [--env <name>] [--var k=v]... [--prune] [--on-drift overwrite|adopt|fail]
@@ -119,7 +120,7 @@ Start
   init, doctor, dev
 Data
   events send|tail|get|replay|import, profile get, recommend, flags eval, audience members,
-  consent get|set|revoke, query series|funnel|retention|breakdown|json
+  consent get|set|revoke, query series|funnel|retention|breakdown|content|json
 Resources (list|get|create|update|delete, plus actions)
   ${RESOURCES.map((r) => r.name).join(", ")}
   keys rotate|revoke <id>, tokens revoke <id>, properties verify <id>, destinations test <id>,

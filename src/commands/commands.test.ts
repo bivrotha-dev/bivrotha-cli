@@ -621,6 +621,12 @@ describe("run (CLI-10, CLI-16)", () => {
     expect(typeof (calls[1]?.body as { from?: unknown })?.from).toBe("string");
     expect(await run(["query", "json", "not json", "--token", "t"], io().io, d)).toBe(EXIT.USAGE);
   });
+  it("query content hits the content-by-audience route", async () => {
+    const { f, calls } = fakeFetch({ "GET /api/v1/analytics/content": [200, { rows: [] }] });
+    const argv = ["query", "content", "--key", "post_id", "--conversion", "purchase"];
+    expect(await run([...argv, "--json", "--token", "t"], io().io, { ...deps, fetch: f })).toBe(0);
+    expect(calls[0]?.url).toMatch(/\/analytics\/content\?.*contentKey=post_id.*conversion=purchase/);
+  });
   it("returns the auth exit code without a token and --json output with one", async () => {
     const a = io();
     expect(await run(["sources", "list"], a.io, deps)).toBe(EXIT.AUTH);

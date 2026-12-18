@@ -128,9 +128,9 @@ export function instant(v: string | undefined, fallback: number, now = Date.now(
   return d.toISOString();
 }
 
-const QUERY_USAGE = "bivrotha query series|funnel|retention|breakdown|json";
+const QUERY_USAGE = "bivrotha query series|funnel|retention|breakdown|content|json";
 
-/** `query series|funnel|retention|breakdown|json` (CLI-7, AN-1..AN-4). Output follows --output (table/json/csv). */
+/** `query series|funnel|retention|breakdown|content|json` (CLI-7, AN-1..AN-4). Output follows --output (table/json/csv). */
 export async function query(e: Env): Promise<unknown> {
   const a = e.args;
   const kind = need(a, 1, QUERY_USAGE);
@@ -167,6 +167,19 @@ export async function query(e: Env): Promise<unknown> {
       query: { event: str(a, "--event") ?? a.pos[2], by, measure: str(a, "--measure"), from, to },
     });
   }
+  if (kind === "content")
+    // Best content by audience; default range 30 days like the route.
+    return c.mgmt("GET", "analytics/content", {
+      query: {
+        event: str(a, "--event") ?? a.pos[2],
+        contentKey: str(a, "--key"),
+        conversion: str(a, "--conversion"),
+        segments: str(a, "--segments"),
+        limit: str(a, "--limit"),
+        from: str(a, "--from") ? from : instant(undefined, 30 * DAY),
+        to,
+      },
+    });
   if (kind === "json" || kind === "sql") {
     // `sql` is the old name; there is no SQL endpoint, the JSON query (POST /analytics/query) replaces it.
     const raw = str(a, "--file")
