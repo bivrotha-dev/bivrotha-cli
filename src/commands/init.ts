@@ -187,7 +187,7 @@ bivrotha = Bivrotha(
         file: "bivrotha.html",
         code: `<!-- Paste before </head>. Replace the consent array with your banner's result. -->
 <script type="module">
-  import { init, track } from "https://cdn.jsdelivr.net/npm/@bivrotha/sdk@0.1/dist/full.js";
+  import { init, track } from "https://cdn.jsdelivr.net/npm/@bivrotha/sdk@0.2/dist/full.js";
   init({ propertyKey: "YOUR_PROPERTY_KEY", consent: ["analytics"], endpoint: "${edgeUrl}" });
   track("page_view", { path: location.pathname });
 </script>
