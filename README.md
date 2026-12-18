@@ -238,7 +238,7 @@ sets the `name` field.
 
 ## Config as code
 
-The file covers properties, sources, destinations, audiences, schemas and transformations.
+The file covers every kind listed above: properties, sources, destinations, audiences, schemas, transformations, flags, experiments, journeys, predictions, connectors, catalog, recommendationSlots, catalogFeeds, identityRules, warehouseConnections, warehouseModels, consent, sdkConfig, users, preferenceDefinitions and handoff.
 
 ```
 bivrotha export --out bivrotha.yaml        # start from the live account (alias: pull)
