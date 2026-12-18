@@ -23,6 +23,8 @@ export interface Resource {
   property?: boolean;
   /** Extra verbs: name -> [method, subpath] relative to the item. */
   actions?: Record<string, [string, string]>;
+  /** Per action: --flag -> query parameter it is sent as. */
+  actionFlags?: Record<string, Record<string, string>>;
   note?: string;
 }
 
@@ -46,7 +48,10 @@ export const RESOURCES: Resource[] = [
     key: "path",
     property: true,
     actions: { rotate: ["POST", "rotate"], revoke: ["DELETE", ""] },
-    note: "delete and revoke are the same call; rotate keeps the old key for the grace window",
+    actionFlags: { rotate: { "--overlap-hours": "overlapHours" } },
+    note:
+      "delete and revoke are the same call; rotate --overlap-hours <n> keeps the old key valid " +
+      "for n hours (overlapHours, default 24, 0 = revoke now)",
   },
   {
     name: "tokens",
@@ -216,9 +221,14 @@ export async function runResource(c: Client, r: Resource, a: Args): Promise<unkn
   if (action) {
     const id = need(a, 2, `bivrotha ${r.name} ${verb} <id>`);
     const [m, sub] = action;
+    const q: Record<string, string> = { ...pq };
+    for (const [flag, param] of Object.entries(r.actionFlags?.[verb] ?? {})) {
+      const v = str(a, flag);
+      if (v !== undefined) q[param] = v;
+    }
     if (r.key === "path")
-      return c.mgmt(m, [r.path, id, sub].filter(Boolean).join("/"), { query: pq });
-    return c.mgmt(m, r.path, { query: { ...pq, [r.key]: id } });
+      return c.mgmt(m, [r.path, id, sub].filter(Boolean).join("/"), { query: q });
+    return c.mgmt(m, r.path, { query: { ...q, [r.key]: id } });
   }
   if (!(r.verbs as string[]).includes(verb)) {
     const all = [...r.verbs, ...Object.keys(r.actions ?? {})].join(", ");

@@ -28,6 +28,7 @@ const VALUED = new Set([
   "--property",
   "--token",
   "--profile",
+  "--overlap-hours",
   "--env",
   "--output",
   "-o",
