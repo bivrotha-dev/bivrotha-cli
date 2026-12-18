@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Fetch } from "./http.ts";
 
 /** Kept equal to package.json by meta.test.ts. */
-export const VERSION = "0.2.0";
+export const VERSION = "0.3.0";
 
 /** Command tree for help and shell completion (CLI-16). */
 export const COMMANDS: Record<string, string[]> = {
