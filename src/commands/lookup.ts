@@ -7,16 +7,37 @@ import type { Env } from "./env.ts";
 const enc = encodeURIComponent;
 const purpose = (e: Env) => str(e.args, "--purpose") ?? "personalization";
 
-/** `profile get <subject> [--explain] [--purpose p] [--include a,b]` (CLI-6, PRO-1, PRO-4). */
+const PROFILE_USE = `bivrotha profile get <subject> [--explain] [--purpose p] [--include a] [--keys k]
+bivrotha profile changes [--after cursor] [--subject s] [--limit n] [--legacy]
+bivrotha profile alias <anonymousId> <accountId>`;
+
+/**
+ * `profile get <subject> [--explain] [--purpose p] [--include a,b] [--keys k]` (CLI-6, PRO-1,
+ * PRO-4), `profile changes` (the change feed, PRO-10) and `profile alias` (merge result, ID-2).
+ */
 export async function profile(e: Env): Promise<unknown> {
   const a = e.args;
-  if (a.pos[1] !== "get") throw usage("bivrotha profile get <subject> [--explain] [--purpose p]");
+  if (a.pos[1] === "changes") {
+    const query = {
+      ...(str(a, "--after") ? { after: str(a, "--after") } : {}),
+      ...(str(a, "--subject") ? { subject: str(a, "--subject") } : {}),
+      ...(str(a, "--limit") ? { limit: str(a, "--limit") } : {}),
+      ...(has(a, "--legacy") ? { names: "legacy" } : {}),
+    };
+    return client(e.ctx(), e.fetch).edge("GET", "v1/profiles/changes", { query });
+  }
+  if (a.pos[1] === "alias") {
+    const body = { anonymousId: need(a, 2, PROFILE_USE), accountId: need(a, 3, PROFILE_USE) };
+    return client(e.ctx(), e.fetch).edge("POST", "v1/alias", { body });
+  }
+  if (a.pos[1] !== "get") throw usage(PROFILE_USE);
   const subject = need(a, 2, "bivrotha profile get <subject>");
   const c = client(e.ctx(), e.fetch);
   const query = {
     purpose: purpose(e),
     ...(has(a, "--explain") ? { explain: 1 } : {}),
     ...(str(a, "--include") ? { include: str(a, "--include") } : {}),
+    ...(str(a, "--keys") ? { keys: str(a, "--keys") } : {}),
   };
   try {
     return await c.edge("GET", `v1/profiles/${enc(subject)}`, { query });

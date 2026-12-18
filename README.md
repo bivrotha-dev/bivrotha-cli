@@ -177,7 +177,9 @@ event's receipt, or finds it in quarantine or the dead-letter queue. `tail` stre
 ## Lookups
 
 ```
-bivrotha profile get <subject> [--purpose personalization] [--explain] [--include traits,interests]
+bivrotha profile get <subject> [--purpose personalization] [--explain] [--include traits,interests] [--keys interest.*]
+bivrotha profile changes [--after cursor] [--subject u1] [--legacy]   # change feed (PRO-10)
+bivrotha profile alias <anonymousId> <accountId>          # join at login: profileId, merged, eventsMoved
 bivrotha group get <groupId> [--purpose analytics]       # account/group profile, rolled up
 bivrotha group set <groupId> --data '{"traits":{"plan":"pro"},"addMembers":[{"subject":"u1"}]}'
 bivrotha events delete --subject u1 --dry-run              # then without --dry-run

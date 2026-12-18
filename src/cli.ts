@@ -67,7 +67,10 @@ bivrotha events refunds [--event-id <id>]
 bivrotha events policy [set --data '{"piiMode":"redact","rules":{"*":{"sampleRate":0.5}}}']
 bivrotha events traces [--subject s] [--since <iso>] [--limit 100]   live debugger rows`,
   profile:
-    "bivrotha profile get <subject> [--purpose personalization] [--explain] [--include traits,interests]",
+    `bivrotha profile get <subject> [--purpose personalization] [--explain] [--include a,b]
+  [--keys interest.*]   feature keys or globs
+bivrotha profile changes [--after cursor] [--subject s] [--limit 100] [--legacy]   the change feed
+bivrotha profile alias <anonymousId> <accountId>   join at login: profileId, merged, eventsMoved`,
   group: `bivrotha group get <groupId> [--purpose analytics] [--limit 50] [--after cursor]
 bivrotha group set <groupId> --data '{"kind":"company","traits":{},"addMembers":[{"subject":"u1"}]}'`,
   recommend:
@@ -129,7 +132,7 @@ Start
   init, doctor, dev
 Data
   events send|tail|get|replay|import|delete|refund|refunds|policy|traces,
-  profile get, group get|set, recommend, flags eval, audience members,
+  profile get|changes|alias, group get|set, recommend, flags eval, audience members,
   consent get|set|revoke, query series|funnel|retention|breakdown|content|json
 Resources (list|get|create|update|delete, plus actions)
   ${RESOURCES.map((r) => r.name).join(", ")}

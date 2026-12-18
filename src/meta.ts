@@ -16,7 +16,7 @@ export const COMMANDS: Record<string, string[]> = {
   init: [],
   doctor: [],
   events: ["send", "tail", "get", "replay", "import"],
-  profile: ["get"],
+  profile: ["get", "changes", "alias"],
   recommend: [],
   consent: ["get", "set", "revoke"],
   audience: ["members"],
