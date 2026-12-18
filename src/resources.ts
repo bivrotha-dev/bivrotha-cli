@@ -282,7 +282,8 @@ export const RESOURCES: Resource[] = [
     bulk: "items",
     note:
       "--catalog <name> (default `default`); create/update upsert one item " +
-      '(--data \'{"id":..,"title":..}\'); list pages with --cursor',
+      '(--data \'{"id":..,"title":..}\'); list pages with --cursor; ' +
+      "replace --file items.json swaps the whole catalog (replace session: nothing is deleted until commit)",
   },
   {
     name: "recommendation-slots",
@@ -544,6 +545,31 @@ export function findResource(name: string): Resource | undefined {
 }
 
 /** --data '<json>' | --data @file | --file file(.json|.yaml), plus --name shortcut. */
+/** REC-3: open a replace session, PUT the items in chunks of 1000, commit; abort on any failure. */
+async function replaceCatalog(c: Client, a: Args, catalog: string): Promise<unknown> {
+  const f = str(a, "--file");
+  if (!f) throw usage("bivrotha catalog-items replace --catalog <name> --file items.json (a JSON array)");
+  const items = JSON.parse(readFileSync(f, "utf8")) as unknown;
+  if (!Array.isArray(items) || items.length === 0) throw new CliError("--file must hold a non-empty JSON array", EXIT.USAGE);
+  const { replaceId } = (await c.mgmt("POST", "catalogs/items/replace", { body: { catalog } })) as { replaceId: string };
+  try {
+    let upserted = 0;
+    for (let i = 0; i < items.length; i += 1000) {
+      const r = (await c.mgmt("PUT", "catalogs/items", {
+        body: { catalog, mode: "replace", replaceId, items: items.slice(i, i + 1000) },
+      })) as { upserted?: number };
+      upserted += r?.upserted ?? 0;
+    }
+    const done = (await c.mgmt("POST", "catalogs/items/replace/commit", { body: { catalog, replaceId } })) as {
+      deleted?: number;
+    };
+    return { catalog, replaceId, upserted, deleted: done?.deleted ?? 0 };
+  } catch (e) {
+    await c.mgmt("DELETE", "catalogs/items/replace", { query: { replaceId } }).catch(() => undefined);
+    throw e;
+  }
+}
+
 export function readBody(a: Args): Record<string, unknown> {
   const d = str(a, "--data");
   const f = str(a, "--file") ?? (d?.startsWith("@") ? d.slice(1) : undefined);
@@ -581,6 +607,7 @@ export async function runResource(c: Client, r: Resource, a: Args): Promise<unkn
   const pq = { ...(r.property && c.ctx.property ? { propertyId: c.ctx.property } : {}), ...fq };
   // Bulk routes take the item inside a list; their flag params belong in the body on writes.
   const wrap = (body: Record<string, unknown>) => (r.bulk ? { ...fq, [r.bulk]: [body] } : body);
+  if (r.path === "catalogs/items" && verb === "replace") return replaceCatalog(c, a, fq.catalog ?? "default");
   const action = r.actions?.[verb];
   if (action) {
     const id = need(a, 2, `bivrotha ${r.name} ${verb} <id>`);
