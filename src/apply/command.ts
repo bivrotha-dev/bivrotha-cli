@@ -292,12 +292,12 @@ async function approval(rest: string[], io: IO, defaults: Partial<Api> = {}): Pr
     const file = positional(args);
     if (!file) throw new Error("usage: bivrotha approval request <config.yaml>");
     const p = await prepare(args, file, defaults);
+    const mode = outputMode(parseArgs(args));
     if (!p.changes.length) {
-      io.out("No changes; nothing to approve.\n");
+      io.out(mode === "table" ? "No changes; nothing to approve.\n" : render({ changes: 0 }, mode));
       return 0;
     }
     const a = await requestApproval(p.api, p.digest, p.changes, opt(args, "--comment") ?? "");
-    const mode = outputMode(parseArgs(args));
     if (mode !== "table") io.out(render(a, mode));
     else
       io.out(`Approval ${a.status}: ${a.id}\nAn approver runs: bivrotha approval approve ${a.id}\n`);

@@ -95,6 +95,13 @@ const VALUED = new Set([
   "--amount",
   "--currency",
   "--since",
+  "--cursor",
+  "--key",
+  "--relay-id",
+  "--hours",
+  "--after",
+  "--conversion",
+  "--segments",
 ]);
 
 export interface Args {

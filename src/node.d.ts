@@ -90,6 +90,10 @@ declare class TextEncoder {
   encode(s: string): Uint8Array;
 }
 declare function setTimeout(f: () => void, ms: number): unknown;
+declare class AbortController {
+  readonly signal: { readonly aborted: boolean };
+  abort(): void;
+}
 declare function setInterval(f: () => void, ms: number): unknown;
 declare function clearInterval(h: unknown): void;
 declare const crypto: { getRandomValues<T extends Uint8Array>(a: T): T };

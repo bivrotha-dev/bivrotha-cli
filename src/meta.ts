@@ -19,6 +19,8 @@ export const COMMANDS: Record<string, string[]> = {
   profile: ["get"],
   recommend: [],
   consent: ["get", "set", "revoke"],
+  preferences: ["get", "history", "set", "clear", "list", "update", "delete"],
+  experiments: ["list", "get", "create", "update", "delete", "results", "start", "stop"],
   audience: ["members"],
   query: ["series", "funnel", "retention", "breakdown", "content", "json"],
   plan: [],
@@ -30,7 +32,7 @@ export const COMMANDS: Record<string, string[]> = {
   schema: ["validate", "import", "compat"],
   import: ["segment", "rudderstack", "amplitude", "mixpanel", "posthog", "ga4"],
   dev: [],
-  webhooks: ["listen", "verify", "sign", "trigger"],
+  webhooks: ["listen", "verify", "sign", "trigger", "relay"],
   completion: ["bash", "zsh", "fish"],
   version: [],
   help: [],
@@ -53,7 +55,7 @@ const GLOBAL_FLAGS = [
 ];
 
 export function completion(shell: string, resources: string[]): string {
-  const top = [...Object.keys(COMMANDS), ...resources].sort();
+  const top = [...new Set([...Object.keys(COMMANDS), ...resources])].sort();
   const subs = (c: string) =>
     COMMANDS[c] ?? (resources.includes(c) ? ["list", "get", "create", "update", "delete"] : []);
   if (shell === "bash")

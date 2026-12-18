@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { CliError, EXIT, has, str } from "../args.ts";
 import { readConfig, writeConfig } from "../ctx.ts";
 import { client, envelope } from "../http.ts";
+import { explicitMode, render } from "../output.ts";
 import type { Env } from "./env.ts";
 
 export type Framework =
@@ -410,13 +411,33 @@ export async function init(e: Env): Promise<number> {
 
   const ev = envelope("bivrotha_init", { framework: d.framework }, { test: true });
   const ec = client({ ...ctx, property: propertyId, apiKey: key.secret }, e.fetch);
+  // --json / --output: the same summary on stdout for scripts (progress stays on stderr).
+  const mode = explicitMode(a);
+  const summary = (testEvent: string | null, error?: string) => {
+    if (!mode) return;
+    const r = {
+      ok: !error,
+      framework: d.framework,
+      sdk: d.pkg ?? null,
+      propertyId,
+      keyId: key.id ?? null,
+      envFile: d.envFile,
+      snippet: s.file,
+      testEventId: testEvent,
+      ...(error ? { error } : {}),
+    };
+    e.io.out(render(mode === "csv" ? [r] : r, mode));
+  };
   try {
     await ec.edge("POST", "v1/events", { body: ev });
     say(`Sent a test event (${ev.eventId}).`);
   } catch (err) {
-    say(`Test event failed: ${err instanceof Error ? err.message : err}`);
+    const msg = err instanceof Error ? err.message : String(err);
+    say(`Test event failed: ${msg}`);
+    summary(null, msg);
     return EXIT.ERROR;
   }
+  summary(ev.eventId);
   say(
     `\nNext: wire ${s.file} into your app, then run \`bivrotha doctor\` and \`bivrotha events tail\`.`,
   );

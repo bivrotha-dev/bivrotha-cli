@@ -223,3 +223,40 @@ export async function query(e: Env): Promise<unknown> {
   }
   throw usage(QUERY_USAGE);
 }
+
+const PREF_USE =
+  "bivrotha preferences get|history|set|clear <subject> [--data '{\"key\":value}'] " +
+  "[--source stated|inferred|network] [--limit n]";
+
+/**
+ * PREF-1/PREF-5: a subject's stored preferences. `history` lists who or what set each value.
+ * `preferences list|update|delete` still manage the definitions (see preference-definitions).
+ */
+export async function preferences(e: Env): Promise<unknown> {
+  const a = e.args;
+  const sub = a.pos[1];
+  const subject = need(a, 2, PREF_USE);
+  const c = client(e.ctx(), e.fetch);
+  const query = {
+    subject,
+    ...(c.ctx.property ? { property: c.ctx.property } : {}),
+  };
+  const path = "profiles/preferences";
+  if (sub === "get") return c.mgmt("GET", path, { query });
+  if (sub === "history")
+    return c.mgmt("GET", path, { query: { ...query, history: 1, limit: str(a, "--limit") } });
+  if (sub === "clear") return c.mgmt("DELETE", path, { query });
+  if (sub === "set") {
+    const source = str(a, "--source");
+    if (source && !["stated", "inferred", "network"].includes(source))
+      throw usage("--source stated|inferred|network");
+    const body = readBody(a);
+    // Accept either the bare values map or the full {values, source, confidence} body.
+    const values = (body.values ?? body) as Record<string, unknown>;
+    return c.mgmt("PUT", path, {
+      query,
+      body: { ...(body.values ? body : { values }), ...(source ? { source } : {}) },
+    });
+  }
+  throw usage(PREF_USE);
+}

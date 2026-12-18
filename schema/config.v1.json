@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://bivrotha.com/schemas/config.v1.json",
   "title": "Bivrotha config as code",
-  "description": "The file `net plan` / `net apply` manage. Each top-level key is a resource kind; kinds you leave out are not touched. Add `# yaml-language-server: $schema=https://bivrotha.com/schemas/config.v1.json` as the first line for completion in editors.",
+  "description": "The file `bivrotha plan` / `bivrotha apply` manage (`net` is the deprecated alias). Each top-level key is a resource kind; kinds you leave out are not touched. Add `# yaml-language-server: $schema=https://bivrotha.com/schemas/config.v1.json` as the first line for completion in editors.",
   "type": "object",
   "additionalProperties": false,
   "$defs": {
