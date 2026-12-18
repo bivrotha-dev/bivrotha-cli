@@ -178,6 +178,12 @@ event's receipt, or finds it in quarantine or the dead-letter queue. `tail` stre
 
 ```
 bivrotha profile get <subject> [--purpose personalization] [--explain] [--include traits,interests]
+bivrotha group get <groupId> [--purpose analytics]       # account/group profile, rolled up
+bivrotha group set <groupId> --data '{"traits":{"plan":"pro"},"addMembers":[{"subject":"u1"}]}'
+bivrotha events delete --subject u1 --dry-run              # then without --dry-run
+bivrotha events refund <eventId> [--amount 12.30 --currency EUR]
+bivrotha events policy [set --data '{"piiMode":"redact"}'] # PII mode, sampling, budgets
+bivrotha events traces [--subject u1]                      # live debugger rows
 bivrotha recommend <subject> --slot home [--limit 10] [--catalog items.json]
 bivrotha flags eval <subject> [--name checkout_v2]
 bivrotha audience members <audienceId> [--subject u1] [--purpose advertising] [--cursor c]
