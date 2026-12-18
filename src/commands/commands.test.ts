@@ -427,11 +427,7 @@ describe("dev edge (CLI-14)", () => {
     };
     expect(checkEvent(ok, schemas, false).status).toBe("accepted");
     expect(
-      checkEvent(
-        { ...ok, eventId: "not-a-uuid", purposes: [] },
-        schemas,
-        false,
-      ).errors,
+      checkEvent({ ...ok, eventId: "not-a-uuid", purposes: [] }, schemas, false).errors,
     ).toEqual(["eventId: must be a UUID", "purposes: at least one purpose required"]);
     const v4 = { ...ok, eventId: "6f1c8f9e-0000-4000-8000-000000000000" };
     expect(checkEvent(v4, schemas, false).status).toBe("accepted");
@@ -645,7 +641,9 @@ describe("run (CLI-10, CLI-16)", () => {
     const { f, calls } = fakeFetch({ "GET /api/v1/analytics/content": [200, { rows: [] }] });
     const argv = ["query", "content", "--key", "post_id", "--conversion", "purchase"];
     expect(await run([...argv, "--json", "--token", "t"], io().io, { ...deps, fetch: f })).toBe(0);
-    expect(calls[0]?.url).toMatch(/\/analytics\/content\?.*contentKey=post_id.*conversion=purchase/);
+    expect(calls[0]?.url).toMatch(
+      /\/analytics\/content\?.*contentKey=post_id.*conversion=purchase/,
+    );
   });
   it("returns the auth exit code without a token and --json output with one", async () => {
     const a = io();

@@ -38,7 +38,9 @@ describe("resource verbs (CLI-4)", () => {
       "warehouse/models/m1/run",
       { query: {} },
     ]);
-    expect((await run(["models", "update", "m1", "--data", "{}"]))?.[1]).toBe("warehouse/models/m1");
+    expect((await run(["models", "update", "m1", "--data", "{}"]))?.[1]).toBe(
+      "warehouse/models/m1",
+    );
     expect((await run(["predictions", "update", "churn", "--data", "{}"]))?.[1]).toBe(
       "predictions/churn",
     );

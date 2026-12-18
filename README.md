@@ -218,41 +218,41 @@ Times are ISO 8601 or relative (`90m`, `24h`, `7d`). Add `--output csv` for a sp
 Each resource has `list`, `get`, `create`, `update` and `delete` where the API supports them,
 plus the actions shown.
 
-| Resource               | Aliases                              | Actions        | Notes                                   |
-| ---------------------- | ------------------------------------ | -------------- | --------------------------------------- |
-| orgs                   | org                                  |                | no delete                               |
-| properties             | property, props                      | verify         |                                         |
-| keys                   | key                                  | rotate, revoke | property-scoped                         |
-| tokens                 | token                                | revoke         |                                         |
-| sources                | source                               |                |                                         |
-| schemas                | schema                               |                | addressed by event name                 |
-| audiences              | audience                             |                | `audience members <id>`                 |
-| flags                  | flag                                 | kill           | property-scoped; `flags eval <subject>` |
-| experiments            | experiment                           | start, stop, results | design fields change only in draft      |
-| journeys               | journey                              | run, publish, status, stats | `status <id> --status live` |
-| predictions            | prediction                           |                | addressed by name                       |
-| destinations           | destination, dest                    | test           |                                         |
-| connectors             | connector                            |                | id is `<connector>/<sourceKey>`         |
-| transformations        | transformation, tx                   |                |                                         |
-| models                 | warehouse, warehouse-models          | run            | warehouse models                        |
-| warehouse-connections  | warehouse-connection, wh-connections |                | update rotates secrets only             |
-| preference-definitions | preferences, prefs                   |                | `update <key>` upserts a custom key     |
-| audience-catalog       | audiences-catalog                    |                | audience template catalog               |
-| catalogs               | catalog, recommendation-catalogs     |                | recommendation catalogs (kind `catalog`) |
-| catalog-items          | items                                |                | `--catalog <name>`; upsert by id        |
-| recommendation-slots   | slots, catalog-slots, slot           |                | upsert by name                          |
-| catalog-feeds          | feeds, feed                          | run            | pull feeds; `run <id>` pulls now        |
-| computed-traits        | computed-trait, traits               |                | upsert by name                          |
-| warehouse-exports      | warehouse-export, exports            |                | update changes `active` only            |
-| sdk-config             | sdkconfig                            |                | property-scoped; list and update        |
-| handoff                |                                      |                | `update <propertyId> --data '{"enabled":true}'` |
-| rules                  | identity-rules, identity             |                | identity rules                          |
-| users                  | user, members                        |                | update changes role or scope            |
-| consent-settings       | consent-config                       |                | org consent settings; list and update   |
-| consent-purposes       | purposes                             |                | purpose vocabulary                      |
-| consent-subject        | consent-receipts                     |                | `get <subject>`: receipts, revoked too  |
-| billing                |                                      |                | plan, usage against quota, forecast     |
-| invoices               | invoice                              |                | billing invoices                        |
+| Resource               | Aliases                              | Actions                     | Notes                                           |
+| ---------------------- | ------------------------------------ | --------------------------- | ----------------------------------------------- |
+| orgs                   | org                                  |                             | no delete                                       |
+| properties             | property, props                      | verify                      |                                                 |
+| keys                   | key                                  | rotate, revoke              | property-scoped                                 |
+| tokens                 | token                                | revoke                      |                                                 |
+| sources                | source                               |                             |                                                 |
+| schemas                | schema                               |                             | addressed by event name                         |
+| audiences              | audience                             |                             | `audience members <id>`                         |
+| flags                  | flag                                 | kill                        | property-scoped; `flags eval <subject>`         |
+| experiments            | experiment                           | start, stop, results        | design fields change only in draft              |
+| journeys               | journey                              | run, publish, status, stats | `status <id> --status live`                     |
+| predictions            | prediction                           |                             | addressed by name                               |
+| destinations           | destination, dest                    | test                        |                                                 |
+| connectors             | connector                            |                             | id is `<connector>/<sourceKey>`                 |
+| transformations        | transformation, tx                   |                             |                                                 |
+| models                 | warehouse, warehouse-models          | run                         | warehouse models                                |
+| warehouse-connections  | warehouse-connection, wh-connections |                             | update rotates secrets only                     |
+| preference-definitions | preferences, prefs                   |                             | `update <key>` upserts a custom key             |
+| audience-catalog       | audiences-catalog                    |                             | audience template catalog                       |
+| catalogs               | catalog, recommendation-catalogs     |                             | recommendation catalogs (kind `catalog`)        |
+| catalog-items          | items                                |                             | `--catalog <name>`; upsert by id                |
+| recommendation-slots   | slots, catalog-slots, slot           |                             | upsert by name                                  |
+| catalog-feeds          | feeds, feed                          | run                         | pull feeds; `run <id>` pulls now                |
+| computed-traits        | computed-trait, traits               |                             | upsert by name                                  |
+| warehouse-exports      | warehouse-export, exports            |                             | update changes `active` only                    |
+| sdk-config             | sdkconfig                            |                             | property-scoped; list and update                |
+| handoff                |                                      |                             | `update <propertyId> --data '{"enabled":true}'` |
+| rules                  | identity-rules, identity             |                             | identity rules                                  |
+| users                  | user, members                        |                             | update changes role or scope                    |
+| consent-settings       | consent-config                       |                             | org consent settings; list and update           |
+| consent-purposes       | purposes                             |                             | purpose vocabulary                              |
+| consent-subject        | consent-receipts                     |                             | `get <subject>`: receipts, revoked too          |
+| billing                |                                      |                             | plan, usage against quota, forecast             |
+| invoices               | invoice                              |                             | billing invoices                                |
 
 ```
 bivrotha properties list

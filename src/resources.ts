@@ -218,7 +218,7 @@ export const RESOURCES: Resource[] = [
     actionBody: ["stop"],
     actionFlags: { stop: { "--ship": "ship" } },
     note:
-      "create --data '{\"propertyId\":..,\"flagKey\":..,\"name\":..,\"primaryMetric\":..}'; " +
+      'create --data \'{"propertyId":..,"flagKey":..,"name":..,"primaryMetric":..}\'; ' +
       "design fields change only while draft",
   },
   {
@@ -253,7 +253,7 @@ export const RESOURCES: Resource[] = [
     bulk: "items",
     note:
       "--catalog <name> (default `default`); create/update upsert one item " +
-      "(--data '{\"id\":..,\"title\":..}'); list pages with --cursor",
+      '(--data \'{"id":..,"title":..}\'); list pages with --cursor',
   },
   {
     name: "recommendation-slots",
@@ -263,7 +263,7 @@ export const RESOURCES: Resource[] = [
     key: "name",
     create: "PUT",
     update: "PUT-collection",
-    note: "create/update upsert by name: --data '{\"catalog\":..,\"strategy\":\"for_you\"}'",
+    note: 'create/update upsert by name: --data \'{"catalog":..,"strategy":"for_you"}\'',
   },
   {
     name: "catalog-feeds",
@@ -273,8 +273,7 @@ export const RESOURCES: Resource[] = [
     key: "id",
     actions: { run: ["POST", "run"] },
     note:
-      "create --data '{\"catalog\":..,\"url\":\"https://..\",\"format\":\"csv\"}'; " +
-      "run <id> pulls now",
+      'create --data \'{"catalog":..,"url":"https://..","format":"csv"}\'; ' + "run <id> pulls now",
   },
   {
     name: "computed-traits",
@@ -285,8 +284,7 @@ export const RESOURCES: Resource[] = [
     create: "PUT",
     update: "PUT-collection",
     note:
-      "create/update upsert by name: " +
-      "--data '{\"event\":..,\"agg\":\"count\",\"windowDays\":30}'",
+      "create/update upsert by name: " + '--data \'{"event":..,"agg":"count","windowDays":30}\'',
   },
   {
     name: "warehouse-exports",
@@ -334,7 +332,7 @@ export const RESOURCES: Resource[] = [
     update: "PATCH",
     orgBody: true,
     note:
-      "update <userId> --data '{\"role\":\"admin\"}' changes the role; " +
+      'update <userId> --data \'{"role":"admin"}\' changes the role; ' +
       "delete removes the member",
   },
   {
@@ -372,7 +370,7 @@ export const RESOURCES: Resource[] = [
     update: "PUT-collection",
     note:
       "list shows the purposes the org may process at all; " +
-      "update --data '{\"allowedPurposes\":[\"analytics\"]}' replaces them",
+      'update --data \'{"allowedPurposes":["analytics"]}\' replaces them',
   },
   {
     name: "preference-centre",
@@ -383,7 +381,7 @@ export const RESOURCES: Resource[] = [
     update: "PUT-collection",
     note:
       "branding of the hosted preference centre; " +
-      "update --data '{\"accent\":\"#4f46e5\",\"frameAncestors\":[\"https://shop.example\"]}'",
+      'update --data \'{"accent":"#4f46e5","frameAncestors":["https://shop.example"]}\'',
   },
   {
     name: "billing",
@@ -400,7 +398,7 @@ export const RESOURCES: Resource[] = [
     update: "PUT-collection",
     note:
       "list shows the org this one pays through and its billing group; " +
-      "update --data '{\"billingOrgId\":\"…\",\"platform\":null,\"externalRef\":null}' links it",
+      'update --data \'{"billingOrgId":"…","platform":null,"externalRef":null}\' links it',
   },
   {
     name: "invoices",
@@ -452,8 +450,7 @@ export async function runResource(c: Client, r: Resource, a: Args): Promise<unkn
   }
   const pq = { ...(r.property && c.ctx.property ? { propertyId: c.ctx.property } : {}), ...fq };
   // Bulk routes take the item inside a list; their flag params belong in the body on writes.
-  const wrap = (body: Record<string, unknown>) =>
-    r.bulk ? { ...fq, [r.bulk]: [body] } : body;
+  const wrap = (body: Record<string, unknown>) => (r.bulk ? { ...fq, [r.bulk]: [body] } : body);
   const action = r.actions?.[verb];
   if (action) {
     const id = need(a, 2, `bivrotha ${r.name} ${verb} <id>`);
@@ -515,8 +512,7 @@ export async function runResource(c: Client, r: Resource, a: Args): Promise<unkn
     }
     case "delete": {
       const id = need(a, 2, `bivrotha ${r.name} delete <id>`);
-      if (r.key === "path")
-        return c.mgmt("DELETE", `${r.path}/${idPath(id)}`, { query: pq });
+      if (r.key === "path") return c.mgmt("DELETE", `${r.path}/${idPath(id)}`, { query: pq });
       if (r.bulk) return c.mgmt("DELETE", r.path, { body: { ...fq, ids: [id] } });
       return c.mgmt("DELETE", r.path, { query: { ...pq, [r.key]: id } });
     }

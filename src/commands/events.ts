@@ -214,7 +214,11 @@ export async function events(e: Env): Promise<unknown> {
     return c.mgmt("DELETE", "events", { query: q });
   }
   if (sub === "refund") {
-    const eventId = need(a, 2, "bivrotha events refund <eventId> [--amount 12.30] [--currency EUR]");
+    const eventId = need(
+      a,
+      2,
+      "bivrotha events refund <eventId> [--amount 12.30] [--currency EUR]",
+    );
     const amount = str(a, "--amount");
     const currency = str(a, "--currency");
     return c.mgmt("POST", "events/refunds", {

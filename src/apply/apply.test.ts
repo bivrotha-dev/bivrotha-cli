@@ -199,7 +199,11 @@ describe("import segment", () => {
           name: "Web",
           sourceDefinition: { name: "Javascript" },
           destinations: [
-            { name: "GA", destinationDefinition: { name: "GA4" }, config: { measurementId: "G-1" } },
+            {
+              name: "GA",
+              destinationDefinition: { name: "GA4" },
+              config: { measurementId: "G-1" },
+            },
           ],
         },
       ],

@@ -70,8 +70,7 @@ bivrotha events schema-settings [<event>]   allowed changes and sensitive fields
 bivrotha events schema-settings set --data '{"eventName":"buy","sensitive":{"email":["support"]}}'
 bivrotha events policy [set --data '{"piiMode":"redact","rules":{"*":{"sampleRate":0.5}}}']
 bivrotha events traces [--subject s] [--since <iso>] [--limit 100]   live debugger rows`,
-  profile:
-    `bivrotha profile get <subject> [--purpose personalization] [--explain] [--include a,b]
+  profile: `bivrotha profile get <subject> [--purpose personalization] [--explain] [--include a,b]
   [--keys interest.*]   feature keys or globs
 bivrotha profile changes [--after cursor] [--subject s] [--limit 100] [--legacy]   the change feed
 bivrotha profile alias <anonymousId> <accountId>   join at login: profileId, merged, eventsMoved`,

@@ -1,4 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { EXIT, parseArgs } from "../args.ts";
+import { outputMode, render } from "../output.ts";
 import {
   type Api,
   applyChanges,
@@ -14,8 +16,6 @@ import {
 import { adapter, type Item, KINDS } from "./kinds.ts";
 import { loadConfig } from "./load.ts";
 import { type Change, comparedFields, formatPlan, planDigest } from "./plan.ts";
-import { EXIT, parseArgs } from "../args.ts";
-import { outputMode, render } from "../output.ts";
 import { stringifyYaml } from "./yaml.ts";
 
 /**
@@ -60,8 +60,10 @@ export function apiFrom(args: string[], env = process.env, defaults: Partial<Api
     return env[old] || undefined;
   };
   // BIVROTHA_TOKEN matches ctx.ts; BIVROTHA_API_TOKEN stays as a deprecated alias.
-  const token = env.BIVROTHA_TOKEN || legacy("BIVROTHA_TOKEN", "BIVROTHA_API_TOKEN")
-    || legacy("BIVROTHA_TOKEN", "NET_API_TOKEN");
+  const token =
+    env.BIVROTHA_TOKEN ||
+    legacy("BIVROTHA_TOKEN", "BIVROTHA_API_TOKEN") ||
+    legacy("BIVROTHA_TOKEN", "NET_API_TOKEN");
   const base = opt(args, "--api") ?? legacy("BIVROTHA_API_URL", "NET_API_URL") ?? defaults.base;
   if (!base) throw new Error("set --api <url> or BIVROTHA_API_URL");
   return {
@@ -226,7 +228,12 @@ export async function runConfig(
       formatMarkdown(p.changes, { digest: p.digest, approval: approvalNote, env: p.env }),
     );
   if (mode === "csv")
-    io.out(render(p.changes.map(({ desired: _d, live: _l, ...c }) => c), mode));
+    io.out(
+      render(
+        p.changes.map(({ desired: _d, live: _l, ...c }) => c),
+        mode,
+      ),
+    );
   else if (mode !== "table")
     io.out(
       render(
@@ -300,7 +307,9 @@ async function approval(rest: string[], io: IO, defaults: Partial<Api> = {}): Pr
     const a = await requestApproval(p.api, p.digest, p.changes, opt(args, "--comment") ?? "");
     if (mode !== "table") io.out(render(a, mode));
     else
-      io.out(`Approval ${a.status}: ${a.id}\nAn approver runs: bivrotha approval approve ${a.id}\n`);
+      io.out(
+        `Approval ${a.status}: ${a.id}\nAn approver runs: bivrotha approval approve ${a.id}\n`,
+      );
     return 0;
   }
   if ((sub === "approve" || sub === "reject") && args[0]) {

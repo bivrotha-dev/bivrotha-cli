@@ -203,8 +203,10 @@ describe("preferences (PREF-5)", () => {
 describe("parseArgs", () => {
   it("--key, --conversion and --relay-id take values", () => {
     const a = parseArgs(["x", "--key", "k", "--conversion", "c", "--relay-id", "r"]);
-    expect([a.flags.get("--key"), a.flags.get("--conversion"), a.flags.get("--relay-id")]).toEqual(
-      ["k", "c", "r"],
-    );
+    expect([a.flags.get("--key"), a.flags.get("--conversion"), a.flags.get("--relay-id")]).toEqual([
+      "k",
+      "c",
+      "r",
+    ]);
   });
 });

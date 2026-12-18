@@ -533,7 +533,9 @@ describe("flag rollout guardrails in config (FLG-7)", () => {
     const ok = { guardrails: [{ event: "purchase", max_drop_pct: 5 }], guardrail_baseline_days: 7 };
     expect(flagGuardrailError(ok)).toBeNull();
     expect(flagGuardrailError({ guardrail_baseline_days: 40 })).toMatch(/1 to 28/);
-    expect(flagGuardrailError({ guardrails: [{ event: "a", max_drop_pct: 0 }] })).toMatch(/above 0/);
+    expect(flagGuardrailError({ guardrails: [{ event: "a", max_drop_pct: 0 }] })).toMatch(
+      /above 0/,
+    );
     const dup = [
       { event: "a", max_drop_pct: 1 },
       { event: "a", max_drop_pct: 2 },
