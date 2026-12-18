@@ -618,8 +618,17 @@ export const adapters = {
       }));
     },
     create: async (ctx, d) => void (await ctx.call("POST", "users", userBody(ctx, d))),
-    // POST upserts the member's grant.
-    update: async (ctx, d) => void (await ctx.call("POST", "users", userBody(ctx, d))),
+    // PATCH /users/{userId} changes the role or scope of the existing grant.
+    async update(ctx, d, l) {
+      const { email: _e, role: _r, ...scope } = userBody(ctx, d);
+      await ctx.call("PATCH", `users/${enc(String(l.userId))}`, {
+        ...scope,
+        role: d.role,
+        environment: d.environment ?? null,
+      });
+    },
+    // DELETE removes the member from the org (every property scope); the last owner is refused.
+    remove: async (ctx, l) => void (await ctx.call("DELETE", `users/${enc(String(l.userId))}`)),
   },
   // PREF-3: custom preference keys (the standard keys are built in and not managed here).
   preferenceDefinitions: {

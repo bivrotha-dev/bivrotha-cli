@@ -227,7 +227,7 @@ plus the actions shown.
 | preference-definitions | preferences, prefs                   |                | `update <key>` upserts a custom key     |
 | catalog                |                                      |                | audience catalog                        |
 | rules                  | identity-rules, identity             |                | identity rules                          |
-| users                  | user, members                        |                |                                         |
+| users                  | user, members                        |                | update changes role or scope            |
 | consent-settings       | consent-config                       |                | org consent settings; list and update   |
 | billing                |                                      |                | plan, usage against quota, forecast     |
 | invoices               | invoice                              |                | billing invoices                        |

@@ -51,5 +51,10 @@ describe("resource verbs (CLI-4)", () => {
       { query: {}, body: { orgId: "o1", status: "live" } },
     ]);
     expect(await run(["billing"])).toEqual(["GET", "billing", { query: {} }]);
+    expect(await run(["users", "update", "u1", "--data", '{"role":"admin"}'])).toEqual([
+      "PATCH",
+      "users/u1",
+      { query: {}, body: { orgId: "o1", role: "admin" } },
+    ]);
   });
 });

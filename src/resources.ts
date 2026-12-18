@@ -25,6 +25,8 @@ export interface Resource {
   actions?: Record<string, [string, string]>;
   /** Per action: --flag -> query parameter it is sent as (body field for `actionBody`). */
   actionFlags?: Record<string, Record<string, string>>;
+  /** Bodies of create/update carry the context org as orgId. */
+  orgBody?: boolean;
   /** Actions that send a JSON body: orgId plus --data/--file plus their actionFlags. */
   actionBody?: string[];
   note?: string;
@@ -209,8 +211,14 @@ export const RESOURCES: Resource[] = [
     name: "users",
     aliases: ["user", "members"],
     path: "users",
-    verbs: ["list", "get", "create"],
-    key: "id",
+    verbs: ["list", "get", "create", "update", "delete"],
+    key: "path",
+    getById: true,
+    update: "PATCH",
+    orgBody: true,
+    note:
+      "update <userId> --data '{\"role\":\"admin\"}' changes the role; " +
+      "delete removes the member",
   },
   {
     name: "consent-settings",
@@ -314,12 +322,12 @@ export async function runResource(c: Client, r: Resource, a: Args): Promise<unkn
       return c.mgmt("POST", r.path, {
         query: pq,
         body: {
-          ...(c.ctx.org && r.path === "properties" ? { orgId: c.ctx.org } : {}),
+          ...(c.ctx.org && (r.orgBody || r.path === "properties") ? { orgId: c.ctx.org } : {}),
           ...readBody(a),
         },
       });
     case "update": {
-      const body = readBody(a);
+      const body = { ...(r.orgBody && c.ctx.org ? { orgId: c.ctx.org } : {}), ...readBody(a) };
       if (r.update === "PUT-collection") {
         const id = a.pos[2];
         return c.mgmt("PUT", r.path, {
