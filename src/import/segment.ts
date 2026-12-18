@@ -33,11 +33,20 @@ export const DEFAULT_CATALOG_MAP: Record<string, string> = {
   slack: "slack",
   zendesk: "zendesk",
   rudderstack: "rudderstack",
+  // RudderStack destinationDefinition.name values (lowercased)
+  ga4: "ga4_mp",
+  facebook_conversions: "meta_capi",
+  hs: "hubspot",
+  salesforce_v2: "salesforce",
+  customerio: "customerio",
 };
 
 const SECRET = /key|secret|token|password|credential/i;
 type Obj = Record<string, unknown>;
 const arr = (v: unknown): Obj[] => (Array.isArray(v) ? (v as Obj[]) : []);
+// Segment puts the type in metadata.slug or type; RudderStack in source/destinationDefinition.name.
+const kindOf = (x: Obj, def: string) =>
+  String((x.metadata as Obj)?.slug ?? x.type ?? (x[def] as Obj)?.name ?? "").toLowerCase();
 const slugify = (s: string) =>
   s
     .toLowerCase()
@@ -59,12 +68,14 @@ export function importSegment(
       unmapped.push("source: missing name");
       return [];
     }
-    return [{ name: slugify(name), kind: String((s.metadata as Obj)?.slug ?? s.type ?? "") }];
+    return [{ name: slugify(name), kind: kindOf(s, "sourceDefinition") }];
   });
 
-  config.destinations = arr(w.destinations).flatMap((d): Item[] => {
+  // RudderStack nests each source's destinations inside the source.
+  const dests = [...arr(w.destinations), ...arr(w.sources).flatMap((s) => arr(s.destinations))];
+  config.destinations = dests.flatMap((d): Item[] => {
     const name = String(d.name ?? "");
-    const slug = String((d.metadata as Obj)?.slug ?? d.type ?? "");
+    const slug = kindOf(d, "destinationDefinition");
     const catalogId = catalogMap[slug];
     if (!name || !catalogId) {
       unmapped.push(`destination ${name || "?"}: no catalog entry for "${slug}"`);

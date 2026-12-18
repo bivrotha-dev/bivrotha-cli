@@ -149,7 +149,7 @@ bivrotha dev [--port 8787] [--schemas ./schemas] [--strict] [--json]
 ```
 
 Serves `/v1/events`, `/v1/batch`, `/v1/identify`, `/v1/traits`, `/v1/events/{id}` and `/healthz`
-on `127.0.0.1`. It checks the envelope the way the edge does (UUIDv7 id, at least one purpose, a
+on `127.0.0.1`. It checks the envelope the way the edge does (any UUID id or none, at least one purpose, a
 subject, a time) and validates attributes against your `*.schema.json` files, naming the field in
 every error. `--strict` quarantines events that have no schema. Point an SDK's `endpoint` at it;
 any property id and secret are accepted. Schemas reload every two seconds.

@@ -428,11 +428,14 @@ describe("dev edge (CLI-14)", () => {
     expect(checkEvent(ok, schemas, false).status).toBe("accepted");
     expect(
       checkEvent(
-        { ...ok, eventId: "6f1c8f9e-0000-4000-8000-000000000000", purposes: [] },
+        { ...ok, eventId: "not-a-uuid", purposes: [] },
         schemas,
         false,
       ).errors,
-    ).toEqual(["eventId: must be a UUIDv7", "purposes: at least one purpose required"]);
+    ).toEqual(["eventId: must be a UUID", "purposes: at least one purpose required"]);
+    const v4 = { ...ok, eventId: "6f1c8f9e-0000-4000-8000-000000000000" };
+    expect(checkEvent(v4, schemas, false).status).toBe("accepted");
+    expect(checkEvent({ ...ok, eventId: undefined }, schemas, false).status).toBe("accepted");
     expect(checkEvent({ ...ok, attributes: {} }, schemas, false).reason).toBe("schema_violation");
     expect(checkEvent({ ...ok, eventName: "other" }, schemas, true).reason).toBe("unknown_event");
   });

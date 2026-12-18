@@ -100,7 +100,7 @@ bivrotha generate <schema-dir> --check <src-dir>   exit 1 when code tracks an ev
   schema: `bivrotha schema validate <schema-dir>
 bivrotha schema import <plan.json> --out <dir>   Segment/RudderStack tracking plan -> *.schema.json + unmapped report
 bivrotha schema compat <old-dir> <new-dir>       exit 1 if a change needs a bigger version bump than declared`,
-  import: `bivrotha import segment <export.json> [--out config.json] [--map slug=catalogId]   workspace -> config (dry-run report)
+  import: `bivrotha import segment <export.json> [--out config.json] [--map slug=catalogId]   Segment or RudderStack workspace -> config (dry-run report)
 bivrotha import rudderstack|amplitude|mixpanel|posthog|ga4 <file> --out <schema-dir>   event lists -> schemas`,
   dev: "bivrotha dev [--port 8787] [--schemas dir] [--strict] [--json]\n  A local edge: validates envelopes and schemas, prints events, serves receipts. No network, no test property.",
   webhooks: `bivrotha webhooks listen [--port 8788] [--forward-to http://localhost:3000/hook] [--secret s]

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
@@ -40,7 +41,8 @@ export function validateValue(s: Schema, v: unknown, path = "$"): string[] {
   }
 }
 
-const UUIDV7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+// Like the edge: any UUID is accepted (non-v7 ids are mapped to a stable v7 there).
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface Receipt {
   eventId: string;
@@ -55,9 +57,10 @@ export function checkEvent(
   schemas: Map<string, Schema>,
   strict: boolean,
 ): Receipt {
-  const id = String(ev.eventId ?? "");
+  // An omitted eventId is generated, as the edge does.
+  const id = ev.eventId == null || ev.eventId === "" ? randomUUID() : String(ev.eventId);
   const env: string[] = [];
-  if (!UUIDV7.test(id)) env.push("eventId: must be a UUIDv7");
+  if (!UUID.test(id)) env.push("eventId: must be a UUID");
   if (typeof ev.eventName !== "string" || !ev.eventName) env.push("eventName: required");
   if (!Array.isArray(ev.purposes) || !ev.purposes.length)
     env.push("purposes: at least one purpose required");

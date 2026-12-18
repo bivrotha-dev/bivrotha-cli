@@ -192,6 +192,23 @@ describe("import segment", () => {
     expect(r.unmapped.join("\n")).toMatch(/audience VIPs/);
     expect(r.unmapped.join("\n")).toMatch(/functions/);
   });
+  it("reads a RudderStack workspace export (destinations nested in sources)", () => {
+    const r = importSegment({
+      sources: [
+        {
+          name: "Web",
+          sourceDefinition: { name: "Javascript" },
+          destinations: [
+            { name: "GA", destinationDefinition: { name: "GA4" }, config: { measurementId: "G-1" } },
+          ],
+        },
+      ],
+    });
+    expect(r.config.sources).toEqual([{ name: "web", kind: "javascript" }]);
+    expect(r.config.destinations).toEqual([
+      { name: "ga", catalogId: "ga4_mp", config: { measurementId: "G-1" } },
+    ]);
+  });
   it("cli plan against missing --api errors", async () => {
     const e: string[] = [];
     expect(await run(["plan", "x"], { out: () => {}, err: (s) => e.push(s) })).toBe(1);
