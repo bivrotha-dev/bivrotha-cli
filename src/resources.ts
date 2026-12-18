@@ -505,6 +505,19 @@ export const RESOURCES: Resource[] = [
     note: "plan, usage against quota and the month-end forecast",
   },
   {
+    name: "labels",
+    aliases: ["label"],
+    path: "labels",
+    verbs: ["list", "get", "update"],
+    key: "path",
+    getById: true,
+    update: "PATCH",
+    flagQuery: { selector: "selector", kind: "kind" },
+    note:
+      "list --selector team=growth[,!legacy] [--kind flags,journeys]; get/update <kind>/<id> " +
+      '(flags: flags/<propertyId>/<key>); update --data \'{"name":…,"description":…,"labels":{…}}\'',
+  },
+  {
     name: "billing-identity",
     path: "billing/identity",
     verbs: ["list", "get", "create", "update", "delete"],
