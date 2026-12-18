@@ -293,6 +293,30 @@ const saveRules = async (ctx: Ctx, d: Item) => {
   await ctx.call("POST", "identity/rules", { priority: d.priority, limits: d.limits ?? {} });
 };
 
+const saveMemberPolicy = async (ctx: Ctx, d: Item) => {
+  await ctx.call("PUT", "consent/member-policy", {
+    orgId: ctx.org,
+    allowedPurposes: d.allowedPurposes ?? [],
+    licensing: d.licensing ?? false,
+  });
+};
+
+const BRANDING = ["title", "logoUrl", "accent", "background", "text", "theme", "frameAncestors"];
+const BRANDING_DEFAULTS: Record<string, unknown> = {
+  title: null,
+  logoUrl: null,
+  accent: null,
+  background: null,
+  text: null,
+  theme: "auto",
+  frameAncestors: [],
+};
+const saveBranding = async (ctx: Ctx, d: Item) => {
+  const body: Record<string, unknown> = { orgId: ctx.org };
+  for (const k of BRANDING) body[k] = d[k] ?? BRANDING_DEFAULTS[k];
+  await ctx.call("PUT", "consent/preference-centre", body);
+};
+
 const handoffPut = async (ctx: Ctx, d: Item, enabled = Boolean(d.enabled)) => {
   await ctx.call("PUT", "handoff", { orgId: ctx.org, propertyId: pid(ctx, d), enabled });
 };
@@ -515,6 +539,40 @@ export const adapters = {
     },
     create: (ctx, d) => saveRules(ctx, d),
     update: (ctx, d) => saveRules(ctx, d),
+  },
+  // K1: the org's member policy (purposes it may process at all; licensing). One per org.
+  memberPolicy: {
+    key: () => "default",
+    label: () => "default",
+    singleton: true,
+    compare: ["allowedPurposes", "licensing"],
+    async list(ctx) {
+      const j = (await ctx.call("GET", "consent/member-policy")) as Record<string, unknown> | null;
+      return j ? [{ ...j, name: "default" }] : [];
+    },
+    create: (ctx, d) => saveMemberPolicy(ctx, d),
+    update: (ctx, d) => saveMemberPolicy(ctx, d),
+    view: (d) => ({
+      ...d,
+      allowedPurposes: [...((d.allowedPurposes as string[] | undefined) ?? [])]
+        .map((p) => p.toLowerCase().replace(/^purpose_/, ""))
+        .sort(),
+      licensing: d.licensing ?? false,
+    }),
+  },
+  // PREF-4: branding of the hosted preference centre and the origins that may frame it.
+  preferenceCentre: {
+    key: () => "default",
+    label: () => "default",
+    singleton: true,
+    compare: [...BRANDING],
+    async list(ctx) {
+      const j = (await ctx.call("GET", "consent/preference-centre")) as Item | null;
+      return j ? [{ ...j, name: "default" }] : [];
+    },
+    create: (ctx, d) => saveBranding(ctx, d),
+    update: (ctx, d) => saveBranding(ctx, d),
+    view: (d) => ({ ...BRANDING_DEFAULTS, ...d }),
   },
   // WH-1: encrypted, self-serve warehouse connections; credentials go in by ${env:...} reference.
   // Secret values are sealed server-side and never listed back, so only driver and config are compared.

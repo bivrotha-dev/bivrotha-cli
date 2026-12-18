@@ -234,3 +234,49 @@ describe("profile config (PRO-11, PRO-13)", () => {
     });
   });
 });
+
+describe("org singletons (K1, PREF-4)", () => {
+  it("memberPolicy reads GET and PUTs the purposes; spelling and order do not drift", async () => {
+    const { ctx, calls } = fake({
+      "GET consent/member-policy": {
+        allowedPurposes: ["analytics", "security"],
+        networkSharing: false,
+        licensing: false,
+      },
+    });
+    const live = await adapters.memberPolicy.list(ctx, []);
+    const d = { name: "default", allowedPurposes: ["PURPOSE_SECURITY", "analytics"] } as Item;
+    expect(plan({ memberPolicy: [d] }, { memberPolicy: live })).toEqual([]);
+    await adapters.memberPolicy.update(ctx, { ...d, allowedPurposes: ["ads"] }, live[0] as Item);
+    expect(calls.at(-1)).toMatchObject({
+      method: "PUT",
+      path: "consent/member-policy",
+      body: { allowedPurposes: ["ads"], licensing: false },
+    });
+  });
+
+  it("preferenceCentre fills defaults so a partial YAML map is in sync", async () => {
+    const { ctx, calls } = fake({
+      "GET consent/preference-centre": {
+        orgId: "o",
+        name: "Org",
+        title: null,
+        logoUrl: null,
+        accent: "#112233",
+        background: null,
+        text: null,
+        theme: "auto",
+        frameAncestors: [],
+      },
+    });
+    const live = await adapters.preferenceCentre.list(ctx, []);
+    const d = { name: "default", accent: "#112233" } as Item;
+    expect(plan({ preferenceCentre: [d] }, { preferenceCentre: live })).toEqual([]);
+    await adapters.preferenceCentre.update(ctx, { ...d, theme: "dark" }, live[0] as Item);
+    expect(calls.at(-1)).toMatchObject({
+      method: "PUT",
+      path: "consent/preference-centre",
+      body: { accent: "#112233", theme: "dark", frameAncestors: [] },
+    });
+  });
+});

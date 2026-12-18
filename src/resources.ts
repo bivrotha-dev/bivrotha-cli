@@ -364,6 +364,28 @@ export const RESOURCES: Resource[] = [
     note: "get <subject>: granted purposes and every receipt, revoked ones included",
   },
   {
+    name: "member-policy",
+    aliases: ["member-policies"],
+    path: "consent/member-policy",
+    verbs: ["list", "update"],
+    key: "path",
+    update: "PUT-collection",
+    note:
+      "list shows the purposes the org may process at all; " +
+      "update --data '{\"allowedPurposes\":[\"analytics\"]}' replaces them",
+  },
+  {
+    name: "preference-centre",
+    aliases: ["preference-center"],
+    path: "consent/preference-centre",
+    verbs: ["list", "update"],
+    key: "path",
+    update: "PUT-collection",
+    note:
+      "branding of the hosted preference centre; " +
+      "update --data '{\"accent\":\"#4f46e5\",\"frameAncestors\":[\"https://shop.example\"]}'",
+  },
+  {
     name: "billing",
     path: "billing",
     verbs: ["list"],
