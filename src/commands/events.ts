@@ -6,7 +6,23 @@ import { outputMode, streamLine } from "../output.ts";
 import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
 
-const EVENT_SUBS = "send|tail|get|replay|import|delete|refund|refunds|policy|traces";
+const EVENT_SUBS =
+  "send|tail|get|replay|import|delete|refund|refunds|revenue|policy|schema-settings|traces";
+
+/** Query of `events revenue` (EV-12): flags -> GET /events/revenue. */
+export function revenueQuery(a: Args, property?: string): Record<string, string> {
+  const from = str(a, "--from");
+  const to = str(a, "--to");
+  if (!from || !to)
+    throw usage("bivrotha events revenue --from <iso> --to <iso> [--subject s] [--property id]");
+  const pairs: [string, string | undefined][] = [
+    ["from", from],
+    ["to", to],
+    ["subject", str(a, "--subject")],
+    ["propertyId", str(a, "--property") ?? property],
+  ];
+  return Object.fromEntries(pairs.filter((p): p is [string, string] => !!p[1]));
+}
 
 /** Query of `events delete` (EV-10): flags -> DELETE /events selector. */
 export function deleteQuery(a: Args, property?: string): Record<string, string> {
@@ -213,6 +229,16 @@ export async function events(e: Env): Promise<unknown> {
   if (sub === "refunds") {
     const id = str(a, "--event-id");
     return c.mgmt("GET", "events/refunds", { query: id ? { eventId: id } : {} });
+  }
+  if (sub === "revenue") {
+    // EV-12: gross, refunded and net per currency; --subject takes any identifier.
+    return c.mgmt("GET", "events/revenue", { query: revenueQuery(a, c.ctx.property) });
+  }
+  if (sub === "schema-settings") {
+    // EV-4 / EV-5: per event, allowed changes and sensitive fields (attribute -> purposes).
+    if (a.pos[2] === "set") return c.mgmt("PUT", "schemas/settings", { body: readBody(a) });
+    const ev = a.pos[2] ?? str(a, "--event");
+    return c.mgmt("GET", "schemas/settings", { query: ev ? { event: ev } : {} });
   }
   if (sub === "policy") {
     // EV-5 / EV-13: GET, or PUT with --data/--file (whole document: schemaMode, piiMode, rules).

@@ -64,7 +64,10 @@ bivrotha events import <file.ndjson|.json> [--limit 100] [--purpose p]   short f
 bivrotha events import <file> --backfill [--from mixpanel|posthog|amplitude] [--account-ids]
 bivrotha events delete --event-id <id> | --subject <s> | --from <iso> --to <iso> [--name e] [--dry-run]
 bivrotha events refund <eventId> [--amount 12.30] [--currency EUR] [--reason r]
-bivrotha events refunds [--event-id <id>]
+bivrotha events refunds [--event-id <id>]   status: applied, pending, rejected or expired
+bivrotha events revenue --from <iso> --to <iso> [--subject s]   gross, refunded and net per currency
+bivrotha events schema-settings [<event>]   allowed changes and sensitive fields per event
+bivrotha events schema-settings set --data '{"eventName":"buy","sensitive":{"email":["support"]}}'
 bivrotha events policy [set --data '{"piiMode":"redact","rules":{"*":{"sampleRate":0.5}}}']
 bivrotha events traces [--subject s] [--since <iso>] [--limit 100]   live debugger rows`,
   profile:
@@ -137,7 +140,7 @@ Auth and context
 Start
   init, doctor, dev
 Data
-  events send|tail|get|replay|import|delete|refund|refunds|policy|traces,
+  events send|tail|get|replay|import|delete|refund|refunds|revenue|policy|schema-settings|traces,
   profile get|changes|alias, group get|set, recommend, flags eval, audience members,
   consent get|set|revoke, preferences get|history|set|clear,
   query series|funnel|retention|breakdown|content|json
