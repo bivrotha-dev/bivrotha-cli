@@ -23,13 +23,23 @@ export interface Resource {
   property?: boolean;
   /** Extra verbs: name -> [method, subpath] relative to the item. */
   actions?: Record<string, [string, string]>;
-  /** Per action: --flag -> query parameter it is sent as. */
+  /** Per action: --flag -> query parameter it is sent as (body field for `actionBody`). */
   actionFlags?: Record<string, Record<string, string>>;
+  /** Actions that send a JSON body: orgId plus --data/--file plus their actionFlags. */
+  actionBody?: string[];
   note?: string;
 }
 
 export const RESOURCES: Resource[] = [
-  { name: "orgs", aliases: ["org"], path: "orgs", verbs: ["list", "create"], key: "path" },
+  {
+    name: "orgs",
+    aliases: ["org"],
+    path: "orgs",
+    verbs: ["list", "get", "create", "update"],
+    key: "path",
+    getById: true,
+    update: "PATCH",
+  },
   {
     name: "properties",
     aliases: ["property", "props"],
@@ -44,8 +54,10 @@ export const RESOURCES: Resource[] = [
     name: "keys",
     aliases: ["key"],
     path: "keys",
-    verbs: ["list", "create", "delete"],
+    verbs: ["list", "get", "create", "update", "delete"],
     key: "path",
+    getById: true,
+    update: "PATCH",
     property: true,
     actions: { rotate: ["POST", "rotate"], revoke: ["DELETE", ""] },
     actionFlags: { rotate: { "--overlap-hours": "overlapHours" } },
@@ -57,8 +69,9 @@ export const RESOURCES: Resource[] = [
     name: "tokens",
     aliases: ["token"],
     path: "tokens",
-    verbs: ["list", "create", "delete"],
+    verbs: ["list", "get", "create", "delete"],
     key: "path",
+    getById: true,
     actions: { revoke: ["DELETE", ""] },
   },
   {
@@ -101,14 +114,27 @@ export const RESOURCES: Resource[] = [
     path: "journeys",
     verbs: ["list", "get", "create"],
     key: "path",
-    actions: { run: ["POST", ""] },
+    getById: true,
+    actions: {
+      run: ["POST", ""],
+      publish: ["POST", "publish"],
+      status: ["POST", "status"],
+      stats: ["GET", "stats"],
+    },
+    actionBody: ["run", "publish", "status"],
+    actionFlags: { status: { "--status": "status" } },
+    note:
+      "publish <id> --data '{\"definition\":{...}}' ships the next version; " +
+      "status <id> --status draft|live|paused",
   },
   {
     name: "predictions",
     aliases: ["prediction"],
     path: "predictions",
-    verbs: ["list", "get", "create", "delete"],
+    verbs: ["list", "get", "create", "update", "delete"],
     key: "name",
+    getById: true,
+    update: "PUT",
   },
   {
     name: "destinations",
@@ -124,8 +150,9 @@ export const RESOURCES: Resource[] = [
     name: "connectors",
     aliases: ["connector"],
     path: "connectors",
-    verbs: ["list", "get", "create"],
+    verbs: ["list", "get", "create", "delete"],
     key: "path",
+    note: "address one connection as <connector>/<sourceKey>",
   },
   {
     name: "transformations",
@@ -139,9 +166,11 @@ export const RESOURCES: Resource[] = [
     name: "models",
     aliases: ["warehouse", "warehouse-models", "model"],
     path: "warehouse/models",
-    verbs: ["list", "get", "create", "delete"],
-    key: "id",
-    actions: { run: ["PATCH", ""] },
+    verbs: ["list", "get", "create", "update", "delete"],
+    key: "path",
+    getById: true,
+    update: "PUT",
+    actions: { run: ["POST", "run"] },
   },
   {
     name: "warehouse-connections",
@@ -183,6 +212,29 @@ export const RESOURCES: Resource[] = [
     verbs: ["list", "get", "create"],
     key: "id",
   },
+  {
+    name: "consent-settings",
+    aliases: ["consent-config"],
+    path: "consent/settings",
+    verbs: ["list", "update"],
+    key: "path",
+    update: "PUT-collection",
+    note: "list shows the org's consent settings; update --data '{...}' replaces them",
+  },
+  {
+    name: "billing",
+    path: "billing",
+    verbs: ["list"],
+    key: "path",
+    note: "plan, usage against quota and the month-end forecast",
+  },
+  {
+    name: "invoices",
+    aliases: ["invoice"],
+    path: "billing/invoices",
+    verbs: ["list"],
+    key: "path",
+  },
 ];
 
 export function findResource(name: string): Resource | undefined {
@@ -210,6 +262,9 @@ export function readBody(a: Args): Record<string, unknown> {
   return name ? { ...(body as Record<string, unknown>), name } : (body as Record<string, unknown>);
 }
 
+/** Encode each segment, so composite ids like `<connector>/<sourceKey>` keep their slash. */
+const idPath = (id: string) => id.split("/").map(encodeURIComponent).join("/");
+
 const rowsOf = (j: unknown): Record<string, unknown>[] =>
   (Array.isArray(j) ? j : ((j as { items?: unknown[] })?.items ?? [])) as Record<string, unknown>[];
 
@@ -226,8 +281,17 @@ export async function runResource(c: Client, r: Resource, a: Args): Promise<unkn
       const v = str(a, flag);
       if (v !== undefined) q[param] = v;
     }
+    if (r.actionBody?.includes(verb)) {
+      const body: Record<string, unknown> = { orgId: c.ctx.org, ...readBody(a) };
+      for (const [, field] of Object.entries(r.actionFlags?.[verb] ?? {}))
+        if (field in q) {
+          body[field] = q[field];
+          delete q[field];
+        }
+      return c.mgmt(m, [r.path, idPath(id), sub].filter(Boolean).join("/"), { query: q, body });
+    }
     if (r.key === "path")
-      return c.mgmt(m, [r.path, id, sub].filter(Boolean).join("/"), { query: q });
+      return c.mgmt(m, [r.path, idPath(id), sub].filter(Boolean).join("/"), { query: q });
     return c.mgmt(m, r.path, { query: { ...q, [r.key]: id } });
   }
   if (!(r.verbs as string[]).includes(verb)) {
@@ -239,7 +303,7 @@ export async function runResource(c: Client, r: Resource, a: Args): Promise<unkn
       return c.mgmt("GET", r.path, { query: pq });
     case "get": {
       const id = need(a, 2, `bivrotha ${r.name} get <id>`);
-      if (r.getById) return c.mgmt("GET", `${r.path}/${encodeURIComponent(id)}`, { query: pq });
+      if (r.getById) return c.mgmt("GET", `${r.path}/${idPath(id)}`, { query: pq });
       const hit = rowsOf(await c.mgmt("GET", r.path, { query: pq })).find((x) =>
         [x.id, x.name, x.key, x.eventName, x.slug].includes(id),
       );
@@ -264,12 +328,12 @@ export async function runResource(c: Client, r: Resource, a: Args): Promise<unkn
         });
       }
       const id = need(a, 2, `bivrotha ${r.name} update <id> --data '{...}'`);
-      return c.mgmt(r.update ?? "PUT", `${r.path}/${encodeURIComponent(id)}`, { query: pq, body });
+      return c.mgmt(r.update ?? "PUT", `${r.path}/${idPath(id)}`, { query: pq, body });
     }
     case "delete": {
       const id = need(a, 2, `bivrotha ${r.name} delete <id>`);
       if (r.key === "path")
-        return c.mgmt("DELETE", `${r.path}/${encodeURIComponent(id)}`, { query: pq });
+        return c.mgmt("DELETE", `${r.path}/${idPath(id)}`, { query: pq });
       return c.mgmt("DELETE", r.path, { query: { ...pq, [r.key]: id } });
     }
   }

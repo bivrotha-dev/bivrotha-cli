@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { run } from "../cli.ts";
 import { applyChanges, planAgainstLive, sensitive } from "./client.ts";
 import { adoptYaml, checkSavedPlan, formatMarkdown, savedPlanArgs, targeted } from "./command.ts";
-import { KINDS } from "./kinds.ts";
+import { flagBody, flagGuardrailError, KINDS } from "./kinds.ts";
 import { checkSecrets, loadConfig, mergeOverlay } from "./load.ts";
 import {
   comparedFields,
@@ -426,10 +426,10 @@ describe("state, drift and approvals", () => {
     const out: string[] = [];
     const io = { out: (s: string) => out.push(s), err: (s: string) => out.push(s) };
     const args = [file, "--api", "http://x", "--org", "o1", "--yes"];
-    expect(await run(["apply", ...args], io)).toBe(3);
+    expect(await run(["apply", ...args], io)).toBe(7);
     expect(f.log.some((l) => l === "PUT handoff")).toBe(false);
     expect(await run(["approval", "request", ...args], io)).toBe(0);
-    expect(await run(["apply", ...args], io)).toBe(3); // still pending
+    expect(await run(["apply", ...args], io)).toBe(7); // still pending
     (f.st.approvals[0] as Record<string, unknown>).status = "approved";
     expect(await run(["apply", ...args], io)).toBe(0);
     expect(f.log).toContain("PUT handoff");
@@ -504,5 +504,23 @@ describe("plan --target and saved plans (CLI-11)", () => {
       "flags/a",
     ]);
     expect(savedPlanArgs(t, ["c.yaml", "--env", "dev", "--target", "flags"])).toEqual([]);
+  });
+});
+
+describe("flag rollout guardrails in config (FLG-7)", () => {
+  it("validates like the API and never writes read-only fields", () => {
+    const ok = { guardrails: [{ event: "purchase", max_drop_pct: 5 }], guardrail_baseline_days: 7 };
+    expect(flagGuardrailError(ok)).toBeNull();
+    expect(flagGuardrailError({ guardrail_baseline_days: 40 })).toMatch(/1 to 28/);
+    expect(flagGuardrailError({ guardrails: [{ event: "a", max_drop_pct: 0 }] })).toMatch(/above 0/);
+    const dup = [
+      { event: "a", max_drop_pct: 1 },
+      { event: "a", max_drop_pct: 2 },
+    ];
+    expect(flagGuardrailError({ guardrails: dup })).toMatch(/duplicate/);
+    const b = flagBody({ name: "f", ...ok, guardrail_result: {}, killed_at: "x" } as never);
+    expect(b).toMatchObject({ key: "f", guardrails: ok.guardrails, guardrail_baseline_days: 7 });
+    expect(b).not.toHaveProperty("guardrail_result");
+    expect(b).not.toHaveProperty("killed_at");
   });
 });

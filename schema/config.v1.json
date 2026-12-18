@@ -337,6 +337,37 @@
             "type": "number",
             "minimum": 0,
             "maximum": 100
+          },
+          "guardrails": {
+            "type": "array",
+            "maxItems": 10,
+            "description": "FLG-7: rollout guardrails for a flag with no running experiment. A breach kills the flag.",
+            "items": {
+              "type": "object",
+              "required": [
+                "event",
+                "max_drop_pct"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "event": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "max_drop_pct": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 100
+                }
+              }
+            }
+          },
+          "guardrail_baseline_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 28,
+            "default": 7,
+            "description": "FLG-7: days before the rollout that form the guardrail baseline."
           }
         }
       }

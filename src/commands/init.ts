@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CliError, EXIT, has, str } from "../args.ts";
 import { readConfig, writeConfig } from "../ctx.ts";
@@ -17,6 +17,12 @@ export type Framework =
   | "go"
   | "ruby"
   | "php"
+  | "swift"
+  | "kotlin"
+  | "java"
+  | "flutter"
+  | "unity"
+  | "dotnet"
   | "html";
 
 export interface Detected {
@@ -97,6 +103,36 @@ export function detect(dir: string): Detected {
       publicPrefix: "",
     };
   }
+  const native = (framework: Framework, pkg: string, install?: [string, string[]]): Detected => ({
+    framework,
+    pkg,
+    ...(install ? { install } : {}),
+    envFile: ".env",
+    publicPrefix: "",
+  });
+  const files = readdirSync(dir);
+  // Unity before dotnet: Unity projects also carry generated *.csproj files.
+  if (has("ProjectSettings/ProjectVersion.txt"))
+    return native("unity", "https://github.com/bivrotha-dev/bivrotha-unity.git");
+  if (has("pubspec.yaml"))
+    return native("flutter", "bivrotha", ["flutter", ["pub", "add", "bivrotha"]]);
+  const swiftPkg = "https://github.com/bivrotha-dev/bivrotha-swift";
+  if (has("Package.swift"))
+    return native("swift", swiftPkg, [
+      "swift",
+      ["package", "add-dependency", swiftPkg, "--from", "0.2.0"],
+    ]);
+  if (files.some((f) => f.endsWith(".xcodeproj") || f.endsWith(".xcworkspace")))
+    return native("swift", swiftPkg);
+  if (files.some((f) => f.endsWith(".csproj") || f.endsWith(".sln")))
+    return native("dotnet", "Bivrotha", ["dotnet", ["add", "package", "Bivrotha"]]);
+  const gradle = ["build.gradle.kts", "build.gradle", "app/build.gradle.kts", "app/build.gradle"]
+    .filter(has)
+    .map((f) => readFileSync(join(dir, f), "utf8"))
+    .join("\n");
+  if (gradle && /kotlin|com\.android/.test(gradle))
+    return native("kotlin", "com.bivrotha:bivrotha-kotlin:0.2.0");
+  if (gradle || has("pom.xml")) return native("java", "com.bivrotha:bivrotha:0.1.0");
   if (has("requirements.txt") || has("pyproject.toml"))
     return {
       framework: "python",
@@ -180,6 +216,88 @@ bivrotha = Bivrotha(
     property_id=os.environ["BIVROTHA_PROPERTY_ID"],
     api_key=os.environ["BIVROTHA_API_KEY"],
 )
+`,
+      };
+    case "swift":
+      return {
+        file: "Bivrotha+Setup.swift",
+        code: `import Bivrotha
+import Foundation
+
+// Add the package: ${d.pkg}. Set consent from your consent screen before tracking.
+let bivrothaDir = FileManager.default
+  .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+  .appendingPathComponent("bivrotha")
+let bvr = Bivrotha(propertyKey: "YOUR_PROPERTY_KEY", directory: bivrothaDir)
+// await bvr.setConsent(.granted); await bvr.track("app_opened", [:])
+`,
+      };
+    case "kotlin":
+      return {
+        file: "BivrothaSetup.kt",
+        code: `import java.io.File
+import net.bivrotha.*
+
+// build.gradle.kts: implementation("${d.pkg}"). Calls do blocking I/O: run off the main thread.
+fun startBivrotha(filesDir: File): Bivrotha {
+    val bvr = Bivrotha("YOUR_PROPERTY_KEY", File(filesDir, "bivrotha"))
+    // bvr.setConsent(Consent.GRANTED); bvr.track("app_opened", mapOf())
+    return bvr
+}
+`,
+      };
+    case "java":
+      return {
+        file: "BivrothaSetup.java",
+        code: `import com.bivrotha.Bivrotha;
+
+// Gradle: implementation("${d.pkg}"). Nothing is sent before setConsent.
+public final class BivrothaSetup {
+  public static final Bivrotha BV = Bivrotha.builder()
+      .baseUrl(System.getenv().getOrDefault("BIVROTHA_EDGE_URL", "${edgeUrl}"))
+      .apiKey(System.getenv("BIVROTHA_API_KEY"))
+      .propertyId(System.getenv("BIVROTHA_PROPERTY_ID"))
+      .build();
+}
+`,
+      };
+    case "flutter":
+      return {
+        file: "lib/bivrotha_setup.dart",
+        code: `import 'package:bivrotha/bivrotha.dart';
+
+// Events wait in memory until setConsent(ConsentStatus.granted).
+Future<Bivrotha> startBivrotha() async {
+  final bvr = Bivrotha(propertyKey: 'YOUR_PROPERTY_KEY', storage: await FileStorage.appSupport());
+  BivrothaLifecycle(bvr);
+  return bvr;
+}
+`,
+      };
+    case "unity":
+      return {
+        file: "Assets/BivrothaSetup.md",
+        code: `Window > Package Manager > + > Add package from git URL: ${d.pkg}
+Add a BivrothaBehaviour to a GameObject in your first scene and set its Property Key.
+Then: await BivrothaBehaviour.SetConsent(ConsentStatus.Granted);
+      await BivrothaBehaviour.Track("level_start", new Dictionary<string, object>());
+`,
+      };
+    case "dotnet":
+      return {
+        file: "BivrothaSetup.cs",
+        code: `using Bivrotha;
+
+// Nothing is sent until SetConsent.
+public static class BivrothaSetup
+{
+    public static readonly BivrothaClient Client = new(new BivrothaOptions
+    {
+        BaseUrl = Environment.GetEnvironmentVariable("BIVROTHA_EDGE_URL") ?? "${edgeUrl}",
+        ApiKey = Environment.GetEnvironmentVariable("BIVROTHA_API_KEY"),
+        PropertyId = Environment.GetEnvironmentVariable("BIVROTHA_PROPERTY_ID"),
+    });
+}
 `,
       };
     default:

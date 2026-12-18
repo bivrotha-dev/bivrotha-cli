@@ -38,7 +38,7 @@ bivrotha approval request bivrotha.yaml        # when the org requires a second 
 bivrotha approval approve <id>
 ```
 
-Kinds: properties, sources, destinations, audiences, schemas, transformations, flags, experiments, journeys, predictions, connectors, catalog, recommendationSlots, catalogFeeds, identityRules, warehouseConnections, warehouseModels, consent, sdkConfig, users, preferenceDefinitions, handoff. Environments overlay with `environments.<env>` or a sibling file `bivrotha.<env>.yaml`. Each apply records what it wrote, so the next plan flags dashboard edits as drift. The JSON Schema ships in this package at `schema/config.v1.json`. Exit codes: 0 ok, 1 error, 2 changes, 3 approval needed. GitHub Action: `bivrotha-dev/bivrotha-action@v1`.
+Kinds: properties, sources, destinations, audiences, schemas, transformations, flags, experiments, journeys, predictions, connectors, catalog, recommendationSlots, catalogFeeds, identityRules, warehouseConnections, warehouseModels, consent, sdkConfig, users, preferenceDefinitions, handoff. Environments overlay with `environments.<env>` or a sibling file `bivrotha.<env>.yaml`. Each apply records what it wrote, so the next plan flags dashboard edits as drift. The JSON Schema ships in this package at `schema/config.v1.json`. Exit codes: 0 ok, 1 error, 2 changes, 7 approval needed. GitHub Action: `bivrotha-dev/bivrotha-action@v1`.
 
 Docs: https://bivrotha.com/docs
 
@@ -209,7 +209,7 @@ plus the actions shown.
 
 | Resource               | Aliases                              | Actions        | Notes                                   |
 | ---------------------- | ------------------------------------ | -------------- | --------------------------------------- |
-| orgs                   | org                                  |                | list, create                            |
+| orgs                   | org                                  |                | no delete                               |
 | properties             | property, props                      | verify         |                                         |
 | keys                   | key                                  | rotate, revoke | property-scoped                         |
 | tokens                 | token                                | revoke         |                                         |
@@ -217,10 +217,10 @@ plus the actions shown.
 | schemas                | schema                               |                | addressed by event name                 |
 | audiences              | audience                             |                | `audience members <id>`                 |
 | flags                  | flag, experiments                    |                | property-scoped; `flags eval <subject>` |
-| journeys               | journey                              | run            |                                         |
+| journeys               | journey                              | run, publish, status, stats | `status <id> --status live` |
 | predictions            | prediction                           |                | addressed by name                       |
 | destinations           | destination, dest                    | test           |                                         |
-| connectors             | connector                            |                |                                         |
+| connectors             | connector                            |                | id is `<connector>/<sourceKey>`         |
 | transformations        | transformation, tx                   |                |                                         |
 | models                 | warehouse, warehouse-models          | run            | warehouse models                        |
 | warehouse-connections  | warehouse-connection, wh-connections |                | update rotates secrets only             |
@@ -228,6 +228,9 @@ plus the actions shown.
 | catalog                |                                      |                | audience catalog                        |
 | rules                  | identity-rules, identity             |                | identity rules                          |
 | users                  | user, members                        |                |                                         |
+| consent-settings       | consent-config                       |                | org consent settings; list and update   |
+| billing                |                                      |                | plan, usage against quota, forecast     |
+| invoices               | invoice                              |                | billing invoices                        |
 
 ```
 bivrotha properties list
@@ -342,6 +345,7 @@ request id. An HTML page returned instead of JSON is reported as an error.
 | 4    | not found (404)                                                 |
 | 5    | invalid request (400, 409, 422) or plan drift                   |
 | 6    | service unavailable (5xx, 429, network)                         |
+| 7    | approval needed: `apply` of a plan with sensitive changes       |
 
 ## Environment variables
 

@@ -8,6 +8,8 @@ export const EXIT = {
   NOT_FOUND: 4,
   INVALID: 5,
   UNAVAILABLE: 6,
+  /** plan/apply: sensitive changes need a second approver (CFG-8). */
+  APPROVAL: 7,
 } as const;
 
 export class CliError extends Error {
