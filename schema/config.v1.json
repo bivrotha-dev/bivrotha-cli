@@ -121,6 +121,14 @@
               "staging",
               "prod"
             ]
+          },
+          "trustedProxies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "description": "ID-8: egress IPs or CIDRs of your own first-party proxy; the edge reads the visitor's address from its X-Forwarded-For."
           }
         }
       }
