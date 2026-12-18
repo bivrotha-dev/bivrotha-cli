@@ -870,7 +870,9 @@
             "enum": [
               "postgres",
               "mysql",
-              "bigquery"
+              "bigquery",
+              "snowflake",
+              "databricks"
             ]
           },
           "connectionId": {
