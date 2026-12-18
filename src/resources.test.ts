@@ -60,3 +60,37 @@ describe("resource verbs (CLI-4)", () => {
     ]);
   });
 });
+
+describe("verb coverage (CLI-4)", () => {
+  const ALL = ["list", "get", "create", "update", "delete"] as const;
+  it("every resource has all five verbs or says why one is missing", () => {
+    for (const r of RESOURCES)
+      for (const v of ALL)
+        if (!r.verbs.includes(v)) expect(r.why?.[v], `${r.name} ${v}`).toBeTruthy();
+  });
+  const run = async (argv: string[]) => {
+    const calls: unknown[][] = [];
+    const c = { ctx: { org: "o1" }, mgmt: async (...a: unknown[]) => calls.push(a) };
+    const r = RESOURCES.find((x) => x.name === argv[0]);
+    await runResource(c as unknown as Client, r!, parseArgs(argv));
+    return calls[0];
+  };
+  it("maps the new verbs to their routes", async () => {
+    expect((await run(["journeys", "delete", "j1"]))?.slice(0, 2)).toEqual(["DELETE", "journeys/j1"]);
+    expect((await run(["tokens", "update", "t1", "--data", '{"name":"x"}']))?.slice(0, 2)).toEqual([
+      "PATCH",
+      "tokens/t1",
+    ]);
+    expect((await run(["catalog-feeds", "update", "f1", "--data", "{}"]))?.slice(0, 3)).toEqual([
+      "PUT",
+      "catalogs/feeds",
+      { query: { id: "f1" }, body: {} },
+    ]);
+    expect((await run(["rules", "delete"]))?.slice(0, 2)).toEqual(["DELETE", "identity/rules"]);
+    expect((await run(["member-policy", "get"]))?.slice(0, 2)).toEqual(["GET", "consent/member-policy"]);
+    expect((await run(["handoff", "delete", "p1"]))?.[2]).toEqual({
+      query: {},
+      body: { orgId: "o1", propertyId: "p1", enabled: false },
+    });
+  });
+});

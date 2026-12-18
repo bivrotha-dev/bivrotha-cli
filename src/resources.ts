@@ -37,18 +37,31 @@ export interface Resource {
   flagQuery?: Record<string, string>;
   /** Bulk route: writes send {...flagQuery, [bulk]: [body]}, delete sends {..., ids: [id]}. */
   bulk?: string;
+  /** One object per org/property: `get` reads it (same as list) and `create` writes it (same as update). */
+  singleton?: boolean;
+  /** `delete <id>` on a resource with no DELETE route: the PUT that restores the defaults. */
+  deleteAs?: (id: string, org?: string) => { query?: Record<string, string>; body: Record<string, unknown> };
+  /** Why each verb that is left out does not apply; shown in help and in the "no verb" error. */
+  why?: Partial<Record<Verb, string>>;
   note?: string;
 }
+
+const READ_ONLY_BILLING: Resource["why"] = {
+  create: "billing data is computed from metered usage, not written by hand",
+  update: "billing data is computed from metered usage; change the plan with `bivrotha billing-identity`",
+  delete: "billing records are kept for accounting",
+};
 
 export const RESOURCES: Resource[] = [
   {
     name: "orgs",
     aliases: ["org"],
     path: "orgs",
-    verbs: ["list", "get", "create", "update"],
+    verbs: ["list", "get", "create", "update", "delete"],
     key: "path",
     getById: true,
     update: "PATCH",
+    note: "delete only removes an org with no properties left (409 org_not_empty otherwise)",
   },
   {
     name: "properties",
@@ -79,9 +92,11 @@ export const RESOURCES: Resource[] = [
     name: "tokens",
     aliases: ["token"],
     path: "tokens",
-    verbs: ["list", "get", "create", "delete"],
+    verbs: ["list", "get", "create", "update", "delete"],
     key: "path",
     getById: true,
+    update: "PATCH",
+    note: "update <id> --data '{\"name\":\"ci\"}' renames; scopes and read-only are fixed (create a new token)",
     actions: { revoke: ["DELETE", ""] },
   },
   {
@@ -122,9 +137,11 @@ export const RESOURCES: Resource[] = [
     name: "journeys",
     aliases: ["journey"],
     path: "journeys",
-    verbs: ["list", "get", "create"],
+    verbs: ["list", "get", "create", "update", "delete"],
     key: "path",
     getById: true,
+    update: "PATCH",
+    orgBody: true,
     actions: {
       run: ["POST", ""],
       publish: ["POST", "publish"],
@@ -133,6 +150,9 @@ export const RESOURCES: Resource[] = [
     },
     actionBody: ["run", "publish", "status"],
     actionFlags: { status: { "--status": "status" } },
+    note:
+      "update <id> --data '{\"definition\":{..}}' publishes a version, '{\"status\":\"paused\"}' sets status; " +
+      "delete needs the journey paused first",
     note:
       "publish <id> --data '{\"definition\":{...}}' ships the next version; " +
       "status <id> --status draft|live|paused",
@@ -160,9 +180,12 @@ export const RESOURCES: Resource[] = [
     name: "connectors",
     aliases: ["connector"],
     path: "connectors",
-    verbs: ["list", "get", "create", "delete"],
+    verbs: ["list", "get", "create", "update", "delete"],
     key: "path",
-    note: "address one connection as <connector>/<sourceKey>",
+    update: "PATCH",
+    note:
+      "address one connection as <connector>/<sourceKey>; update changes purposes/mapping, " +
+      "create it again to rotate secrets",
   },
   {
     name: "transformations",
@@ -196,8 +219,9 @@ export const RESOURCES: Resource[] = [
     name: "preference-definitions",
     aliases: ["preferences", "prefs"],
     path: "preferences/definitions",
-    verbs: ["list", "update", "delete"],
+    verbs: ["list", "get", "create", "update", "delete"],
     key: "key",
+    create: "PUT",
     update: "PUT-collection",
     note: "update <key> --data '{\"type\":...}' upserts; list shows standard and custom keys",
   },
@@ -225,9 +249,14 @@ export const RESOURCES: Resource[] = [
     name: "audience-catalog",
     aliases: ["audiences-catalog"],
     path: "audiences/catalog",
-    verbs: ["list", "get", "update"],
+    verbs: ["list", "get", "create", "update"],
     key: "id",
+    create: "PUT",
     update: "PUT-collection",
+    bulk: "items",
+    why: {
+      delete: "catalog items are upserted only: update the item with an empty taxonomy to clear it",
+    },
     note: "the audience template catalog (was `catalog`, which now means recommendation catalogs)",
   },
   {
@@ -269,11 +298,13 @@ export const RESOURCES: Resource[] = [
     name: "catalog-feeds",
     aliases: ["feeds", "feed"],
     path: "catalogs/feeds",
-    verbs: ["list", "get", "create", "delete"],
+    verbs: ["list", "get", "create", "update", "delete"],
     key: "id",
+    update: "PUT",
     actions: { run: ["POST", "run"] },
     note:
-      'create --data \'{"catalog":..,"url":"https://..","format":"csv"}\'; ' + "run <id> pulls now",
+      'create --data \'{"catalog":..,"url":"https://..","format":"csv"}\'; ' + "run <id> pulls now; ' +
+      "update <id> replaces the feed (new id and hookToken)",
   },
   {
     name: "computed-traits",
@@ -300,44 +331,72 @@ export const RESOURCES: Resource[] = [
     name: "sdk-config",
     aliases: ["sdkconfig"],
     path: "sdk-config",
-    verbs: ["list", "update"],
+    verbs: ["list", "get", "create", "update", "delete"],
     key: "propertyId",
     update: "PUT-collection",
     property: true,
-    note: "list shows the property's SDK remote config; update --data '{...}' replaces it",
+    singleton: true,
+    deleteAs: (id) => ({ query: { propertyId: id }, body: {} }),
+    note: "list/get show the property's SDK remote config; create/update --data '{...}' replace it; " +
+      "delete <propertyId> restores the defaults",
   },
   {
     name: "event-policy",
     path: "events/policy",
-    verbs: ["list", "update"],
+    verbs: ["list", "get", "create", "update", "delete"],
     key: "propertyId",
     update: "PUT-collection",
     property: true,
-    note: "list shows the property's event policy; update --data '{...}' replaces it",
+    singleton: true,
+    deleteAs: (id) => ({ query: { propertyId: id }, body: {} }),
+    note: "list/get show the property's event policy; create/update --data '{...}' replace it; " +
+      "delete <propertyId> restores the defaults (warn, flag, no rules)",
   },
   {
     name: "schema-settings",
     path: "schemas/settings",
-    verbs: ["list", "update"],
+    verbs: ["list", "get", "create", "update", "delete"],
     key: "eventName",
+    create: "PUT",
+    deleteAs: (id) => ({ body: { eventName: id, compatibility: "major", sensitive: {} } }),
     update: "PUT-collection",
-    note: 'update <event> --data \'{"compatibility":"minor"}\' sets an event\'s schema settings',
+    note: 'update <event> --data \'{"compatibility":"minor"}\' sets an event\'s schema settings; ' +
+      "delete <event> restores the defaults",
   },
   {
     name: "handoff",
     path: "handoff",
-    verbs: ["list", "get", "update"],
+    verbs: ["list", "get", "create", "update", "delete"],
+    create: "PUT",
+    deleteAs: (id, org) => ({ body: { orgId: org, propertyId: id, enabled: false } }),
     key: "propertyId",
     update: "PUT-collection",
     orgBody: true,
-    note: "update <propertyId> --data '{\"enabled\":true}' turns the Network-ID handoff on or off",
+    note: "update <propertyId> --data '{\"enabled\":true}' turns the Network-ID handoff on or off; " +
+      "delete <propertyId> turns it off",
   },
   {
     name: "rules",
     aliases: ["identity-rules", "identity"],
     path: "identity/rules",
-    verbs: ["list", "get", "create"],
+    verbs: ["list", "get", "create", "update", "delete"],
     key: "id",
+    getById: true,
+    update: "PUT-collection",
+    singleton: true,
+    note:
+      "get <version> reads one version; create/update save a new version; " +
+      "delete saves the default rules as a new version (history is kept)",
+  },
+  {
+    name: "invitations",
+    aliases: ["invitation", "invites", "invite"],
+    path: "invitations",
+    verbs: ["list", "get", "create", "delete"],
+    key: "path",
+    orgBody: true,
+    why: { update: "an invitation is fixed once sent: delete it and invite again" },
+    note: 'create --data \'{"email":..,"role":"viewer"}\' invites; delete <id> withdraws it',
   },
   {
     name: "users",
@@ -350,41 +409,63 @@ export const RESOURCES: Resource[] = [
     orgBody: true,
     note:
       'update <userId> --data \'{"role":"admin"}\' changes the role; ' +
-      "delete removes the member",
+      "delete removes the member; create adds an existing user, invitations create invites by email",
   },
   {
     name: "consent-settings",
     aliases: ["consent-config"],
     path: "consent/settings",
-    verbs: ["list", "update"],
-    key: "path",
+    verbs: ["list", "get", "create", "update", "delete"],
+    key: "propertyId",
     update: "PUT-collection",
-    note: "list shows the org's consent settings; update --data '{...}' replaces them",
+    orgBody: true,
+    singleton: true,
+    deleteAs: (id, org) => ({ body: { orgId: org, propertyId: id, regions: [] } }),
+    note: "list/get show the consent settings; create/update --data '{...}' replace them; " +
+      "delete <propertyId> clears the property's overrides so the org-wide rows apply",
   },
   {
     name: "consent-purposes",
     aliases: ["purposes"],
     path: "consent/purposes",
-    verbs: ["list"],
+    verbs: ["list", "get"],
     key: "path",
+    singleton: true,
+    why: {
+      create: "the purpose vocabulary is fixed by the platform (one list for API, engine and edge)",
+      update: "the purpose vocabulary is fixed by the platform",
+      delete: "the purpose vocabulary is fixed by the platform",
+    },
     note: "the purpose vocabulary, aliases and sensitive categories",
   },
   {
     name: "consent-subject",
     aliases: ["consent-receipts"],
     path: "consent/subject",
-    verbs: ["get"],
+    verbs: ["list", "get"],
     key: "subject",
     getQuery: true,
-    note: "get <subject>: granted purposes and every receipt, revoked ones included",
+    why: {
+      create: "receipts are written when the subject consents (edge or preference centre), never by hand",
+      update: "receipts are immutable evidence; a new choice writes a new receipt",
+      delete: "receipts are immutable evidence; erase the subject through a rights request instead",
+    },
+    note: "get <subject> (or list --subject <s>): granted purposes and every receipt, revoked ones included",
+    flagQuery: { "--subject": "subject" },
   },
   {
     name: "member-policy",
     aliases: ["member-policies"],
     path: "consent/member-policy",
-    verbs: ["list", "update"],
+    verbs: ["list", "get", "create", "update"],
     key: "path",
     update: "PUT-collection",
+    singleton: true,
+    why: {
+      delete:
+        "every org has exactly one member policy, and an empty one drops every event: " +
+        "update allowedPurposes instead",
+    },
     note:
       "list shows the purposes the org may process at all; " +
       'update --data \'{"allowedPurposes":["analytics"]}\' replaces them',
@@ -393,9 +474,23 @@ export const RESOURCES: Resource[] = [
     name: "preference-centre",
     aliases: ["preference-center"],
     path: "consent/preference-centre",
-    verbs: ["list", "update"],
+    verbs: ["list", "get", "create", "update", "delete"],
     key: "path",
     update: "PUT-collection",
+    orgBody: true,
+    singleton: true,
+    deleteAs: (_id, org) => ({
+      body: {
+        orgId: org,
+        title: null,
+        logoUrl: null,
+        accent: null,
+        background: null,
+        text: null,
+        theme: "auto",
+        frameAncestors: [],
+      },
+    }),
     note:
       "branding of the hosted preference centre; " +
       'update --data \'{"accent":"#4f46e5","frameAncestors":["https://shop.example"]}\'',
@@ -403,26 +498,31 @@ export const RESOURCES: Resource[] = [
   {
     name: "billing",
     path: "billing",
-    verbs: ["list"],
+    verbs: ["list", "get"],
     key: "path",
+    singleton: true,
+    why: READ_ONLY_BILLING,
     note: "plan, usage against quota and the month-end forecast",
   },
   {
     name: "billing-identity",
     path: "billing/identity",
-    verbs: ["list", "update"],
+    verbs: ["list", "get", "create", "update", "delete"],
     key: "path",
     update: "PUT-collection",
+    singleton: true,
     note:
       "list shows the org this one pays through and its billing group; " +
-      'update --data \'{"billingOrgId":"…","platform":null,"externalRef":null}\' links it',
+      'update --data \'{"billingOrgId":"…","platform":null,"externalRef":null}\' links it; ' +
+      "delete unlinks it (the org pays for itself)",
   },
   {
     name: "invoices",
     aliases: ["invoice"],
     path: "billing/invoices",
-    verbs: ["list"],
-    key: "path",
+    verbs: ["list", "get"],
+    key: "id",
+    why: READ_ONLY_BILLING,
   },
 ];
 
@@ -492,13 +592,19 @@ export async function runResource(c: Client, r: Resource, a: Args): Promise<unkn
   }
   if (!(r.verbs as string[]).includes(verb)) {
     const all = [...r.verbs, ...Object.keys(r.actions ?? {})].join(", ");
-    throw usage(`bivrotha ${r.name} ${all.replace(/, /g, "|")} (no "${verb}" for ${r.name})`);
+    const why = r.why?.[verb as Verb];
+    throw usage(
+      `bivrotha ${r.name} ${all.replace(/, /g, "|")} (no "${verb}" for ${r.name}${why ? `: ${why}` : ""})`,
+    );
   }
   switch (verb as Verb) {
     case "list":
       return c.mgmt("GET", r.path, { query: pq });
     case "get": {
+      if (r.singleton && !a.pos[2]) return c.mgmt("GET", r.path, { query: pq });
       const id = need(a, 2, `bivrotha ${r.name} get <id>`);
+      if (r.singleton && r.key !== "path" && !r.getById)
+        return c.mgmt("GET", r.path, { query: { ...pq, [r.key]: id } });
       if (r.getById) return c.mgmt("GET", `${r.path}/${idPath(id)}`, { query: pq });
       if (r.getQuery) return c.mgmt("GET", r.path, { query: { ...pq, [r.key]: id } });
       const hit = rowsOf(await c.mgmt("GET", r.path, { query: pq })).find((x) =>
@@ -508,6 +614,8 @@ export async function runResource(c: Client, r: Resource, a: Args): Promise<unkn
       return hit;
     }
     case "create":
+      if (r.singleton && r.update === "PUT-collection")
+        return runResource(c, r, { ...a, pos: [a.pos[0] ?? r.name, "update", ...a.pos.slice(2)] });
       return c.mgmt(r.create ?? "POST", r.path, {
         query: pq,
         body: wrap({
@@ -525,10 +633,21 @@ export async function runResource(c: Client, r: Resource, a: Args): Promise<unkn
         });
       }
       const id = need(a, 2, `bivrotha ${r.name} update <id> --data '{...}'`);
+      if (r.key !== "path" && !r.getById)
+        return c.mgmt(r.update ?? "PUT", r.path, { query: { ...pq, [r.key]: id }, body });
       return c.mgmt(r.update ?? "PUT", `${r.path}/${idPath(id)}`, { query: pq, body });
     }
     case "delete": {
-      const id = need(a, 2, `bivrotha ${r.name} delete <id>`);
+      if (r.singleton && !r.deleteAs)
+        return c.mgmt("DELETE", r.path, {
+          query: a.pos[2] && r.key !== "path" ? { ...pq, [r.key]: a.pos[2] } : pq,
+        });
+      const id =
+        r.singleton && r.key === "path" ? "" : need(a, 2, `bivrotha ${r.name} delete <id>`);
+      if (r.deleteAs) {
+        const d = r.deleteAs(id || (c.ctx.property ?? ""), c.ctx.org);
+        return c.mgmt("PUT", r.path, { query: { ...pq, ...d.query }, body: d.body });
+      }
       if (r.key === "path") return c.mgmt("DELETE", `${r.path}/${idPath(id)}`, { query: pq });
       if (r.bulk) return c.mgmt("DELETE", r.path, { body: { ...fq, ids: [id] } });
       return c.mgmt("DELETE", r.path, { query: { ...pq, [r.key]: id } });
