@@ -228,7 +228,7 @@ plus the actions shown.
 bivrotha properties list
 bivrotha properties create --data '{"environment":"dev"}'
 bivrotha keys create --data '{"propertyId":"...","expiresInDays":90}'
-bivrotha keys rotate <keyId>
+bivrotha keys rotate <keyId> [--overlap-hours 24]   # old key valid for n hours; 0 revokes it now
 bivrotha flags update checkout_v2 --file flag.yaml --env staging
 bivrotha destinations test <id>
 ```
