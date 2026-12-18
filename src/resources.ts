@@ -516,6 +516,26 @@ export const RESOURCES: Resource[] = [
     note: "plan, usage against quota and the month-end forecast",
   },
   {
+    name: "aspects",
+    aliases: ["aspect"],
+    path: "aspects",
+    verbs: ["list", "get"],
+    why: {
+      create: "aspects are the standard map; send custom fields through schemas",
+      update: "override a standard aspect with `aspects override <key> --data …`",
+      delete: "disable a standard aspect with `aspects override <key> --data '{\"disabled\":true}'`",
+    },
+    key: "path",
+    getById: true,
+    flagQuery: { search: "search", domain: "domain", depth: "depth" },
+    actions: { override: ["PUT", "override"], "clear-override": ["DELETE", "override"] },
+    actionBody: ["override"],
+    note:
+      "list [--search age] [--domain demographics,parenting]; get <domain.name> [--depth 2] shows relations; " +
+      'override <key> --data \'{"disabled":true}\' or \'{"label":…,"purposes":[…],"explicitConsent":true}\'; ' +
+      "clear-override <key>",
+  },
+  {
     name: "labels",
     aliases: ["label"],
     path: "labels",
