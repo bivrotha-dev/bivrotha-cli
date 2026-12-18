@@ -520,6 +520,11 @@ export const RESOURCES: Resource[] = [
     aliases: ["label"],
     path: "labels",
     verbs: ["list", "get", "update"],
+    why: {
+      create: "labels live on resources that already exist; set them with update",
+      delete:
+        "clear labels with update --data '{\"labels\":{}}'; delete the resource itself with its own command",
+    },
     key: "path",
     getById: true,
     update: "PATCH",

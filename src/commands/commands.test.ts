@@ -234,9 +234,9 @@ describe("resources (CLI-4)", () => {
     );
     expect(calls[1]?.url).toContain("/api/v1/flags?org=o1&orgId=o1&propertyId=p1&key=beta");
     expect(calls[3]?.body).toEqual({ eventName: "purchase", type: "object" });
-    await expect(runResource(c, res("orgs"), parseArgs(["orgs", "delete", "x"]))).rejects.toThrow(
-      /no "delete" for orgs/,
-    );
+    await expect(
+      runResource(c, res("labels"), parseArgs(["labels", "delete", "x"])),
+    ).rejects.toThrow(/no "delete" for labels/);
   });
   it("refuses an HTML page as a response (T17)", async () => {
     const f = (async () => ({
