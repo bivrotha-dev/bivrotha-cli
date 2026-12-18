@@ -527,7 +527,8 @@ export const RESOURCES: Resource[] = [
     note:
       "list shows the org this one pays through and its billing group; " +
       'update --data \'{"billingOrgId":"…","platform":null,"externalRef":null}\' links it; ' +
-      "delete unlinks it (the org pays for itself)",
+      "delete unlinks it (the org pays for itself); a platform with an inbound connector gets its " +
+      'source created and its signing secret returned once in "connected" (autoConnect:false skips)',
   },
   {
     name: "invoices",
