@@ -56,6 +56,14 @@ function resultText(r: Row): string {
           typeof v.p_value === "number" ? v.p_value.toFixed(4) : "-"
         }\t${v.significant ? "yes" : "no"}`,
     ),
+    ...((r.variants as Row[] | undefined) ?? []).flatMap((v) =>
+      ((v.revenue_by_currency as Row[] | undefined) ?? []).map(
+        (m) =>
+          `revenue ${String(v.variant)} ${String(m.currency)}: ${String(m.total)} total, ${Number(
+            m.per_exposed,
+          ).toFixed(2)} per exposed, lift ${pct(m.lift)}`,
+      ),
+    ),
     ...((r.guardrails as Row[] | undefined) ?? []).map(
       (g) =>
         `guardrail ${String(g.event)} in ${String(g.variant)}: ${pct(g.change)}${g.breached ? " BREACHED" : ""}`,
