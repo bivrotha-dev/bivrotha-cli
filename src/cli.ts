@@ -14,6 +14,7 @@ import {
   audienceMembers,
   consent,
   flagsEval,
+  group,
   profile,
   query,
   recommend,
@@ -59,9 +60,16 @@ bivrotha events tail [--name e] [--subject s] [--status quarantined]   live, Ctr
 bivrotha events get <eventId>              the event's fate (receipt, quarantine or dead letter)
 bivrotha events replay <deadLetterId...> | --all
 bivrotha events import <file.ndjson|.json> [--limit 100] [--purpose p]   short form: {"event","properties","subject"}
-bivrotha events import <file> --backfill [--from mixpanel|posthog|amplitude] [--account-ids]`,
+bivrotha events import <file> --backfill [--from mixpanel|posthog|amplitude] [--account-ids]
+bivrotha events delete --event-id <id> | --subject <s> | --from <iso> --to <iso> [--name e] [--dry-run]
+bivrotha events refund <eventId> [--amount 12.30] [--currency EUR] [--reason r]
+bivrotha events refunds [--event-id <id>]
+bivrotha events policy [set --data '{"piiMode":"redact","rules":{"*":{"sampleRate":0.5}}}']
+bivrotha events traces [--subject s] [--since <iso>] [--limit 100]   live debugger rows`,
   profile:
     "bivrotha profile get <subject> [--purpose personalization] [--explain] [--include traits,interests]",
+  group: `bivrotha group get <groupId> [--purpose analytics] [--limit 50] [--after cursor]
+bivrotha group set <groupId> --data '{"kind":"company","traits":{},"addMembers":[{"subject":"u1"}]}'`,
   recommend:
     "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--limit 10] [--body req.json] [--purpose p]",
   flags:
@@ -120,7 +128,8 @@ Auth and context
 Start
   init, doctor, dev
 Data
-  events send|tail|get|replay|import, profile get, recommend, flags eval, audience members,
+  events send|tail|get|replay|import|delete|refund|refunds|policy|traces,
+  profile get, group get|set, recommend, flags eval, audience members,
   consent get|set|revoke, query series|funnel|retention|breakdown|content|json
 Resources (list|get|create|update|delete, plus actions)
   ${RESOURCES.map((r) => r.name).join(", ")}
@@ -358,6 +367,9 @@ async function dispatch(e: Env): Promise<unknown> {
       return profile(e);
     case "recommend":
       return recommend(e);
+    case "group":
+    case "groups":
+      return group(e);
     case "consent":
       return consent(e);
     case "audience":

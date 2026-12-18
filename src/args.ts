@@ -89,6 +89,10 @@ const VALUED = new Set([
   "--notice",
   "--region",
   "--strategy",
+  "--event-id",
+  "--amount",
+  "--currency",
+  "--since",
 ]);
 
 export interface Args {

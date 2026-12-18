@@ -5,6 +5,22 @@ import { fromHistory, HISTORY_SOURCES, type HistorySource } from "../import/hist
 import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
 
+const EVENT_SUBS = "send|tail|get|replay|import|delete|refund|refunds|policy|traces";
+
+/** Query of `events delete` (EV-10): flags -> DELETE /events selector. */
+export function deleteQuery(a: Args, property?: string): Record<string, string> {
+  const pairs: [string, string | undefined][] = [
+    ["eventId", str(a, "--event-id")],
+    ["subject", str(a, "--subject")],
+    ["from", str(a, "--from")],
+    ["to", str(a, "--to")],
+    ["eventName", str(a, "--name")],
+    ["propertyId", str(a, "--property") ?? property],
+    ["dryRun", has(a, "--dry-run") ? "1" : undefined],
+  ];
+  return Object.fromEntries(pairs.filter((p): p is [string, string] => !!p[1]));
+}
+
 const purposes = (a: Args) => a.all.get("--purpose") ?? [];
 
 /** Parse NDJSON or a JSON array (or {events:[...]}) into raw event objects. */
@@ -83,7 +99,7 @@ export function tailMatch(row: Record<string, unknown>, a: Args): boolean {
 
 export async function events(e: Env): Promise<unknown> {
   const a = e.args;
-  const sub = need(a, 1, "bivrotha events send|tail|get|replay|import");
+  const sub = need(a, 1, `bivrotha events ${EVENT_SUBS}`);
   const c = client(e.ctx(), e.fetch);
   if (sub === "send") {
     const name = need(
@@ -170,7 +186,56 @@ export async function events(e: Env): Promise<unknown> {
     return { total: rows.length, accepted, failures };
   }
   if (sub === "tail") return tail(e);
-  throw usage("bivrotha events send|tail|get|replay|import");
+  if (sub === "delete") {
+    // EV-10: DELETE /events; --dry-run only counts what would go.
+    const q = deleteQuery(a, c.ctx.property);
+    if (!q.eventId && !q.subject && !(q.from && q.to))
+      throw usage(
+        "bivrotha events delete --event-id <id> | --subject <s> | --from <iso> --to <iso> " +
+          "[--name <event>] [--property <id>] [--dry-run]",
+      );
+    return c.mgmt("DELETE", "events", { query: q });
+  }
+  if (sub === "refund") {
+    const eventId = need(a, 2, "bivrotha events refund <eventId> [--amount 12.30] [--currency EUR]");
+    const amount = str(a, "--amount");
+    const currency = str(a, "--currency");
+    return c.mgmt("POST", "events/refunds", {
+      body: {
+        eventId,
+        ...(amount ? { amount } : {}),
+        ...(currency ? { currency: currency.toUpperCase() } : {}),
+        reason: str(a, "--reason") ?? "",
+      },
+    });
+  }
+  if (sub === "refunds") {
+    const id = str(a, "--event-id");
+    return c.mgmt("GET", "events/refunds", { query: id ? { eventId: id } : {} });
+  }
+  if (sub === "policy") {
+    // EV-5 / EV-13: GET, or PUT with --data/--file (whole document: schemaMode, piiMode, rules).
+    const property = str(a, "--property") ?? c.ctx.property;
+    if (!property) throw usage("bivrotha events policy [set --data '{...}'] --property <id>");
+    const q = { propertyId: property };
+    if (a.pos[2] === "set") return c.mgmt("PUT", "events/policy", { query: q, body: readBody(a) });
+    return c.mgmt("GET", "events/policy", { query: q });
+  }
+  if (sub === "traces") {
+    // DASH-2: the live debugger's trace rows.
+    const property = str(a, "--property") ?? c.ctx.property;
+    const subject = str(a, "--subject");
+    const since = str(a, "--since");
+    return c.mgmt("GET", "debug/traces", {
+      query: {
+        ...(property ? { propertyId: property } : {}),
+        ...(subject ? { subject } : {}),
+        ...(since ? { since } : {}),
+        limit: str(a, "--limit") ?? "100",
+      },
+    });
+  }
+  throw usage(`bivrotha events ${EVENT_SUBS}`);
 }
 
 /** Live stream: the debugger feed (events/tail) when the server has it, else the delivery log. */
