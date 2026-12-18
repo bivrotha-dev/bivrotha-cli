@@ -650,4 +650,26 @@ describe("run (CLI-10, CLI-16)", () => {
     expect(await run(["consent", "revoke", "u1", "--erase", "--json"], io().io, d)).toBe(0);
     expect(calls[1]?.url).toContain("erase=true");
   });
+  it("events import --backfill --from mixpanel converts rows and posts to /v1/import", async () => {
+    const env = { ...deps.env, BIVROTHA_PROPERTY_ID: "p1", BIVROTHA_API_KEY: "bvk_x" };
+    const { f, calls } = fakeFetch({ "POST /v1/import": [202, { accepted: 1 }] });
+    const dir = `${process.env.TMPDIR ?? "/tmp"}/bv-history-${process.pid}`;
+    mkdirSync(dir, { recursive: true });
+    const file = `${dir}/mp.ndjson`;
+    const row = { event: "Signed Up", properties: { time: 1767225600, distinct_id: "d1", a: 1 } };
+    writeFileSync(file, `${JSON.stringify(row)}\n${JSON.stringify({ event: "x" })}\n`);
+    const o = io();
+    const args = ["events", "import", file, "--backfill", "--from", "mixpanel", "--json"];
+    expect(await run(args, o.io, { ...deps, env, fetch: f })).toBe(0);
+    expect(calls[0]?.url).toMatch(/\/v1\/import$/);
+    const ev = (calls[0]?.body as { events: Record<string, unknown>[] }).events;
+    expect(ev).toHaveLength(1);
+    expect(ev[0]).toMatchObject({
+      eventName: "Signed Up",
+      occurredAt: "2026-01-01T00:00:00.000Z",
+      subject: { propertyIdScoped: "d1" },
+      attributes: { a: 1 },
+    });
+    expect(JSON.parse(o.o.join(""))).toMatchObject({ accepted: 1, failures: [{ row: 2 }] });
+  });
 });
