@@ -55,7 +55,7 @@ function registerOf(a: Args): string[] {
 if (!META.includes("codegen")) META.push("codegen");
 
 /** `codegen.calls` of ./bivrotha.yaml (or .yml / .json), so CI and editors scan the same wrapper names. */
-function configCalls(): string[] {
+export function configCalls(): string[] {
   for (const f of ["bivrotha.yaml", "bivrotha.yml", "bivrotha.json"]) {
     if (!existsSync(f)) continue;
     const calls = (parseText(readFileSync(f, "utf8")).codegen as { calls?: unknown } | undefined)
@@ -104,7 +104,7 @@ const EMITTERS: Record<string, [string, (s: Schema[]) => string]> = {
 
 const SRC_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|swift|kt|py|go|dart|vue|svelte)$/;
 const SKIP_DIR = new Set(["node_modules", ".git", "dist", "build", ".next", "vendor", "Pods"]);
-function walk(dir: string, out: string[] = []): string[] {
+export function walk(dir: string, out: string[] = []): string[] {
   for (const f of readdirSync(dir)) {
     if (SKIP_DIR.has(f)) continue;
     const p = join(dir, f);

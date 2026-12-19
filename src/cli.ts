@@ -147,7 +147,13 @@ bivrotha generate flags (--live | <config.yaml>) --out <dir> [--register[=pkgs] 
   flags.ts: the FlagKey union and each flag's variant and value types, typing flag() and flagValue().`,
   schema: `bivrotha schema validate <schema-dir>
 bivrotha schema import <plan.json> --out <dir>   Segment/RudderStack tracking plan -> *.schema.json + unmapped report
-bivrotha schema compat <old-dir> <new-dir>       exit 1 if a change needs a bigger version bump than declared`,
+bivrotha schema compat <old-dir> <new-dir>       exit 1 if a change needs a bigger version bump than declared
+bivrotha schema review <base-dir> <head-dir> [--src <dir>] [--org <id>] [--format markdown|json]
+  The pull request comment: events and fields added, removed and changed with the compatibility
+  verdict and the version bump a breaking change needs, the call sites of each changed event under
+  --src (--call adds wrapper names), and, with a token and org, the audiences, journeys, destinations,
+  computed traits, transformations, flags and experiments that read a removed or retyped field
+  (POST /schemas/impact). Exit 1 on a breaking change without the major bump (the compat rule).`,
   import: `bivrotha import segment <export.json> [--out config.json] [--map slug=catalogId]   Segment or RudderStack workspace -> config (dry-run report)
 bivrotha import rudderstack|amplitude|mixpanel|posthog|ga4 <file> --out <schema-dir>   event lists -> schemas`,
   dev: `bivrotha dev [--port 8787] [--schemas dir] [--strict] [--fixtures dev.yaml] [--config bivrotha.yaml]
@@ -199,7 +205,7 @@ Resources (list|get|create|update|delete, plus actions)
   schemas vocabulary install [version] [--merge] [--property id], keys rotate|revoke <id>, tokens revoke <id>, properties verify <id>, destinations test <id>,
   journeys run <id>, models run <id>, experiments start|stop|results <id>, catalog-feeds run <id>
 Config as code
-  plan, apply, config validate|fmt, export (pull), promote, generate, schema validate|import|compat, import <vendor>
+  plan, apply, config validate|fmt, export (pull), promote, generate, schema validate|import|compat|review, import <vendor>
 Tools
   api <METHOD> /path, webhooks listen|verify|sign|trigger, completion bash|zsh|fish, version
 
