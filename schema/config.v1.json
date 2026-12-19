@@ -154,6 +154,48 @@
         }
       }
     },
+    "propertyOrigins": {
+      "type": "array",
+      "description": "Origins besides websites that may use a property's public key (F-P31): browser extensions, desktop webviews, the literal native (apps send no Origin) and null (dev properties only). The list is the whole set: origins not listed are removed. Prod properties need --confirm-env prod.",
+      "items": {
+        "type": "object",
+        "required": [
+          "origins"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "property"
+            ]
+          },
+          {
+            "required": [
+              "propertyId"
+            ]
+          }
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "property": {
+            "$ref": "#/$defs/propertyRef"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "origins": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "description": "scheme://host[:port] with a non-web scheme (chrome-extension://abc, tauri://localhost), native, or null. A website needs domain verification instead."
+            }
+          }
+        }
+      }
+    },
     "org": {
       "type": "object",
       "description": "The org's settings kept as code: its notice contacts. A category left out is declared empty, so its notices go to the org owners.",
@@ -303,6 +345,247 @@
             "maxItems": 3,
             "description": "Only events of properties in these environments are delivered; omitted or empty = every environment."
           },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only events with these names are delivered; omitted or empty = every event."
+          },
+          "fieldMap": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                {
+                  "type": "object",
+                  "description": "Exactly one source: from (a path), value (a constant), template ({{ traits.first_name }}) or each (a list path, with map); default, cast and hash may be added.",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "value": {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ]
+                    },
+                    "template": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1024
+                    },
+                    "each": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "map": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "oneOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 256
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 256
+                              },
+                              "value": {
+                                "type": [
+                                  "string",
+                                  "number",
+                                  "boolean"
+                                ]
+                              },
+                              "template": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1024
+                              },
+                              "default": {
+                                "type": [
+                                  "string",
+                                  "number",
+                                  "boolean"
+                                ]
+                              },
+                              "cast": {
+                                "type": "string",
+                                "enum": [
+                                  "string",
+                                  "number",
+                                  "integer",
+                                  "boolean"
+                                ]
+                              },
+                              "hash": {
+                                "type": "string",
+                                "enum": [
+                                  "sha256",
+                                  "sha256_normalized"
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "default": {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ]
+                    },
+                    "cast": {
+                      "type": "string",
+                      "enum": [
+                        "string",
+                        "number",
+                        "integer",
+                        "boolean"
+                      ]
+                    },
+                    "hash": {
+                      "type": "string",
+                      "enum": [
+                        "sha256",
+                        "sha256_normalized"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "description": "Delivered attribute -> a source path, or a rule object."
+          },
+          "eventMap": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Event name -> the event name delivered."
+          },
+          "template": {
+            "type": "object",
+            "description": "The request of an http.template destination; credentials are {{ secret.<name> }} references.",
+            "required": [
+              "url",
+              "purpose"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "method": {
+                "type": "string",
+                "enum": [
+                  "GET",
+                  "POST",
+                  "PUT",
+                  "PATCH",
+                  "DELETE"
+                ]
+              },
+              "url": {
+                "type": "string",
+                "pattern": "^https://",
+                "minLength": 9,
+                "maxLength": 2048
+              },
+              "headers": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "maxLength": 2048
+                }
+              },
+              "auth": {
+                "type": "object",
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "bearer",
+                      "basic",
+                      "header",
+                      "query"
+                    ]
+                  },
+                  "token": {
+                    "type": "string"
+                  },
+                  "username": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                }
+              },
+              "body": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "bodies": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "batch": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000
+                  },
+                  "key": {
+                    "type": "string",
+                    "maxLength": 128
+                  }
+                }
+              },
+              "ratePerSec": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              "purpose": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            }
+          },
           "filter": {
             "type": "object",
             "additionalProperties": true,
@@ -346,6 +629,14 @@
         "properties": {
           "name": {
             "$ref": "#/$defs/name"
+          },
+          "property": {
+            "$ref": "#/$defs/propertyRef",
+            "description": "The property this schema is for (EV-57); without it the schema is org-wide. A property's own schema of an event replaces the org's for that property."
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
           },
           "jsonSchema": {
             "$ref": "#/$defs/json"
@@ -1935,9 +2226,29 @@
             "minimum": 60,
             "maximum": 86400
           },
+          "unknownEvents": {
+            "enum": [
+              "allow",
+              "warn",
+              "quarantine",
+              "reject",
+              null
+            ],
+            "description": "What to do with an event whose name no schema covers (EV-58); null follows schemaMode."
+          },
+          "unregisteredFields": {
+            "enum": [
+              "allow",
+              "warn",
+              "quarantine",
+              "reject",
+              null
+            ],
+            "description": "What to do with fields an event's schema does not list (EV-58); null follows schemaMode."
+          },
           "rules": {
             "type": "object",
-            "description": "Event name (or *) -> sampling and daily budget.",
+            "description": "Event name (or *) -> sampling, daily budget and the event's own schema and PII mode.",
             "maxProperties": 500,
             "propertyNames": {
               "pattern": "^(\\*|[a-z][a-z0-9_.]{0,63})$"
@@ -1955,6 +2266,22 @@
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 1000000000
+                },
+                "schemaMode": {
+                  "enum": [
+                    "off",
+                    "warn",
+                    "quarantine",
+                    "reject"
+                  ]
+                },
+                "piiMode": {
+                  "enum": [
+                    "off",
+                    "flag",
+                    "redact",
+                    "block"
+                  ]
                 }
               }
             }
@@ -1976,6 +2303,14 @@
             "type": "string",
             "pattern": "^(\\*|[a-z][a-z0-9_.]{0,63})$",
             "description": "The event name, or * for the default row of every event."
+          },
+          "property": {
+            "$ref": "#/$defs/propertyRef",
+            "description": "The property these settings are for (EV-57); without it they are org-wide. A property's own row of an event replaces the org's for that property."
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
           },
           "compatibility": {
             "enum": [
@@ -2330,6 +2665,50 @@
         }
       }
     },
+    "identityKinds": {
+      "type": "array",
+      "description": "Your own identifier kinds (MK-56): ids such as member_id that events carry in subject.identifiers.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "mayMerge": {
+            "type": "boolean",
+            "description": "Two profiles holding the same id may merge (the identity rules must list external_id). Default false."
+          },
+          "verifiedOnly": {
+            "type": "boolean",
+            "description": "Only a value sent with verified: true may merge profiles. Default true."
+          },
+          "limitPerProfile": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "normalize": {
+            "enum": [
+              "exact",
+              "lower",
+              "digits"
+            ]
+          }
+        }
+      }
+    },
     "networkControls": {
       "type": "array",
       "description": "What one property shares with the network (NET-4): PUT /properties/{id}/network replaces the controls. Empty allow lists mean everything.",
@@ -2432,92 +2811,6 @@
             "type": "boolean",
             "default": false,
             "description": "MK-14: an event that names no group (groupId) is never shared, so a call site that forgot the group fails closed."
-          }
-        }
-      }
-    },
-    "identityKinds": {
-      "type": "array",
-      "description": "Your own identifier kinds (MK-56): ids such as member_id that events carry in subject.identifiers.",
-      "items": {
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9_]{0,31}$"
-          },
-          "label": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "mayMerge": {
-            "type": "boolean",
-            "description": "Two profiles holding the same id may merge (the identity rules must list external_id). Default false."
-          },
-          "verifiedOnly": {
-            "type": "boolean",
-            "description": "Only a value sent with verified: true may merge profiles. Default true."
-          },
-          "limitPerProfile": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "minimum": 1,
-            "maximum": 10000
-          },
-          "normalize": {
-            "enum": [
-              "exact",
-              "lower",
-              "digits"
-            ]
-          }
-        }
-      }
-    },
-    "propertyOrigins": {
-      "type": "array",
-      "description": "Origins besides websites that may use a property's public key (F-P31): browser extensions, desktop webviews, the literal native (apps send no Origin) and null (dev properties only). The list is the whole set: origins not listed are removed. Prod properties need --confirm-env prod.",
-      "items": {
-        "type": "object",
-        "required": [
-          "origins"
-        ],
-        "anyOf": [
-          {
-            "required": [
-              "property"
-            ]
-          },
-          {
-            "required": [
-              "propertyId"
-            ]
-          }
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "property": {
-            "$ref": "#/$defs/propertyRef"
-          },
-          "propertyId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "origins": {
-            "type": "array",
-            "maxItems": 50,
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 255,
-              "description": "scheme://host[:port] with a non-web scheme (chrome-extension://abc, tauri://localhost), native, or null. A website needs domain verification instead."
-            }
           }
         }
       }
