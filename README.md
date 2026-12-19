@@ -67,11 +67,17 @@ bivrotha login --token bvpat_...           # non-interactive
 echo "$TOKEN" | bivrotha login --with-token
 bivrotha whoami
 bivrotha logout [--forget]
+bivrotha auth token [--profile work] [--json]   # print the stored token, for scripts and other tools
 ```
 
 `login` uses the device-code flow when the server offers it (a code to confirm in the browser);
 otherwise it opens the token page and asks you to paste a personal access token. The token is
 checked with `GET /orgs` before anything is saved.
+
+`auth token` prints the token the current invocation resolves (flags, then `BIVROTHA_TOKEN`, then
+the profile's keychain entry) on stdout and nothing else; `--json` prints `{apiUrl, org, token}`.
+Other tools reuse the login this way without a token store of their own (`bivrotha-events` of
+`@bivrotha/sdk` does). It exits 3 when there is no login.
 
 Tokens are stored in the OS keychain: the macOS keychain (`security`) or the Secret Service on
 Linux (`secret-tool`). Without either, they go to `~/.config/bivrotha/credentials.json`, mode 0600.
@@ -333,14 +339,94 @@ bivrotha apply --plan plan.json
 
 ## Typed tracking code
 
+`bivrotha generate` is the one generator for the tracking plan. It reads schema files, the live
+registry or a URL, and every doc points here.
+
 ```
-bivrotha generate ./schemas --out ./gen --format ts|swift|kotlin|python|go|dart|json-schema|proto
+bivrotha generate ./schemas --out ./gen --format ts|ts-augment|zod|swift|kotlin|python|go|dart|json-schema|proto
+bivrotha generate --live --out ./gen --format ts-augment     # the registry, with your login
 bivrotha generate ./schemas --out ./gen --watch
 bivrotha generate --registry https://.../schemas --out ./gen
-bivrotha generate ./schemas --check ./src     # exit 1 when code tracks an event that has no schema
+bivrotha generate ./schemas --check ./src [--call analytics.track,trackEvent]
+bivrotha generate flags --live --property <id> --out ./gen
 bivrotha schema validate ./schemas
 bivrotha schema compat ./old ./new             # exit 1 when a breaking change lacks a major bump
 ```
+
+Sources:
+
+- `<schema-dir>`: `*.schema.json` files, validated first.
+- `--live`: `GET /api/v1/schemas` with the stored login and org (`--profile`, `--org`,
+  `--property`, `--env` as on every command). The latest version of each event is used.
+- `--registry <url>`: an array of schemas or registry rows. The login's token is sent only when
+  the URL is on the login's own API host.
+
+`--out` is a directory (each format has a file name) or, when it ends in an extension, the file
+itself (`--out src/types/events.d.ts`).
+
+Typed `track()` with no type parameter (`--format ts-augment`, or `--format ts --augment`) writes
+`bivrotha-events.d.ts`:
+
+```ts
+export type Events = {
+  signup: { plan: "free" | "pro"; seats?: number };
+};
+
+declare module "@bivrotha/sdk" {
+  interface Register {
+    events: Events;
+  }
+}
+```
+
+Keep the file inside a folder your `tsconfig.json` includes. `track`, `instance().track`,
+`useTrack()` and plugins are then checked against the plan. `--register=@bivrotha/sdk,@bivrotha/node,@bivrotha/react-native`
+writes one block per package (default `@bivrotha/sdk`; each package named must be installed) and
+`--no-register` writes only the type. A field is optional unless `required`; extra fields are
+errors unless the schema sets `additionalProperties: true`.
+
+Runtime validators:
+
+- `--validators` (with `ts` or `ts-augment`) also writes `events.validators.ts`:
+  `export const schemas = { <event>: <JSON Schema> } as const`, the input of the browser SDK's
+  `init({ validate: "warn", schemas })`. No dependency.
+- `--format zod` writes `events.zod.ts`: one `z.object` per event and a `schemas` map, for code
+  that already uses zod.
+
+Checking usage (`--check <src-dir>`) exits 1 when code tracks an event that has no schema, naming
+the file and the event. It scans `track(...)`, `capture(...)` and `logEvent(...)` calls with a
+literal name, behind any receiver (`bv.track`, `this.track?.()`). Name your own wrapper functions
+with `--call analytics.track,trackEvent`, or once in `./bivrotha.yaml` so CI and editors agree:
+
+```yaml
+codegen:
+  calls: [analytics.track, trackEvent]
+```
+
+It prints `checked N call sites in M files`. Zero call sites is exit 1 with a hint to pass
+`--call`, so a scan that found nothing cannot pass silently.
+
+Typed flags: `generate flags` reads the property's flags (`--live`) or the `flags` block of a
+config file (`bivrotha generate flags bivrotha.yaml --out ./gen`) and writes `flags.ts`:
+
+```ts
+export type FlagKey = "checkout" | "new_nav";
+
+export interface Flags {
+  checkout: { variant: "control" | "b"; value: "control" | "b" };
+  new_nav: { variant: "off" | "on"; value: boolean };
+}
+
+declare module "@bivrotha/sdk" {
+  interface Register {
+    flags: Flags;
+  }
+}
+```
+
+The value type comes from each variant's JSON value; a variant without a value has its key as the
+value. `flag()` and `flagValue()` then check keys, variants and fallbacks. `--register` and
+`--no-register` work as above.
 
 Each event becomes one type carrying its wire name (`eventName`), with nested objects as nested
 types and optional fields where the schema does not require them. `--check` scans `track(...)`,

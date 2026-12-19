@@ -1,27 +1,94 @@
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
+import { parseText } from "../apply/load.ts";
+import { META } from "../apply/plan.ts";
 import { type Args, CliError, EXIT, has, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
-import { emitJsonSchema, emitProto, emitTypeScript } from "../emit.ts";
+import {
+  DEFAULT_REGISTER,
+  emitAugment,
+  emitFlags,
+  emitJsonSchema,
+  emitProto,
+  emitTypeScript,
+  emitValidators,
+  emitZod,
+  type FlagDef,
+  flagDefs,
+} from "../emit.ts";
 import {
   emitDart,
   emitGo,
   emitKotlin,
   emitPython,
   emitSwift,
-  trackedNames,
+  trackedCalls,
 } from "../emit-langs.ts";
-import type { Fetch } from "../http.ts";
-import { type Schema, validateEventSchema } from "../schema.ts";
+import { client } from "../http.ts";
+import { registryToSchemas, type Schema, validateEventSchema, validateSchema } from "../schema.ts";
 import type { Env } from "./env.ts";
 import { loadDir } from "./schema.ts";
 
-async function fetchRegistry(url: string, f: Fetch): Promise<Schema[]> {
-  const r = await f(url);
+/** `--registry <url>`: bare schemas or registry rows. The login's token is sent only to its own API host. */
+async function fetchRegistry(url: string, e: Env): Promise<Schema[]> {
+  const c = e.ctx();
+  const auth = c.token && url.startsWith(`${c.apiUrl}/`) ? `Bearer ${c.token}` : undefined;
+  const r = await (auth ? e.fetch(url, { headers: { authorization: auth } }) : e.fetch(url));
   if (!r.ok) throw new Error(`registry ${url}: HTTP ${r.status}`);
-  const j = (await r.json()) as unknown;
-  if (!Array.isArray(j)) throw new Error("registry response must be an array of schemas");
-  return j as Schema[];
+  return registryToSchemas(await r.json());
+}
+
+/** `--register[=pkg,pkg]`: packages whose `Register` the output merges into; `--no-register` for none. */
+function registerOf(a: Args): string[] {
+  if (has(a, "--no-register")) return [];
+  const v = str(a, "--register");
+  return v ? v.split(/\s*,\s*/).filter(Boolean) : DEFAULT_REGISTER;
+}
+
+// `codegen:` is this command's block of the config file, not a resource: plan and apply skip it.
+if (!META.includes("codegen")) META.push("codegen");
+
+/** `codegen.calls` of ./bivrotha.yaml (or .yml / .json), so CI and editors scan the same wrapper names. */
+function configCalls(): string[] {
+  for (const f of ["bivrotha.yaml", "bivrotha.yml", "bivrotha.json"]) {
+    if (!existsSync(f)) continue;
+    const calls = (parseText(readFileSync(f, "utf8")).codegen as { calls?: unknown } | undefined)
+      ?.calls;
+    return Array.isArray(calls) ? calls.filter((c): c is string => typeof c === "string") : [];
+  }
+  return [];
+}
+
+/** `--out`: a directory (the format's file name is used) or, when it has an extension, the file itself. */
+function target(out: string, name: string): string {
+  const file = /\.[A-Za-z0-9]+$/.test(out) && !(existsSync(out) && statSync(out).isDirectory());
+  mkdirSync(file ? dirname(out) : out, { recursive: true });
+  return file ? out : join(out, name);
+}
+
+/** `generate flags --out <dir> (--live | <config.yaml>)`: flag keys, variants and value types. */
+async function generateFlags(a: Args, e: Env): Promise<number> {
+  const use = "bivrotha generate flags (--live | <config.yaml>) --out <dir>";
+  const out = str(a, "--out");
+  const file = a.pos[2];
+  if (!out || (!has(a, "--live") && !file)) throw usage(use);
+  let flags: FlagDef[];
+  if (has(a, "--live")) {
+    const c = client(e.ctx(), e.fetch);
+    if (!c.ctx.property) throw usage(`${use}   (--live needs --property or --env)`);
+    flags = flagDefs(await c.mgmt("GET", "flags", { query: { propertyId: c.ctx.property } }));
+  } else flags = flagDefs(parseText(readFileSync(file ?? "", "utf8")).flags);
+  const path = target(out, "flags.ts");
+  writeFileSync(path, emitFlags(flags, registerOf(a)));
+  e.io.out(`wrote ${path} (${new Set(flags.map((f) => f.key)).size} flags)\n`);
+  return EXIT.OK;
 }
 
 const EMITTERS: Record<string, [string, (s: Schema[]) => string]> = {
@@ -31,6 +98,7 @@ const EMITTERS: Record<string, [string, (s: Schema[]) => string]> = {
   python: ["bivrotha_events.py", emitPython],
   go: ["events.go", (s) => emitGo(s)],
   dart: ["bivrotha_events.dart", emitDart],
+  zod: ["events.zod.ts", emitZod],
   "json-schema": ["events.schema.json", emitJsonSchema],
   proto: ["events.proto", (s) => emitProto(s)],
 };
@@ -48,40 +116,76 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 async function generate(a: Args, e: Env): Promise<number> {
+  if (a.pos[1] === "flags") return generateFlags(a, e);
   const dir = a.pos[1];
   const registry = str(a, "--registry");
+  const live = has(a, "--live");
   const check = str(a, "--check");
-  if (!dir && !registry)
-    throw usage("bivrotha generate <schema-dir> --out <dir> | --check <src-dir>");
+  if (!dir && !registry && !live)
+    throw usage("bivrotha generate (<schema-dir> | --live) --out <dir> | --check <src-dir>");
   const load = async () => {
-    const schemas = registry ? await fetchRegistry(registry, e.fetch) : loadDir(dir ?? "");
-    const bad = schemas.flatMap((s) => validateEventSchema(s).map((x) => `${s.title}: ${x}`));
-    if (bad.length) throw new CliError(`invalid schemas:\n${bad.join("\n")}`, EXIT.INVALID);
+    if (!live && !registry) {
+      const schemas = loadDir(dir ?? "");
+      const bad = schemas.flatMap((s) => validateEventSchema(s).map((x) => `${s.title}: ${x}`));
+      if (bad.length) throw new CliError(`invalid schemas:\n${bad.join("\n")}`, EXIT.INVALID);
+      return schemas;
+    }
+    // The registry already accepted these; a shape the generator does not know is a note, not a stop.
+    const c = live ? client(e.ctx(), e.fetch) : undefined;
+    const schemas = c
+      ? registryToSchemas(await c.mgmt("GET", "schemas", { query: { propertyId: c.ctx.property } }))
+      : await fetchRegistry(registry ?? "", e);
+    for (const s of schemas)
+      for (const x of validateSchema(s)) e.io.err(`warning: ${s.title}: ${x}\n`);
     return schemas;
   };
   if (check) {
     const known = new Set((await load()).map((s) => s.title));
-    const missing: string[] = [];
-    for (const f of walk(check))
-      for (const n of trackedNames(readFileSync(f, "utf8")))
-        if (!known.has(n)) missing.push(`${f}: tracks "${n}", which has no schema`);
-    if (missing.length) {
-      e.io.err(`${missing.join("\n")}\n`);
+    const calls = [...(str(a, "--call")?.split(",") ?? []), ...configCalls()];
+    const files = walk(check);
+    const missing = new Set<string>();
+    let sites = 0;
+    for (const f of files)
+      for (const n of trackedCalls(readFileSync(f, "utf8"), calls)) {
+        sites++;
+        if (!known.has(n)) missing.add(`${f}: tracks "${n}", which has no schema`);
+      }
+    e.io.out(`checked ${sites} call sites in ${files.length} files\n`);
+    if (sites === 0) {
+      e.io.err(
+        "no call sites found: name your wrapper functions with --call analytics.track,trackEvent (or codegen.calls in bivrotha.yaml)\n",
+      );
+      return EXIT.ERROR;
+    }
+    if (missing.size) {
+      e.io.err(`${[...missing].join("\n")}\n`);
       return EXIT.ERROR;
     }
     e.io.out(`ok: every tracked event has a schema (${known.size} schemas)\n`);
     return EXIT.OK;
   }
   const out = str(a, "--out");
-  if (!out) throw usage("bivrotha generate <schema-dir> --out <dir>");
-  const format = str(a, "--format") ?? "ts";
-  const em = EMITTERS[format];
-  if (!em) throw usage(`--format: one of ${Object.keys(EMITTERS).join(", ")}`);
+  if (!out) throw usage("bivrotha generate (<schema-dir> | --live) --out <dir>");
+  const asked = str(a, "--format") ?? "ts";
+  const format = asked === "ts" && has(a, "--augment") ? "ts-augment" : asked;
+  const em: [string, (s: Schema[]) => string] | undefined =
+    format === "ts-augment"
+      ? ["bivrotha-events.d.ts", (s) => emitAugment(s, registerOf(a))]
+      : EMITTERS[format];
+  if (!em) throw usage(`--format: one of ${[...Object.keys(EMITTERS), "ts-augment"].join(", ")}`);
+  const validators = has(a, "--validators");
+  if (validators && format !== "ts" && format !== "ts-augment")
+    throw usage("--validators goes with --format ts or ts-augment");
   const once = async () => {
     const schemas = await load();
-    mkdirSync(out, { recursive: true });
-    writeFileSync(join(out, em[0]), em[1](schemas));
-    e.io.out(`wrote ${join(out, em[0])} (${schemas.length} schemas)\n`);
+    const path = target(out, em[0]);
+    writeFileSync(path, em[1](schemas));
+    e.io.out(`wrote ${path} (${schemas.length} events)\n`);
+    if (validators) {
+      const v = join(dirname(path), "events.validators.ts");
+      writeFileSync(v, emitValidators(schemas));
+      e.io.out(`wrote ${v}\n`);
+    }
   };
   await once();
   if (!has(a, "--watch") || !dir) return EXIT.OK;
@@ -108,4 +212,8 @@ async function generate(a: Args, e: Env): Promise<number> {
   });
 }
 
-export const command: Command = { names: ["generate"], run: (e) => generate(e.args, e) };
+export const command: Command = {
+  names: ["generate"],
+  run: (e) => generate(e.args, e),
+  complete: { generate: ["flags"] },
+};

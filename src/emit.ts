@@ -3,7 +3,13 @@ import type { Schema } from "./schema.ts";
 const pascal = (s: string) => s.replace(/(^|_)([a-z0-9])/g, (_, __, c: string) => c.toUpperCase());
 const lit = (v: string | number) => JSON.stringify(v);
 
-function tsType(s: Schema, ind: string): string {
+const tsKey = (k: string) => (/^[A-Za-z_$][\w$]*$/.test(k) ? k : lit(k));
+
+/**
+ * TypeScript type of one schema node. `strict`: an object takes extra fields only when the schema
+ * says `additionalProperties: true` (the typed `track` of the SDKs); otherwise unless it says false.
+ */
+function tsType(s: Schema, ind: string, strict = false): string {
   if (s.enum) return s.enum.map(lit).join(" | ");
   switch (s.type) {
     case "string":
@@ -14,15 +20,18 @@ function tsType(s: Schema, ind: string): string {
     case "boolean":
       return "boolean";
     case "array":
-      return `Array<${s.items ? tsType(s.items, ind) : "unknown"}>`;
+      return `Array<${s.items ? tsType(s.items, ind, strict) : "unknown"}>`;
     default: {
       const props = Object.entries(s.properties ?? {});
       const req = new Set(s.required ?? []);
       const lines = props.map(
         ([k, v]) =>
-          `${ind}  ${/^[A-Za-z_]\w*$/.test(k) ? k : lit(k)}${req.has(k) ? "" : "?"}: ${tsType(v, `${ind}  `)};`,
+          `${ind}  ${/^[A-Za-z_]\w*$/.test(k) ? k : lit(k)}${req.has(k) ? "" : "?"}: ${tsType(v, `${ind}  `, strict)};`,
       );
-      if (s.additionalProperties !== false) lines.push(`${ind}  [key: string]: unknown;`);
+      if (strict ? s.additionalProperties === true : s.additionalProperties !== false)
+        lines.push(`${ind}  [key: string]: unknown;`);
+      // strict and no field declared: any fields, as `{}` would reject every one
+      if (strict && !props.length) return "Record<string, unknown>";
       return `{\n${lines.join("\n")}\n${ind}}`;
     }
   }
@@ -40,6 +49,174 @@ export function emitTypeScript(schemas: Schema[]): string {
     "",
   );
   return out.join("\n");
+}
+
+/** Package whose `Register` interface the generated file merges into when none is named. */
+export const DEFAULT_REGISTER = ["@bivrotha/sdk"];
+
+// The same first line and layout as `eventMapSource` of @bivrotha/sdk/codegen: for one plan both
+// write the same file (cli.test.ts and the SDK's codegen test hold the same expected text).
+const HEAD =
+  "// Generated from the Bivrotha tracking plan. Do not edit; re-run `bivrotha generate`.";
+
+const registerBlocks = (pkgs: string[], member: string) =>
+  pkgs.map(
+    (p) => `declare module ${lit(p)} {\n  interface Register {\n    ${member};\n  }\n}\n`,
+  );
+
+/**
+ * The declaration-merging file (`--format ts-augment`): `Events`, a type alias of event name to
+ * fields, and one `declare module` block per package that sets `Register.events`, so `track()`,
+ * `useTrack()` and plugins are typed with no type parameter. Later schemas of one title win.
+ */
+export function emitAugment(schemas: Schema[], register: string[] = DEFAULT_REGISTER): string {
+  const byName = new Map<string, Schema>();
+  for (const s of schemas) if (s.title) byName.set(s.title, s);
+  const entries = [...byName.entries()].sort(([a], [b]) => a.localeCompare(b));
+  const body = entries.map(([name, s]) => {
+    const d = s.description?.replace(/\*\//g, "* /").replace(/\s+/g, " ").trim();
+    const doc = d ? `  /** ${d} */\n` : "";
+    return `${doc}  ${tsKey(name)}: ${tsType({ ...s, type: "object" }, "  ", true)};`;
+  });
+  // A type alias, not an interface: only an alias satisfies the SDK's `EventMap` index signature.
+  return [
+    HEAD,
+    "",
+    `export type Events = {\n${body.join("\n")}\n};`,
+    "",
+    ...registerBlocks(register, "events: Events"),
+  ].join("\n");
+}
+
+/** `events.validators.ts` (`--validators`): each event's JSON Schema, for the SDK's `schemas` option. */
+export function emitValidators(schemas: Schema[]): string {
+  const rows = schemas.map(
+    (s) => `  ${tsKey(s.title ?? "event")}: ${JSON.stringify(s, null, 2).replace(/\n/g, "\n  ")},`,
+  );
+  return `${HEAD}\n\nexport const schemas = {\n${rows.join("\n")}\n} as const;\n`;
+}
+
+function zodType(s: Schema, ind: string): string {
+  if (s.enum?.length) {
+    if (s.enum.every((v) => typeof v === "string"))
+      return `z.enum([${s.enum.map(lit).join(", ")}])`;
+    const lits = s.enum.map((v) => `z.literal(${lit(v)})`);
+    return lits.length === 1 ? (lits[0] ?? "z.never()") : `z.union([${lits.join(", ")}])`;
+  }
+  switch (s.type) {
+    case "string":
+      return "z.string()";
+    case "integer":
+      return "z.number().int()";
+    case "number":
+      return "z.number()";
+    case "boolean":
+      return "z.boolean()";
+    case "array":
+      return `z.array(${s.items ? zodType(s.items, ind) : "z.unknown()"})`;
+    default: {
+      const req = new Set(s.required ?? []);
+      const lines = Object.entries(s.properties ?? {}).map(
+        ([k, v]) =>
+          `${ind}  ${tsKey(k)}: ${zodType(v, `${ind}  `)}${req.has(k) ? "" : ".optional()"},`,
+      );
+      const body = lines.length ? `{\n${lines.join("\n")}\n${ind}}` : "{}";
+      return `z.object(${body})${s.additionalProperties === false ? ".strict()" : ".passthrough()"}`;
+    }
+  }
+}
+
+/** `--format zod`: one `z.object` per event and a `schemas` map by event name. */
+export function emitZod(schemas: Schema[]): string {
+  const out = [HEAD, 'import { z } from "zod";', ""];
+  for (const s of schemas) {
+    const t = zodType({ ...s, type: "object" }, "");
+    out.push(`export const ${pascal(s.title ?? "Event")} = ${t};`, "");
+  }
+  const rows = schemas.map(
+    (s) => `  ${tsKey(s.title ?? "event")}: ${pascal(s.title ?? "Event")},`,
+  );
+  out.push(`export const schemas = {\n${rows.join("\n")}\n} as const;`, "");
+  return out.join("\n");
+}
+
+/** A flag as `generate flags` reads it from the API or the config file. */
+export interface FlagDef {
+  key: string;
+  variants: { key: string; value?: unknown }[];
+  defaultVariant?: string | undefined;
+}
+
+/** Flags of GET /api/v1/flags (rows or `{items}`) or of a config file's `flags` block (`name` is the key). */
+export function flagDefs(res: unknown): FlagDef[] {
+  const rows = Array.isArray(res) ? res : (res as { items?: unknown } | null)?.items;
+  if (!Array.isArray(rows)) return [];
+  return (rows as Record<string, unknown>[]).flatMap((r) => {
+    const key = r?.key ?? r?.name;
+    if (typeof key !== "string" || !key) return [];
+    const variants = (Array.isArray(r.variants) ? r.variants : []).flatMap((v) => {
+      const o = v as { key?: unknown; value?: unknown } | null;
+      return typeof o?.key === "string" ? [{ key: o.key, value: o.value }] : [];
+    });
+    const def = r.defaultVariant ?? r.default_variant;
+    return [{ key, variants, defaultVariant: typeof def === "string" ? def : undefined }];
+  });
+}
+
+/** TypeScript type of one JSON value of a variant. */
+function valueType(v: unknown): string {
+  if (v === null) return "null";
+  if (Array.isArray(v)) {
+    const items = [...new Set(v.map(valueType))];
+    return items.length ? `Array<${items.join(" | ")}>` : "unknown[]";
+  }
+  if (typeof v === "object") {
+    const fields = Object.entries(v as Record<string, unknown>).map(
+      ([k, x]) => `${tsKey(k)}: ${valueType(x)}`,
+    );
+    return fields.length ? `{ ${fields.join("; ")} }` : "Record<string, unknown>";
+  }
+  return typeof v === "string" || typeof v === "number" || typeof v === "boolean"
+    ? typeof v
+    : "unknown";
+}
+
+/**
+ * `flags.ts` (`generate flags`): the `FlagKey` union, each flag's variant keys and value type, and
+ * the block that sets `Register.flags`, so `flag()` and `flagValue()` check keys, variants and
+ * fallbacks. A variant without a value has its key as the value, as the SDKs resolve it. A key
+ * defined for several properties gets the union of their variants.
+ */
+export function emitFlags(flags: FlagDef[], register: string[] = DEFAULT_REGISTER): string {
+  const byKey = new Map<string, { variants: Set<string>; values: Set<string> }>();
+  for (const f of flags) {
+    const cur = byKey.get(f.key) ?? { variants: new Set<string>(), values: new Set<string>() };
+    for (const v of f.variants) {
+      cur.variants.add(lit(v.key));
+      cur.values.add(v.value === undefined ? lit(v.key) : valueType(v.value));
+    }
+    if (f.defaultVariant !== undefined && !cur.variants.has(lit(f.defaultVariant))) {
+      cur.variants.add(lit(f.defaultVariant));
+      cur.values.add(lit(f.defaultVariant));
+    }
+    byKey.set(f.key, cur);
+  }
+  const keys = [...byKey.keys()].sort((a, b) => a.localeCompare(b));
+  const rows = keys.map((k) => {
+    const f = byKey.get(k);
+    const variant = f?.variants.size ? [...f.variants].join(" | ") : "string";
+    const value = f?.values.size ? [...f.values].join(" | ") : "unknown";
+    return `  ${tsKey(k)}: { variant: ${variant}; value: ${value} };`;
+  });
+  return [
+    HEAD,
+    "",
+    `export type FlagKey = ${keys.length ? keys.map(lit).join(" | ") : "never"};`,
+    "",
+    `export interface Flags {\n${rows.join("\n")}\n}`,
+    "",
+    ...registerBlocks(register, "flags: Flags"),
+  ].join("\n");
 }
 
 export function emitJsonSchema(schemas: Schema[]): string {

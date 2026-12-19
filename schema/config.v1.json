@@ -63,6 +63,21 @@
         "$ref": "#/$defs/overlay"
       }
     },
+    "codegen": {
+      "type": "object",
+      "description": "Settings of `bivrotha generate`; not a resource, plan and apply ignore it.",
+      "additionalProperties": false,
+      "properties": {
+        "calls": {
+          "type": "array",
+          "description": "Wrapper functions `generate --check` scans besides track, capture and logEvent, e.g. analytics.track, trackEvent. Same as --call.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
     "properties": {
       "type": "array",
       "items": {

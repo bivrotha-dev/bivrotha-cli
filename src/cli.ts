@@ -99,8 +99,18 @@ bivrotha approval approve|reject <id> [--comment <text>]`,
     "bivrotha export [--out bivrotha.yaml] [--kinds properties,sources,...] [--format yaml|json]\n  Write the live account as config as code. Secrets become ${env:...} references. `pull` is an alias.",
   promote:
     "bivrotha promote <fromEnv> <toEnv> [--kinds schemas,audiences,flags] [--dry-run] [--yes]   copy config between environments (never deletes)",
-  generate: `bivrotha generate <schema-dir> --out <dir> [--format ts|swift|kotlin|python|go|dart|json-schema|proto] [--registry <url>] [--watch]
-bivrotha generate <schema-dir> --check <src-dir>   exit 1 when code tracks an event that has no schema`,
+  generate: `bivrotha generate (<schema-dir> | --live | --registry <url>) --out <dir|file>
+           [--format ts|ts-augment|zod|swift|kotlin|python|go|dart|json-schema|proto]
+           [--register[=@bivrotha/sdk,@bivrotha/node,@bivrotha/react-native] | --no-register] [--validators] [--watch]
+  The one generator for the tracking plan. --live reads the registry with your login (org, --property / --env).
+  ts-augment (or --format ts --augment) writes bivrotha-events.d.ts: the Events type and a
+  \`declare module\` block per --register package, so track() is typed with no type parameter.
+  --validators also writes events.validators.ts (JSON Schemas for the SDK's validate: "warn").
+bivrotha generate (<schema-dir> | --live) --check <src-dir> [--call analytics.track,trackEvent]
+  Exit 1 when code tracks an event that has no schema. --call (or codegen.calls in ./bivrotha.yaml)
+  names your wrapper functions; prints how many call sites were checked and fails when there are none.
+bivrotha generate flags (--live | <config.yaml>) --out <dir> [--register[=pkgs] | --no-register]
+  flags.ts: the FlagKey union and each flag's variant and value types, typing flag() and flagValue().`,
   schema: `bivrotha schema validate <schema-dir>
 bivrotha schema import <plan.json> --out <dir>   Segment/RudderStack tracking plan -> *.schema.json + unmapped report
 bivrotha schema compat <old-dir> <new-dir>       exit 1 if a change needs a bigger version bump than declared`,
@@ -130,7 +140,7 @@ function moreCommands(): string {
 export const HELP = `bivrotha ${VERSION} - Bivrotha developer CLI (alias: bv; \`net\` is deprecated)
 
 Auth and context
-  login, logout, whoami, use org|property|profile|key, env list|set|rm
+  login, logout, whoami, auth token, use org|property|profile|key, env list|set|rm
 Start
   init, doctor, dev
 Data

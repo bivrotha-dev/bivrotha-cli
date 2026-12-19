@@ -12,6 +12,38 @@ export interface Schema {
   "x-version"?: string;
 }
 
+/** A row of GET /api/v1/schemas. */
+export interface RegistryRow {
+  eventName: string;
+  version: number;
+  status?: string;
+  jsonSchema: Schema;
+}
+
+/**
+ * The management API's schema list (rows, `{schemas}` / `{items}`, or bare schemas with `title`) to
+ * one schema per event: the latest version, sorted by name. Same rule as `fromRegistry` of
+ * `@bivrotha/sdk/codegen`, so both read the registry alike.
+ */
+export function registryToSchemas(res: unknown): Schema[] {
+  const o = res as { schemas?: unknown; items?: unknown } | null;
+  const rows = Array.isArray(res) ? res : (o?.schemas ?? o?.items);
+  if (!Array.isArray(rows)) throw new Error("registry response must be an array of schemas");
+  const latest = new Map<string, { v: number; s: Schema }>();
+  for (const r of rows as (RegistryRow | Schema)[]) {
+    const row =
+      "eventName" in r
+        ? { v: r.version, s: { ...r.jsonSchema, title: r.eventName } }
+        : { v: 0, s: r };
+    const name = row.s.title;
+    if (!name) continue;
+    const cur = latest.get(name);
+    if (!cur || row.v >= cur.v) latest.set(name, { v: row.v, s: { type: "object", ...row.s } });
+  }
+  const out = [...latest.values()].map((x) => x.s);
+  return out.sort((a, b) => (a.title ?? "").localeCompare(b.title ?? ""));
+}
+
 const TYPES = ["object", "string", "integer", "number", "boolean", "array"];
 export const MAX_DEPTH = 8;
 

@@ -327,10 +327,29 @@ export function emitDart(schemas: Schema[]): string {
   return out.join("\n");
 }
 
-/** Event names a source file passes to track(...). Used by `generate --check` (CLI-12). */
-export function trackedNames(src: string): string[] {
-  const out = new Set<string>();
-  const re = /\b(?:track|capture|logEvent)\s*\(\s*["'`]([A-Za-z0-9_.:-]+)["'`]/g;
-  for (const m of src.matchAll(re)) if (m[1]) out.add(m[1]);
-  return [...out];
+/** Call names `generate --check` looks for when none are given. */
+export const DEFAULT_CALLS = ["track", "capture", "logEvent"];
+
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Event names of every call site in a source file, in order: `track("name")`, `capture(...)`,
+ * `logEvent(...)` plus the given wrapper names (`analytics.track`, `trackEvent`). A name matches
+ * behind any receiver (`this.track`, `bv.track`) and with optional chaining (`a?.track?.("x")`).
+ */
+export function trackedCalls(src: string, calls: string[] = []): string[] {
+  const names = [...new Set([...DEFAULT_CALLS, ...calls.map((c) => c.trim()).filter(Boolean)])];
+  const alts = names.map((n) => n.split(".").map(esc).join("\\s*\\??\\.\\s*")).join("|");
+  const re = new RegExp(
+    `(?<![\\w$])(?:${alts})\\s*(?:\\?\\.\\s*)?\\(\\s*["'\`]([A-Za-z0-9_.:-]+)["'\`]`,
+    "g",
+  );
+  const out: string[] = [];
+  for (const m of src.matchAll(re)) if (m[1]) out.push(m[1]);
+  return out;
+}
+
+/** Distinct event names a source file passes to track(...). Used by `generate --check` (CLI-12). */
+export function trackedNames(src: string, calls: string[] = []): string[] {
+  return [...new Set(trackedCalls(src, calls))];
 }
