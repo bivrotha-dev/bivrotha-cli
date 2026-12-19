@@ -1776,6 +1776,39 @@
           }
         }
       }
+    },
+    "profilePanel": {
+      "type": "object",
+      "description": "The support panel layout: which extra sections, trait keys and how many rows GET /profiles/panel answers when a call names none of its own (one per org).",
+      "properties": {
+        "include": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "computed",
+              "preferences",
+              "groups"
+            ]
+          },
+          "uniqueItems": true,
+          "maxItems": 3
+        },
+        "traits": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_.]{0,63}$"
+          },
+          "maxItems": 20,
+          "uniqueItems": true
+        },
+        "top": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

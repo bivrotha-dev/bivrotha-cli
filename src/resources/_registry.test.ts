@@ -60,6 +60,7 @@ const RESOURCE_NAMES = [
   "labels",
   "billing-identity",
   "invoices",
+  "profile-panel",
 ];
 const KIND_NAMES = [
   "properties",
@@ -91,6 +92,7 @@ const KIND_NAMES = [
   "users",
   "preferenceDefinitions",
   "handoff",
+  "profilePanel",
 ];
 /** Every first word the hand-written dispatch switch handled. */
 const COMMAND_WORDS = [
