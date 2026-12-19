@@ -344,6 +344,91 @@ describe("aspects", () => {
   });
 });
 
+describe("aspects custom (PF-47)", () => {
+  it("set PUTs the flags, --patch PATCHes, list asks for the org's own, delete DELETEs", async () => {
+    const { f, calls } = fakeFetch({
+      "PUT /api/v1/aspects/custom/x.marketplaces_connected": [
+        200,
+        { key: "x.marketplaces_connected" },
+      ],
+      "PATCH /api/v1/aspects/custom/x.marketplaces_connected": [
+        200,
+        { key: "x.marketplaces_connected" },
+      ],
+      "GET /api/v1/aspects/custom": [200, { items: [], nextCursor: null }],
+      "DELETE /api/v1/aspects/custom/x.marketplaces_connected": [204, null],
+    });
+    expect(
+      await bv(
+        [
+          "aspects",
+          "custom",
+          "set",
+          "x.marketplaces_connected",
+          "--label",
+          "Marketplaces connected",
+          "--type",
+          "integer",
+          "--half-life-days",
+          "30",
+          "--purposes",
+          "analytics,measurement",
+          "--relation",
+          "correlates_with:marketplace_seller.other_sales_channels:0.6",
+          "--json",
+        ],
+        f,
+      ),
+    ).toBe(EXIT.OK);
+    expect(calls[0]?.body).toEqual({
+      label: "Marketplaces connected",
+      type: "integer",
+      halfLifeDays: 30,
+      purposes: ["analytics", "measurement"],
+      relations: [
+        { type: "correlates_with", to: "marketplace_seller.other_sales_channels", weight: 0.6 },
+      ],
+    });
+    expect(
+      await bv(
+        ["aspects", "custom", "set", "x.marketplaces_connected", "--patch", "--label", "M"],
+        f,
+      ),
+    ).toBe(EXIT.OK);
+    expect(calls[1]).toMatchObject({ method: "PATCH", body: { label: "M" } });
+    expect(await bv(["aspects", "custom", "list", "--json"], f)).toBe(EXIT.OK);
+    expect(calls[2]?.method).toBe("GET");
+    expect(await bv(["aspects", "custom", "delete", "x.marketplaces_connected"], f)).toBe(EXIT.OK);
+    expect(calls[3]?.method).toBe("DELETE");
+  });
+
+  it("refuses a bad half-life and a malformed relation before calling the API", async () => {
+    const { f, calls } = fakeFetch({});
+    for (const bad of [
+      ["--half-life-days", "0"],
+      ["--relation", "implies"],
+    ]) {
+      const o = io();
+      expect(
+        await bv(
+          ["aspects", "custom", "set", "x.a", "--label", "A", "--type", "string", ...bad],
+          f,
+          o,
+        ),
+      ).toBe(EXIT.USAGE);
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it("list --origin org keeps the org's own in the standard list", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/aspects": [200, { items: [], nextCursor: null }],
+    });
+    expect(await bv(["aspects", "list", "--origin", "org", "--json"], f)).toBe(EXIT.OK);
+    expect(new URL(calls[0]?.url ?? "").searchParams.get("origin")).toBe("org");
+  });
+});
+
 describe("lookalike score", () => {
   it("posts seed and subject to the edge", async () => {
     const { f, calls } = fakeFetch({
