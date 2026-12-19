@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { CliError, EXIT, has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
+import { accountImport } from "./account-import.ts";
 import { client } from "../http.ts";
 import type { Env } from "./env.ts";
 
@@ -103,6 +104,7 @@ export async function account(e: Env): Promise<unknown> {
     if (what === "cancel" || what === "rm") return c.mgmt("DELETE", `account/exports/${enc(id)}`);
     throw usage(ACCOUNT_HELP);
   }
+  if (sub === "import" || sub === "imports") return accountImport(e, sub, a.pos.slice(2));
   if (sub !== "export") throw usage(ACCOUNT_HELP);
   const out = str(a, "--out");
   if (out === undefined && has(a, "--out")) throw usage("--out <dir>");
@@ -132,5 +134,5 @@ export const command: Command = {
   run: account,
   summary: "export: download everything your organisation has stored, to a bucket or a folder",
   help: { account: ACCOUNT_HELP },
-  complete: { account: ["export", "exports"] },
+  complete: { account: ["export", "exports", "import", "imports"] },
 };
