@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { type Args, CliError, EXIT, has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
+import { eventIdFrom } from "../event-id.ts";
 import { client, envelope } from "../http.ts";
 import { fromHistory, HISTORY_SOURCES, type HistorySource } from "../import/history.ts";
 import { outputMode, streamLine } from "../output.ts";
@@ -9,7 +10,7 @@ import type { Env } from "./env.ts";
 import { excludeEvents } from "./events-exclude.ts";
 
 const EVENT_SUBS =
-  "send|tail|list|get|replay|import|delete|exclude|refund|refunds|revenue|policy|schema-settings|violations|traces";
+  "send|id|tail|list|get|replay|import|delete|exclude|refund|refunds|revenue|policy|schema-settings|violations|traces";
 
 /** Query of `events list` (EV-31): flags -> GET /v1/events on the edge. */
 export function listQuery(a: Args): Record<string, string> {
@@ -245,6 +246,18 @@ export function toEnvelope(r: Record<string, unknown>, defaults: string[] = []) 
   return env;
 }
 
+/** What a send answered that a person should see even when the body is printed as JSON (EV-15, EV-17). */
+export function sendNotes(e: Env, r: unknown): void {
+  const x = r as { replayed?: boolean; payloadMismatches?: number } | undefined;
+  if (x?.replayed)
+    e.io.err("replayed: true (every event was already received; nothing new stored)\n");
+  if (x?.payloadMismatches)
+    e.io.err(
+      `warning: ${x.payloadMismatches} duplicate(s) carry a different body than the first one; ` +
+        "the first body stays (see payloadMatches in the receipt)\n",
+    );
+}
+
 /** Parse one SSE stream chunk buffer into complete events; returns [events, rest]. */
 export function parseSse(buf: string): [{ id?: string; event?: string; data: string }[], string] {
   const out: { id?: string; event?: string; data: string }[] = [];
@@ -290,7 +303,7 @@ export async function events(e: Env): Promise<unknown> {
     const name = need(
       a,
       2,
-      "bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--purpose p] [--country US [--subdivision CA]] [--gpc] [--actor-kind k [--actor-id id] [--actor-on-behalf-of who]] [--dry-run]",
+      "bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--purpose p] [--event-id id] [--dedupe-key k] [--country US [--subdivision CA]] [--gpc] [--actor-kind k [--actor-id id] [--actor-on-behalf-of who]] [--dry-run]",
     );
     const ev = toEnvelope(
       {
@@ -298,9 +311,13 @@ export async function events(e: Env): Promise<unknown> {
         attributes: readBody(a),
         ...(str(a, "--subject") ? { subject: str(a, "--subject") } : {}),
         ...(str(a, "--group") ? { groupId: str(a, "--group") } : {}),
+        ...(str(a, "--event-id") ? { eventId: str(a, "--event-id") } : {}),
       },
       purposes(a),
     );
+    // EV-18: one fact, one event: a later event with the same key is a duplicate of the first
+    const dedupeKey = str(a, "--dedupe-key");
+    if (dedupeKey !== undefined) (ev as Record<string, unknown>).dedupeKey = dedupeKey;
     const actor = actorOf(a);
     if (actor) (ev as Record<string, unknown>).actor = actor;
     // CS-3, CS-4: where the person is and their GPC signal, for the region's consent default
@@ -323,7 +340,20 @@ export async function events(e: Env): Promise<unknown> {
       const first = (r as { events?: DryReceipt[] } | undefined)?.events?.[0];
       for (const line of dryRunSummary(first)) e.io.err(`${line}\n`);
     }
+    sendNotes(e, r);
     return r;
+  }
+  if (sub === "id") {
+    // EV-18: the id every SDK derives from the same parts, to send the same fact from a shell
+    const ns = need(a, 2, "bivrotha events id <namespace> <part...>");
+    const parts = a.pos.slice(3);
+    try {
+      return { eventId: eventIdFrom(ns, ...parts) };
+    } catch (err) {
+      throw usage(
+        `bivrotha events id <namespace> <part...>: ${err instanceof Error ? err.message : err}`,
+      );
+    }
   }
   if (sub === "list") {
     // EV-31: filters, and --all follows the cursor; --ndjson prints one fate per line
