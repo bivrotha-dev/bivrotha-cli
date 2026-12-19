@@ -3,7 +3,14 @@ import { describe, expect, it } from "vitest";
 import { EXIT, parseArgs } from "../args.ts";
 import { run } from "../cli.ts";
 import type { Secrets } from "../ctx.ts";
-import { configBody, queryBody } from "./lookalike.ts";
+import {
+  backtestBody,
+  configBody,
+  outcomesOf,
+  queryBody,
+  tuneBody,
+  weightsFlag,
+} from "./lookalike.ts";
 
 const mem = (): Secrets => {
   const m: Record<string, string> = {};
@@ -178,6 +185,63 @@ describe("lookalike query", () => {
   });
 });
 
+describe("lookalike block weights", () => {
+  it("--weights is A=0.2,F=0.4 over --data's blocks; --preset names a set", () => {
+    expect(weightsFlag("A=0.2, f=0.4")).toEqual({ A: 0.2, F: 0.4 });
+    for (const bad of ["", "G=0.2", "A=1.2", "A=-1", "A", "A=x", "A="])
+      expect(() => weightsFlag(bad), bad).toThrow(/weights/);
+    const set = (...argv: string[]) =>
+      configBody(parseArgs(["lookalike", "config", "set", ...argv]));
+    expect(set("--weights=A=0.2,F=0.4")).toEqual({ blockWeights: { A: 0.2, F: 0.4 } });
+    expect(set("--preset=cold_start")).toEqual({ blockWeightsPreset: "cold_start" });
+    expect(set("--weights=F=0.5", "--data", '{"blockWeights":{"A":0.3}}')).toEqual({
+      blockWeights: { A: 0.3, F: 0.5 },
+    });
+    expect(() => set("--preset=cold_start", "--weights=F=0.5")).toThrow(/not both/);
+    expect(() => set("--preset=cold_start", "--data", '{"blockWeights":{"A":0.3}}')).toThrow(
+      /not both/,
+    );
+  });
+  it("a value flag written without = is refused with the fix, not misread", () => {
+    // `--preset cold_start` parses as a bare switch plus a positional
+    expect(() =>
+      configBody(parseArgs(["lookalike", "config", "set", "--preset", "cold_start"])),
+    ).toThrow(/--preset=<value>/);
+  });
+  it("backtest run and tune bodies", () => {
+    const b = (...argv: string[]) =>
+      backtestBody(parseArgs(["lookalike", "backtest", "run", ...argv]));
+    expect(b("--horizon", "14", "--weights=A=0.2,F=0.4")).toEqual({
+      horizonDays: 14,
+      blockWeights: { A: 0.2, F: 0.4 },
+    });
+    expect(b("--preset=behaviour")).toEqual({ blockWeightsPreset: "behaviour" });
+    expect(b()).toEqual({});
+    expect(() => b("--horizon", "3")).toThrow(/horizon/);
+    const t = (...argv: string[]) => tuneBody(parseArgs(["lookalike", "tune", ...argv]));
+    expect(t("--metric=auc", "--horizon", "21", "--data", '{"sampleMax":500}')).toEqual({
+      metric: "auc",
+      horizonDays: 21,
+      sampleMax: 500,
+    });
+    expect(t()).toEqual({});
+    expect(() => t("--metric=recall")).toThrow(/metric/);
+  });
+  it("tune POSTs to /lookalike/tune and prints the queued run", async () => {
+    const { f, calls } = fakeFetch({
+      "POST /api/v1/lookalike/tune": [202, { id: "t_1", kind: "tune" }],
+    });
+    const o = io();
+    expect(await bv(["lookalike", "tune", "--metric=auc"], f, o)).toBe(0);
+    expect(calls[0]).toMatchObject({
+      method: "POST",
+      path: "/api/v1/lookalike/tune",
+      body: { metric: "auc" },
+    });
+    expect(JSON.parse(o.o.join(""))).toEqual({ id: "t_1", kind: "tune" });
+  });
+});
+
 describe("lookalike backtest", () => {
   it("run and show", async () => {
     const { f, calls } = fakeFetch({
@@ -190,6 +254,49 @@ describe("lookalike backtest", () => {
     expect(await bv(["lookalike", "backtest", "show"], f)).toBe(EXIT.USAGE);
     expect(await bv(["lookalike", "nope"], f)).toBe(EXIT.USAGE);
     expect(calls).toHaveLength(2);
+  });
+
+  it("show --outcomes keeps the per-outcome metrics; series and ls pass their filters", async () => {
+    const result = {
+      modes: { full: { auc: 0.7 } },
+      outcomes: { sizes: { n: 9, hit_at_5: 0.7 }, best_send_hour: { n: 9 }, aov: { n: 3 } },
+    };
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/lookalike/backtests/bt_1": [200, { id: "bt_1", status: "done", result }],
+      "GET /api/v1/lookalike/backtests/series": [200, { points: [] }],
+      "GET /api/v1/lookalike/backtests": [200, []],
+    });
+    const o = io();
+    expect(await bv(["lookalike", "backtest", "show", "bt_1", "--outcomes=sizes,nope"], f, o)).toBe(
+      0,
+    );
+    expect(JSON.parse(o.o.join(""))).toEqual({
+      id: "bt_1",
+      status: "done",
+      outcomes: { sizes: { n: 9, hit_at_5: 0.7 } },
+      notReported: ["nope"],
+    });
+    expect(
+      await bv(
+        [
+          "lookalike",
+          "backtest",
+          "series",
+          "--metric=outcomes.sizes.hit_at_5",
+          "--auto",
+          "--limit",
+          "12",
+        ],
+        f,
+      ),
+    ).toBe(0);
+    expect(calls[1]?.path).toBe("/api/v1/lookalike/backtests/series");
+    expect(await bv(["lookalike", "backtest", "ls", "--no-auto"], f)).toBe(0);
+    expect(calls[2]?.path).toBe("/api/v1/lookalike/backtests");
+    expect(outcomesOf({ id: "b", result: { outcomes: result.outcomes } }, "all")).toMatchObject({
+      outcomes: result.outcomes,
+    });
+    expect(outcomesOf({ id: "b", result: null }, "all")).toMatchObject({ outcomes: {} });
   });
 
   it("--help prints the lookalike reference", async () => {
