@@ -5,6 +5,11 @@
   "description": "The file `bivrotha plan` / `bivrotha apply` manage (`net` is the deprecated alias). Each top-level key is a resource kind; kinds you leave out are not touched. Add `# yaml-language-server: $schema=https://bivrotha.com/schemas/config.v1.json` as the first line for completion in editors.",
   "type": "object",
   "additionalProperties": false,
+  "patternProperties": {
+    "^x-": {
+      "description": "Free keys for anchors: `x-flag: &flag {enabled: true}`, then `<<: *flag` under an item. Ignored by plan and apply."
+    }
+  },
   "$defs": {
     "secretRef": {
       "type": "string",
@@ -42,6 +47,19 @@
     },
     "version": {
       "const": 1
+    },
+    "include": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "string"
+      },
+      "description": "Files or globs (`*`, `?`, `**`) of more config files, relative to this file: .yaml/.yml/.json files in the same shape (they may include more, up to 5 levels deep) and `*.schema.json` event schemas (one `schemas` item each, named by its title). An item may be defined in one file only. Paths may not leave the root directory unless `--allow-outside` is given."
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "A place for YAML anchors that items reuse (`defaults: &d {purposes: [analytics]}`, then `<<: *d`). Ignored by plan and apply."
     },
     "variables": {
       "type": "object",

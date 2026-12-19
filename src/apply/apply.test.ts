@@ -62,17 +62,31 @@ describe("yaml", () => {
 });
 
 describe("yaml anchors and tags", () => {
+  it("resolves anchors, aliases and merge keys", () => {
+    expect(parseYaml("a: &x 1\nb: *x\nc: [*x, &y 2, *y]\n")).toEqual({
+      a: 1,
+      b: 1,
+      c: [1, 2, 2],
+    });
+    expect(
+      parseYaml(
+        "d: &d\n  purposes: [analytics]\ns:\n  - name: a\n    <<: *d\n  - name: b\n    <<: *d\n",
+      ),
+    ).toMatchObject({
+      s: [
+        { name: "a", purposes: ["analytics"] },
+        { name: "b", purposes: ["analytics"] },
+      ],
+    });
+  });
   it.each([
-    ["anchor on a value", "a: &x 1\n"],
-    ["alias value", "a: *x\n"],
-    ["tag", "a: !!str 5\n"],
-    ["merge key", "a:\n  <<: *x\n"],
-    ["anchored map key in a list", "a:\n  - &x name: y\n"],
-    ["alias in a flow list", "a: [*x]\n"],
-  ])("rejects %s with a clear error", (_n, src) => {
-    expect(() => parseYaml(src)).toThrow(
-      /anchors \(&\), aliases \(\*\) and tags \(!\) are not supported/,
-    );
+    ["tag", "a: !!str 5\n", /tags \(!\) are not supported/],
+    ["unknown alias", "a: *x\n", /unknown alias \*x/],
+    ["anchored map key in a list", "a:\n  - &x name: y\n", /on a map key are not supported/],
+    ["alias in a flow list", "a: [*x]\n", /unknown alias/],
+    ["merge of a scalar", "a: &x 1\nb:\n  <<: *x\n", /merge key/],
+  ])("rejects %s with a clear error", (_n, src, re) => {
+    expect(() => parseYaml(src)).toThrow(re);
   });
   it("still accepts quoted strings that start with those characters", () => {
     expect(parseYaml("a: \"*.x.test\"\nb: '&c'\n")).toEqual({ a: "*.x.test", b: "&c" });
@@ -253,8 +267,8 @@ d:
       d: [{ k: "v", e: [] }],
     });
   });
-  it("rejects anchors instead of misreading them", () => {
-    expect(() => parseYaml("a: &x 1")).toThrow(/anchors/);
+  it("rejects a tag instead of misreading it", () => {
+    expect(() => parseYaml("a: !x 1")).toThrow(/tags/);
   });
 });
 

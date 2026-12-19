@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Args, EXIT, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
@@ -6,18 +6,11 @@ import {
   bumpSatisfies,
   diffSchemas,
   importPlan,
+  loadDir,
   type Schema,
   validateEventSchema,
 } from "../schema.ts";
 import type { Env } from "./env.ts";
-
-/** Every *.schema.json of a directory, by file name. */
-export function loadDir(dir: string): Schema[] {
-  return readdirSync(dir)
-    .filter((f) => f.endsWith(".schema.json"))
-    .sort()
-    .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")) as Schema);
-}
 
 function schemaCmd(a: Args, e: Env): number {
   const sub = a.pos[1];

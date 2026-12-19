@@ -32,9 +32,14 @@ import {
   trackedCalls,
 } from "../emit-langs.ts";
 import { client } from "../http.ts";
-import { registryToSchemas, type Schema, validateEventSchema, validateSchema } from "../schema.ts";
+import {
+  loadDir,
+  registryToSchemas,
+  type Schema,
+  validateEventSchema,
+  validateSchema,
+} from "../schema.ts";
 import type { Env } from "./env.ts";
-import { loadDir } from "./schema.ts";
 
 /** `--registry <url>`: bare schemas or registry rows. The login's token is sent only to its own API host. */
 async function fetchRegistry(url: string, e: Env): Promise<Schema[]> {

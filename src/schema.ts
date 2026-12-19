@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
 // JSON Schema subset used by the registry (spec 6.2): object/string/integer/number/boolean/array, enum, required.
 export interface Schema {
   type?: "object" | "string" | "integer" | "number" | "boolean" | "array";
@@ -208,4 +211,21 @@ export function importPlan(plan: unknown): { schemas: Schema[]; unmapped: string
     schemas.push({ type: "object", title, description: ev.description, properties, required });
   }
   return { schemas, unmapped };
+}
+
+/** One event schema file (`*.schema.json`). */
+export function readSchemaFile(path: string): Schema {
+  try {
+    return JSON.parse(readFileSync(path, "utf8")) as Schema;
+  } catch (e) {
+    throw new Error(`${path}: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
+/** Every *.schema.json of a directory, by file name. */
+export function loadDir(dir: string): Schema[] {
+  return readdirSync(dir)
+    .filter((f) => f.endsWith(".schema.json"))
+    .sort()
+    .map((f) => readSchemaFile(join(dir, f)));
 }

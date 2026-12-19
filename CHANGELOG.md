@@ -20,12 +20,22 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 - `generate --out <file>`: a path with an extension is the output file itself.
 - `auth token [--profile p] [--json]`: print the stored token (`--json`: `apiUrl`, `org`,
   `token`) so other tools reuse the login.
+- `bivrotha config validate` (offline: schema, kind rules, secrets, references; `file:line:col`, exit 5) and
+  `bivrotha config fmt [--check] [--write]`; `plan` and `apply` validate first.
+- YAML anchors, aliases and merge keys (`<<: *a`); tags and multiple documents are rejected with line and column.
+- `include` of other files and globs (`config/*.yaml`, `schemas/*.schema.json`); duplicate items across files are an
+  error naming both; `plan` shows the file of each item; `--target-file`, `--allow-outside`, `export --split <dir>`.
+- `plan --on-drift adopt --write` patches only the changed lines of the file the value came from, comments kept.
+- `promote` runs on the kind adapters: field-level diff, `--dry-run`, `--kinds`, `--json`, `--markdown`,
+  `--detailed-exitcode`, `--confirm-env prod`, environment-specific fields kept.
 
 ### Changed
 
 - `generate --registry <url>` accepts registry rows as well as bare schemas, and sends the login's
   token when the URL is on the login's own API host.
 - `generate` prints `wrote <file> (N events)` (was `N schemas`).
+- `promote` copies the property-scoped kinds (eventPolicy, sdkConfig, consent, flags); the org-wide kinds it listed
+  before are shared by every property, so they are reported and not copied.
 
 ## [0.4.0] - 2026-12-18
 

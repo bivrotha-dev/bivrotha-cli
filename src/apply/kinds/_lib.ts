@@ -47,6 +47,8 @@ export interface Adapter {
   compare?: string[];
   /** Desired fields never compared (write-only secrets). */
   writeOnly?: string[];
+  /** Fields that differ per environment (hosts, endpoints): `promote` keeps the target's value and never copies them. */
+  envSpecific?: string[];
   /** Desired value in the live representation (destinations list config values as sha256 digests). */
   view?(d: Item): Item;
   /**

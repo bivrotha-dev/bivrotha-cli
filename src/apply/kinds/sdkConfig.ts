@@ -4,9 +4,13 @@ import { type Adapter, perProperty } from "./_lib.ts";
 export const order = 230;
 
 // WEB-14: the SDK remote config document per property.
-export const kind = perProperty("sdk-config", "SDK remote config API (WEB-14)", {
-  read: (doc) => (doc.updatedAt ? ((doc.config as Record<string, unknown>) ?? {}) : null),
-}) satisfies Adapter;
+export const kind = {
+  ...perProperty("sdk-config", "SDK remote config API (WEB-14)", {
+    read: (doc) => (doc.updatedAt ? ((doc.config as Record<string, unknown>) ?? {}) : null),
+  }),
+  // the proxy endpoint is a host of one environment
+  envSpecific: ["endpoint"],
+} satisfies Adapter;
 
 /** JSON Schema of the `sdkConfig` key of the config file (schema/config.v1.json is generated from these). */
 export const schema = {

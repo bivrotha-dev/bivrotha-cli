@@ -8,6 +8,7 @@ import { command as authCommand } from "./auth.ts";
 import { command as changelogCommand } from "./changelog.ts";
 import { command as completionCommand } from "./completion.ts";
 import { command as configCommand } from "./config.ts";
+import { command as configfileCommand } from "./configfile.ts";
 import { command as devCommand } from "./dev.ts";
 import { command as doctorCommand } from "./doctor.ts";
 import { command as dsrCommand } from "./dsr.ts";
@@ -34,6 +35,7 @@ export const COMMAND_LIST: Command[] = [
   changelogCommand,
   completionCommand,
   configCommand,
+  configfileCommand,
   devCommand,
   doctorCommand,
   dsrCommand,

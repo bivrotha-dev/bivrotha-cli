@@ -104,11 +104,14 @@ bivrotha env set dev   <devPropertyId>
 bivrotha env set prod  <prodPropertyId>
 bivrotha env list
 bivrotha flags list --env prod
-bivrotha promote dev prod [--kinds schemas,audiences,flags] [--dry-run] [--yes]
+bivrotha promote dev prod [--kinds eventPolicy,sdkConfig,consent,flags] [--dry-run] [--yes] [--confirm-env prod]
 ```
 
-`promote` copies schemas, audiences and flags from one environment to another. It creates and
-updates; it never deletes.
+`promote` copies the property-scoped config (event policy, SDK config, consent, flags) of one
+environment's property to another's and shows the field-level diff first (`--dry-run` stops
+there). It creates and updates; it never deletes. Environment-specific fields such as the SDK
+endpoint stay as the target has them, and a prod target needs `--confirm-env prod`. Kinds that
+are shared by every property of the org (schemas, audiences, journeys...) have nothing to copy.
 
 In CI, skip `login` and set `BIVROTHA_TOKEN` (or pass `--token`).
 
@@ -479,7 +482,16 @@ bivrotha plan bivrotha.yaml                # adds (+), changes (~) and deletes (
 bivrotha plan bivrotha.yaml --prune --target destinations/hook --out plan.json --detailed-exitcode
 bivrotha apply bivrotha.yaml [--prune] [--yes]
 bivrotha apply --plan plan.json
+bivrotha config validate bivrotha.yaml     # offline: schema, references, secrets; exit 5 with file:line:col
+bivrotha config fmt bivrotha.yaml --check  # canonical order and indent, comments kept (--write to apply)
+bivrotha plan bivrotha.yaml --on-drift adopt --write   # copy dashboard edits into the file, line by line
+bivrotha export --split config --out bivrotha.yaml     # one file per kind plus schemas/*.schema.json
 ```
+
+The YAML reader handles anchors, aliases and merge keys (`<<: *name`); tags and multiple
+documents are rejected with a line and column. `include: ["config/*.yaml", "schemas/*.schema.json"]`
+splits the file; the same item in two files is an error that names both, and `--target-file`
+limits a run to one file. See [config as code](../../docs/config-as-code.md).
 
 - `plan` compares only the fields the file names, so values the server manages never show as
   drift. A dashboard edit to a field the file names appears as a change (`~`) back to the file's

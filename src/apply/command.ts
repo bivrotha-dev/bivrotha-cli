@@ -1,6 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, relative, resolve } from "node:path";
 import { EXIT, parseArgs } from "../args.ts";
 import { outputMode, render } from "../output.ts";
+import { type AdoptResult, adoptWrite, displayer, formatAdopted } from "./adopt.ts";
 import {
   type Api,
   applyChanges,
@@ -14,9 +16,10 @@ import {
   requestApproval,
   sensitive,
 } from "./client.ts";
-import { adapter, type Item, KINDS } from "./kinds.ts";
-import { loadConfig } from "./load.ts";
-import { type Change, comparedFields, formatPlan, planDigest } from "./plan.ts";
+import { adapter, type Item, KINDS, type Kind } from "./kinds.ts";
+import { loadWithOrigins, originOf } from "./load.ts";
+import { type Change, comparedFields, formatPlan, planDigest, redactItem } from "./plan.ts";
+import { formatProblem, type Problem, validateConfig } from "./validate.ts";
 import { stringifyYaml } from "./yaml.ts";
 
 /**
@@ -48,6 +51,7 @@ const VALUED = [
   "--confirm-env",
   "--comment",
   "--target",
+  "--target-file",
   "--out",
   "--plan",
 ];
@@ -87,20 +91,49 @@ function varsFrom(args: string[]): Record<string, string> {
   return out;
 }
 
-/** Live values of drifted resources, as YAML to paste over the file's entries (adopt). */
-export function adoptYaml(drifted: Change[]): string {
+/**
+ * Live values of drifted resources, as YAML to paste over the file's entries (adopt). Label-keyed
+ * kinds (property, connector/sourceKey, email) carry the fields their identity is made of. `only`
+ * limits it to the named fields of `kind/name` (what `--write` could not put into the file).
+ */
+export function adoptYaml(drifted: Change[], only?: Map<string, string[]>): string {
   const doc: Record<string, Item[]> = {};
   for (const c of drifted) {
     if (!c.live || !c.desired) continue;
-    const fs = comparedFields(c.kind, c.desired);
-    const item: Record<string, unknown> = { name: c.desired.name };
-    if (c.desired.property) item.property = c.desired.property;
+    const fields = only ? only.get(`${c.kind}/${c.name}`) : undefined;
+    if (only && !fields) continue;
+    const a = adapter(c.kind);
+    const d = c.desired;
+    const fs = fields ?? comparedFields(c.kind, d);
+    const item: Record<string, unknown> = {};
+    if (!(a.label && a.label(d) === d.name)) item.name = d.name;
+    if (d.property) item.property = d.property;
+    for (const f of identityFields(c.kind, d)) item[f] = d[f];
     for (const f of fs) item[f] = c.live[f];
     const list = doc[c.kind] ?? [];
     list.push(item as Item);
     doc[c.kind] = list;
   }
   return stringifyYaml(doc);
+}
+
+/** Fields of an item whose removal changes what the plan keys it by (connector, sourceKey, email...). */
+function identityFields(kind: Kind, d: Item): string[] {
+  const a = adapter(kind);
+  const same = (x: Item) => {
+    try {
+      return a.key(x) === a.key(d) && (a.label?.(x) ?? "") === (a.label?.(d) ?? "");
+    } catch {
+      return false;
+    }
+  };
+  return Object.keys(d).filter(
+    (f) =>
+      f !== "name" &&
+      f !== "property" &&
+      !(f === "propertyId" && d.property) &&
+      !same({ ...d, [f]: undefined } as Item),
+  );
 }
 
 /** Keeps changes matching any `--target kind` or `kind/name` (all of them when none is given). */
@@ -111,6 +144,24 @@ export function targeted(changes: Change[], targets: string[]): Change[] {
     if (!KINDS.includes(k)) throw new Error(`--target ${t}: unknown kind (${KINDS.join(", ")})`);
   }
   return changes.filter((c) => targets.some((t) => t === c.kind || t === `${c.kind}/${c.name}`));
+}
+
+/** Keeps the changes of items defined in one file of an include tree (`--target-file`). */
+export function targetedFile(
+  changes: Change[],
+  origin: (c: Change) => string | undefined,
+  wanted: string | undefined,
+): Change[] {
+  return wanted === undefined ? changes : changes.filter((c) => origin(c) === wanted);
+}
+
+/** The config failed `config validate`; plan and apply stop before they touch the network. */
+class InvalidConfig extends Error {
+  readonly problems: Problem[];
+  constructor(problems: Problem[]) {
+    super(`${problems.length} problem(s) in the config`);
+    this.problems = problems;
+  }
 }
 
 /** A saved plan (`plan --out`) is applied only while live state still yields the same digest. */
@@ -125,18 +176,31 @@ export function checkSavedPlan(text: string, digest: string): void {
 
 /** File, env and targets a saved plan was made with, for those the apply command line leaves out. */
 export function savedPlanArgs(text: string, args: string[]): string[] {
-  const s = JSON.parse(text) as { file?: unknown; env?: unknown; targets?: unknown };
+  const s = JSON.parse(text) as {
+    file?: unknown;
+    env?: unknown;
+    targets?: unknown;
+    targetFile?: unknown;
+  };
   const out: string[] = [];
   if (!positional(args) && typeof s.file === "string") out.push(s.file);
   if (!opt(args, "--env") && typeof s.env === "string") out.push("--env", s.env);
   if (!opts(args, "--target").length && Array.isArray(s.targets))
     for (const t of s.targets) if (typeof t === "string") out.push("--target", t);
+  if (!opt(args, "--target-file") && typeof s.targetFile === "string")
+    out.push("--target-file", s.targetFile);
   return out;
 }
 
 export function formatMarkdown(
   changes: Change[],
-  o: { digest: string; approval?: string | undefined; env?: string | undefined },
+  o: {
+    digest: string;
+    approval?: string | undefined;
+    env?: string | undefined;
+    /** The file an item came from, when it is not the root file. */
+    origin?: ((c: Change) => string | undefined) | undefined;
+  },
 ): string {
   const head = `### Bivrotha plan${o.env ? ` (${o.env})` : ""}\n\n`;
   if (!changes.length) return `${head}No changes. Live state matches config.\n`;
@@ -144,7 +208,8 @@ export function formatMarkdown(
   const rows = changes.map((c) => {
     const fields = Object.keys(c.fields ?? {}).join(", ") || "-";
     const drift = c.drift ? "**edited outside config**" : "";
-    return `| \`${sym[c.op]}\` ${c.op} | \`${c.kind}/${c.name}\` | ${fields} | ${drift} |`;
+    const file = o.origin?.(c);
+    return `| \`${sym[c.op]}\` ${c.op} | \`${c.kind}/${c.name}\`${file ? ` (${file})` : ""} | ${fields} | ${drift} |`;
   });
   const n = (op: string) => changes.filter((c) => c.op === op).length;
   const total = `**${n("create")}** to create, **${n("update")}** to update, **${n("delete")}** to delete.`;
@@ -159,7 +224,17 @@ export function formatMarkdown(
 async function prepare(args: string[], file: string, defaults: Partial<Api> = {}) {
   const api = apiFrom(args, process.env, defaults);
   const env = opt(args, "--env");
-  const desired = await loadConfig(file, { env, vars: varsFrom(args) });
+  const onDrift = opt(args, "--on-drift") ?? "overwrite";
+  if (!["overwrite", "adopt", "fail"].includes(onDrift))
+    throw new Error("--on-drift must be overwrite, adopt or fail");
+  if (args.includes("--write") && onDrift !== "adopt")
+    throw new Error("--write needs --on-drift adopt");
+  const lo = { env, vars: varsFrom(args), allowOutside: args.includes("--allow-outside") };
+  // the same checks as `bivrotha config validate`, before anything touches the network
+  // an item defined in two files stops the load itself (exit 1, both files named)
+  const problems = (await validateConfig(file, lo)).filter((p) => p.rule !== "duplicate");
+  if (problems.length) throw new InvalidConfig(problems);
+  const { config: desired, loaded } = await loadWithOrigins(file, lo);
   const state = await fetchState(api);
   const { changes: all, desired: resolved } = await planWithState(
     api,
@@ -167,21 +242,66 @@ async function prepare(args: string[], file: string, defaults: Partial<Api> = {}
     args.includes("--prune"),
     state,
   );
-  const onDrift = opt(args, "--on-drift") ?? "overwrite";
-  if (!["overwrite", "adopt", "fail"].includes(onDrift))
-    throw new Error("--on-drift must be overwrite, adopt or fail");
+  const rootRel = (loaded.parts[0] as { rel: string }).rel;
+  // the file an item is defined in, only when it is not the root file
+  const origin = (c: Change) => {
+    const f = originOf(loaded.origins, c.kind, (c.desired ?? {}) as Item);
+    return f && f !== rootRel ? f : undefined;
+  };
+  const fileOf = (c: Change) => originOf(loaded.origins, c.kind, (c.desired ?? {}) as Item);
   const drifted = all.filter((c) => c.drift);
-  const changes = targeted(
-    onDrift === "adopt" ? all.filter((c) => !c.drift) : all,
-    opts(args, "--target"),
+  const targetFile = opt(args, "--target-file");
+  let wanted: string | undefined;
+  if (targetFile !== undefined) {
+    const root = dirname(resolve(file));
+    wanted = relative(root, resolve(targetFile)).split("\\").join("/");
+    if (!loaded.parts.some((p) => p.rel === wanted))
+      throw new Error(
+        `--target-file ${targetFile}: not part of this config (files: ${loaded.parts.map((p) => p.rel).join(", ")})`,
+      );
+  }
+  const changes = targetedFile(
+    targeted(onDrift === "adopt" ? all.filter((c) => !c.drift) : all, opts(args, "--target")),
+    fileOf,
+    wanted,
   );
   const policy = await fetchPolicy(api);
   const sens = policy.requireApproval ? sensitive(policy, changes) : [];
   const digest = planDigest(changes);
-  return { api, env, resolved, changes, drifted, onDrift, sens, digest };
+  return {
+    api,
+    env,
+    resolved,
+    changes,
+    drifted,
+    onDrift,
+    sens,
+    digest,
+    loaded,
+    origin,
+    targetFile,
+  };
 }
 
 export async function runConfig(
+  cmd: string,
+  argv: string[],
+  io: IO,
+  defaults: Partial<Api> = {},
+): Promise<number> {
+  try {
+    return await runConfigChecked(cmd, argv, io, defaults);
+  } catch (e) {
+    if (!(e instanceof InvalidConfig)) throw e;
+    for (const p of e.problems) io.err(`${formatProblem(p)}\n`);
+    io.err(
+      `${e.problems.length} problem(s); nothing was planned or applied (bivrotha config validate lists them)\n`,
+    );
+    return EXIT.INVALID;
+  }
+}
+
+async function runConfigChecked(
   cmd: string,
   argv: string[],
   io: IO,
@@ -193,7 +313,14 @@ export async function runConfig(
   const rest = savedText ? [...argv, ...savedPlanArgs(savedText, argv)] : argv;
   const file = positional(rest);
   if (!file) throw new Error(`usage: bivrotha ${cmd} <config.yaml> --api <url>`);
-  const p = await prepare(rest, file, defaults);
+  let p = await prepare(rest, file, defaults);
+  // --on-drift adopt --write: put the live values into the files, then plan again from them
+  let adoption: AdoptResult | undefined;
+  const adoptedFrom = p.drifted;
+  if (rest.includes("--write") && adoptedFrom.length) {
+    adoption = adoptWrite(adoptedFrom, p.loaded, displayer(file));
+    if (adoption.files.length) p = await prepare(rest, file, defaults);
+  }
   if (savedText) checkSavedPlan(savedText, p.digest);
   const mode = outputMode(parseArgs(rest));
   let approvalNote: string | undefined;
@@ -216,6 +343,7 @@ export async function runConfig(
           file,
           env: p.env ?? null,
           targets: opts(rest, "--target"),
+          ...(p.targetFile ? { targetFile: p.targetFile } : {}),
           digest: p.digest,
           changes: p.changes.map((c) => ({ op: c.op, kind: c.kind, name: c.name })),
         },
@@ -229,7 +357,12 @@ export async function runConfig(
   if (md)
     writeFileSync(
       md,
-      formatMarkdown(p.changes, { digest: p.digest, approval: approvalNote, env: p.env }),
+      formatMarkdown(p.changes, {
+        digest: p.digest,
+        approval: approvalNote,
+        env: p.env,
+        origin: p.origin,
+      }),
     );
   if (mode === "csv")
     io.out(
@@ -243,8 +376,23 @@ export async function runConfig(
       render(
         {
           digest: p.digest,
-          changes: p.changes.map(({ desired: _d, live: _l, ...c }) => c),
-          drifted: p.drifted.map((c) => `${c.kind}/${c.name}`),
+          changes: p.changes.map(({ desired: d, live: _l, ...c }) => {
+            const file = p.origin({ desired: d, ...c } as Change);
+            // a created item has no field diff: show what will be written, secrets hidden
+            return {
+              ...c,
+              ...(c.op === "create" && d ? { desired: redactItem(d) } : {}),
+              ...(file ? { file } : {}),
+            };
+          }),
+          drifted: (adoption ? adoptedFrom : p.drifted).map((c) => `${c.kind}/${c.name}`),
+          ...(adoption
+            ? {
+                adopted: adoption.adopted,
+                skipped: adoption.skipped,
+                notAdopted: adoption.notAdopted,
+              }
+            : {}),
           approval: p.sens.length
             ? { required: true, id: approved?.id ?? null }
             : { required: false },
@@ -254,7 +402,7 @@ export async function runConfig(
       ),
     );
   else {
-    io.out(formatPlan(p.changes));
+    io.out(formatPlan(p.changes, p.origin));
     if (notes.length) io.out(`${notes.map((n) => `  ${n}`).join("\n")}\n`);
     if (approvalNote) io.out(`${approvalNote}\n`);
   }
@@ -262,7 +410,8 @@ export async function runConfig(
     io.err(`${p.drifted.length} resource(s) edited outside config; refusing (--on-drift fail)\n`);
     return 1;
   }
-  if (p.drifted.length && p.onDrift === "adopt")
+  if (adoption) reportAdoption(adoption, adoptedFrom, io);
+  else if (p.drifted.length && p.onDrift === "adopt")
     io.err(
       `Kept ${p.drifted.length} dashboard edit(s). Paste these live values into your config:\n${adoptYaml(p.drifted)}`,
     );
@@ -299,6 +448,22 @@ export async function runConfig(
     locked: !rest.includes("--no-lock"),
   });
   return 0;
+}
+
+/** What `--write` did: the fields written, and the edits that stay for the user to place by hand. */
+function reportAdoption(r: AdoptResult, drifted: Change[], io: IO): void {
+  io.err(formatAdopted(r));
+  for (const n of r.notAdopted) io.err(`not adopted: ${n.reason}\n`);
+  if (!r.skipped.length) return;
+  const only = new Map<string, string[]>();
+  for (const x of r.skipped) {
+    const k = `${x.kind}/${x.name}`;
+    only.set(k, [...(only.get(k) ?? []), x.field]);
+  }
+  const why = r.skipped.map((x) => `  ${x.kind}/${x.name}.${x.field}: ${x.reason}`).join("\n");
+  io.err(
+    `Kept ${r.skipped.length} dashboard edit(s) that could not be written to a file:\n${why}\nPaste these live values by hand:\n${adoptYaml(drifted, only)}`,
+  );
 }
 
 async function approval(rest: string[], io: IO, defaults: Partial<Api> = {}): Promise<number> {

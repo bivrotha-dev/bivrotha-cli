@@ -93,9 +93,14 @@ bivrotha query json '{"kind":"funnel","steps":["signup","purchase"],"by":"utm_so
   Prints "data up to <time>" on stderr: how fresh the answer is.`,
   plan: `bivrotha plan <config.yaml> [--env <name>] [--var k=v]... [--prune] [--on-drift overwrite|adopt|fail]
            [--detailed-exitcode] [--json] [--markdown <file>] [--target kind[/name]]...
-           [--out plan.json]
+           [--target-file <path>] [--allow-outside] [--out plan.json]
+           [--on-drift adopt --write]
   Diff the config against the live workspace; exit 2 on changes with --detailed-exitcode.
-  --target limits the plan to one kind or resource; --out saves it for \`apply --plan\`.
+  Checks the file first like \`bivrotha config validate\` (exit 5 on problems).
+  --target limits the plan to one kind or resource; --target-file to the items of one included file;
+  --out saves it for \`apply --plan\`. \`include:\` splits the config over files.
+  --on-drift adopt --write puts the live value of every field edited outside config into the file it
+  came from (comments and layout kept) and plans again from it.
   Secrets only by reference: \${env:NAME}, \${file:./path}, \${vault:kv/data/path#field}. Variables: \${var:name}.
   JSON Schema for editors: https://bivrotha.com/schemas/config.v1.json
 Resource kinds:
@@ -105,10 +110,17 @@ ${kindsHelp()}`,
   approval: `bivrotha approval request <config.yaml> (plan flags) [--comment <text>]   ask a second person to approve this plan
 bivrotha approval approve|reject <id> [--comment <text>]`,
   experiments: FLAGS_HELP.replaceAll("net ", "bivrotha "),
-  export:
-    "bivrotha export [--out bivrotha.yaml] [--kinds properties,sources,...] [--format yaml|json]\n  Write the live account as config as code. Secrets become ${env:...} references. `pull` is an alias.",
-  promote:
-    "bivrotha promote <fromEnv> <toEnv> [--kinds schemas,audiences,flags] [--dry-run] [--yes]   copy config between environments (never deletes)",
+  export: `bivrotha export [--out bivrotha.yaml] [--kinds properties,sources,...] [--format yaml|json]
+bivrotha export --split <dir> [--out bivrotha.yaml] [--kinds ...]   one <kind>.yaml per kind and schemas/<event>.schema.json per schema, plus a root file that includes them
+  Write the live account as config as code. Secrets become \${env:...} references. \`pull\` is an alias.
+  \`--kinds flags --out flags.yaml\` is a partial export.`,
+  promote: `bivrotha promote <fromEnv> <toEnv> [--kinds eventPolicy,flags,...] [--dry-run] [--yes] [--confirm-env prod]
+           [--json] [--markdown <file>] [--detailed-exitcode]
+  Copy the property-scoped config (eventPolicy, sdkConfig, consent, flags) of one environment's property
+  to another's: the field-level diff \`plan\` shows, then a prompt. Creates and updates, never deletes.
+  Environment-specific fields (the sdkConfig endpoint) are kept as the target has them. Kinds that are
+  org-wide (schemas, audiences, journeys...) are shared by every property: nothing to copy.
+  A prod target needs --confirm-env prod. Exit 2 on changes with --detailed-exitcode.`,
   generate: `bivrotha generate (<schema-dir> | --live | --registry <url>) --out <dir|file>
            [--format ts|ts-augment|zod|swift|kotlin|python|go|dart|json-schema|proto]
            [--register[=@bivrotha/sdk,@bivrotha/node,@bivrotha/react-native] | --no-register] [--validators] [--watch]
@@ -172,7 +184,7 @@ Resources (list|get|create|update|delete, plus actions)
   schemas vocabulary install [version] [--merge], keys rotate|revoke <id>, tokens revoke <id>, properties verify <id>, destinations test <id>,
   journeys run <id>, models run <id>, experiments start|stop|results <id>, catalog-feeds run <id>
 Config as code
-  plan, apply, export (pull), promote, generate, schema validate|import|compat, import <vendor>
+  plan, apply, config validate|fmt, export (pull), promote, generate, schema validate|import|compat, import <vendor>
 Tools
   api <METHOD> /path, webhooks listen|verify|sign|trigger, completion bash|zsh|fish, version
 

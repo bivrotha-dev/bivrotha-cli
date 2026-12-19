@@ -1,12 +1,21 @@
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { run } from "../cli.ts";
+import { splitFiles } from "../commands/config.ts";
 import { applyChanges, planAgainstLive, sensitive } from "./client.ts";
 import { adoptYaml, checkSavedPlan, formatMarkdown, savedPlanArgs, targeted } from "./command.ts";
 import { flagBody, flagGuardrailError, KINDS } from "./kinds.ts";
-import { checkSecrets, loadConfig, mergeOverlay } from "./load.ts";
+import {
+  checkSecrets,
+  expandGlob,
+  loadConfig,
+  loadFull,
+  loadRaw,
+  loadWithOrigins,
+  mergeOverlay,
+} from "./load.ts";
 import {
   comparedFields,
   configFromRaw,
@@ -15,7 +24,17 @@ import {
   planDigest,
   resourceDigest,
 } from "./plan.ts";
-import { parseYaml, stringifyYaml } from "./yaml.ts";
+import { formatProblem, validateConfig } from "./validate.ts";
+import {
+  formatYaml,
+  ParseError,
+  parseJsonDoc,
+  parseYaml,
+  parseYamlDoc,
+  patchJson,
+  patchYaml,
+  stringifyYaml,
+} from "./yaml.ts";
 
 const P1 = "11111111-1111-1111-1111-111111111111";
 const dir = () => mkdtempSync(join(tmpdir(), "bv-cfg-"));
@@ -367,7 +386,10 @@ describe("adapters", () => {
     const schema = JSON.parse(readFileSync("schema/config.v1.json", "utf8"));
     expect(
       Object.keys(schema.properties)
-        .filter((k) => !["$schema", "version", "variables", "environments"].includes(k))
+        .filter(
+          (k) =>
+            !["$schema", "version", "include", "defaults", "variables", "environments"].includes(k),
+        )
         .sort(),
     ).toEqual([...KINDS].sort());
   });
@@ -375,7 +397,8 @@ describe("adapters", () => {
   it("docs name every kind the schema has (CFG-2)", () => {
     const schema = JSON.parse(readFileSync("schema/config.v1.json", "utf8"));
     const kinds = Object.keys(schema.properties).filter(
-      (k) => !["$schema", "version", "variables", "environments"].includes(k),
+      (k) =>
+        !["$schema", "version", "include", "defaults", "variables", "environments"].includes(k),
     );
     const readme = readFileSync("README.md", "utf8");
     const lists = [
@@ -468,7 +491,7 @@ describe("state, drift and approvals", () => {
     const d = dir();
     const file = join(d, "c.yaml");
     const md = join(d, "plan.md");
-    writeFileSync(file, "identityRules:\n  priority: [email]\n");
+    writeFileSync(file, "identityRules:\n  priority: [account_id]\n");
     const io = { out: () => {}, err: () => {} };
     expect(
       await run(
@@ -545,5 +568,604 @@ describe("flag rollout guardrails in config (FLG-7)", () => {
     expect(b).toMatchObject({ key: "f", guardrails: ok.guardrails, guardrail_baseline_days: 7 });
     expect(b).not.toHaveProperty("guardrail_result");
     expect(b).not.toHaveProperty("killed_at");
+  });
+});
+
+/** Writes `rel` (with its directories) under `root`. */
+const put = (root: string, rel: string, text: string) => {
+  mkdirSync(dirname(join(root, rel)), { recursive: true });
+  writeFileSync(join(root, rel), text);
+  return join(root, rel);
+};
+const fileIo = () => {
+  const out: string[] = [];
+  return {
+    out,
+    io: { out: (s: string) => void out.push(s), err: (s: string) => void out.push(s) },
+  };
+};
+const noNetwork = () =>
+  vi.stubGlobal("fetch", () => {
+    throw new Error("the network must not be used");
+  });
+const flagYaml = (name: string, extra = "") =>
+  `flags:\n  - name: ${name}\n    property: web\n    enabled: true\n    default_variant: on\n${extra}`;
+
+describe("yaml anchors, aliases and merge keys (DX-62)", () => {
+  it("resolves anchors on maps, lists and scalars, and merge keys", () => {
+    const v = parseYaml(`
+defaults: &d
+  purposes: [analytics]
+  tags: &t [a, b]
+sources:
+  - name: web
+    <<: *d
+  - name: app
+    <<: [*d, {tags: [z], extra: 1}]
+    tags: *t
+    kMin: &k 5
+  - name: other
+    kMin: *k
+`) as { sources: Record<string, unknown>[] };
+    expect(v.sources).toEqual([
+      { purposes: ["analytics"], tags: ["a", "b"], name: "web" },
+      { purposes: ["analytics"], tags: ["a", "b"], extra: 1, name: "app", kMin: 5 },
+      { name: "other", kMin: 5 },
+    ]);
+  });
+  it("copies aliased values, so a later edit does not reach the anchor", () => {
+    const v = parseYaml("a: &x {k: [1]}\nb: *x\n") as { a: { k: number[] }; b: { k: number[] } };
+    v.b.k.push(2);
+    expect(v.a.k).toEqual([1]);
+  });
+  it("lets explicit keys beat merged ones, and the first merge source beat the later", () => {
+    expect(
+      parseYaml("a: &a {x: 1, y: 1}\nb: &b {x: 2, z: 2}\nc:\n  <<: [*a, *b]\n  y: 9\n"),
+    ).toMatchObject({ c: { x: 1, y: 9, z: 2 } });
+  });
+  it("reports line and column of what it rejects", () => {
+    const at = (src: string) => {
+      try {
+        parseYaml(src);
+      } catch (e) {
+        if (e instanceof ParseError) return `${e.line}:${e.col} ${e.reason}`;
+      }
+      return "no error";
+    };
+    expect(at("a: 1\nb: !!str 5\n")).toMatch(/^2:4 .*tag/);
+    expect(at("a: 1\nb: *nope\n")).toMatch(/^2:4 .*nope/);
+    expect(at("a: 1\n---\nb: 2\n")).toMatch(/^2:1 .*document/);
+    expect(at("a:\n  b: [1,\n    2]\n")).toMatch(/^2:/);
+    expect(at("a: 1\nb:\n  <<: 5\n")).toMatch(/^3:/);
+  });
+  it("records where each key and item was written", () => {
+    const d = parseYamlDoc("flags:\n  - name: a\n    rollout_pct: 5\n  - name: b\n");
+    expect(d.at(["flags", 0, "rollout_pct"])).toMatchObject({ line: 3, col: 5 });
+    expect(d.at(["flags", 1])).toMatchObject({ line: 4, col: 3 });
+    expect(() => parseJsonDoc('{"a": }')).toThrow(/line 1/);
+  });
+  it("keeps files that parsed before parsing to the same value", () => {
+    expect(parseYaml("a: \"*.x.test\"\nb: '&c'\nc: 1.5\nd: ~\ne: [a, {b: c}]\n")).toEqual({
+      a: "*.x.test",
+      b: "&c",
+      c: 1.5,
+      d: null,
+      e: ["a", { b: "c" }],
+    });
+  });
+});
+
+describe("config validate (DX-62)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("accepts anchors and merge keys with the network off", async () => {
+    noNetwork();
+    const file = put(
+      dir(),
+      "bivrotha.yaml",
+      "version: 1\ndefaults: &d {purposes: [analytics]}\nsources:\n  - name: web\n    <<: *d\n  - name: app\n    <<: *d\n",
+    );
+    expect(await validateConfig(file)).toEqual([]);
+    const { out, io } = fileIo();
+    expect(await run(["config", "validate", file], io)).toBe(0);
+    expect(out.join("")).toMatch(/^ok$/m);
+    expect((await loadConfig(file)).sources?.map((s) => s.purposes)).toEqual([
+      ["analytics"],
+      ["analytics"],
+    ]);
+  });
+
+  it("names the line of a flag that names a missing audience, and exits 5", async () => {
+    noNetwork();
+    const d = dir();
+    const file = put(
+      d,
+      "bivrotha.yaml",
+      `audiences:\n  - name: vip\n    definition: {a: 1}\n${flagYaml("checkout_v2", "    audience: ghost\n")}`,
+    );
+    const { out, io } = fileIo();
+    expect(await run(["config", "validate", file], io)).toBe(5);
+    expect(out.join("")).toMatch(/:9:5 flags\[0\]\.audience .*ghost/);
+    const p = fileIo();
+    expect(await run(["plan", file, "--api", "http://x", "--org", "o1"], p.io)).toBe(5);
+    expect(p.out.join("")).toMatch(/:9:5 flags\[0\]\.audience/);
+    // a kind the file does not manage is not checked: the audience may live in the dashboard
+    const loose = put(d, "loose.yaml", flagYaml("a", "    audience: ghost\n"));
+    expect(await validateConfig(loose)).toEqual([]);
+  });
+
+  it("checks the schema and each kind's own rules, with positions", async () => {
+    const file = put(
+      dir(),
+      "bivrotha.yaml",
+      "flags:\n  - name: a\n    property: web\n    enabled: yes\n    default_variant: on\n    rollout_pct: 150\nnope: []\n",
+    );
+    const lines = (await validateConfig(file)).map(formatProblem);
+    expect(lines).toContain("bivrotha.yaml:4:5 flags[0].enabled must be boolean");
+    expect(lines).toContain("bivrotha.yaml:6:5 flags[0].rollout_pct must be at most 100");
+    expect(lines.some((l) => /^bivrotha.yaml:7:1 nope unknown resource kind/.test(l))).toBe(true);
+  });
+
+  it("does not need a secret to be set, and --json lists the problems", async () => {
+    noNetwork();
+    const d = dir();
+    const ok = put(
+      d,
+      "ok.yaml",
+      'destinations:\n  - name: h\n    catalogId: webhook\n    config: {apiKey: "${env:NOT_SET_ANYWHERE}"}\n',
+    );
+    expect(await validateConfig(ok, { environ: {} })).toEqual([]);
+    const bad = put(d, "bad.yaml", "flags:\n  - name: a\n    enabled: true\n");
+    const { out, io } = fileIo();
+    expect(await run(["config", "validate", bad, "--json"], io)).toBe(5);
+    const rows = JSON.parse(out.join("")) as { line: number; path: string; rule: string }[];
+    expect(rows.map((r) => r.path)).toEqual(expect.arrayContaining(["flags[0].default_variant"]));
+    expect(rows[0]).toMatchObject({ rule: "schema" });
+  });
+
+  it("reports a syntax error with the file and place", async () => {
+    const file = put(dir(), "x.yaml", "flags:\n  - name: a\n    when: !!str x\n");
+    expect((await validateConfig(file)).map(formatProblem)).toEqual([
+      expect.stringMatching(/^x.yaml:3:\d+ .*tag/),
+    ]);
+  });
+
+  it("checks an environment overlay for the --env it is used with", async () => {
+    const file = put(
+      dir(),
+      "c.yaml",
+      `${flagYaml("a")}environments:\n  prod:\n    flags:\n      - name: a\n        rollout_pct: 500\n`,
+    );
+    expect(await validateConfig(file)).toEqual([]);
+    expect((await validateConfig(file, { env: "prod" })).map(formatProblem)).toEqual([
+      expect.stringMatching(/^c.yaml:10:9 .*rollout_pct must be at most 100/),
+    ]);
+  });
+});
+
+describe("config fmt (DX-62)", () => {
+  const messy = `# yaml-language-server: $schema=https://bivrotha.com/schemas/config.v1.json
+# my workspace
+
+flags:
+    - name:   a
+      property: web
+      # about rollout
+      rules:
+          x: 1
+      text: |
+          line1
+
+            indented
+
+
+# who is in
+audiences:
+- name: vip
+  definition: {a: 1}
+version:   1
+include: ["a/*.yaml"]
+`;
+  const kinds = [...KINDS] as string[];
+  it("puts keys in canonical order, keeps comments, and is idempotent", () => {
+    const out = formatYaml(messy, kinds);
+    expect(out.indexOf("version")).toBeLessThan(out.indexOf("include:"));
+    expect(out.indexOf("include:")).toBeLessThan(out.indexOf("audiences:"));
+    expect(out.indexOf("audiences:")).toBeLessThan(out.indexOf("flags:"));
+    expect(out).toContain("# who is in\naudiences:");
+    expect(out).toContain("# about rollout");
+    expect(out.startsWith("# yaml-language-server:")).toBe(true);
+    expect(out.endsWith("\n")).toBe(true);
+    expect(formatYaml(out, kinds)).toBe(out);
+    const norm = (v: unknown) => JSON.stringify(v, Object.keys(v as object).sort());
+    expect(Object.keys(parseYaml(out) as object).sort()).toEqual(
+      Object.keys(parseYaml(messy) as object).sort(),
+    );
+    expect(norm({ b: 1, a: 2 })).toBe('{"a":2,"b":1}');
+    expect(parseYaml(out)).toEqual(parseYaml(messy));
+  });
+  it("keeps anchors and merge keys as written", () => {
+    const src = "defaults: &d {purposes: [analytics]}\nsources:\n  - name: a\n    <<: *d\n";
+    expect(formatYaml(src, kinds)).toBe(src.replace("\nsources:", "\n\nsources:"));
+  });
+  it("--check, --write and printing through the command", async () => {
+    const d = dir();
+    const file = put(d, "c.yaml", messy);
+    expect(await run(["config", "fmt", file, "--check"], fileIo().io)).toBe(1);
+    expect(readFileSync(file, "utf8")).toBe(messy);
+    const b = fileIo();
+    expect(await run(["config", "fmt", file], b.io)).toBe(0);
+    expect(b.out.join("")).toBe(formatYaml(messy, kinds));
+    expect(await run(["config", "fmt", file, "--write"], fileIo().io)).toBe(0);
+    expect(await run(["config", "fmt", file, "--check"], fileIo().io)).toBe(0);
+    expect(await run(["config", "fmt", file, "--check", "--write"], fileIo().io)).toBe(2);
+    expect(await run(["config", "fmt", put(d, "bad.yaml", "a: !x 1\n")], fileIo().io)).toBe(5);
+  });
+  it("sorts the top-level keys of a JSON file", async () => {
+    const file = put(dir(), "c.json", '{"flags": [], "version": 1}');
+    expect(await run(["config", "fmt", file, "--write"], fileIo().io)).toBe(0);
+    expect(Object.keys(JSON.parse(readFileSync(file, "utf8")))).toEqual(["version", "flags"]);
+  });
+});
+
+describe("include (DX-70)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const SCHEMA = {
+    type: "object",
+    title: "order_completed",
+    properties: { total: { type: "number" } },
+  };
+  const split = (d: string) => {
+    put(d, "bivrotha.yaml", 'version: 1\ninclude: ["config/*.yaml", "schemas/*.schema.json"]\n');
+    put(d, "config/flags.yaml", flagYaml("checkout_v2"));
+    put(d, "config/audiences.yaml", "audiences:\n  - name: vip\n    definition: {a: 1}\n");
+    put(d, "schemas/order_completed.schema.json", JSON.stringify(SCHEMA));
+    return join(d, "bivrotha.yaml");
+  };
+
+  it("expands globs in sorted order and records the file of every item", async () => {
+    const d = dir();
+    const file = split(d);
+    const { config, loaded } = await loadWithOrigins(file);
+    expect(loaded.parts.map((p) => p.rel)).toEqual([
+      "bivrotha.yaml",
+      "config/audiences.yaml",
+      "config/flags.yaml",
+      "schemas/order_completed.schema.json",
+    ]);
+    expect(Object.keys(config).sort()).toEqual(["audiences", "flags", "schemas"]);
+    expect(
+      loaded.origins.get("flags/web/checkout_v2") ?? loaded.origins.get("flags/checkout_v2"),
+    ).toBe("config/flags.yaml");
+    expect(expandGlob(d, "config/*.yaml").map((f) => f.slice(d.length))).toEqual([
+      "/config/audiences.yaml",
+      "/config/flags.yaml",
+    ]);
+  });
+
+  it("plan prints the file of each item, and --target-file limits the plan to one file", async () => {
+    vi.stubGlobal("fetch", fakeApi().http);
+    const file = split(dir());
+    const a = fileIo();
+    expect(await run(["plan", file, "--api", "http://x", "--org", "o1"], a.io)).toBe(0);
+    expect(a.out.join("")).toContain("+ flags/checkout_v2 (config/flags.yaml)");
+    expect(a.out.join("")).toContain("(schemas/order_completed.schema.json)");
+    const b = fileIo();
+    const target = join(dirname(file), "config/flags.yaml");
+    expect(
+      await run(["plan", file, "--api", "http://x", "--org", "o1", "--target-file", target], b.io),
+    ).toBe(0);
+    expect(b.out.join("")).toContain("flags/checkout_v2");
+    expect(b.out.join("")).not.toContain("audiences/vip");
+    const c = fileIo();
+    expect(
+      await run(
+        ["plan", file, "--api", "http://x", "--org", "o1", "--target-file", "nope.yaml"],
+        c.io,
+      ),
+    ).toBe(1);
+  });
+
+  it("turns a *.schema.json file into the same schemas item as writing it inline", async () => {
+    const d = dir();
+    const file = split(d);
+    const inline = put(
+      d,
+      "inline.yaml",
+      `schemas:\n  - name: order_completed\n    jsonSchema: ${JSON.stringify(SCHEMA)}\n`,
+    );
+    const a = (await loadConfig(file)).schemas;
+    const b = (await loadConfig(inline)).schemas;
+    expect(a).toEqual(b);
+    expect(
+      plan({ schemas: b ?? [] }, { schemas: [{ name: "order_completed", jsonSchema: SCHEMA }] }),
+    ).toEqual([]);
+  });
+
+  it("refuses an item defined in two files, naming both, with exit 1 from plan", async () => {
+    const d = dir();
+    put(d, "bivrotha.yaml", 'include: ["config/*.yaml"]\n');
+    put(d, "config/a.yaml", flagYaml("checkout_v2"));
+    put(d, "config/b.yaml", flagYaml("checkout_v2"));
+    const file = join(d, "bivrotha.yaml");
+    await expect(loadConfig(file)).rejects.toThrow(
+      /checkout_v2 defined in both config\/a.yaml and config\/b.yaml/,
+    );
+    const { out, io } = fileIo();
+    vi.stubGlobal("fetch", fakeApi().http);
+    expect(await run(["plan", file, "--api", "http://x", "--org", "o1"], io)).toBe(1);
+    expect(out.join("")).toMatch(/config\/a.yaml and config\/b.yaml/);
+  });
+
+  it("stops at an include cycle and at too deep a nest", async () => {
+    const d = dir();
+    put(d, "a.yaml", 'include: ["b.yaml"]\n');
+    put(d, "b.yaml", 'include: ["a.yaml"]\n');
+    await expect(loadConfig(join(d, "a.yaml"))).rejects.toThrow(/cycle/);
+    const deep = dir();
+    for (let i = 0; i < 7; i++) put(deep, `l${i}.yaml`, `include: ["l${i + 1}.yaml"]\n`);
+    put(deep, "l7.yaml", "version: 1\n");
+    await expect(loadConfig(join(deep, "l0.yaml"))).rejects.toThrow(/deep/);
+  });
+
+  it("will not leave the root directory unless allowed", async () => {
+    const d = dir();
+    put(d, "shared/flags.yaml", flagYaml("shared_flag"));
+    put(d, "app/bivrotha.yaml", 'include: ["../shared/*.yaml"]\n');
+    const file = join(d, "app/bivrotha.yaml");
+    await expect(loadConfig(file)).rejects.toThrow(/--allow-outside/);
+    expect((await loadConfig(file, { allowOutside: true })).flags?.[0]?.name).toBe("shared_flag");
+  });
+
+  it("errors on a missing literal include and a titleless schema, and warns on an empty glob", async () => {
+    const d = dir();
+    put(d, "a.yaml", 'include: ["missing.yaml"]\n');
+    await expect(loadConfig(join(d, "a.yaml"))).rejects.toThrow(/missing.yaml/);
+    put(d, "g.yaml", 'include: ["nothing/*.yaml"]\n');
+    expect((await loadFull(join(d, "g.yaml"))).warnings.join("\n")).toMatch(/nothing\/\*.yaml/);
+    put(d, "s/untitled.schema.json", '{"type":"object"}');
+    put(d, "h.yaml", 'include: ["s/*.schema.json"]\n');
+    await expect(loadConfig(join(d, "h.yaml"))).rejects.toThrow(/title/);
+  });
+
+  it("applies --env overlays to included files, and a glob skips the overlay itself", async () => {
+    const d = dir();
+    put(d, "bivrotha.yaml", 'include: ["config/*.yaml"]\n');
+    put(d, "config/flags.yaml", flagYaml("a", "    rollout_pct: 5\n"));
+    put(
+      d,
+      "config/flags.prod.yaml",
+      "flags:\n  - name: a\n    property: web\n    rollout_pct: 50\n",
+    );
+    const file = join(d, "bivrotha.yaml");
+    const base = await loadConfig(file);
+    expect(base.flags).toHaveLength(1);
+    expect(base.flags?.[0]?.rollout_pct).toBe(5);
+    expect((await loadConfig(file, { env: "prod" })).flags?.[0]?.rollout_pct).toBe(50);
+  });
+
+  it("export --split output loads back to the same config", async () => {
+    const live = {
+      flags: [{ name: "a", property: "web", enabled: true, default_variant: "on" }],
+      schemas: [{ name: "order_completed", jsonSchema: SCHEMA }],
+    };
+    const d = dir();
+    const { files, root } = splitFiles(live, {
+      dir: join(d, "cfg"),
+      root: join(d, "bivrotha.yaml"),
+      json: false,
+      header: "",
+    });
+    for (const [f, t] of files) put(join(d, "cfg"), f, t);
+    const file = put(d, "bivrotha.yaml", root);
+    expect(await loadRaw(file)).toMatchObject(live);
+  });
+});
+
+describe("patchYaml and adopt --write (DX-72)", () => {
+  const src = `# yaml-language-server: $schema=x
+version: 1
+
+# the flags
+flags:
+  - name: checkout_v2   # the flag
+    property: web
+    enabled: true
+    rollout_pct: 10   # ramp slowly
+
+    default_variant: on
+    rules:
+      x: 1
+    audience: vip
+  - name: other
+    property: web
+    enabled: true
+    default_variant: on
+    rollout_pct: \${var:pct}
+audiences:
+  - name: vip
+    definition: {a: 1}
+`;
+  const lines = (t: string) => t.split("\n");
+  const named = (n: string) => (i: Record<string, unknown>) => i.name === n;
+
+  it("changes only the lines of the field and keeps a trailing comment", () => {
+    const r = patchYaml(src, "flags", named("checkout_v2"), { rollout_pct: 25 });
+    expect(r.matched).toBe(true);
+    expect(r.skipped).toEqual([]);
+    const a = lines(src);
+    const b = lines(r.text);
+    expect(b).toHaveLength(a.length);
+    expect(a.map((l, i) => [l, b[i]]).filter(([x, y]) => x !== y)).toEqual([
+      ["    rollout_pct: 10   # ramp slowly", "    rollout_pct: 25   # ramp slowly"],
+    ]);
+  });
+  it("replaces list and nested map values, and appends a field that is absent", () => {
+    const r = patchYaml(src, "flags", named("checkout_v2"), {
+      rules: { x: 2, y: [1, 2] },
+      variants: [{ key: "on", weight: 1 }],
+    });
+    expect(parseYaml(r.text)).toMatchObject({
+      flags: [
+        {
+          name: "checkout_v2",
+          rules: { x: 2, y: [1, 2] },
+          variants: [{ key: "on", weight: 1 }],
+          audience: "vip",
+        },
+        { name: "other" },
+      ],
+    });
+    expect(lines(r.text)).toContain("  - name: other");
+  });
+  it("leaves a variable reference, a flow-style item and write-only fields alone", () => {
+    const r = patchYaml(src, "flags", named("other"), { rollout_pct: 5 });
+    expect(r.text).toBe(src);
+    expect(r.skipped).toEqual(["rollout_pct"]);
+    const w = patchYaml(
+      src,
+      "flags",
+      named("checkout_v2"),
+      { token: "x" },
+      { writeOnly: ["token"] },
+    );
+    expect(w.text).toBe(src);
+    const flow = "flags:\n  - {name: a, rollout_pct: 1}\n";
+    expect(patchYaml(flow, "flags", named("a"), { rollout_pct: 2 })).toMatchObject({
+      text: flow,
+      skipped: ["rollout_pct"],
+    });
+  });
+  it("is idempotent", () => {
+    const once = patchYaml(src, "flags", named("checkout_v2"), {
+      rollout_pct: 25,
+      enabled: false,
+    }).text;
+    expect(
+      patchYaml(once, "flags", named("checkout_v2"), { rollout_pct: 25, enabled: false }).text,
+    ).toBe(once);
+  });
+  it("patches a singleton map, a nested overlay block and CRLF files", () => {
+    const one = "eventPolicy:\n  property: web # p\n  piiMode: flag\n";
+    expect(patchYaml(one, "eventPolicy", () => true, { piiMode: "redact" }).text).toBe(
+      "eventPolicy:\n  property: web # p\n  piiMode: redact\n",
+    );
+    const env = "environments:\n  prod:\n    flags:\n      - name: a\n        rollout_pct: 5\n";
+    expect(
+      patchYaml(env, "flags", named("a"), { rollout_pct: 7 }, { under: ["environments", "prod"] })
+        .text,
+    ).toBe(env.replace("5", "7"));
+    const crlf = "flags:\r\n  - name: a\r\n    n: 1\r\n";
+    expect(patchYaml(crlf, "flags", named("a"), { n: 2 }).text).toBe(
+      "flags:\r\n  - name: a\r\n    n: 2\r\n",
+    );
+  });
+  it("patches a JSON file", () => {
+    const r = patchJson('{"flags":[{"name":"a","n":1}]}', "flags", named("a"), { n: 2 });
+    expect(JSON.parse(r.text)).toEqual({ flags: [{ name: "a", n: 2 }] });
+  });
+
+  const flagFile = (extra = "") =>
+    flagYaml("checkout_v2", `    rollout_pct: 10   # ramp slowly\n${extra}`);
+  async function drifted(file: string, extra: string[] = []) {
+    const f = fakeApi();
+    vi.stubGlobal("fetch", f.http);
+    const args = [file, "--api", "http://x", "--org", "o1", ...extra];
+    expect(await run(["apply", ...args, "--yes", "--confirm-env", "prod"], fileIo().io)).toBe(0);
+    (f.st.flags[P1]?.[0] as Record<string, unknown>).rollout_pct = 25;
+    return { f, args };
+  }
+
+  it("--on-drift adopt --write puts the live value in the file and the next plan has no changes", async () => {
+    const file = put(dir(), "bivrotha.yaml", flagFile());
+    const { args } = await drifted(file);
+    const before = readFileSync(file, "utf8");
+    const { out, io } = fileIo();
+    expect(
+      await run(["plan", ...args, "--on-drift", "adopt", "--write", "--detailed-exitcode"], io),
+    ).toBe(0);
+    expect(out.join("")).toMatch(
+      /adopted 1 field\(s\) in .*bivrotha.yaml: flags\/checkout_v2.*rollout_pct/,
+    );
+    const after = readFileSync(file, "utf8");
+    expect(
+      lines(before)
+        .map((l, i) => [l, lines(after)[i]])
+        .filter(([x, y]) => x !== y),
+    ).toEqual([["    rollout_pct: 10   # ramp slowly", "    rollout_pct: 25   # ramp slowly"]]);
+    expect(await run(["plan", ...args, "--detailed-exitcode"], fileIo().io)).toBe(0);
+  });
+
+  it("--write without --on-drift adopt is an error", async () => {
+    const file = put(dir(), "c.yaml", flagFile());
+    vi.stubGlobal("fetch", fakeApi().http);
+    const { out, io } = fileIo();
+    expect(await run(["plan", file, "--api", "http://x", "--org", "o1", "--write"], io)).toBe(1);
+    expect(out.join("")).toMatch(/--write needs --on-drift adopt/);
+  });
+
+  it("writes to the overlay that set the value", async () => {
+    const file = put(
+      dir(),
+      "bivrotha.yaml",
+      `${flagFile()}environments:\n  prod:\n    flags:\n      - name: checkout_v2\n        property: web\n        rollout_pct: 40   # prod ramp\n`,
+    );
+    const { args } = await drifted(file, ["--env", "prod"]);
+    expect(await run(["plan", ...args, "--on-drift", "adopt", "--write"], fileIo().io)).toBe(0);
+    const text = readFileSync(file, "utf8");
+    expect(text).toContain("        rollout_pct: 25   # prod ramp");
+    expect(text).toContain("    rollout_pct: 10   # ramp slowly");
+  });
+
+  it("writes to the included file the item came from", async () => {
+    const d = dir();
+    put(d, "bivrotha.yaml", 'include: ["config/*.yaml"]\n');
+    const inc = put(d, "config/flags.yaml", flagFile());
+    const { args } = await drifted(join(d, "bivrotha.yaml"));
+    expect(await run(["plan", ...args, "--on-drift", "adopt", "--write"], fileIo().io)).toBe(0);
+    expect(readFileSync(inc, "utf8")).toContain("rollout_pct: 25   # ramp slowly");
+    expect(readFileSync(join(d, "bivrotha.yaml"), "utf8")).toBe('include: ["config/*.yaml"]\n');
+  });
+
+  it("skips a field written as a variable, prints it as YAML and leaves the file alone", async () => {
+    const file = put(
+      dir(),
+      "c.yaml",
+      flagFile().replace("rollout_pct: 10", "rollout_pct: ${var:pct}"),
+    );
+    const { args } = await drifted(file, ["--var", "pct=10"]);
+    const before = readFileSync(file, "utf8");
+    const { out, io } = fileIo();
+    expect(await run(["plan", ...args, "--on-drift", "adopt", "--write"], io)).toBe(0);
+    expect(readFileSync(file, "utf8")).toBe(before);
+    expect(out.join("")).toMatch(/rollout_pct: 25/);
+  });
+
+  it("adoptYaml carries the identity fields of label-keyed kinds", () => {
+    const c = (kind: string, desired: Record<string, unknown>, live: Record<string, unknown>) =>
+      ({ op: "update", kind, name: desired.name, desired, live, fields: {}, drift: true }) as never;
+    const doc = parseYaml(
+      adoptYaml([
+        c(
+          "connectors",
+          {
+            name: "stripe/acct_1",
+            connector: "stripe",
+            sourceKey: "acct_1",
+            propertyId: P1,
+            purposes: ["analytics"],
+          },
+          { purposes: ["ads"] },
+        ),
+        c("users", { name: "a@b.co", email: "a@b.co", role: "viewer" }, { role: "admin" }),
+      ]),
+    ) as Record<string, Record<string, unknown>[]>;
+    expect(doc.connectors?.[0]).toMatchObject({
+      connector: "stripe",
+      sourceKey: "acct_1",
+      purposes: ["ads"],
+    });
+    expect(doc.connectors?.[0]).not.toHaveProperty("name");
+    expect(doc.users).toEqual([{ email: "a@b.co", role: "admin" }]);
   });
 });

@@ -8,7 +8,13 @@ declare module "node:fs" {
   export function existsSync(p: string): boolean;
   export function chmodSync(p: string, mode: number): void;
   export function rmSync(p: string, o?: { force?: boolean }): void;
-  export function statSync(p: string): { isDirectory(): boolean; mtimeMs: number };
+  export function statSync(p: string): {
+    isDirectory(): boolean;
+    isFile(): boolean;
+    mtimeMs: number;
+  };
+  export function realpathSync(p: string): string;
+  export function renameSync(from: string, to: string): void;
   export function watch(p: string, l: () => void): { close(): void };
   export function mkdtempSync(prefix: string): string;
 }
@@ -26,6 +32,14 @@ declare module "node:path" {
   export function dirname(p: string): string;
   export function relative(from: string, to: string): string;
   export function resolve(...p: string[]): string;
+  export function isAbsolute(p: string): boolean;
+  export const sep: string;
+}
+declare module "node:url" {
+  export function fileURLToPath(u: string | URL): string;
+}
+interface ImportMeta {
+  url: string;
 }
 declare module "node:os" {
   export function homedir(): string;
