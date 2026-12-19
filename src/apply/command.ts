@@ -595,10 +595,13 @@ async function reportPartial(
   const open = new Set(
     [e.failed, ...e.pending].filter((c) => c.op !== "delete").map((c) => `${c.kind}/${c.name}`),
   );
+  // the plan names an item without `name` by its kind's label (plan.ts), so the filter does too
+  const nameOf = (k: string, i: Item) =>
+    typeof i.name === "string" && i.name ? i.name : adapter(k as Kind).label?.(i);
   const desired = Object.fromEntries(
     Object.entries(o.p.resolved).map(([k, items]) => [
       k,
-      items?.filter((i) => !open.has(`${k}/${i.name}`)),
+      items?.filter((i) => !open.has(`${k}/${nameOf(k, i)}`)),
     ]),
   ) as Config;
   let stateError: string | undefined;

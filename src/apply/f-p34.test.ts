@@ -18,6 +18,8 @@ interface Call {
 interface Opts {
   /** the nth POST to sources answers 422 invalid_request */
   failPost?: number;
+  /** PUT consent/member-policy answers 422 (a kind named by its label, not by `name`) */
+  failMemberPolicy?: boolean;
   state?: { kind: string; name: string; digest: string }[];
   live?: Record<string, unknown>[];
   policy?: { requireApproval: boolean; sensitiveKinds: string[] };
@@ -51,6 +53,8 @@ function fake(o: Opts = {}) {
       rows.push({ id: `id${rows.length}`, ...body });
       return ok({});
     }
+    if (path === "consent/member-policy" && method === "PUT" && o.failMemberPolicy)
+      return fail(422, "invalid_request");
     if (path.startsWith("sources/") && method === "PUT") return ok({});
     if (path === "sources") return ok(rows);
     if (path === "config/state") return ok(method === "GET" ? (o.state ?? []) : { recorded: 1 });
@@ -180,6 +184,15 @@ describe("a failed apply (DX-69, DX-Q6)", () => {
     expect(put?.body).toMatchObject({ partial: true, locked: true });
     expect((put?.body?.resources as { name: string }[]).map((r) => r.name)).toEqual(["s1", "s2"]);
     expect((put?.body?.changes as { name: string }[]).map((r) => r.name)).toEqual(["s1", "s2"]);
+  });
+
+  it("leaves a failed item of a label-named kind out of the partial state PUT", async () => {
+    writeFileSync(cfg, "sources:\n  - name: s1\nmemberPolicy:\n  allowedPurposes: [analytics]\n");
+    const f = stub({ failMemberPolicy: true });
+    const { io } = sink();
+    expect(await run(args("--yes"), io)).toBe(1);
+    const [put] = puts(f.calls);
+    expect((put?.body?.resources as { kind: string }[]).map((r) => r.kind)).toEqual(["sources"]);
   });
 
   it("--json prints applied, failed {kind, name, status, code}, pending and resume.digest", async () => {
