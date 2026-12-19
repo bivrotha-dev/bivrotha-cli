@@ -360,6 +360,8 @@ export async function query(e: Env): Promise<unknown> {
   throw usage(QUERY_USAGE);
 }
 
+type PrefWarning = { key: string; value: string; suggestion?: string };
+
 const PREF_USE =
   "bivrotha preferences get|history|set|clear <subject> [--data '{\"key\":value}'] " +
   "[--source stated|inferred|network] [--limit n]";
@@ -389,10 +391,17 @@ export async function preferences(e: Env): Promise<unknown> {
     const body = readBody(a);
     // Accept either the bare values map or the full {values, source, confidence} body.
     const values = (body.values ?? body) as Record<string, unknown>;
-    return c.mgmt("PUT", path, {
+    const out = (await c.mgmt("PUT", path, {
       query,
       body: { ...(body.values ? body : { values }), ...(source ? { source } : {}) },
-    });
+    })) as { warnings?: PrefWarning[] } | null;
+    // PF-28: entries that look like a node but are not one are saved and reported, not rejected
+    for (const w of out?.warnings ?? [])
+      e.io.err(
+        `warning: ${w.key} "${w.value}" is not an interest node (a network node is dotted, a ` +
+          `private one is private/<kind>/<value>)${w.suggestion ? `; did you mean ${w.suggestion}?` : ""}\n`,
+      );
+    return out;
   }
   throw usage(PREF_USE);
 }

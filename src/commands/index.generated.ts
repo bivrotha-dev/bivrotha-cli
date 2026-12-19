@@ -17,6 +17,7 @@ import { command as flagsCommand } from "./flags.ts";
 import { command as generateCommand } from "./generate.ts";
 import { command as importCommand } from "./import.ts";
 import { command as initCommand } from "./init.ts";
+import { command as interestsCommand } from "./interests.ts";
 import { command as jobsCommand } from "./jobs.ts";
 import { command as lookalikeCommand } from "./lookalike.ts";
 import { command as lookupCommand } from "./lookup.ts";
@@ -44,6 +45,7 @@ export const COMMAND_LIST: Command[] = [
   generateCommand,
   importCommand,
   initCommand,
+  interestsCommand,
   jobsCommand,
   lookalikeCommand,
   lookupCommand,
