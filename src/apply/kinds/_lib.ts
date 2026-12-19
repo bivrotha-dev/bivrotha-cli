@@ -353,6 +353,7 @@ export const eventPolicyView = (d: Record<string, unknown>) => ({
   schemaMode: d.schemaMode ?? "warn",
   piiMode: d.piiMode ?? "flag",
   vocabulary: d.vocabulary ?? "v1",
+  sessionTimeoutSeconds: d.sessionTimeoutSeconds ?? 1800,
   rules: d.rules ?? {},
 });
 

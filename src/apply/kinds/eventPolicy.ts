@@ -13,6 +13,7 @@ export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)
           schemaMode: doc.schemaMode,
           piiMode: doc.piiMode,
           vocabulary: doc.vocabulary,
+          sessionTimeoutSeconds: doc.sessionTimeoutSeconds,
           rules: doc.rules ?? {},
         },
   body: (d) => eventPolicyView(d),
@@ -23,7 +24,7 @@ export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)
 export const schema = {
   type: "array",
   description:
-    "The event policy of one property (EV-5, EV-13): PUT /events/policy?propertyId= replaces it. Omitted fields take the API defaults (warn, flag, v1, no rules).",
+    "The event policy of one property (EV-5, EV-13): PUT /events/policy?propertyId= replaces it. Omitted fields take the API defaults (warn, flag, v1, 1800 s session timeout, no rules).",
   items: {
     type: "object",
     anyOf: [
@@ -51,6 +52,12 @@ export const schema = {
       },
       vocabulary: {
         const: "v1",
+      },
+      sessionTimeoutSeconds: {
+        type: "integer",
+        description: "Inactivity in seconds that ends a session (EV-22). Default 1800.",
+        minimum: 60,
+        maximum: 86400,
       },
       rules: {
         type: "object",

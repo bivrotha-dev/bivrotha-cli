@@ -14,5 +14,5 @@ export const resource: Resource = {
   deleteAs: (id) => ({ query: { propertyId: id }, body: {} }),
   note:
     "list/get show the property's event policy; create/update --data '{...}' replace it; " +
-    "delete <propertyId> restores the defaults (warn, flag, no rules)",
+    "delete <propertyId> restores the defaults (warn, flag, 1800 s session timeout, no rules)",
 };
