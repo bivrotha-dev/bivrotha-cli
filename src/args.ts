@@ -120,6 +120,8 @@ const VALUED = new Set([
   "--purposes",
   "--explicit-consent",
   "--seed",
+  "--target-file",
+  "--split",
 ]);
 
 export interface Args {
@@ -145,7 +147,8 @@ export function parseArgs(argv: string[]): Args {
     const k = eq > 0 ? t.slice(0, eq) : t;
     let v: string | true = true;
     if (eq > 0) v = t.slice(eq + 1);
-    else if (VALUED.has(k)) {
+    // `config fmt --check` is a switch; `generate --check <dir>` takes a value
+    else if (VALUED.has(k) && !(k === "--check" && a.pos[0] === "config")) {
       const n = argv[i + 1];
       if (n === undefined) throw usage(`${k} needs a value`);
       v = n;

@@ -1,5 +1,14 @@
-import { readFileSync, writeFileSync } from "node:fs";
-import { applyChanges, fetchLive, planAgainstLive } from "../apply/client.ts";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+import {
+  type Api,
+  applyChanges,
+  fetchLive,
+  fetchPolicy,
+  planAgainstLive,
+  sensitive,
+} from "../apply/client.ts";
+import { formatMarkdown } from "../apply/command.ts";
 import {
   type Change,
   type Config,
@@ -7,11 +16,12 @@ import {
   KINDS,
   type Kind,
   parseConfig,
+  planDigest,
 } from "../apply/plan.ts";
+import { PROMOTABLE, promotePlan, propertyEnvironment, propertyScoped } from "../apply/promote.ts";
 import { type Args, CliError, EXIT, has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
-import { client } from "../http.ts";
-import { yamlDoc } from "../output.ts";
+import { explicitMode, render, yamlDoc } from "../output.ts";
 import type { Env } from "./env.ts";
 
 /** Server-managed fields never written to config (they would show as drift or fail on create). */
@@ -85,6 +95,40 @@ export function interpolate(text: string, env: Record<string, string | undefined
   return out;
 }
 
+/**
+ * The files of `export --split`: one `<kind>.<ext>` per kind and one `schemas/<event>.schema.json` per
+ * schema that is nothing but its JSON Schema (the schema's title is the event name), as paths relative
+ * to the output directory, plus the root file text that includes them (paths relative to the root file).
+ */
+export function splitFiles(
+  config: Record<string, unknown[]>,
+  o: { dir: string; root: string; json: boolean; header: string },
+): { files: Map<string, string>; root: string } {
+  const files = new Map<string, string>();
+  const ext = o.json ? "json" : "yaml";
+  const doc = (v: unknown) =>
+    o.json ? `${JSON.stringify(v, null, 2)}\n` : `${o.header}${yamlDoc(v)}`;
+  for (const [kind, items] of Object.entries(config)) {
+    let rest = items;
+    if (kind === "schemas") {
+      rest = [];
+      for (const it of items as Record<string, unknown>[]) {
+        const js = it.jsonSchema as { title?: unknown } | undefined;
+        const onlySchema = Object.keys(it).every((k) => k === "name" || k === "jsonSchema");
+        if (onlySchema && js && typeof js === "object" && js.title === it.name)
+          files.set(`schemas/${String(it.name)}.schema.json`, `${JSON.stringify(js, null, 2)}\n`);
+        else rest.push(it);
+      }
+    }
+    if (rest.length) files.set(`${kind}.${ext}`, doc({ [kind]: rest }));
+  }
+  const rel = relative(dirname(o.root), o.dir).split("\\").join("/") || ".";
+  const include = [`${rel}/*.${ext}`];
+  if ([...files.keys()].some((f) => f.startsWith("schemas/")))
+    include.push(`${rel}/schemas/*.schema.json`);
+  return { files, root: doc({ version: 1, include }) };
+}
+
 export async function exportCmd(e: Env): Promise<unknown> {
   const a = e.args;
   const ctx = e.ctx();
@@ -99,18 +143,30 @@ export async function exportCmd(e: Env): Promise<unknown> {
   );
   const { config, secrets } = toConfig(live);
   const json = str(a, "--format") === "json" || /\.json$/.test(str(a, "--out") ?? "");
-  const doc = json
-    ? `${JSON.stringify(config, null, 2)}\n`
-    : `# Exported by \`bivrotha export\` from ${ctx.apiUrl} org ${ctx.org ?? "?"} at ${new Date().toISOString()}\n${yamlDoc(config)}`;
+  const header = `# Exported by \`bivrotha export\` from ${ctx.apiUrl} org ${ctx.org ?? "?"} at ${new Date().toISOString()}\n`;
   const out = str(a, "--out");
-  if (out) {
-    writeFileSync(out, doc);
-    e.io.err(
-      `wrote ${out}: ${Object.entries(config)
-        .map(([k, v]) => `${v.length} ${k}`)
-        .join(", ")}\n`,
-    );
-  } else e.io.out(doc);
+  const dir = str(a, "--split");
+  if (dir) {
+    const root = out ?? (json ? "bivrotha.json" : "bivrotha.yaml");
+    const sp = splitFiles(config, { dir, root, json, header });
+    for (const [f, text] of sp.files) {
+      mkdirSync(dirname(join(dir, f)), { recursive: true });
+      writeFileSync(join(dir, f), text);
+    }
+    mkdirSync(dirname(root) || ".", { recursive: true });
+    writeFileSync(root, sp.root);
+    e.io.err(`wrote ${root} and ${sp.files.size} file(s) under ${dir}/\n`);
+  } else {
+    const doc = json ? `${JSON.stringify(config, null, 2)}\n` : `${header}${yamlDoc(config)}`;
+    if (out) {
+      writeFileSync(out, doc);
+      e.io.err(
+        `wrote ${out}: ${Object.entries(config)
+          .map(([k, v]) => `${v.length} ${k}`)
+          .join(", ")}\n`,
+      );
+    } else e.io.out(doc);
+  }
   if (secrets.length) e.io.err(`set these before \`bivrotha apply\`: ${secrets.join(" ")}\n`);
   return EXIT.OK;
 }
@@ -214,60 +270,12 @@ export async function planApply(e: Env, cmd: "plan" | "apply"): Promise<number> 
   return EXIT.OK;
 }
 
-/** Fields compared when promoting; everything else is environment-specific. */
-const PROMOTE: Record<string, { path: string; key: string; put: "collection" | "item" }> = {
-  schemas: { path: "schemas", key: "eventName", put: "collection" },
-  audiences: { path: "audiences", key: "name", put: "item" },
-  flags: { path: "flags", key: "key", put: "collection" },
-};
-
-const strip = (r: Record<string, unknown>) =>
-  Object.fromEntries(Object.entries(r).filter(([k]) => !SERVER.has(k)));
-const stable = (v: unknown): string =>
-  Array.isArray(v)
-    ? `[${v.map(stable).join(",")}]`
-    : v && typeof v === "object"
-      ? `{${Object.keys(v)
-          .sort()
-          .map((k) => `${k}:${stable((v as Record<string, unknown>)[k])}`)
-          .join(",")}}`
-      : JSON.stringify(v ?? null);
-
-export interface PromoteStep {
-  op: "create" | "update";
-  kind: string;
-  name: string;
-  body: Record<string, unknown>;
-  id?: string;
-}
-
-/** Pure diff for promote: what must change in `to` so it matches `from`. Never deletes. */
-export function promotePlan(
-  kind: string,
-  from: Record<string, unknown>[],
-  to: Record<string, unknown>[],
-): PromoteStep[] {
-  const spec = PROMOTE[kind];
-  if (!spec) return [];
-  const name = (r: Record<string, unknown>) => String(r[spec.key] ?? r.name ?? r.id);
-  const have = new Map(to.map((r) => [name(r), r]));
-  const steps: PromoteStep[] = [];
-  for (const r of from) {
-    const n = name(r);
-    const t = have.get(n);
-    const body = strip(r);
-    if (!t) steps.push({ op: "create", kind, name: n, body });
-    else if (stable(body) !== stable(strip(t)))
-      steps.push({ op: "update", kind, name: n, body, ...(t.id ? { id: String(t.id) } : {}) });
-  }
-  return steps;
-}
-
-/** `promote <fromEnv> <toEnv> [--kinds schemas,audiences,flags] [--yes]` (CLI-17). */
+/** `promote <fromEnv> <toEnv> [--kinds ...] [--dry-run] [--yes] [--confirm-env prod]` (CLI-17, DX-66). */
 export async function promote(e: Env): Promise<number> {
   const a = e.args;
-  const fromEnv = need(a, 1, "bivrotha promote <fromEnv> <toEnv>");
-  const toEnv = need(a, 2, "bivrotha promote <fromEnv> <toEnv>");
+  const usageText = "bivrotha promote <fromEnv> <toEnv>";
+  const fromEnv = need(a, 1, usageText);
+  const toEnv = need(a, 2, usageText);
   const ctx = e.ctx();
   const envs = ctx.profile.environments ?? {};
   const src = envs[fromEnv]?.property;
@@ -277,37 +285,66 @@ export async function promote(e: Env): Promise<number> {
       `define both environments first: bivrotha env set ${fromEnv} <propertyId>`,
       EXIT.USAGE,
     );
-  const c = client(ctx, e.fetch);
-  const kinds = str(a, "--kinds")?.split(",") ?? Object.keys(PROMOTE);
-  const rows = (j: unknown) =>
-    (Array.isArray(j) ? j : ((j as { items?: unknown[] })?.items ?? [])) as Record<
-      string,
-      unknown
-    >[];
-  const steps: PromoteStep[] = [];
-  for (const k of kinds) {
-    const spec = PROMOTE[k];
-    if (!spec) throw usage(`--kinds: one of ${Object.keys(PROMOTE).join(",")}`);
-    const from = rows(await c.mgmt("GET", spec.path, { query: { propertyId: src } }));
-    const to = rows(await c.mgmt("GET", spec.path, { query: { propertyId: dst } }));
-    steps.push(...promotePlan(k, from, to));
+  if (!ctx.token) throw new CliError("not logged in", EXIT.AUTH);
+  const asked = str(a, "--kinds")?.split(",");
+  for (const k of asked ?? [])
+    if (!(PROMOTABLE as readonly string[]).includes(k))
+      throw usage(`--kinds: one of ${PROMOTABLE.join(",")}`);
+  const kinds = (asked as Kind[] | undefined) ?? PROMOTABLE.filter(propertyScoped);
+  const api: Api = {
+    base: ctx.apiUrl,
+    token: ctx.token,
+    org: ctx.org,
+    http: e.fetch,
+    confirmEnv: str(a, "--confirm-env"),
+  };
+  const { changes, kept, shared } = await promotePlan(api, src, dst, kinds);
+  const mode = explicitMode(a);
+  const bare = changes.map(({ desired: _d, live: _l, ...c }) => c);
+  if (mode && mode !== "table")
+    e.io.out(
+      render({ schemaVersion: 1, from: fromEnv, to: toEnv, changes: bare, kept, shared }, mode),
+    );
+  else {
+    e.io.out(
+      changes.length ? formatPlan(changes) : `No changes. ${toEnv} already matches ${fromEnv}.\n`,
+    );
+    for (const k of kept)
+      e.io.out(
+        k.value === undefined
+          ? `kept: ${k.kind}/${k.name}.${k.field} is environment-specific; ${toEnv} has none, so it is not copied\n`
+          : `kept: ${k.kind}/${k.name}.${k.field} is environment-specific; ${toEnv} keeps ${JSON.stringify(k.value)}\n`,
+      );
+    for (const k of shared)
+      e.io.out(`${k}: shared by every property of the org, there is nothing to promote\n`);
+    e.io.out(`\nPromote ${fromEnv} -> ${toEnv}: ${changes.length} change(s).\n`);
   }
-  for (const s of steps) e.io.out(`${s.op === "create" ? "+" : "~"} ${s.kind}/${s.name}\n`);
-  e.io.out(`\nPromote ${fromEnv} -> ${toEnv}: ${steps.length} change(s).\n`);
-  if (!steps.length || has(a, "--dry-run")) return EXIT.OK;
+  const md = str(a, "--markdown");
+  if (md) writeFileSync(md, formatMarkdown(changes, { digest: planDigest(changes), env: toEnv }));
+  if (!changes.length) return EXIT.OK;
+  if (has(a, "--dry-run")) return has(a, "--detailed-exitcode") ? EXIT.USAGE : EXIT.OK;
+  const policy = await fetchPolicy(api);
+  const gated = policy.requireApproval ? sensitive(policy, changes) : [];
+  if (gated.length)
+    throw new CliError(
+      `${gated.map((g) => `${g.kind}/${g.name}`).join(", ")} need a second approver: promote cannot request one; use \`bivrotha plan\` and \`approval request\``,
+      EXIT.APPROVAL,
+    );
+  const env = await propertyEnvironment(api, dst);
+  if (env === undefined)
+    throw new CliError(`${toEnv}: property ${dst} is not in this org`, EXIT.NOT_FOUND);
+  if (env === "prod" && api.confirmEnv !== "prod")
+    throw new CliError(
+      `${toEnv} is a prod property: pass --confirm-env prod to change it`,
+      EXIT.USAGE,
+    );
   if (!has(a, "--yes", "-y")) {
     if (!e.io.confirm) throw new CliError("not a terminal: pass --yes", EXIT.ERROR);
-    if (!(await e.io.confirm(`Promote ${steps.length} change(s) into ${toEnv}?`)))
+    if (!(await e.io.confirm(`Promote ${changes.length} change(s) into ${toEnv}?`)))
       return EXIT.ERROR;
   }
-  for (const s of steps) {
-    const spec = PROMOTE[s.kind];
-    if (!spec) continue;
-    const q = { propertyId: dst };
-    if (spec.put === "collection") await c.mgmt("PUT", spec.path, { query: q, body: s.body });
-    else if (s.op === "create") await c.mgmt("POST", spec.path, { query: q, body: s.body });
-    else await c.mgmt("PUT", `${spec.path}/${s.id}`, { query: q, body: s.body });
-  }
+  await applyChanges(api, changes);
+  e.io.err(`promoted ${changes.length} change(s) into ${toEnv}\n`);
   return EXIT.OK;
 }
 

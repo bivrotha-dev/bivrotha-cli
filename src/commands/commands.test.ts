@@ -1,4 +1,6 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseYaml } from "../apply/yaml.ts";
 import { EXIT, parseArgs } from "../args.ts";
@@ -24,7 +26,7 @@ import { completion, newer, VERSION } from "../meta.ts";
 import { render, toYaml } from "../output.ts";
 import { findResource, runResource } from "../resources.ts";
 import type { Schema } from "../schema.ts";
-import { interpolate, promotePlan, samePlan, targetFilter, toConfig } from "./config.ts";
+import { interpolate, samePlan, splitFiles, targetFilter, toConfig } from "./config.ts";
 import { checkEvent, validateValue } from "./dev.ts";
 import { runDoctor, skewFrom } from "./doctor.ts";
 import { parseEventFile, parseSse, tailMatch, toEnvelope } from "./events.ts";
@@ -385,18 +387,6 @@ describe("config as code (CLI-9, CLI-11, CLI-17)", () => {
     expect(samePlan(ch, [...ch].reverse())).toBe(true);
     expect(samePlan(ch, ch.slice(1))).toBe(false);
   });
-  it("promote creates and updates, never deletes, ignores server fields", () => {
-    const from = [
-      { key: "a", rollout: 50, id: "1" },
-      { key: "b", rollout: 10, id: "2" },
-    ];
-    const to = [
-      { key: "a", rollout: 50, id: "9" },
-      { key: "c", rollout: 1, id: "8" },
-    ];
-    expect(promotePlan("flags", from, to).map((s) => `${s.op} ${s.name}`)).toEqual(["create b"]);
-    expect(promotePlan("flags", [{ key: "a", rollout: 60 }], to)[0]?.op).toBe("update");
-  });
 });
 
 describe("dev edge (CLI-14)", () => {
@@ -696,5 +686,235 @@ describe("run (CLI-10, CLI-16)", () => {
       attributes: { a: 1 },
     });
     expect(JSON.parse(o.o.join(""))).toMatchObject({ accepted: 1, failures: [{ row: 2 }] });
+  });
+});
+
+describe("promote over the kind adapters (DX-66)", () => {
+  const DEV = "11111111-1111-1111-1111-111111111111";
+  const PROD = "22222222-2222-2222-2222-222222222222";
+  const OLD_ENDPOINT = "https://prod.example.test/c";
+  type Row = Record<string, unknown>;
+
+  /** A management API with the property-scoped routes promote reads and writes. */
+  function api() {
+    const st = {
+      flags: {
+        [DEV]: [
+          { key: "checkout_v2", enabled: true, default_variant: "on", rollout_pct: 25, id: "f1" },
+          { key: "only_dev", enabled: false, default_variant: "off", rollout_pct: 0, id: "f2" },
+        ],
+        [PROD]: [
+          { key: "checkout_v2", enabled: true, default_variant: "on", rollout_pct: 5, id: "f9" },
+          { key: "only_prod", enabled: true, default_variant: "on", rollout_pct: 100, id: "f8" },
+        ],
+      } as Record<string, Row[]>,
+      policy: {
+        [DEV]: {
+          schemaMode: "reject",
+          piiMode: "redact",
+          vocabulary: "v1",
+          rules: { "*": { sampleRate: 0.5 } },
+        },
+      } as Record<string, Row>,
+      sdk: {
+        [DEV]: { enabled: true, endpoint: "https://dev.example.test/c", pollMs: 1000 },
+        [PROD]: { enabled: true, endpoint: OLD_ENDPOINT, pollMs: 5000 },
+      } as Record<string, Row>,
+      consent: {
+        [DEV]: [{ propertyId: DEV, region: "EU", mode: "opt_in" }],
+      } as Record<string, Row[]>,
+      requireApproval: false,
+    };
+    const log: string[] = [];
+    const headers: Record<string, Record<string, string> | undefined> = {};
+    const http = async (
+      url: string,
+      i?: { method?: string; body?: string; headers?: Record<string, string> },
+    ) => {
+      const u = new URL(url);
+      const path = u.pathname.replace(/^\/api\/v1\//, "");
+      const p = u.searchParams.get("propertyId") ?? "";
+      const m = i?.method ?? "GET";
+      const b = i?.body ? JSON.parse(i.body) : undefined;
+      log.push(`${m} ${path}`);
+      headers[`${m} ${path}`] = i?.headers;
+      const ok = (v: unknown) => ({ ok: true, status: 200, json: async () => v });
+      if (path === "properties")
+        return ok([
+          { id: DEV, name: "web-dev", environment: "dev" },
+          { id: PROD, name: "web", environment: "prod" },
+        ]);
+      if (path === "config/policy")
+        return ok({ requireApproval: st.requireApproval, sensitiveKinds: ["consent"] });
+      if (path === "flags" && m === "GET") return ok(st.flags[p] ?? []);
+      if (path === "flags") {
+        st.flags[p] = [...(st.flags[p] ?? []).filter((f) => f.key !== b.key), b];
+        return ok(b);
+      }
+      if (path === "events/policy" && m === "GET")
+        return ok(st.policy[p] ? { ...st.policy[p], isDefault: false } : { isDefault: true });
+      if (path === "events/policy") {
+        st.policy[p] = b;
+        return ok(b);
+      }
+      if (path === "sdk-config" && m === "GET")
+        return ok(st.sdk[p] ? { updatedAt: "t", config: st.sdk[p] } : { config: {} });
+      if (path === "sdk-config") {
+        st.sdk[p] = b;
+        return ok(b);
+      }
+      if (path === "consent/settings" && m === "GET") return ok({ regions: st.consent[p] ?? [] });
+      if (path === "consent/settings") {
+        st.consent[b.propertyId] = (b.regions as Row[]).map((r) => ({
+          ...r,
+          propertyId: b.propertyId,
+        }));
+        return ok(b);
+      }
+      return { ok: false, status: 404, json: async () => ({ error: "not_found" }) };
+    };
+    return { st, log, headers, http: http as unknown as typeof fetch };
+  }
+
+  async function promote(f: ReturnType<typeof api>, ...argv: string[]) {
+    const dir = mkdtempSync(join(tmpdir(), "bv-promote-"));
+    writeFileSync(
+      join(dir, "config.json"),
+      JSON.stringify({
+        current: "w",
+        profiles: {
+          w: {
+            apiUrl: "http://x",
+            org: "o1",
+            environments: { dev: { property: DEV }, prod: { property: PROD } },
+          },
+        },
+      }),
+    );
+    const out: string[] = [];
+    const io = { out: (s: string) => void out.push(s), err: (s: string) => void out.push(s) };
+    const code = await run(["promote", "dev", "prod", ...argv], io, {
+      env: { BIVROTHA_TOKEN: "t" },
+      dir,
+      fetch: f.http as never,
+      secrets: mem(),
+      tty: false,
+    });
+    return { code, text: out.join("") };
+  }
+  const writes = (f: ReturnType<typeof api>) => f.log.filter((l) => /^(PUT|POST|DELETE)/.test(l));
+
+  it("--dry-run prints the field-level diff and writes nothing", async () => {
+    const f = api();
+    const r = await promote(f, "--dry-run");
+    expect(r.code).toBe(0);
+    expect(r.text).toMatch(/\+ eventPolicy\/.* \(create\)/);
+    expect(r.text).toMatch(/~ flags\/checkout_v2 \(update\)\n\s+rollout_pct: 5 -> 25/);
+    expect(r.text).toMatch(/\+ flags\/only_dev \(create\)/);
+    expect(r.text).toMatch(/\+ consent\//);
+    expect(r.text).toMatch(/Promote dev -> prod: \d+ change\(s\)/);
+    expect(writes(f)).toEqual([]);
+    expect(f.st.policy[PROD]).toBeUndefined();
+  });
+
+  it("applies creates and updates, never deletes, and a second run has nothing to do", async () => {
+    const f = api();
+    const r = await promote(f, "--yes", "--confirm-env", "prod");
+    expect(r.code).toBe(0);
+    expect(f.st.policy[PROD]).toMatchObject({ schemaMode: "reject", piiMode: "redact" });
+    expect(f.st.flags[PROD]?.find((x) => x.key === "checkout_v2")?.rollout_pct).toBe(25);
+    expect(f.st.flags[PROD]?.some((x) => x.key === "only_dev")).toBe(true);
+    // the target's own flag stays: promote never deletes
+    expect(f.st.flags[PROD]?.some((x) => x.key === "only_prod")).toBe(true);
+    expect(f.log.some((l) => l.startsWith("DELETE"))).toBe(false);
+    expect(f.st.consent[PROD]?.[0]).toMatchObject({ region: "EU", mode: "opt_in" });
+    expect(f.headers["PUT flags"]?.["x-confirm-environment"]).toBe("prod");
+    const again = await promote(f, "--dry-run");
+    expect(again.text).toMatch(/Promote dev -> prod: 0 change\(s\)/);
+  });
+
+  it("keeps environment-specific fields as the target has them", async () => {
+    const f = api();
+    const r = await promote(f, "--yes", "--confirm-env", "prod");
+    expect(f.st.sdk[PROD]).toMatchObject({ endpoint: OLD_ENDPOINT, pollMs: 1000 });
+    expect(r.text).toMatch(/Promote dev -> prod/);
+    const dry = await promote(api(), "--dry-run", "--kinds", "sdkConfig");
+    expect(dry.text).toMatch(/kept: sdkConfig\/.*endpoint is environment-specific/);
+    expect(dry.text).not.toMatch(/endpoint: "/);
+  });
+
+  it("refuses a prod target without --confirm-env prod, before writing", async () => {
+    const f = api();
+    const r = await promote(f, "--yes");
+    expect(r.code).toBe(EXIT.USAGE);
+    expect(r.text).toMatch(/--confirm-env prod/);
+    expect(writes(f)).toEqual([]);
+  });
+
+  it("stops at a sensitive change that needs a second approver", async () => {
+    const f = api();
+    f.st.requireApproval = true;
+    const r = await promote(f, "--yes", "--confirm-env", "prod", "--kinds", "consent");
+    expect(r.code).toBe(EXIT.APPROVAL);
+    expect(writes(f)).toEqual([]);
+  });
+
+  it("org-wide kinds are shared by every property: nothing to copy, nothing written", async () => {
+    const f = api();
+    const r = await promote(f, "--yes", "--confirm-env", "prod", "--kinds", "journeys,audiences");
+    expect(r.code).toBe(0);
+    expect(r.text).toMatch(/journeys: shared by every property/);
+    expect(writes(f)).toEqual([]);
+  });
+
+  it("--json carries schemaVersion 1 and --detailed-exitcode exits 2 on changes", async () => {
+    const f = api();
+    const j = await promote(f, "--dry-run", "--json", "--kinds", "flags");
+    const doc = JSON.parse(j.text) as {
+      schemaVersion: number;
+      from: string;
+      to: string;
+      changes: Row[];
+    };
+    expect(doc).toMatchObject({ schemaVersion: 1, from: "dev", to: "prod" });
+    expect(doc.changes.map((c) => `${c.op} ${c.kind}/${c.name}`)).toEqual([
+      "update flags/checkout_v2",
+      "create flags/only_dev",
+    ]);
+    expect((await promote(f, "--dry-run", "--detailed-exitcode", "--kinds", "flags")).code).toBe(2);
+  });
+
+  it("rejects an unknown kind", async () => {
+    expect((await promote(api(), "--kinds", "nope")).code).toBe(EXIT.USAGE);
+  });
+});
+
+describe("export --split (DX-70)", () => {
+  it("writes a file per kind, a schema file per plain schema and a root that includes them", () => {
+    const schema = { type: "object", title: "order_completed", properties: {} };
+    const { files, root } = splitFiles(
+      {
+        flags: [{ name: "a", property: "web", enabled: true }],
+        schemas: [
+          { name: "order_completed", jsonSchema: schema },
+          { name: "other", jsonSchema: { type: "object" }, version: "1.0.0" },
+        ],
+      },
+      { dir: "config", root: "bivrotha.yaml", json: false, header: "" },
+    );
+    expect([...files.keys()].sort()).toEqual([
+      "flags.yaml",
+      "schemas.yaml",
+      "schemas/order_completed.schema.json",
+    ]);
+    expect(JSON.parse(files.get("schemas/order_completed.schema.json") as string)).toEqual(schema);
+    // a schema with more than its JSON Schema stays in schemas.yaml, so nothing is lost
+    expect(parseYaml(files.get("schemas.yaml") as string)).toEqual({
+      schemas: [{ name: "other", jsonSchema: { type: "object" }, version: "1.0.0" }],
+    });
+    expect(parseYaml(root)).toEqual({
+      version: 1,
+      include: ["config/*.yaml", "config/schemas/*.schema.json"],
+    });
   });
 });

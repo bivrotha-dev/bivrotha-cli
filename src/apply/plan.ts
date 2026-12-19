@@ -6,7 +6,7 @@ export { type Item, KINDS, type Kind } from "./kinds.ts";
 export type Config = Partial<Record<Kind, Item[]>>;
 
 /** Top-level keys that are not resources (handled by load.ts). */
-export const META = ["$schema", "version", "variables", "environments"];
+export const META = ["$schema", "version", "variables", "environments", "include", "defaults"];
 
 export interface Change {
   op: "create" | "update" | "delete";
@@ -33,7 +33,8 @@ export function parseConfig(text: string): Config {
 export function configFromRaw(raw: Record<string, unknown> | null): Config {
   const cfg: Config = {};
   for (const [k, v] of Object.entries(raw ?? {})) {
-    if (META.includes(k)) continue;
+    // `defaults` and `x-*` hold anchors (`defaults: &d {..}`, then `<<: *d`); they are not resources
+    if (META.includes(k) || k.startsWith("x-")) continue;
     if (!(KINDS as readonly string[]).includes(k))
       throw new Error(`unknown resource kind "${k}" (known: ${KINDS.join(", ")})`);
     const a = adapter(k as Kind);
@@ -124,13 +125,24 @@ export function plan(desired: Config, live: Config, prune = false, state?: State
 const SECRET = /config|key|secret|token|password|credential|dsn/i;
 const redact = (k: string, v: unknown) => (SECRET.test(k) ? "***" : JSON.stringify(v ?? null));
 
+/** A copy of an item for output, with every secret-looking field replaced by `***` (as `formatPlan` does). */
+export function redactItem(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(redactItem);
+  if (v && typeof v === "object")
+    return Object.fromEntries(
+      Object.entries(v).map(([k, x]) => [k, SECRET.test(k) ? "***" : redactItem(x)]),
+    );
+  return v;
+}
+
 const DRIFT = "  [drift: edited outside config]";
 
-export function formatPlan(changes: Change[]): string {
+/** `origin` names the file an item came from when the config is split over files (include). */
+export function formatPlan(changes: Change[], origin?: (c: Change) => string | undefined): string {
   if (!changes.length) return "No changes. Live state matches config.\n";
   const sym = { create: "+", update: "~", delete: "-" };
   const lines = changes.flatMap((c) => [
-    `${sym[c.op]} ${c.kind}/${c.name} (${c.op})${c.drift ? DRIFT : ""}`,
+    `${sym[c.op]} ${c.kind}/${c.name}${origin?.(c) ? ` (${origin(c)})` : ""} (${c.op})${c.drift ? DRIFT : ""}`,
     ...Object.entries(c.fields ?? {}).map(
       ([k, [a, b]]) => `    ${k}: ${redact(k, a)} -> ${redact(k, b)}`,
     ),

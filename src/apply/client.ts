@@ -65,7 +65,7 @@ export async function call(
   return r.status === 204 ? null : r.json().catch(() => null);
 }
 
-const ctxOf = (api: Api, props = new Map<string, string>()): Ctx => ({
+export const ctxOf = (api: Api, props = new Map<string, string>()): Ctx => ({
   call: (m, p, b, h) => call(api, m, p, b, h),
   org: api.org,
   props,

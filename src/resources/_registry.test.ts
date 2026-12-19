@@ -133,6 +133,7 @@ const COMMAND_WORDS = [
   "webhooks",
   "webhook",
   "completion",
+  "config",
   "version",
 ];
 

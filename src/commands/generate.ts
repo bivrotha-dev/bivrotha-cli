@@ -12,9 +12,8 @@ import {
   trackedNames,
 } from "../emit-langs.ts";
 import type { Fetch } from "../http.ts";
-import { type Schema, validateEventSchema } from "../schema.ts";
+import { loadDir, type Schema, validateEventSchema } from "../schema.ts";
 import type { Env } from "./env.ts";
-import { loadDir } from "./schema.ts";
 
 async function fetchRegistry(url: string, f: Fetch): Promise<Schema[]> {
   const r = await f(url);
