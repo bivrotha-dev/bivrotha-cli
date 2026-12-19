@@ -967,7 +967,9 @@
             "enum": [
               "network_handoff",
               "contact_token",
+              "tenant_contact",
               "account_id",
+              "external_id",
               "property_id"
             ]
           },
@@ -979,7 +981,9 @@
             "enum": [
               "network_handoff",
               "contact_token",
+              "tenant_contact",
               "account_id",
+              "external_id",
               "property_id"
             ]
           },
