@@ -73,7 +73,9 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
       return { args: ["taxonomy", "propose", "--file", file] };
     }
     case "taxonomy.proposals":
-      return { args: ["taxonomy", "proposals", ...flag("state", a.state), ...flag("limit", a.limit)] };
+      return {
+        args: ["taxonomy", "proposals", ...flag("state", a.state), ...flag("limit", a.limit)],
+      };
     case "aspects.clearOverride":
       return { args: ["aspects", "override", "clear", String(a.key)] };
     case "paginate": {
