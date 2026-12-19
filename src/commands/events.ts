@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { type Args, CliError, EXIT, has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
+import { eventIdFrom } from "../event-id.ts";
 import { client, envelope } from "../http.ts";
 import { fromHistory, HISTORY_SOURCES, type HistorySource } from "../import/history.ts";
 import { outputMode, streamLine } from "../output.ts";
@@ -8,7 +9,7 @@ import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
 
 const EVENT_SUBS =
-  "send|tail|list|get|replay|import|delete|refund|refunds|revenue|policy|schema-settings|traces";
+  "send|id|tail|list|get|replay|import|delete|refund|refunds|revenue|policy|schema-settings|traces";
 
 /** Query of `events list` (EV-31): flags -> GET /v1/events on the edge. */
 export function listQuery(a: Args): Record<string, string> {
@@ -137,6 +138,18 @@ export function toEnvelope(r: Record<string, unknown>, defaults: string[] = []) 
   return env;
 }
 
+/** What a send answered that a person should see even when the body is printed as JSON (EV-15, EV-17). */
+export function sendNotes(e: Env, r: unknown): void {
+  const x = r as { replayed?: boolean; payloadMismatches?: number } | undefined;
+  if (x?.replayed)
+    e.io.err("replayed: true (every event was already received; nothing new stored)\n");
+  if (x?.payloadMismatches)
+    e.io.err(
+      `warning: ${x.payloadMismatches} duplicate(s) carry a different body than the first one; ` +
+        "the first body stays (see payloadMatches in the receipt)\n",
+    );
+}
+
 /** Parse one SSE stream chunk buffer into complete events; returns [events, rest]. */
 export function parseSse(buf: string): [{ id?: string; event?: string; data: string }[], string] {
   const out: { id?: string; event?: string; data: string }[] = [];
@@ -180,21 +193,40 @@ export async function events(e: Env): Promise<unknown> {
     const name = need(
       a,
       2,
-      "bivrotha events send <name> [--data '{...}'] [--subject s] [--purpose p] [--dry-run]",
+      "bivrotha events send <name> [--data '{...}'] [--subject s] [--purpose p] [--event-id id] " +
+        "[--dedupe-key k] [--dry-run]",
     );
     const ev = toEnvelope(
       {
         name,
         attributes: readBody(a),
         ...(str(a, "--subject") ? { subject: str(a, "--subject") } : {}),
+        ...(str(a, "--event-id") ? { eventId: str(a, "--event-id") } : {}),
       },
       purposes(a),
     );
+    // EV-18: one fact, one event: a later event with the same key is a duplicate of the first
+    const dedupeKey = str(a, "--dedupe-key");
+    if (dedupeKey !== undefined) (ev as Record<string, unknown>).dedupeKey = dedupeKey;
     // EDGE-4 dry run: validate and report, store nothing.
-    return c.edge("POST", "v1/events", {
+    const r = await c.edge("POST", "v1/events", {
       body: ev,
       query: has(a, "--dry-run") ? { dryRun: 1 } : {},
     });
+    sendNotes(e, r);
+    return r;
+  }
+  if (sub === "id") {
+    // EV-18: the id every SDK derives from the same parts, to send the same fact from a shell
+    const ns = need(a, 2, "bivrotha events id <namespace> <part...>");
+    const parts = a.pos.slice(3);
+    try {
+      return { eventId: eventIdFrom(ns, ...parts) };
+    } catch (err) {
+      throw usage(
+        `bivrotha events id <namespace> <part...>: ${err instanceof Error ? err.message : err}`,
+      );
+    }
   }
   if (sub === "list") {
     // EV-31: filters, and --all follows the cursor; --ndjson prints one fate per line
