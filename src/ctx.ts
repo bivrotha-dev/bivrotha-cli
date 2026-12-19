@@ -195,7 +195,7 @@ export function resolveCtx(
     property,
     apiKey,
     envName,
-    test: testSwitch(a, v("TEST")),
+    test: testSwitch(a, env.BIVROTHA_TEST),
     warnings,
   };
 }
