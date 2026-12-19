@@ -731,6 +731,22 @@ describe("config validate (DX-62)", () => {
     expect(lines.some((l) => /^bivrotha.yaml:7:1 nope unknown resource kind/.test(l))).toBe(true);
   });
 
+  it("checks a field rule and an http.template request of a destination (IN-24, IN-38)", async () => {
+    const d = dir();
+    const doc = (extra: string) =>
+      put(d, `d${extra.length}.yaml`, `destinations:\n  - name: t\n    catalogId: http.template\n${extra}`);
+    const good = doc(
+      '    events: [order_completed]\n    eventMap: {offer_made: Lead}\n    fieldMap:\n      email: {from: traits.email, hash: sha256_normalized}\n      total: attributes.total\n    template:\n      url: "https://x.test/{{ event.name }}"\n      purpose: analytics\n      auth: {type: bearer, token: "{{ secret.k }}"}\n      body: {id: "{{ event.id }}"}\n',
+    );
+    expect(await validateConfig(good)).toEqual([]);
+    const bad = doc(
+      '    fieldMap:\n      email: {from: traits.email, hash: md5}\n    template:\n      url: "http://x.test"\n      purpose: analytics\n',
+    );
+    const lines = (await validateConfig(bad)).map(formatProblem);
+    expect(lines.some((l) => /fieldMap/.test(l))).toBe(true);
+    expect(lines.some((l) => /template/.test(l))).toBe(true);
+  });
+
   it("does not need a secret to be set, and --json lists the problems", async () => {
     noNetwork();
     const d = dir();

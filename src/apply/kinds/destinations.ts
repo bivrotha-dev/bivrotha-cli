@@ -18,6 +18,43 @@ export const kind = rest("destinations", {
   },
 }) satisfies Adapter;
 
+const path = { type: "string", minLength: 1, maxLength: 256 };
+const scalar = { type: ["string", "number", "boolean"] };
+const modifiers = {
+  default: scalar,
+  cast: { type: "string", enum: ["string", "number", "integer", "boolean"] },
+  hash: { type: "string", enum: ["sha256", "sha256_normalized"] },
+};
+const source = {
+  from: path,
+  value: scalar,
+  template: { type: "string", minLength: 1, maxLength: 1024 },
+};
+const itemRule = {
+  oneOf: [
+    path,
+    { type: "object", properties: { ...source, ...modifiers }, additionalProperties: false },
+  ],
+};
+const fieldRule = {
+  oneOf: [
+    path,
+    {
+      type: "object",
+      description:
+        "Exactly one source: from (a path), value (a constant), template ({{ traits.first_name }}) or each (a list path, with map); default, cast and hash may be added.",
+      properties: {
+        ...source,
+        each: path,
+        map: { type: "object", additionalProperties: itemRule },
+        ...modifiers,
+      },
+      additionalProperties: false,
+    },
+  ],
+};
+const bodyTree = { type: "object", additionalProperties: true };
+
 /** JSON Schema of the `destinations` key of the config file (schema/config.v1.json is generated from these). */
 export const schema = {
   type: "array",
@@ -53,6 +90,58 @@ export const schema = {
         maxItems: 3,
         description:
           "Only events of properties in these environments are delivered; omitted or empty = every environment.",
+      },
+      events: {
+        type: "array",
+        items: { type: "string" },
+        description: "Only events with these names are delivered; omitted or empty = every event.",
+      },
+      fieldMap: {
+        type: "object",
+        additionalProperties: fieldRule,
+        description: "Delivered attribute -> a source path, or a rule object.",
+      },
+      eventMap: {
+        type: "object",
+        additionalProperties: { type: "string" },
+        description: "Event name -> the event name delivered.",
+      },
+      template: {
+        type: "object",
+        description:
+          "The request of an http.template destination; credentials are {{ secret.<name> }} references.",
+        required: ["url", "purpose"],
+        additionalProperties: false,
+        properties: {
+          method: { type: "string", enum: ["GET", "POST", "PUT", "PATCH", "DELETE"] },
+          url: { type: "string", pattern: "^https://", minLength: 9, maxLength: 2048 },
+          headers: { type: "object", additionalProperties: { type: "string", maxLength: 2048 } },
+          auth: {
+            type: "object",
+            required: ["type"],
+            additionalProperties: false,
+            properties: {
+              type: { type: "string", enum: ["none", "bearer", "basic", "header", "query"] },
+              token: { type: "string" },
+              username: { type: "string" },
+              password: { type: "string" },
+              name: { type: "string" },
+              value: { type: "string" },
+            },
+          },
+          body: bodyTree,
+          bodies: { type: "object", additionalProperties: bodyTree },
+          batch: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              size: { type: "integer", minimum: 1, maximum: 1000 },
+              key: { type: "string", maxLength: 128 },
+            },
+          },
+          ratePerSec: { type: "number", minimum: 0, maximum: 1000 },
+          purpose: { type: "string", minLength: 1, maxLength: 64 },
+        },
       },
       filter: {
         type: "object",
