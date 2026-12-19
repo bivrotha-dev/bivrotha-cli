@@ -135,6 +135,9 @@ const VALUED = new Set([
   "--record-fixtures",
   "--target-file",
   "--split",
+  "--environment",
+  "--redact",
+  "--rpm",
 ]);
 
 export interface Args {

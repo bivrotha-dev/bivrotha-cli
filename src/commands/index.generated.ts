@@ -23,6 +23,7 @@ import { command as lookupCommand } from "./lookup.ts";
 import { command as planCommand } from "./plan.ts";
 import { command as schemaCommand } from "./schema.ts";
 import { command as sourcesCommand } from "./sources.ts";
+import { command as tokensCreateAgentCommand } from "./tokens-create-agent.ts";
 import { command as versionCommand } from "./version.ts";
 import { command as vocabularyCommand } from "./vocabulary.ts";
 import { command as webhooksCommand } from "./webhooks.ts";
@@ -50,6 +51,7 @@ export const COMMAND_LIST: Command[] = [
   planCommand,
   schemaCommand,
   sourcesCommand,
+  tokensCreateAgentCommand,
   versionCommand,
   vocabularyCommand,
   webhooksCommand,
