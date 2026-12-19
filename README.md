@@ -450,7 +450,8 @@ immutable, billing is computed from usage, and an empty member policy would drop
 | preference-definitions | preferences, prefs                   |                             | `update <key>` upserts a custom key                                  |
 | audience-catalog       | audiences-catalog                    |                             | audience template catalog                                            |
 | catalogs               | catalog, recommendation-catalogs     |                             | recommendation catalogs (kind `catalog`)                             |
-| catalog-items          | items                                |                             | `--catalog <name>`; upsert by id                                     |
+| catalog-items          | items                                |                             | `--catalog <name>`; upsert by id; `patch` changes only the fields sent |
+| catalog-imports        | catalog-import                       |                             | `create --url <https url>` loads a file in the background; `get`, `list`, `delete` (cancel), `rejects <id>` |
 | recommendation-slots   | slots, catalog-slots, slot           |                             | upsert by name                                                       |
 | catalog-feeds          | feeds, feed                          | run, rotate-token           | `run <id> [--full true]` pulls now; update changes the feed in place |
 | computed-traits        | computed-trait, traits               |                             | upsert by name                                                       |
