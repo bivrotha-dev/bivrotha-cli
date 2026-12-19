@@ -1361,12 +1361,9 @@
     },
     "consent": {
       "type": "array",
-      "description": "Consent jurisdiction defaults of one property (CON-2, CON-12): PUT /consent/settings replaces its region set. Org-wide rows and retention are not managed here. Sensitive (CFG-8).",
+      "description": "Consent settings of one property (CON-2, CON-12, CS-30, CS-37): PUT /consent/settings replaces its region set and sets its two consent options; a key you leave out keeps its live value. Org-wide rows and retention are not managed here. Sensitive (CFG-8).",
       "items": {
         "type": "object",
-        "required": [
-          "regions"
-        ],
         "anyOf": [
           {
             "required": [
@@ -1387,6 +1384,23 @@
           "propertyId": {
             "type": "string",
             "format": "uuid"
+          },
+          "cmpWithdrawal": {
+            "enum": [
+              "revoke",
+              "erase"
+            ],
+            "default": "revoke",
+            "description": "What a full withdrawal relayed by the consent platform does on this property: revoke consent and what was derived from it, or also erase the person and delete the raw events. A change that denies only some purposes never erases."
+          },
+          "onRevoke": {
+            "enum": [
+              "keep",
+              "strip_purpose",
+              "delete_if_no_purpose_left"
+            ],
+            "default": "keep",
+            "description": "What a revoke that does not erase does to the raw events already stored: keep them until retention, remove the revoked purposes from each, or also delete (permanently) the events left with no purpose."
           },
           "regions": {
             "type": "array",

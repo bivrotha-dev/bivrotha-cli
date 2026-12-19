@@ -119,6 +119,40 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
     });
   });
 
+  it("consent manages the two per-property options and leaves out what the file does not name", async () => {
+    const { ctx, calls } = fake({
+      [`GET consent/settings?propertyId=${P}`]: {
+        regions: [],
+        cmpWithdrawal: "erase",
+        onRevoke: "strip_purpose",
+      },
+    });
+    const live = await adapters.consent.list(ctx, [
+      { name: P, property: "web", propertyId: P } as Item,
+    ]);
+    expect(live[0]).toMatchObject({
+      cmpWithdrawal: "erase",
+      onRevoke: "strip_purpose",
+      regions: [],
+    });
+    // a file that names only the options is in sync with them and does not touch the regions
+    const same = { name: P, property: "web", propertyId: P, cmpWithdrawal: "erase" } as Item;
+    expect(plan({ consent: [same] }, { consent: live })).toEqual([]);
+    const drift = { ...same, cmpWithdrawal: "revoke", onRevoke: "keep" } as Item;
+    const [change] = plan({ consent: [drift] }, { consent: live });
+    expect(Object.keys(change?.fields ?? {}).sort()).toEqual(["cmpWithdrawal", "onRevoke"]);
+    await adapters.consent.update(ctx, drift, live[0] as Item);
+    expect(calls.at(-1)).toMatchObject({
+      method: "PUT",
+      path: "consent/settings",
+      body: { propertyId: P, cmpWithdrawal: "revoke", onRevoke: "keep" },
+    });
+    expect(calls.at(-1)?.body).not.toHaveProperty("regions");
+    // a property with no regions and both options at their defaults has nothing managed: no item
+    const bare = fake({ [`GET consent/settings?propertyId=${P}`]: { regions: [] } });
+    expect(await adapters.consent.list(bare.ctx, [same])).toEqual([]);
+  });
+
   it("consentRegions sorts and fills API defaults", () => {
     expect(
       consentRegions([
