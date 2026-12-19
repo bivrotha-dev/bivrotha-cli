@@ -83,6 +83,48 @@ describe("dsr create", () => {
     );
   });
 
+  it("files the new kinds with their details (CS-39, CS-40, CS-45)", () => {
+    const body = (argv: string[]) => createBody(parseArgs(["dsr", "create", ...argv]), org);
+    expect(
+      body([
+        "--subject=account:1",
+        "--kind=rectify",
+        "--set=first_name=Ana,city=Oslo",
+        "--unset=nickname",
+        "--remove-id=email:a@b.co",
+      ]),
+    ).toMatchObject({
+      kind: "rectify",
+      rectify: {
+        traits: { first_name: "Ana", city: "Oslo", nickname: null },
+        identifiers: [{ type: "email", value: "a@b.co", op: "remove" }],
+      },
+    });
+    expect(
+      body(["--subject=account:1", "--kind=object", "--purposes=advertising,analytics"]),
+    ).toMatchObject({
+      kind: "object",
+      purposes: ["advertising", "analytics"],
+    });
+    expect(
+      body([
+        "--subject=account:1",
+        "--retain=purchase_*:legal_obligation:2031-01-01",
+        "--jurisdiction=ca_qc_law25",
+        "--due-at=2027-02-01T00:00:00Z",
+        "--hold",
+      ]),
+    ).toMatchObject({
+      jurisdiction: "ca_qc_law25",
+      dueAt: "2027-02-01T00:00:00.000Z",
+      hold: true,
+      retain: [{ eventName: "purchase_*", basis: "legal_obligation", until: "2031-01-01" }],
+    });
+    expect(() => body(["--subject=x", "--retain=purchase"])).toThrow(/--retain/);
+    expect(() => body(["--subject=x", "--set=novalue"])).toThrow(/--set/);
+    expect(() => body(["--subject=x", "--kind=portability", "--due-at=soon"])).toThrow(/--due-at/);
+  });
+
   it("ls reads --case either way", () => {
     expect(dsrFlags(parseArgs(["dsr", "ls", "--case", "c1"]), 2).v.get("--case")).toBe("c1");
     expect(dsrFlags(parseArgs(["dsr", "ls", "--case=c1"]), 2).v.get("--case")).toBe("c1");
