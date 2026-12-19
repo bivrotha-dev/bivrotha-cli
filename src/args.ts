@@ -176,6 +176,7 @@ const VALUED = new Set([
   "--locale",
   "--item-field",
   "--list-version",
+  "--found-at",
 ]);
 
 export interface Args {
