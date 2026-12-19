@@ -29,6 +29,32 @@ export function skewFrom(dateHeader: string | null, localMs: number): number | u
 }
 
 /**
+ * EV-24: the consent answer of a dry-run receipt as a check. A drop is a failure with the engine's
+ * reason, except no_consent_signal: the probe subject is new and has no stored consent, so that
+ * reason only says what happens to a subject whose consent was never recorded (a warning).
+ */
+export function consentCheck(receipts: unknown): Check | undefined {
+  type Consent = { decision?: string; reason?: string };
+  const first = (receipts as { events?: { consent?: Consent }[] } | null)?.events?.[0];
+  const c = first?.consent;
+  if (!c?.decision) return undefined;
+  if (c.decision !== "drop") return { check: "consent", status: "pass", detail: c.decision };
+  if (c.reason === "no_consent_signal")
+    return {
+      check: "consent",
+      status: "warn",
+      detail:
+        "a subject with no stored consent has its events dropped (no_consent_signal); " +
+        "record consent for the subject (PUT /v1/consent/{subject}) before relying on its events",
+    };
+  return {
+    check: "consent",
+    status: "fail",
+    detail: `events would be accepted, then dropped: ${c.reason}; see https://bivrotha.com/docs/consent`,
+  };
+}
+
+/**
  * DX-102: the last check. Open known issues (GET /api/v1/known-issues, public) of the CLI and SDK
  * versions in use and of the areas where a check failed, each as a `warn` with its workaround.
  * `skip` when the list cannot be read (offline, or a server without the route).
@@ -181,12 +207,14 @@ export async function runDoctor(
     }
     // A dry run proves the key without storing anything; edges without dry run store one test event.
     try {
-      await c.edge("POST", "v1/events", {
+      const r = await c.edge("POST", "v1/events", {
         query: { dryRun: 1 },
         body: envelope("bivrotha_doctor", { check: "key" }, { test: true }),
       });
       add("edge key", "pass", `property ${ctx.property} accepted`);
       edgeOk = true;
+      const consent = consentCheck(r);
+      if (consent) out.push(consent);
     } catch (e) {
       add("edge key", "fail", msg(e));
     }

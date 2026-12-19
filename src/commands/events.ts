@@ -26,6 +26,55 @@ export function listQuery(a: Args): Record<string, string> {
   return Object.fromEntries(pairs.filter((p): p is [string, string] => !!p[1]));
 }
 
+interface DryReceipt {
+  status?: string;
+  consent?: {
+    decision?: string;
+    reason?: string;
+    purposesKept?: string[];
+    purposesDropped?: { purpose: string; reason: string }[];
+  };
+  identity?: {
+    skipped?: string;
+    profileId?: string | null;
+    wouldCreate?: boolean;
+    wouldLink?: unknown[];
+    wouldMerge?: { eventsMoved: number }[];
+    conflict?: { reason: string } | null;
+    frozen?: boolean;
+  };
+  destinations?: { name: string; wouldSend: boolean; reason?: string }[];
+}
+
+/** The three lines `events send --dry-run` prints (EV-24): consent, identity, destinations. */
+export function dryRunSummary(r: DryReceipt | undefined): string[] {
+  const c = r?.consent;
+  const kept = c?.purposesKept?.join(",") || "none";
+  const dropped = c?.purposesDropped?.map((d) => `${d.purpose} (${d.reason})`).join(", ");
+  const consent = c
+    ? `consent: ${c.decision} (${c.reason}); kept ${kept}${dropped ? `; dropped ${dropped}` : ""}`
+    : "consent: not reported by this edge";
+  const i = r?.identity;
+  let identity = "identity: not shown (needs a server key)";
+  if (i?.skipped) identity = `identity: skipped (${i.skipped})`;
+  else if (i) {
+    const merges = i.wouldMerge ?? [];
+    const moved = merges.reduce((n, m) => n + m.eventsMoved, 0);
+    const acts = [
+      i.wouldCreate ? "create a profile" : `land on profile ${i.profileId}`,
+      ...(i.wouldLink?.length ? [`link ${i.wouldLink.length} key(s)`] : []),
+      ...(merges.length ? [`merge ${merges.length} profile(s), ${moved} event(s) move`] : []),
+      ...(i.conflict ? [`conflict: ${i.conflict.reason}`] : []),
+      ...(i.frozen ? ["cluster is frozen"] : []),
+    ];
+    identity = `identity: would ${acts.join(", ")}`;
+  }
+  const label = (d: NonNullable<DryReceipt["destinations"]>[number]) =>
+    d.wouldSend ? d.name : `${d.name} (held back: ${d.reason ?? "no consent"})`;
+  const ds = (r?.destinations ?? []).map(label).join(", ");
+  return [consent, identity, `destinations: ${ds || "none"}`];
+}
+
 /** The ids of an `events get --file`: one per line, blank lines and # comments skipped. */
 export function idsFromFile(text: string): string[] {
   return text
@@ -190,11 +239,14 @@ export async function events(e: Env): Promise<unknown> {
       },
       purposes(a),
     );
-    // EDGE-4 dry run: validate and report, store nothing.
-    return c.edge("POST", "v1/events", {
-      body: ev,
-      query: has(a, "--dry-run") ? { dryRun: 1 } : {},
-    });
+    // EDGE-4 dry run: validate and report, store nothing. The summary goes to stderr (stdout is JSON).
+    const dry = has(a, "--dry-run");
+    const r = await c.edge("POST", "v1/events", { body: ev, query: dry ? { dryRun: 1 } : {} });
+    if (dry) {
+      const first = (r as { events?: DryReceipt[] } | undefined)?.events?.[0];
+      for (const line of dryRunSummary(first)) e.io.err(`${line}\n`);
+    }
+    return r;
   }
   if (sub === "list") {
     // EV-31: filters, and --all follows the cursor; --ndjson prints one fate per line

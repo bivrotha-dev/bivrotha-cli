@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { parseArgs } from "../args.ts";
 import { run } from "../cli.ts";
-import { chunk, deleteQuery, fateRow, idsFromFile, listQuery, revenueQuery } from "./events.ts";
+import {
+  chunk,
+  deleteQuery,
+  dryRunSummary,
+  fateRow,
+  idsFromFile,
+  listQuery,
+  revenueQuery,
+} from "./events.ts";
 
 describe("events delete query", () => {
   it("maps flags to the DELETE /events selector", () => {
@@ -148,5 +156,85 @@ describe("events list and get against a fake edge", () => {
     expect(calls[0]?.method).toBe("POST");
     expect(JSON.parse(calls[0]?.body ?? "{}")).toEqual({ ids: ["a", "b"] });
     expect(JSON.parse(out.o.join("")).unknown).toEqual(["b"]);
+  });
+});
+
+describe("events send --dry-run summary (EV-24)", () => {
+  it("says what consent, identity and destinations would do, in three lines", () => {
+    const lines = dryRunSummary({
+      consent: {
+        decision: "partial",
+        reason: "allowed",
+        purposesKept: ["analytics"],
+        purposesDropped: [{ purpose: "advertising", reason: "not_granted" }],
+      },
+      identity: {
+        profileId: "p1",
+        wouldCreate: false,
+        wouldLink: [{}],
+        wouldMerge: [{ eventsMoved: 3 }],
+      },
+      destinations: [
+        { name: "warehouse", wouldSend: true },
+        { name: "ads", wouldSend: false, reason: "no advertising consent" },
+      ],
+    });
+    expect(lines).toEqual([
+      "consent: partial (allowed); kept analytics; dropped advertising (not_granted)",
+      "identity: would land on profile p1, link 1 key(s), merge 1 profile(s), 3 event(s) move",
+      "destinations: warehouse, ads (held back: no advertising consent)",
+    ]);
+  });
+
+  it("explains a drop, a skipped identity and a public key", () => {
+    expect(
+      dryRunSummary({
+        consent: { decision: "drop", reason: "no_consent_signal" },
+        identity: { skipped: "consent_drop" },
+      }),
+    ).toEqual([
+      "consent: drop (no_consent_signal); kept none",
+      "identity: skipped (consent_drop)",
+      "destinations: none",
+    ]);
+    expect(dryRunSummary({ consent: { decision: "allow", reason: "allowed" } })[1]).toBe(
+      "identity: not shown (needs a server key)",
+    );
+    expect(dryRunSummary(undefined)[0]).toBe("consent: not reported by this edge");
+  });
+
+  it("prints the summary to stderr and the receipt to stdout", async () => {
+    const body = {
+      events: [{ status: "valid", consent: { decision: "allow", reason: "allowed" } }],
+    };
+    const urls: string[] = [];
+    const f = (async (url: string) => {
+      urls.push(url);
+      return {
+        ok: true,
+        status: 202,
+        headers: { get: () => "application/json" },
+        text: async () => JSON.stringify(body),
+        json: async () => body,
+      };
+    }) as unknown as typeof fetch;
+    const o: string[] = [];
+    const e: string[] = [];
+    const deps = {
+      env: {
+        BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none",
+        CI: "1",
+        BIVROTHA_PROPERTY_ID: "p1",
+        BIVROTHA_API_KEY: "bvk_x",
+      },
+      secrets: { kind: "memory" as const, get: () => undefined, set: () => {}, delete: () => {} },
+      tty: false,
+      fetch: f,
+    };
+    const io = { out: (s: string) => void o.push(s), err: (s: string) => void e.push(s) };
+    expect(await run(["events", "send", "page_view", "--dry-run", "--json"], io, deps)).toBe(0);
+    expect(urls[0]).toContain("dryRun=1");
+    expect(e.join("")).toContain("consent: allow (allowed); kept none");
+    expect(JSON.parse(o.join("")).events[0].status).toBe("valid");
   });
 });
