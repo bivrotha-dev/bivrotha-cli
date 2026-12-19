@@ -93,6 +93,10 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
           ...(a.merge ? ["--merge"] : []),
         ],
       };
+    case "identity.contacts.list":
+      return { args: ["identity", "contacts", String(a.subject)] };
+    case "identity.contacts.remove":
+      return { args: ["identity", "contacts", "remove", String(a.subject), String(a.id)] };
     case "tombstone.get":
       return { args: ["consent", "tombstone", "get", String(a.subject)] };
     case "tombstone.lift":
