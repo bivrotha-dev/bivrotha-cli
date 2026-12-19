@@ -14,6 +14,7 @@ export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)
           piiMode: doc.piiMode,
           vocabulary: doc.vocabulary,
           sessionTimeoutSeconds: doc.sessionTimeoutSeconds,
+          lateEvents: doc.lateEvents ?? {},
           unknownEvents: doc.unknownEvents ?? null,
           unregisteredFields: doc.unregisteredFields ?? null,
           rules: doc.rules ?? {},
@@ -60,6 +61,18 @@ export const schema = {
         description: "Inactivity in seconds that ends a session (EV-22). Default 1800.",
         minimum: 60,
         maximum: 86400,
+      },
+      lateEvents: {
+        type: "object",
+        description:
+          "What an old event may trigger (EV-25). lateAfterSeconds (60 to 86400, default 3600) and action (mark or profile_only) say when an event is late; journeysMaxAgeSeconds (60 to 34128000) replaces lateAfterSeconds for the property; destinationsMaxAgeSeconds (60 to 34128000) keeps events older than that out of ads, CRM, chat and automation destinations (null: no limit).",
+        additionalProperties: false,
+        properties: {
+          lateAfterSeconds: { type: "integer", minimum: 60, maximum: 86400 },
+          action: { enum: ["mark", "profile_only"] },
+          journeysMaxAgeSeconds: { type: ["integer", "null"], minimum: 60, maximum: 34128000 },
+          destinationsMaxAgeSeconds: { type: ["integer", "null"], minimum: 60, maximum: 34128000 },
+        },
       },
       unknownEvents: {
         enum: ["allow", "warn", "quarantine", "reject", null],
