@@ -9,6 +9,7 @@ import {
   scoped,
   without,
 } from "./_lib.ts";
+import { guardrailProperties } from "./_metric.ts";
 
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 70;
@@ -143,19 +144,11 @@ export const schema = {
           "FLG-7: rollout guardrails for a flag with no running experiment. A breach kills the flag.",
         items: {
           type: "object",
-          required: ["event", "max_drop_pct"],
           additionalProperties: false,
-          properties: {
-            event: {
-              type: "string",
-              minLength: 1,
-            },
-            max_drop_pct: {
-              type: "number",
-              exclusiveMinimum: 0,
-              maximum: 100,
-            },
-          },
+          anyOf: [{ required: ["event"] }, { required: ["metric"] }],
+          properties: guardrailProperties,
+          description:
+            "AJ-81: a metric (`metric`, default the conversion of `event`) that must not fall (direction drop, max_drop_pct) or grow (direction rise, max_change_pct) by more than the limit; min_exposed people per arm (default 200).",
         },
       },
       guardrail_baseline_days: {
