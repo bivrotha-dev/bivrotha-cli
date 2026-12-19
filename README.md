@@ -38,7 +38,7 @@ bivrotha approval request bivrotha.yaml        # when the org requires a second 
 bivrotha approval approve <id>
 ```
 
-Kinds: properties, sources, destinations, audiences, schemas, transformations, flags, experiments, journeys, predictions, connectors, catalog, recommendationSlots, catalogFeeds, identityRules, memberPolicy, preferenceCentre, warehouseConnections, warehouseModels, computedTraits, warehouseExports, consent, sdkConfig, eventPolicy, schemaSettings, users, preferenceDefinitions, handoff.
+Kinds: properties, sources, destinations, audiences, schemas, transformations, flags, experiments, journeys, predictions, connectors, catalog, recommendationSlots, catalogFeeds, identityRules, memberPolicy, preferenceCentre, warehouseConnections, warehouseModels, computedTraits, warehouseExports, consent, retention, sdkConfig, eventPolicy, schemaSettings, users, preferenceDefinitions, handoff.
 Environments overlay with `environments.<env>` or a sibling file `bivrotha.<env>.yaml`. Each apply records what it wrote, so the next plan flags dashboard edits as drift. The JSON Schema ships in this package at `schema/config.v1.json`. Exit codes: 0 ok, 1 error, 2 changes, 7 approval needed. GitHub Action: `bivrotha-dev/bivrotha-action@v1`.
 
 Docs: https://bivrotha.com/docs
@@ -311,7 +311,7 @@ sets the `name` field.
 
 ## Config as code
 
-The file covers every kind listed above: properties, sources, destinations, audiences, schemas, transformations, flags, experiments, journeys, predictions, connectors, catalog, recommendationSlots, catalogFeeds, identityRules, memberPolicy, preferenceCentre, warehouseConnections, warehouseModels, computedTraits, warehouseExports, consent, sdkConfig, eventPolicy, schemaSettings, users, preferenceDefinitions and handoff.
+The file covers every kind listed above: properties, sources, destinations, audiences, schemas, transformations, flags, experiments, journeys, predictions, connectors, catalog, recommendationSlots, catalogFeeds, identityRules, memberPolicy, preferenceCentre, warehouseConnections, warehouseModels, computedTraits, warehouseExports, consent, retention, sdkConfig, eventPolicy, schemaSettings, users, preferenceDefinitions and handoff.
 
 ```
 bivrotha export --out bivrotha.yaml        # start from the live account (alias: pull)
@@ -331,6 +331,8 @@ bivrotha apply --plan plan.json
   the live state or the file changed since, so what was reviewed is what gets applied.
 - `${env:NAME}` in the file is read from the environment. A missing variable is an error, never an
   empty string. `export` writes destination secrets this way and lists the variables to set.
+- `apply --dry-run` prints the plan and writes nothing. For each changed `retention` policy, `plan`
+  and `apply --dry-run` also print how many stored events it would delete on the next hourly run.
 - `apply` asks before changing anything and counts deletions. On a non-terminal it needs `--yes`.
 
 ## Typed tracking code

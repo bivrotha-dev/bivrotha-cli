@@ -131,6 +131,22 @@ export async function planWithState(api: Api, desired0: Config, prune: boolean, 
   return { changes: plan(desired, live, prune, state), desired, live };
 }
 
+/**
+ * What the changes would do beyond the diff, one line per change whose kind can tell
+ * (Adapter.note). Read-only calls; a kind that cannot answer says nothing.
+ */
+export async function planNotes(api: Api, changes: Change[]): Promise<string[]> {
+  const ctx = ctxOf(api);
+  const out: string[] = [];
+  for (const c of changes) {
+    const a = adapter(c.kind);
+    if (c.op === "delete" || !c.desired || !a.note) continue;
+    const n = await a.note(ctx, c.desired).catch(() => null);
+    if (n) out.push(`${c.kind}/${c.name}: ${n}`);
+  }
+  return out;
+}
+
 export async function planAgainstLive(api: Api, desired: Config, prune: boolean, state?: State) {
   return (await planWithState(api, desired, prune, state)).changes;
 }
