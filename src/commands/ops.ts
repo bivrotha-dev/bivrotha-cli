@@ -10,6 +10,7 @@ const REQUESTS_USE = `bivrotha requests get <requestId>
 bivrotha requests list [--status error|ok] [--source api|edge] [--since 1h] [--limit 50]`;
 
 const AUDIT_USE = `bivrotha audit list [--log admin|data] [--actor a] [--actor-type t] [--token-id id] [--request-id id] [--subject id] [--action x] [--target t] [--since 24h] [--until iso] [--limit n] [--cursor seq] [--all]
+bivrotha audit actions [--log admin|data]
 bivrotha audit tail [--actor a] [--action x] [--interval 2]
 bivrotha audit export [--from 30d] [--to iso] [--out audit.ndjson]`;
 
@@ -18,6 +19,7 @@ const AUDIT_HELP = `${AUDIT_USE}
     --log data lists reads and decisions by the engine (who read which profile); --subject takes any
     subject id (email:a@b.co, account:42) and is hashed for you, the log never keeps it. --actor-type is
     user, service_account, agent, key, visitor, operator or system.
+  actions: every action the log records, in which log, who writes it and what it means.
   tail: polls every 2 s and prints new rows; Ctrl-C to stop.
   export: tamper-evident NDJSON (one entry per line, then a chain_proof line) of the entries from --from
     up to (not including) --to. Without --out it goes to stdout.`;
@@ -248,6 +250,10 @@ export async function audit(e: Env): Promise<unknown> {
   const c = client(e.ctx(), e.fetch);
   if (sub === "list" || sub === "ls") return auditList(e, c);
   if (sub === "export") return auditExport(e, c);
+  if (sub === "actions")
+    return c.mgmt("GET", "audit/actions", {
+      query: { log: oneOf(e.args, "--log", ["admin", "data"]) },
+    });
   throw usage(AUDIT_USE);
 }
 
@@ -262,6 +268,6 @@ export const command: Command[] = [
     names: ["audit"],
     run: audit,
     help: { audit: AUDIT_HELP },
-    complete: { audit: ["list", "tail", "export"] },
+    complete: { audit: ["list", "actions", "tail", "export"] },
   },
 ];

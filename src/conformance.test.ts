@@ -97,6 +97,28 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
       return { args: ["identity", "contacts", String(a.subject)] };
     case "identity.contacts.remove":
       return { args: ["identity", "contacts", "remove", String(a.subject), String(a.id)] };
+    case "audit.list":
+      return {
+        args: [
+          "audit",
+          "list",
+          ...flag("log", a.log),
+          ...flag("actor-type", a.actorType),
+          ...flag("subject", a.subject),
+        ],
+      };
+    case "audit.actions":
+      return { args: ["audit", "actions", ...flag("log", a.log)] };
+    case "webhooks.replay":
+      return {
+        args: [
+          "webhooks",
+          "replay",
+          String(a.id),
+          ...flag("after-seq", a.afterSeq),
+          ...flag("limit", a.limit),
+        ],
+      };
     case "tombstone.get":
       return { args: ["consent", "tombstone", "get", String(a.subject)] };
     case "tombstone.lift":
