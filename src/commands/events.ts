@@ -276,6 +276,48 @@ export function parseBatchFile(text: string): {
   return { events };
 }
 
+export const RECIPIENTS = [
+  "partner",
+  "children",
+  "parents",
+  "friends",
+  "colleagues",
+  "pets",
+  "clients",
+] as const;
+
+/**
+ * `--role r`, `--for-self=false|true`, `--recipient who`, `--wearer id` as the event's context
+ * (PF-18, PF-19, PF-20); empty without any of them.
+ */
+export function eventContextOf(a: Args): Record<string, string | boolean> {
+  const out: Record<string, string | boolean> = {};
+  const role = str(a, "--role");
+  if (role) {
+    if (!/^[a-z][a-z0-9_]{0,31}$/.test(role))
+      throw usage("--role is a lower-case slug: a-z, 0-9, _, at most 32 characters");
+    out.role = role;
+  }
+  const forSelf = str(a, "--for-self");
+  if (forSelf !== undefined) {
+    if (forSelf !== "true" && forSelf !== "false") throw usage("--for-self is true or false");
+    out.forSelf = forSelf === "true";
+  }
+  const recipient = str(a, "--recipient");
+  if (recipient) {
+    if (!(RECIPIENTS as readonly string[]).includes(recipient))
+      throw usage(`--recipient is one of ${RECIPIENTS.join(", ")}`);
+    out.recipient = recipient;
+  }
+  const wearer = str(a, "--wearer");
+  if (wearer) {
+    if (!/^[a-z0-9][a-z0-9_-]{0,31}$/.test(wearer))
+      throw usage("--wearer is an id: a-z, 0-9, _ and -, at most 32 characters");
+    out.wearer = wearer;
+  }
+  return out;
+}
+
 /** Parse NDJSON or a JSON array (or {events:[...]}) into raw event objects. */
 export function parseEventFile(text: string): Record<string, unknown>[] {
   const t = text.trim();
@@ -391,7 +433,7 @@ export async function events(e: Env): Promise<unknown> {
     const name = need(
       a,
       2,
-      "bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--purpose p] [--event-id id] [--dedupe-key k] [--country US [--subdivision CA]] [--gpc] [--actor-kind k [--actor-id id] [--actor-on-behalf-of who]] [--seq n] [--dry-run] [--wait [--timeout-ms n]]",
+      "bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--purpose p] [--event-id id] [--dedupe-key k] [--country US [--subdivision CA]] [--gpc] [--actor-kind k [--actor-id id] [--actor-on-behalf-of who]] [--seq n] [--role r] [--for-self true|false] [--recipient who] [--wearer id] [--dry-run] [--wait [--timeout-ms n]]",
     );
     const ev = toEnvelope(
       {
@@ -416,6 +458,7 @@ export async function events(e: Env): Promise<unknown> {
         ? { subdivision: str(a, "--subdivision") }
         : {}),
       ...(has(a, "--gpc") ? { gpc: true } : {}),
+      ...eventContextOf(a),
     };
     if (str(a, "--subdivision") && !str(a, "--country"))
       throw usage("--subdivision needs --country");

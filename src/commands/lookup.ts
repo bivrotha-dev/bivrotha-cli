@@ -23,6 +23,8 @@ const purpose = (e: Env) => str(e.args, "--purpose") ?? "personalization";
 const PROFILE_USE = `bivrotha profile get <subject> [--explain] [--purpose p] [--include a] [--keys k] [--scope merged|property]
   [--interests-limit n] [--interests-prefix p] [--min-score x] [--last-events-limit n]
   [--after-event id [--wait-ms 0..2000]]
+bivrotha profile get <subject> --wearer <id>
+bivrotha wearer list|get|set|delete <subject> [<id>] [--data '{"label","relation","sizes","halfLifeDays"}']
 bivrotha profile changes [--after cursor] [--subject s] [--kinds a,b] [--limit n] [--legacy]
 bivrotha profile alias <anonymousId> <accountId>
 bivrotha profile get <subject> --panel [--include computed,preferences,groups] [--traits k1,k2] [--top n]
@@ -155,6 +157,7 @@ export async function profile(e: Env): Promise<unknown> {
     ...(str(a, "--include") ? { include: str(a, "--include") } : {}),
     ...(str(a, "--keys") ? { keys: str(a, "--keys") } : {}),
     ...sectionOptions(a),
+    ...(val(a, "--wearer") ? { wearer: val(a, "--wearer") } : {}),
   };
   try {
     return await c.edge("GET", `v1/profiles/${enc(subject)}`, { query });
@@ -191,6 +194,26 @@ export async function traits(e: Env): Promise<unknown> {
       },
     });
   return c.mgmt("DELETE", "profiles/traits", { query: { ...query, key: need(a, 4, TRAITS_USE) } });
+}
+
+/**
+ * PF-20: `wearer list <subject>`, `wearer get|set|delete <subject> <id>`; `set` takes
+ * `--data '{"label","relation","sizes","halfLifeDays"}'` and changes only that wearer.
+ */
+export async function wearer(e: Env): Promise<unknown> {
+  const a = e.args;
+  const use =
+    "bivrotha wearer list <subject> | get|set|delete <subject> <wearerId> [--data '{\"label\":\"Mia\",\"relation\":\"child\",\"sizes\":{\"footwear.size_kids\":[\"3Y\"]}}']";
+  const sub = a.pos[1];
+  const c = client(e.ctx(), e.fetch);
+  const subject = need(a, 2, use);
+  const base = `v1/profiles/${enc(subject)}/wearers`;
+  if (sub === "list") return c.edge("GET", base);
+  if (sub !== "get" && sub !== "set" && sub !== "delete") throw usage(use);
+  const url = `${base}/${enc(need(a, 3, use))}`;
+  if (sub === "get") return c.edge("GET", url);
+  if (sub === "delete") return c.edge("DELETE", url);
+  return c.edge("PUT", url, { body: readBody(a) });
 }
 
 /**
@@ -375,7 +398,7 @@ export async function recommend(e: Env): Promise<unknown> {
   if (a.pos[1] === "settings") return recommendSettings(e); // MK-45: signal weights, not a subject
   if (a.pos[1] === "evaluate") return evaluate(e);
   const use =
-    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--limit 10] [--context json] [--consent purposes] [--body file.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--purpose p]\n" +
+    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--wearer id] [--limit 10] [--context json] [--consent purposes] [--body file.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--purpose p]\n" +
     EVALUATE_USE;
   const context = contextFlag(a);
   const consent = consentFlag(a);
@@ -412,6 +435,7 @@ export async function recommend(e: Env): Promise<unknown> {
       ...opt("itemId", str(a, "--item")),
       ...opt("context", context),
       ...opt("consent", consent),
+      ...opt("wearer", str(a, "--wearer")),
       purpose: purpose(e),
       limit: Number(str(a, "--limit") ?? extra.limit ?? 10),
     },
@@ -778,6 +802,7 @@ export const command: Command[] = [
   { names: ["profile", "profiles"], run: profile },
   { names: ["recommend"], run: recommend, complete: { recommend: ["evaluate"] } },
   { names: ["group", "groups"], run: group },
+  { names: ["wearer", "wearers"], run: wearer },
   { names: ["consent"], run: consent },
   {
     names: ["preferences", "prefs"],

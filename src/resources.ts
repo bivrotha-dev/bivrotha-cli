@@ -253,12 +253,14 @@ export async function runResource(
         body: wrap({
           ...(c.ctx.org && (r.orgBody || r.path === "properties") ? { orgId: c.ctx.org } : {}),
           ...readBody(a),
+          ...r.flagBody?.(a),
         }),
       });
     case "update": {
       const body = {
         ...(r.orgBody && c.ctx.org ? { orgId: c.ctx.org } : {}),
         ...readBody(a),
+        ...r.flagBody?.(a),
         ...onOffBody(a, r),
       };
       if (r.update === "PUT-collection") {

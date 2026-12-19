@@ -402,7 +402,16 @@ export function schemaSettingsView(d: Record<string, unknown>) {
     sensitive[k] = (v ?? []).map((p) => p.replace(/^PURPOSE_/i, "").toLowerCase());
   // fields that describe an item, not the person (CS-59): path -> "item"
   const subjectMatter = (d.subjectMatter ?? {}) as Record<string, string>;
-  return { compatibility: d.compatibility ?? "major", sensitive, subjectMatter };
+  // how much the event builds interest, and per context.role (PF-18)
+  const interestSignal = d.interestSignal ?? "normal";
+  const interestSignalByRole = (d.interestSignalByRole ?? {}) as Record<string, string>;
+  return {
+    compatibility: d.compatibility ?? "major",
+    sensitive,
+    subjectMatter,
+    interestSignal,
+    interestSignalByRole,
+  };
 }
 
 export async function schemaSettingsPut(ctx: Ctx, d: Item) {

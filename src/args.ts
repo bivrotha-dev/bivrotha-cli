@@ -229,6 +229,11 @@ const VALUED = new Set([
   "--rate-per-second",
   "--daily-budget",
   "--skew-correction",
+  "--interest-signal",
+  "--role-signal",
+  "--wearer",
+  "--for-self",
+  "--recipient",
 ]);
 
 export interface Args {
