@@ -1,11 +1,11 @@
-import { type Adapter, consentRegions, perProperty, rowsOf } from "./_lib.ts";
+import { type Adapter, consentRegions, perProperty, pid, rowsOf } from "./_lib.ts";
 
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 220;
 
 // CON-2 / CON-8 / CON-12: jurisdiction defaults, retention, GPC per property; CS-30 / CS-37: what a
 // full CMP withdrawal does and what a revoke does to stored events.
-export const kind = perProperty("consent/settings", "consent settings API (CON-2, CON-12)", {
+const base = perProperty("consent/settings", "consent settings API (CON-2, CON-12)", {
   // GET also returns the org-wide rows (propertyId null); a property item manages only its own.
   // A property with no regions and both options at their defaults has nothing managed: no item.
   read: (doc, p) => {
@@ -24,7 +24,46 @@ export const kind = perProperty("consent/settings", "consent settings API (CON-2
   }),
   putPath: "consent/settings",
   view: (d) => ({ ...d, regions: consentRegions(d.regions) }),
-}) satisfies Adapter;
+});
+
+interface Impact {
+  dryRun?: boolean;
+  coverageDays?: number;
+  windowDays?: number;
+  totalEvents?: number;
+  changedEvents?: number;
+  share?: number | null;
+  byCountry?: { country: string; subdivision: string; changedEvents: number; share: number }[];
+}
+
+export const kind = {
+  ...base,
+  /**
+   * CS-9: what the change would do to real traffic, from PUT /consent/settings?dryRun=1: the
+   * events of the last 7 days that would be handled differently, by country. Writes nothing.
+   */
+  async note(ctx, d) {
+    if (d.regions === undefined) return null;
+    const r = (await ctx.call("PUT", `consent/settings?dryRun=1`, {
+      orgId: ctx.org,
+      propertyId: pid(ctx, d),
+      regions: d.regions,
+    })) as Impact | null;
+    // an older server stores the change instead of answering a dry run: say nothing
+    if (r?.dryRun !== true || r.windowDays === undefined) return null;
+    if (!r.coverageDays)
+      return `no impact estimate: no events were counted in the last ${r.windowDays} days`;
+    const top = (r.byCountry ?? [])
+      .filter((c) => c.changedEvents > 0)
+      .slice(0, 3)
+      .map((c) => `${c.country}${c.subdivision ? `-${c.subdivision}` : ""} ${Math.round(c.share * 100)}%`);
+    const pct = Math.round((r.share ?? 0) * 1000) / 10;
+    return (
+      `would change how ${r.changedEvents ?? 0} of ${r.totalEvents ?? 0} events (${pct}%) of the last ` +
+      `${r.coverageDays} day(s) are handled${top.length ? `: ${top.join(", ")}` : ""}`
+    );
+  },
+} satisfies Adapter;
 
 /** JSON Schema of the `consent` key of the config file (schema/config.v1.json is generated from these). */
 export const schema = {
