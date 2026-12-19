@@ -2567,8 +2567,7 @@
       "items": {
         "type": "object",
         "required": [
-          "name",
-          "type"
+          "name"
         ],
         "additionalProperties": false,
         "properties": {

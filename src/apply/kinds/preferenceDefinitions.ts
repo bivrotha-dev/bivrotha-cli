@@ -88,7 +88,7 @@ export const schema = {
   description: "Custom preference keys (PREF-3). Standard keys are built in.",
   items: {
     type: "object",
-    required: ["name", "type"],
+    required: ["name"],
     additionalProperties: false,
     properties: {
       name: {
