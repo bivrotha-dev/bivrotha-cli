@@ -8,7 +8,64 @@ import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
 
 const EVENT_SUBS =
-  "send|tail|get|replay|import|delete|refund|refunds|revenue|policy|schema-settings|traces";
+  "send|tail|list|get|replay|import|delete|refund|refunds|revenue|policy|schema-settings|traces";
+
+/** Query of `events list` (EV-31): flags -> GET /v1/events on the edge. */
+export function listQuery(a: Args): Record<string, string> {
+  const pairs: [string, string | undefined][] = [
+    ["status", str(a, "--status")],
+    ["subject", str(a, "--subject")],
+    ["eventName", str(a, "--name")],
+    ["reason", str(a, "--reason")],
+    ["source", str(a, "--source")],
+    ["from", str(a, "--from")],
+    ["to", str(a, "--to")],
+    ["cursor", str(a, "--cursor")],
+    ["limit", str(a, "--limit") ?? (has(a, "--all") ? "500" : undefined)],
+  ];
+  return Object.fromEntries(pairs.filter((p): p is [string, string] => !!p[1]));
+}
+
+/** The ids of an `events get --file`: one per line, blank lines and # comments skipped. */
+export function idsFromFile(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((l) => l.replace(/#.*$/, "").trim())
+    .filter(Boolean);
+}
+
+/** POST /v1/events/fates takes up to 1000 ids per call. */
+export function chunk<T>(xs: T[], n = 1000): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < xs.length; i += n) out.push(xs.slice(i, i + n));
+  return out;
+}
+
+type Fate = Record<string, unknown> & {
+  purposes?: { claimed?: string[]; kept?: string[]; dropped?: string[] };
+  warnings?: { path: string; rule: string }[];
+};
+
+/** One fate as a row for a human: where it came from, what consent kept and dropped, and when. */
+export function fateRow(f: Fate): Record<string, unknown> {
+  const list = (v: string[] | undefined) => (v?.length ? v.join(",") : "");
+  return {
+    id: f.id,
+    status: f.status,
+    reason: f.reason ?? "",
+    event: f.eventName ?? "",
+    source: f.source ?? "",
+    lane: f.lane ?? "",
+    claimed: list(f.purposes?.claimed),
+    kept: list(f.purposes?.kept),
+    dropped: list(f.purposes?.dropped),
+    warnings: (f.warnings ?? []).map((w) => `${w.path}:${w.rule}`).join(","),
+    late: f.late ? "yes" : "",
+    receivedAt: f.receivedAt ?? "",
+    processedAt: f.processedAt ?? "",
+    storedAt: f.storedAt ?? "",
+  };
+}
 
 /** Query of `events revenue` (EV-12): flags -> GET /events/revenue. */
 export function revenueQuery(a: Args, property?: string): Record<string, string> {
@@ -139,10 +196,57 @@ export async function events(e: Env): Promise<unknown> {
       query: has(a, "--dry-run") ? { dryRun: 1 } : {},
     });
   }
+  if (sub === "list") {
+    // EV-31: filters, and --all follows the cursor; --ndjson prints one fate per line
+    const query = listQuery(a);
+    const all = has(a, "--all");
+    const ndjson = has(a, "--ndjson");
+    const events: Fate[] = [];
+    for (;;) {
+      const page = (await c.edge("GET", "v1/events", { query })) as {
+        events?: Fate[];
+        nextCursor?: string | null;
+      };
+      for (const f of page.events ?? []) {
+        if (ndjson) e.io.out(`${JSON.stringify(f)}\n`);
+        else events.push(f);
+      }
+      if (!all || !page.nextCursor) {
+        if (!all && page.nextCursor && !ndjson)
+          e.io.err(`more events: bivrotha events list --cursor ${page.nextCursor}\n`);
+        break;
+      }
+      query.cursor = page.nextCursor;
+    }
+    if (ndjson) return EXIT.OK;
+    return outputMode(a) === "table" ? events.map(fateRow) : { events };
+  }
   if (sub === "get") {
-    const id = need(a, 2, "bivrotha events get <eventId>");
+    // EV-34: several ids, or --file, go to the bulk route in chunks of 1000
+    const file = str(a, "--file");
+    const ids = [...a.pos.slice(2), ...(file ? idsFromFile(readFileSync(file, "utf8")) : [])];
+    if (!ids.length)
+      throw usage("bivrotha events get <eventId> [<eventId>...] [--file ids.txt]");
+    if (ids.length > 1) {
+      const out = { events: [] as Fate[], unknown: [] as string[], clientIds: {} };
+      for (const part of chunk(ids)) {
+        const r = (await c.edge("POST", "v1/events/fates", { body: { ids: part } })) as {
+          events?: Fate[];
+          unknown?: string[];
+          clientIds?: Record<string, string>;
+        };
+        out.events.push(...(r.events ?? []));
+        out.unknown.push(...(r.unknown ?? []));
+        Object.assign(out.clientIds, r.clientIds);
+      }
+      if (outputMode(a) !== "table") return out;
+      if (out.unknown.length) e.io.err(`no event for: ${out.unknown.join(", ")}\n`);
+      return out.events.map(fateRow);
+    }
+    const id = ids[0] as string;
     try {
-      return await c.edge("GET", `v1/events/${encodeURIComponent(id)}`);
+      const r = (await c.edge("GET", `v1/events/${encodeURIComponent(id)}`)) as { event?: Fate };
+      return outputMode(a) === "table" && r?.event ? fateRow(r.event) : r;
     } catch (err) {
       if (!(err instanceof CliError) || err.code !== EXIT.NOT_FOUND) throw err;
       // Older edges have no receipts endpoint: look in quarantine and dead letters.

@@ -41,7 +41,8 @@ export const COMMAND_HELP: Record<string, string> = {
     "bivrotha doctor [--timeout 15] [--json]\n  Checks token, org, property, domain verification, edge key, clock skew, a test event round trip and the profile read back. Exit 1 on any failure.",
   events: `bivrotha events send <name> [--data '{...}'] [--subject s] [--purpose analytics ...] [--dry-run]
 bivrotha events tail [--name e] [--subject s] [--status quarantined]   live, Ctrl-C to stop
-bivrotha events get <eventId>              the event's fate (receipt, quarantine or dead letter)
+bivrotha events list [--status s] [--name e] [--subject s] [--reason schema:] [--source key|-] [--from iso] [--to iso] [--limit n] [--cursor c] [--all] [--ndjson]
+bivrotha events get <eventId> [<eventId>...] [--file ids.txt]   the fate: source, lane, purposes kept and dropped, warnings, times (several ids: one bulk call per 1000)
 bivrotha events replay <deadLetterId...> | --all
 bivrotha events import <file.ndjson|.json> [--limit 100] [--purpose p]   short form: {"event","properties","subject"}
 bivrotha events import <file> --backfill [--from mixpanel|posthog|amplitude] [--account-ids]
