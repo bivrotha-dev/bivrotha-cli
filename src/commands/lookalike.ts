@@ -10,10 +10,14 @@ export const K_FLOOR = 50;
 const K_MAX = 1000;
 const SCOPES = ["site", "network", "auto"];
 const SOURCES = ["segment", "audience", "list", "predicate"];
+const TUNE_METRICS = ["top_decile_lift", "auc", "log_loss", "category_hit_rate"];
 
 export const LOOKALIKE_HELP = `bivrotha lookalike config get
 bivrotha lookalike config set [--k 50..1000] [--horizon 7..180] [--outcomes conversion,aov,...]
-  [--network-opt-in | --no-network-opt-in] [--dp-epsilon e | --dp-off] [--data '{"blockWeights":{..}}']
+  [--network-opt-in | --no-network-opt-in] [--dp-epsilon e | --dp-off]
+  [--preset=balanced|cold_start|behaviour|unique_inventory | --weights=A=0.2,F=0.4]
+  [--data '{"blockWeights":{..}}']   settings left out keep their value; weights are relative
+  (only ratios matter) and a change queues an index rebuild (pendingRebuild in the answer)
 bivrotha lookalike seeds ls
 bivrotha lookalike seeds add <name> --source segment|audience|list|predicate --ref <id or predicate>
 bivrotha lookalike seeds rm <seedId>
@@ -23,8 +27,13 @@ bivrotha lookalike query [--context '{"utm":{"source":"tiktok"},"localHour":21}'
 bivrotha lookalike score --seed <seedId> [--anonymous-id a | --account-id u] [--context '{...}']
   [--data '{...full request...}']   one visitor's similarity to a seed (edge POST /v1/lookalike/score)
 bivrotha lookalike [query flags]   same as \`lookalike query\`
-bivrotha lookalike backtest run [--data '{...params...}']
-bivrotha lookalike backtest show <backtestId>
+bivrotha lookalike backtest run [--horizon 7..180] [--preset=cold_start | --weights=A=0.2,F=0.4]
+  [--data '{...params...}']   under other block weights the live index and settings are untouched
+bivrotha lookalike backtest ls [--auto | --no-auto] [--limit 1..200]
+bivrotha lookalike backtest show <backtestId> [--outcomes=all|sizes,best_send_hour,...]
+bivrotha lookalike backtest series [--metric=modes.full.top_decile_lift] [--auto | --no-auto] [--limit n]
+bivrotha lookalike tune [--metric=top_decile_lift|auc|log_loss|category_hit_rate] [--horizon 7..180]
+  [--data '{"candidates":[{"blockWeights":{"F":0.5}}],"sampleMax":2000}']   compares weights, applies none
   What visitors like this one went on to do, from at least ${K_FLOOR} similar past visitors (docs/lookalikes.md).`;
 
 const list = (v: string | undefined) =>
@@ -40,6 +49,47 @@ function int(a: Args, flag: string, lo: number, hi: number): number | undefined 
   if (!Number.isInteger(n) || n < lo || n > hi)
     throw new CliError(`${flag} must be an integer in [${lo}, ${hi}]`, EXIT.USAGE);
   return n;
+}
+
+/** A value flag written `--flag=value` (a bare `--flag` would leave its value as a positional). */
+function value(a: Args, flag: string): string | undefined {
+  const v = a.flags.get(flag);
+  if (v === true) throw usage(`${flag}=<value>`);
+  return v;
+}
+
+/** `A=0.2,F=0.4` -> `{A: 0.2, F: 0.4}`; blocks A..F, each 0..1. */
+export function weightsFlag(v: string): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const pair of v.split(",").filter(Boolean)) {
+    const [k, x] = pair.split("=").map((s) => s.trim());
+    const n = Number(x);
+    if (
+      !k ||
+      !/^[A-F]$/.test(k.toUpperCase()) ||
+      x === undefined ||
+      x === "" ||
+      !(n >= 0 && n <= 1)
+    )
+      throw new CliError(
+        `--weights is A=0.2,F=0.4 (blocks A to F, each 0 to 1): got "${pair}"`,
+        EXIT.USAGE,
+      );
+    out[k.toUpperCase()] = n;
+  }
+  if (!Object.keys(out).length) throw new CliError("--weights names no block", EXIT.USAGE);
+  return out;
+}
+
+/** --weights / --preset over the body (a request names one of them). */
+function weightsInto(b: Record<string, unknown>, a: Args) {
+  const w = value(a, "--weights");
+  const p = value(a, "--preset");
+  if (w !== undefined)
+    b.blockWeights = { ...(b.blockWeights as object | undefined), ...weightsFlag(w) };
+  if (p !== undefined) b.blockWeightsPreset = p;
+  if (b.blockWeights && b.blockWeightsPreset)
+    throw usage("--weights or --preset, not both (nor --data with blockWeights and a preset)");
 }
 
 function json(v: string, flag: string): Record<string, unknown> {
@@ -78,6 +128,7 @@ export function configBody(a: Args): Record<string, unknown> {
     b.dpEpsilon = e;
   }
   if (has(a, "--dp-off")) b.dpEpsilon = null;
+  weightsInto(b, a);
   if (!Object.keys(b).length)
     throw usage("bivrotha lookalike config set --k 100 (or other settings)");
   return b;
@@ -110,13 +161,65 @@ export function queryBody(a: Args): Record<string, unknown> {
   return b;
 }
 
+/** `backtest show --outcomes`: only the per-outcome metrics, for `all` or the named outcomes. */
+export function outcomesOf(b: unknown, which: string): unknown {
+  const run = b as {
+    id?: string;
+    status?: string;
+    result?: { outcomes?: Record<string, unknown> };
+  };
+  const all = run.result?.outcomes ?? {};
+  const names = which === "all" ? Object.keys(all) : (list(which) ?? []);
+  const missing = names.filter((n) => !(n in all));
+  return {
+    id: run.id,
+    status: run.status,
+    outcomes: Object.fromEntries(names.filter((n) => n in all).map((n) => [n, all[n]])),
+    ...(missing.length ? { notReported: missing } : {}),
+  };
+}
+
+/** POST body of `backtest run`: --data first, flags win; weights as `config set`. */
+export function backtestBody(a: Args): Record<string, unknown> {
+  const b: Record<string, unknown> = { ...readBody(a) };
+  const h = int(a, "--horizon", 7, 180);
+  if (h !== undefined) b.horizonDays = h;
+  weightsInto(b, a);
+  return b;
+}
+
+/** POST body of `tune`: --data first (candidates, sampleMax), --metric and --horizon win. */
+export function tuneBody(a: Args): Record<string, unknown> {
+  const b: Record<string, unknown> = { ...readBody(a) };
+  const h = int(a, "--horizon", 7, 180);
+  if (h !== undefined) b.horizonDays = h;
+  const m = value(a, "--metric");
+  if (m !== undefined) {
+    if (!TUNE_METRICS.includes(m)) throw usage(`--metric=${TUNE_METRICS.join("|")}`);
+    b.metric = m;
+  }
+  return b;
+}
+
+/** List query of `backtest ls` and `backtest series`: --auto / --no-auto, --limit. */
+function listQuery(a: Args, max: number): Record<string, string> {
+  const q: Record<string, string> = {};
+  if (has(a, "--auto")) q.auto = "true";
+  if (has(a, "--no-auto")) q.auto = "false";
+  const n = int(a, "--limit", 1, max);
+  if (n !== undefined) q.limit = String(n);
+  return q;
+}
+
 export async function lookalike(e: Env): Promise<unknown> {
   const a = e.args;
   const c = () => client(e.ctx(), e.fetch);
   // Bare `lookalike --context ...` is a query.
   const sub =
     a.pos[1] ??
-    (a.flags.size ? "query" : need(a, 1, "bivrotha lookalike query|score|config|seeds|backtest"));
+    (a.flags.size
+      ? "query"
+      : need(a, 1, "bivrotha lookalike query|score|config|seeds|backtest|tune"));
   const verb = a.pos[2];
   if (sub === "config") {
     if (verb === "get") return c().mgmt("GET", "lookalike/config");
@@ -149,15 +252,26 @@ export async function lookalike(e: Env): Promise<unknown> {
     return c().edge("POST", "v1/lookalike/score", { body: { ...b, seed } });
   }
   if (sub === "query") return c().mgmt("POST", "lookalike/query", { body: queryBody(a) });
+  if (sub === "tune") return c().mgmt("POST", "lookalike/tune", { body: tuneBody(a) });
   if (sub === "backtest" || sub === "backtests") {
-    if (verb === "run") return c().mgmt("POST", "lookalike/backtests", { body: readBody(a) });
-    if (verb === "show" || verb === "get") {
-      const id = need(a, 3, "bivrotha lookalike backtest show <backtestId>");
-      return c().mgmt("GET", `lookalike/backtests/${encodeURIComponent(id)}`);
+    if (verb === "run") return c().mgmt("POST", "lookalike/backtests", { body: backtestBody(a) });
+    if (verb === "ls" || verb === "list")
+      return c().mgmt("GET", "lookalike/backtests", { query: listQuery(a, 200) });
+    if (verb === "series") {
+      const metric = value(a, "--metric");
+      return c().mgmt("GET", "lookalike/backtests/series", {
+        query: { ...(metric ? { metric } : {}), ...listQuery(a, 500) },
+      });
     }
-    throw usage("bivrotha lookalike backtest run|show");
+    if (verb === "show" || verb === "get") {
+      const id = need(a, 3, "bivrotha lookalike backtest show <backtestId> [--outcomes=all]");
+      const b = await c().mgmt("GET", `lookalike/backtests/${encodeURIComponent(id)}`);
+      const only = a.flags.get("--outcomes");
+      return only === undefined ? b : outcomesOf(b, only === true ? "all" : only);
+    }
+    throw usage("bivrotha lookalike backtest run|ls|show|series");
   }
-  throw usage("bivrotha lookalike query|score|config|seeds|backtest");
+  throw usage("bivrotha lookalike query|score|config|seeds|backtest|tune");
 }
 
 export const command: Command = { names: ["lookalike", "lookalikes"], run: lookalike };
