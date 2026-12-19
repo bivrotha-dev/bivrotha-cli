@@ -42,6 +42,7 @@ const VALUED = new Set([
   "--slot",
   "--purpose",
   "--limit",
+  "--days",
   "--name",
   "--subject",
   "--status",
