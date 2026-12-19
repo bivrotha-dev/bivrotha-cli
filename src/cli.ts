@@ -69,7 +69,7 @@ bivrotha group get <groupId> [--purpose analytics] [--limit 50] [--after cursor]
 bivrotha group delete <groupId>
 bivrotha group set <groupId> --data '{"kind":"company","traits":{},"addMembers":[{"subject":"u1"}]}'`,
   recommend:
-    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--limit 10] [--body req.json] [--purpose p]",
+    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--limit 10] [--body req.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--purpose p]",
   flags:
     "bivrotha flags list|get|create|update|delete ...   manage flags (property-scoped: --property or --env)\nbivrotha flags eval <subject> [--name flagKey]   resolved variants for one person",
   preferences: `bivrotha preferences get <subject>                stored preferences

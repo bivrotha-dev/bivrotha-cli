@@ -84,6 +84,8 @@ const VALUED = new Set([
   "--flag",
   "--ship",
   "--body",
+  "--session",
+  "--preferences",
   "--by",
   "--deny",
   "--item",
