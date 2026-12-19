@@ -15,7 +15,7 @@ const purpose = (e: Env) => str(e.args, "--purpose") ?? "personalization";
 
 const PROFILE_USE = `bivrotha profile get <subject> [--explain] [--purpose p] [--include a] [--keys k]
   [--interests-limit n] [--interests-prefix p] [--min-score x] [--last-events-limit n]
-bivrotha profile changes [--after cursor] [--subject s] [--limit n] [--legacy]
+bivrotha profile changes [--after cursor] [--subject s] [--kinds a,b] [--limit n] [--legacy]
 bivrotha profile alias <anonymousId> <accountId>`;
 
 /** A flag's value; a flag given with no value is a usage error, not a silently ignored option. */
@@ -93,6 +93,7 @@ export async function profile(e: Env): Promise<unknown> {
     const query = {
       ...(str(a, "--after") ? { after: str(a, "--after") } : {}),
       ...(str(a, "--subject") ? { subject: str(a, "--subject") } : {}),
+      ...(val(a, "--kinds") ? { kinds: val(a, "--kinds") } : {}),
       ...(str(a, "--limit") ? { limit: str(a, "--limit") } : {}),
       ...(has(a, "--legacy") ? { names: "legacy" } : {}),
     };

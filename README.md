@@ -40,7 +40,7 @@ bivrotha approval approve <id>
 ```
 
 <!-- facts:config-kinds:start -->
-33 config kinds: `include`, `defaults`, `codegen`, `properties`, `org`, `sources`, `destinations`, `audiences`, `schemas`, `transformations`, `flags`, `experiments`, `journeys`, `predictions`, `connectors`, `catalog`, `recommendationSlots`, `catalogFeeds`, `identityRules`, `memberPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraits`, `warehouseExports`, `consent`, `retention`, `sdkConfig`, `eventPolicy`, `schemaSettings`, `users`, `preferenceDefinitions`, `handoff`.
+41 config kinds: `include`, `defaults`, `codegen`, `properties`, `propertyOrigins`, `org`, `sources`, `destinations`, `audiences`, `schemas`, `transformations`, `flags`, `experiments`, `journeys`, `predictions`, `connectors`, `catalog`, `recommendationSlots`, `catalogFeeds`, `identityRules`, `memberPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraits`, `warehouseExports`, `consent`, `consentKeys`, `consentCategoryMap`, `retention`, `storeRetention`, `sdkConfig`, `eventPolicy`, `schemaSettings`, `recommend_settings`, `users`, `preferenceDefinitions`, `preferenceTopics`, `handoff`, `identityKinds`, `networkControls`.
 <!-- facts:config-kinds:end -->
 
 Environments overlay with `environments.<env>` or a sibling file `bivrotha.<env>.yaml`. Each apply records what it wrote, so the next plan flags dashboard edits as drift. The JSON Schema ships in this package at `schema/config.v1.json`. Exit codes: 0 ok, 1 error, 2 changes, 7 approval needed. GitHub Action: `bivrotha-dev/bivrotha-action@v1`.
@@ -357,7 +357,7 @@ event's receipt, or finds it in quarantine or the dead-letter queue. `tail` stre
 
 ```
 bivrotha profile get <subject> [--purpose personalization] [--explain] [--include traits,interests] [--keys interest.fashion/*,trait.plan]
-bivrotha profile changes [--after cursor] [--subject u1] [--legacy]   # change feed (PRO-10)
+bivrotha profile changes [--after cursor] [--subject u1] [--kinds consent_changed] [--legacy]   # change feed (PRO-10); --kinds keeps those kinds only
 bivrotha profile alias <anonymousId> <accountId>          # join at login: profileId, merged, eventsMoved
 bivrotha group get <groupId> [--purpose analytics]       # account/group profile, rolled up
 bivrotha group set <groupId> --data '{"traits":{"plan":"pro"},"addMembers":[{"subject":"u1"}]}'

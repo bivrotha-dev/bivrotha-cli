@@ -66,7 +66,7 @@ bivrotha events traces [--subject s] [--since <iso>] [--limit 100]   live debugg
   profile: `bivrotha profile get <subject> [--purpose personalization] [--explain] [--include a,b]
   [--keys interest.fashion/*,trait.plan]   globs over <section>.<key>
   [--interests-limit 1..500] [--interests-prefix a/,b/] [--min-score 0..1] [--last-events-limit 0..50]
-bivrotha profile changes [--after cursor] [--subject s] [--limit 100] [--legacy]   the change feed
+bivrotha profile changes [--after cursor] [--subject s] [--kinds a,b] [--limit 100] [--legacy]   the change feed
 bivrotha profile alias <anonymousId> <accountId>   join at login: profileId, merged, eventsMoved`,
   group: `bivrotha group list [--after cursor] [--limit 100] [--kind store] [--trait plan=pro]
   [--member account:42 [--role owner]]   filter by kind, a group trait (up to 3) or a person's groups
