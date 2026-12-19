@@ -84,6 +84,16 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
       return {
         args: ["consent", "tombstone", "lift", String(a.subject), ...flag("reason", a.reason)],
       };
+    case "integration.verify":
+      return {
+        args: [
+          "integrations",
+          "verify",
+          String(a.id),
+          ...flag("org", a.orgId),
+          ...flag("source", a.sourceKey),
+        ],
+      };
   }
   throw new Error(`unmapped op ${c.op}`);
 }
