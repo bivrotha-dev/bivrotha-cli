@@ -385,6 +385,8 @@ export const eventPolicyView = (d: Record<string, unknown>) => ({
   unknownEvents: d.unknownEvents ?? null,
   unregisteredFields: d.unregisteredFields ?? null,
   rules: d.rules ?? {},
+  // EV-28: {} = the edge's defaults (correction on, 24 hours)
+  clockSkew: d.clockSkew ?? {},
 });
 
 /** Schema settings with the API's defaults; purposes are stored lower case without PURPOSE_. */

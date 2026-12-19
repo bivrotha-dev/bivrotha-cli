@@ -17,6 +17,7 @@ export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)
           unknownEvents: doc.unknownEvents ?? null,
           unregisteredFields: doc.unregisteredFields ?? null,
           rules: doc.rules ?? {},
+          clockSkew: doc.clockSkew ?? {},
         },
   body: (d) => eventPolicyView(d),
   view: (d) => ({ ...d, ...eventPolicyView(d) }),
@@ -70,6 +71,16 @@ export const schema = {
         enum: ["allow", "warn", "quarantine", "reject", null],
         description:
           "What to do with fields an event's schema does not list (EV-58); null follows schemaMode.",
+      },
+      clockSkew: {
+        type: "object",
+        description:
+          "How sentAt corrects occurredAt (EV-28): correct false accepts sentAt and ignores it; maxSeconds is the largest clock difference corrected (default 86400), past which occurredAt is kept as sent and the receipt says skewIgnored.",
+        additionalProperties: false,
+        properties: {
+          correct: { type: "boolean" },
+          maxSeconds: { type: "integer", minimum: 60, maximum: 2592000 },
+        },
       },
       rules: {
         type: "object",

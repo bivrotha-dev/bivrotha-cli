@@ -36,6 +36,7 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
       unknownEvents: null,
       unregisteredFields: null,
       rules: {},
+      clockSkew: {},
     };
     expect(live).toEqual([{ ...doc, name: P, propertyId: P }]);
     const dflt = fake({ [`GET events/policy?propertyId=${P}`]: { isDefault: true } });
@@ -47,6 +48,13 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
       path: `events/policy?propertyId=${P}`,
       body: { ...doc, piiMode: "block" },
     });
+    // EV-28: the clock-skew rule goes through
+    await adapters.eventPolicy.update(
+      ctx,
+      { name: P, property: "web", clockSkew: { correct: false } },
+      live[0] as Item,
+    );
+    expect(calls.at(-1)?.body).toMatchObject({ clockSkew: { correct: false } });
     // EV-58: the unknown-event rule and a per-event mode go through
     await adapters.eventPolicy.update(
       ctx,
