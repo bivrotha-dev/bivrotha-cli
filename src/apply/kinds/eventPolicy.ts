@@ -3,7 +3,7 @@ import { type Adapter, eventPolicyView, perProperty } from "./_lib.ts";
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 240;
 
-// EV-5 / EV-13: PII mode, schema mode, sampling and daily budgets per property.
+// EV-5 / EV-13 / EV-67 / EV-68: PII mode, schema mode, sampling (by event, subject or session), the never-sample list and daily budgets (drop, hold or sample past them) per property.
 /** The event policy with the API's defaults, the PII guard (EV-65, EV-66) included. */
 const view = (d: Record<string, unknown>) => ({
   ...eventPolicyView(d),
@@ -36,6 +36,7 @@ export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)
           piiSubjectIds: doc.piiSubjectIds ?? "warn",
           rules: doc.rules ?? {},
           clockSkew: doc.clockSkew ?? {},
+          neverSample: doc.neverSample ?? null,
         },
   body: (d) => view(d),
   view: (d) => ({ ...d, ...view(d) }),
@@ -167,6 +168,13 @@ export const schema = {
         description:
           "What a PII-shaped subject.accountId or propertyIdScoped does (EV-66): warn (default) or refuse the event.",
       },
+      neverSample: {
+        type: ["array", "null"],
+        description:
+          "Events no sampling rule applies to (EV-67), up to 200 names. null: identify, traits, group and every event with a money revenue field. [] exempts nothing. A rule that gives a listed event a sampleRate is refused (never_sample_conflict).",
+        maxItems: 200,
+        items: { type: "string" },
+      },
       rules: {
         type: "object",
         description:
@@ -184,10 +192,26 @@ export const schema = {
               minimum: 0,
               maximum: 1,
             },
+            sampleBy: {
+              enum: ["event", "subject", "session"],
+              description:
+                "What the sample rate hashes (EV-67): the event id (default), the person (subject) or the session. subject keeps a person's events together, so funnels stay whole.",
+            },
             dailyBudget: {
               type: "integer",
               minimum: 1,
               maximum: 1000000000,
+            },
+            onOverBudget: {
+              enum: ["drop", "quarantine", "sample"],
+              description:
+                "What happens to an event past dailyBudget (EV-68): dropped (default), held in quarantine (up to 5 times the budget, released with POST /events/quarantine/release) or sampled at overBudgetSampleRate. Needs dailyBudget.",
+            },
+            overBudgetSampleRate: {
+              type: "number",
+              minimum: 0,
+              maximum: 1,
+              description: "The share kept with onOverBudget sample (default 0.1).",
             },
             schemaMode: {
               enum: ["off", "warn", "quarantine", "reject"],

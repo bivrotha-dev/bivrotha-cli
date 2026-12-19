@@ -20,6 +20,7 @@ bivrotha lookalike config set [--k 50..1000] [--horizon 7..180] [--outcomes conv
   (only ratios matter) and a change queues an index rebuild (pendingRebuild in the answer)
 bivrotha lookalike seeds ls
 bivrotha lookalike seeds add <name> --source segment|audience|list|predicate --ref <id or predicate>
+  [--group-kind <kind>]   seed from groups of that kind (source audience or list of groups)
 bivrotha lookalike seeds rm <seedId>
 bivrotha lookalike query [--context '{"utm":{"source":"tiktok"},"localHour":21}' | --context @ctx.json]
   [--anonymous-id a | --account-id u] [--consent personalization_site,...] [--scope site|network|auto]
@@ -236,7 +237,11 @@ export async function lookalike(e: Env): Promise<unknown> {
         throw usage(
           `bivrotha lookalike seeds add <name> --source ${SOURCES.join("|")} --ref <ref>`,
         );
-      return c().mgmt("POST", "lookalike/seeds", { body: { name, source, ref } });
+      // MK-4: a seed of groups names the kind; a seed of people has none
+      const groupKind = str(a, "--group-kind");
+      return c().mgmt("POST", "lookalike/seeds", {
+        body: { name, source, ref, ...(groupKind ? { unit: "group", groupKind } : {}) },
+      });
     }
     if (verb === "rm" || verb === "delete") {
       const id = need(a, 3, "bivrotha lookalike seeds rm <seedId>");

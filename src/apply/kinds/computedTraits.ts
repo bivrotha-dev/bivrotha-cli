@@ -6,7 +6,7 @@ export const order = 200;
 // PRO-11: counters and aggregates over events, returned on the profile.
 export const kind = {
   key: byName,
-  compare: ["event", "where", "field", "agg", "windowDays"],
+  compare: ["event", "where", "field", "agg", "windowDays", "unit", "groupKind"],
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "computed-traits")).map((r) => ({
       ...without(r as Item, "property"),
@@ -81,6 +81,15 @@ export const schema = {
         type: "integer",
         minimum: 1,
         maximum: 366,
+      },
+      unit: {
+        enum: ["person", "group"],
+        description: "What is evaluated: a person (default) or a group of groupKind (MK-4).",
+      },
+      groupKind: {
+        type: "string",
+        pattern: "^[a-z][a-z0-9_]{0,31}$",
+        description: "The kind of group; required when unit is group.",
       },
     },
   },

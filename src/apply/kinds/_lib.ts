@@ -393,6 +393,8 @@ export const eventPolicyView = (d: Record<string, unknown>) => ({
   rules: d.rules ?? {},
   // EV-28: {} = the edge's defaults (correction on, 24 hours)
   clockSkew: d.clockSkew ?? {},
+  // EV-67: null = the default never-sample list
+  neverSample: d.neverSample ?? null,
 });
 
 /** Schema settings with the API's defaults; purposes are stored lower case without PURPOSE_. */
