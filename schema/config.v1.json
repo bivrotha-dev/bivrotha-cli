@@ -715,7 +715,7 @@
     },
     "catalogFeeds": {
       "type": "array",
-      "description": "Catalog pull feeds (REC-3), keyed by catalog and url. A change replaces the feed, which issues a new change-hook token.",
+      "description": "Catalog pull feeds (REC-3), keyed by catalog and url. A change of format, mode, everyMinutes or fieldMap updates the feed in place and keeps its change-hook token; a changed url is a new feed. The url may carry {lastRunAt} or {lastRunAtUnix} (path and query only, mode upsert) for a delta feed.",
       "items": {
         "type": "object",
         "required": [
@@ -752,6 +752,16 @@
             "type": "integer",
             "minimum": 5,
             "maximum": 10080
+          },
+          "fieldMap": {
+            "type": "object",
+            "description": "Column mapping: item field (id, title, price, owner, ... or attributes.<name>) to the feed's source column; g: prefix and case are ignored.",
+            "maxProperties": 64,
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
           }
         }
       }

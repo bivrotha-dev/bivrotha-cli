@@ -258,7 +258,7 @@ immutable, billing is computed from usage, and an empty member policy would drop
 | catalogs               | catalog, recommendation-catalogs     |                             | recommendation catalogs (kind `catalog`)                             |
 | catalog-items          | items                                |                             | `--catalog <name>`; upsert by id                                     |
 | recommendation-slots   | slots, catalog-slots, slot           |                             | upsert by name                                                       |
-| catalog-feeds          | feeds, feed                          | run                         | `run <id>` pulls now; update replaces the feed                       |
+| catalog-feeds          | feeds, feed                          | run, rotate-token           | `run <id> [--full true]` pulls now; update changes the feed in place |
 | computed-traits        | computed-trait, traits               |                             | upsert by name                                                       |
 | warehouse-exports      | warehouse-export, exports            |                             | update changes `active` only                                         |
 | sdk-config             | sdkconfig                            |                             | property-scoped singleton; delete restores defaults                  |

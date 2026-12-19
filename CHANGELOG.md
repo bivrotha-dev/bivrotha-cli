@@ -4,6 +4,14 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Changed
+
+- `catalog-feeds update <id>` now sends PATCH: the feed keeps its id and hook token. `catalogFeeds` in a config file updates in place (a changed `url` is still a new feed) and takes `fieldMap` and delta urls (`{lastRunAt}`).
+
+### Added
+
+- `catalog-feeds rotate-token <id>` and `catalog-feeds run <id> --full true`.
+
 ## [0.4.0] - 2026-12-18
 
 ### Added
