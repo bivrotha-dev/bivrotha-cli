@@ -169,19 +169,35 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
     ]);
   });
 
-  it("recommendation slots upsert by name; feeds key by catalog:url and replace", async () => {
+  it("recommendation slots upsert by name; feeds key by catalog:url and update in place", async () => {
     const { ctx, calls } = fake({});
     const slot = { name: "home", catalog: "shop", strategy: "for_you" } as Item;
     await adapters.recommendationSlots.create(ctx, slot);
     await adapters.recommendationSlots.remove?.(ctx, slot);
     const feed = { catalog: "shop", url: "https://x.test/f.xml", format: "product_xml" };
     expect(adapters.catalogFeeds.key({ ...feed, name: "" })).toBe("shop:https://x.test/f.xml");
-    await adapters.catalogFeeds.update(ctx, { ...feed, name: "" }, { ...feed, name: "", id: "f1" });
+    const wanted = {
+      ...feed,
+      name: "",
+      mode: "upsert",
+      everyMinutes: 5,
+      fieldMap: { owner: "custom_label_0" },
+    };
+    await adapters.catalogFeeds.update(ctx, wanted, { ...feed, name: "", id: "f1" });
+    // one PATCH of the settings; the key (catalog:url) and the id stay, no DELETE + POST
     expect(calls).toEqual([
       { method: "PUT", path: "catalogs/slots", body: slot },
       { method: "DELETE", path: "catalogs/slots?name=home", body: undefined },
-      { method: "DELETE", path: "catalogs/feeds?id=f1", body: undefined },
-      { method: "POST", path: "catalogs/feeds", body: feed },
+      {
+        method: "PATCH",
+        path: "catalogs/feeds?id=f1",
+        body: {
+          format: "product_xml",
+          mode: "upsert",
+          everyMinutes: 5,
+          fieldMap: { owner: "custom_label_0" },
+        },
+      },
     ]);
   });
 

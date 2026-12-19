@@ -85,9 +85,19 @@ describe("verb coverage (CLI-4)", () => {
       "tokens/t1",
     ]);
     expect((await run(["catalog-feeds", "update", "f1", "--data", "{}"]))?.slice(0, 3)).toEqual([
-      "PUT",
+      "PATCH",
       "catalogs/feeds",
       { query: { id: "f1" }, body: {} },
+    ]);
+    expect((await run(["catalog-feeds", "rotate-token", "f1"]))?.slice(0, 3)).toEqual([
+      "POST",
+      "catalogs/feeds/rotate-token",
+      { query: { id: "f1" } },
+    ]);
+    expect((await run(["catalog-feeds", "run", "f1", "--full", "true"]))?.slice(0, 3)).toEqual([
+      "POST",
+      "catalogs/feeds/run",
+      { query: { full: "true", id: "f1" } },
     ]);
     expect((await run(["rules", "delete"]))?.slice(0, 2)).toEqual(["DELETE", "identity/rules"]);
     expect((await run(["member-policy", "get"]))?.slice(0, 2)).toEqual([

@@ -28,6 +28,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 - `plan --on-drift adopt --write` patches only the changed lines of the file the value came from, comments kept.
 - `promote` runs on the kind adapters: field-level diff, `--dry-run`, `--kinds`, `--json`, `--markdown`,
   `--detailed-exitcode`, `--confirm-env prod`, environment-specific fields kept.
+- `catalog-feeds rotate-token <id>` and `catalog-feeds run <id> --full true`.
 
 ### Changed
 
@@ -36,6 +37,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 - `generate` prints `wrote <file> (N events)` (was `N schemas`).
 - `promote` copies the property-scoped kinds (eventPolicy, sdkConfig, consent, flags); the org-wide kinds it listed
   before are shared by every property, so they are reported and not copied.
+- `catalog-feeds update <id>` now sends PATCH: the feed keeps its id and hook token. `catalogFeeds` in a config file updates in place (a changed `url` is still a new feed) and takes `fieldMap` and delta urls (`{lastRunAt}`).
 
 ## [0.4.0] - 2026-12-18
 
