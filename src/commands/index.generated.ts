@@ -2,7 +2,6 @@
 // biome-ignore-all format: generated
 // biome-ignore-all assist/source/organizeImports: generated, in registry order
 import type { Command } from "../command.ts";
-import { command as accountCommand } from "./account.ts";
 import { command as apiCommand } from "./api.ts";
 import { command as aspectsCommand } from "./aspects.ts";
 import { command as authCommand } from "./auth.ts";
@@ -30,7 +29,6 @@ import { command as webhooksCommand } from "./webhooks.ts";
 
 /** Every command file's `command` (one or several), by file name. */
 export const COMMAND_LIST: Command[] = [
-  accountCommand,
   apiCommand,
   aspectsCommand,
   authCommand,
