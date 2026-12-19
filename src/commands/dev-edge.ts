@@ -57,6 +57,7 @@ export const PURPOSES = [
   "research",
   "security",
   "clean_room",
+  "messaging",
 ];
 /** The short purpose name of any accepted spelling (PURPOSE_ANALYTICS, analytics, ads, ...). */
 export function purposeName(p: unknown): string {
