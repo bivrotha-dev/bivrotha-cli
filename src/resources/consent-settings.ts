@@ -16,5 +16,8 @@ export const resource: Resource = {
   note:
     "list/get show the consent settings; create/update --data '{...}' replace them " +
     '(\'{"cmp":"<catalog id>"}\' picks the org\'s consent platform, null = default); ' +
+    "with a propertyId, cmpWithdrawal (revoke|erase) chooses what a full withdrawal relayed by " +
+    "the consent platform does there and onRevoke (keep|strip_purpose|delete_if_no_purpose_left) " +
+    "what a revoke does to the raw events already stored; " +
     "delete <propertyId> clears the property's overrides so the org-wide rows apply",
 };

@@ -3,14 +3,23 @@ import { type Adapter, consentRegions, perProperty, rowsOf } from "./_lib.ts";
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 220;
 
-// CON-2 / CON-8 / CON-12: jurisdiction defaults, retention, GPC per property.
+// CON-2 / CON-8 / CON-12: jurisdiction defaults, retention, GPC per property; CS-30 / CS-37: what a
+// full CMP withdrawal does and what a revoke does to stored events.
 export const kind = perProperty("consent/settings", "consent settings API (CON-2, CON-12)", {
   // GET also returns the org-wide rows (propertyId null); a property item manages only its own.
-  read: (doc, p) => {
-    const mine = rowsOf(doc.regions ?? []).filter((r) => r.propertyId === p);
-    return mine.length ? { regions: consentRegions(mine) } : null;
-  },
-  body: (d, p) => ({ propertyId: p, regions: d.regions ?? [] }),
+  // The two options always exist on a property, so the item does too.
+  read: (doc, p) => ({
+    regions: consentRegions(rowsOf(doc.regions ?? []).filter((r) => r.propertyId === p)),
+    cmpWithdrawal: doc.cmpWithdrawal ?? "revoke",
+    onRevoke: doc.onRevoke ?? "keep",
+  }),
+  // A key the item leaves out is not sent, so the live value stays (regions are replaced as a set).
+  body: (d, p) => ({
+    propertyId: p,
+    ...(d.regions !== undefined ? { regions: d.regions } : {}),
+    ...(d.cmpWithdrawal !== undefined ? { cmpWithdrawal: d.cmpWithdrawal } : {}),
+    ...(d.onRevoke !== undefined ? { onRevoke: d.onRevoke } : {}),
+  }),
   putPath: "consent/settings",
   view: (d) => ({ ...d, regions: consentRegions(d.regions) }),
 }) satisfies Adapter;
@@ -19,10 +28,9 @@ export const kind = perProperty("consent/settings", "consent settings API (CON-2
 export const schema = {
   type: "array",
   description:
-    "Consent jurisdiction defaults of one property (CON-2, CON-12): PUT /consent/settings replaces its region set. Org-wide rows and retention are not managed here. Sensitive (CFG-8).",
+    "Consent settings of one property (CON-2, CON-12, CS-30, CS-37): PUT /consent/settings replaces its region set and sets its two consent options; a key you leave out keeps its live value. Org-wide rows and retention are not managed here. Sensitive (CFG-8).",
   items: {
     type: "object",
-    required: ["regions"],
     anyOf: [
       {
         required: ["property"],
@@ -39,6 +47,18 @@ export const schema = {
       propertyId: {
         type: "string",
         format: "uuid",
+      },
+      cmpWithdrawal: {
+        enum: ["revoke", "erase"],
+        default: "revoke",
+        description:
+          "What a full withdrawal relayed by the consent platform does on this property: revoke consent and what was derived from it, or also erase the person and delete the raw events. A change that denies only some purposes never erases.",
+      },
+      onRevoke: {
+        enum: ["keep", "strip_purpose", "delete_if_no_purpose_left"],
+        default: "keep",
+        description:
+          "What a revoke that does not erase does to the raw events already stored: keep them until retention, remove the revoked purposes from each, or also delete (permanently) the events left with no purpose.",
       },
       regions: {
         type: "array",
