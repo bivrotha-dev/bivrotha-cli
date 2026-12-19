@@ -1,6 +1,7 @@
 import { CliError, EXIT } from "../args.ts";
 import type { Command } from "../command.ts";
 import { errorText, exitFor } from "../http.ts";
+import { isOrgLimits, ORG_LIMITS_HELP, orgLimits } from "./limits-org.ts";
 
 const USAGE = `bivrotha limits
   What each meter counts: one row per meter with the routes that count on it, how many units a
@@ -47,9 +48,11 @@ export const routesCell = (routes: Route[] = []): string =>
 /** `limits`: the public limits document, so it works before `login`. */
 export const command: Command = {
   names: ["limits"],
-  summary: "what each meter counts, with the routes and units (`limits rates`: the edge's rate-limit buckets)",
-  help: { limits: USAGE },
+  summary:
+    "what each meter counts, with the routes and units (`limits rates`: the edge's rate-limit buckets)",
+  help: { limits: `${USAGE}\n\n${ORG_LIMITS_HELP}` },
   async run(e) {
+    if (isOrgLimits(e)) return orgLimits(e);
     const rates = e.args.pos[1] === "rates";
     const url = rates ? `${e.ctx().edgeUrl}/v1/limits` : `${e.ctx().apiUrl}/api/v1/limits`;
     let res: Awaited<ReturnType<typeof e.fetch>>;
