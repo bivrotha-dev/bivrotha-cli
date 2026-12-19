@@ -29,6 +29,7 @@ import { command as preferencesCommand } from "./preferences.ts";
 import { command as schemaCommand } from "./schema.ts";
 import { command as sdksCommand } from "./sdks.ts";
 import { command as sourcesCommand } from "./sources.ts";
+import { command as tokensCreateAgentCommand } from "./tokens-create-agent.ts";
 import { command as versionCommand } from "./version.ts";
 import { command as vocabularyCommand } from "./vocabulary.ts";
 import { command as webhooksCommand } from "./webhooks.ts";
@@ -62,6 +63,7 @@ export const COMMAND_LIST: Command[] = [
   schemaCommand,
   sdksCommand,
   sourcesCommand,
+  tokensCreateAgentCommand,
   versionCommand,
   vocabularyCommand,
   webhooksCommand,

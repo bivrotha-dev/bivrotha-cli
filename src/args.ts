@@ -151,6 +151,9 @@ const VALUED = new Set([
   "--days",
   "--outcome",
   "--full",
+  "--environment",
+  "--redact",
+  "--rpm",
 ]);
 
 export interface Args {
