@@ -196,6 +196,8 @@ bivrotha audience members <audienceId> [--subject u1] [--purpose advertising] [-
 bivrotha consent get <subject>
 bivrotha consent set <subject> --purpose analytics --purpose personalization [--deny advertising] [--notice v3] [--region EU]
 bivrotha consent revoke <subject> [--purpose advertising] [--erase]
+bivrotha consent tombstone get <subject>                   # was it erased, by what, does it still apply
+bivrotha consent tombstone lift <subject> --reason "signed up again, ticket 123"
 bivrotha lookalike score --seed best_customers --account-id u1   # {score, percentile}
 ```
 
