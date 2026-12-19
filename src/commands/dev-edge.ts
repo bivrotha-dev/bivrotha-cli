@@ -42,7 +42,6 @@ export function checkFixtures(v: unknown, file: string): Fixtures {
 const ALIAS: Record<string, string> = {
   personalisation: "personalization",
   personalize: "personalization",
-  functional: "security",
   necessary: "security",
   ads: "advertising",
   marketing: "advertising",

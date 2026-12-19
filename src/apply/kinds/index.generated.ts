@@ -25,6 +25,8 @@ import { kind as warehouseModelsKind } from "./warehouseModels.ts";
 import { kind as computedTraitsKind } from "./computedTraits.ts";
 import { kind as warehouseExportsKind } from "./warehouseExports.ts";
 import { kind as consentKind } from "./consent.ts";
+import { kind as consentKeysKind } from "./consentKeys.ts";
+import { kind as consentCategoryMapKind } from "./consentCategoryMap.ts";
 import { kind as retentionKind } from "./retention.ts";
 import { kind as storeRetentionKind } from "./storeRetention.ts";
 import { kind as sdkConfigKind } from "./sdkConfig.ts";
@@ -62,6 +64,8 @@ export const adapters = {
   computedTraits: computedTraitsKind,
   warehouseExports: warehouseExportsKind,
   consent: consentKind,
+  consentKeys: consentKeysKind,
+  consentCategoryMap: consentCategoryMapKind,
   retention: retentionKind,
   storeRetention: storeRetentionKind,
   sdkConfig: sdkConfigKind,

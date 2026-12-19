@@ -152,6 +152,8 @@ describe("resources match config kinds (CLI-4a, CLI-4c)", () => {
       experiments: "experiments",
       identityRules: "rules",
       consent: "consent-settings",
+      consentKeys: "consent-keys",
+      consentCategoryMap: "consent-settings",
       preferenceDefinitions: "preference-definitions",
       memberPolicy: "member-policy",
       preferenceCentre: "preference-centre",

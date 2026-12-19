@@ -27,9 +27,9 @@
       "maxLength": 300
     },
     "purpose": {
-      "description": "A consent purpose in any accepted spelling: the short name (analytics), an alias (personalisation, functional, ads, marketing, ...) or the proto name in either case (PURPOSE_ANALYTICS, purpose_analytics). Hyphens are accepted for underscores. The server normalizes to the short name.",
+      "description": "A consent purpose in any accepted spelling: the short name (analytics), an alias (personalisation, necessary, ads, marketing, ...); functional is refused (ambiguous_purpose) or the proto name in either case (PURPOSE_ANALYTICS, purpose_analytics). Hyphens are accepted for underscores. The server normalizes to the short name.",
       "type": "string",
-      "pattern": "^(?:PURPOSE_[A-Z_-]+|(?:purpose_)?(?:personalization|analytics|advertising|recommendations|measurement|research|security|clean[_-]room|personalisation|personalize|functional|necessary|ads|marketing|recommendation|cleanroom))$"
+      "pattern": "^(?:PURPOSE_[A-Z_-]+|(?:purpose_)?(?:personalization|analytics|advertising|recommendations|measurement|research|security|clean[_-]room|personalisation|personalize|necessary|ads|marketing|recommendation|cleanroom))$"
     },
     "overlay": {
       "type": "object",
@@ -1456,6 +1456,142 @@
                   "type": "boolean",
                   "default": false
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "consentKeys": {
+      "type": "array",
+      "description": "The consent signing keys of one property (CS-24): PUT /consent/cmp-keys replaces its set. Public Ed25519 keys only; with none the deployment key applies. Sensitive (CFG-8).",
+      "items": {
+        "type": "object",
+        "required": [
+          "keys"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "property"
+            ]
+          },
+          {
+            "required": [
+              "propertyId"
+            ]
+          }
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "property": {
+            "$ref": "#/$defs/propertyRef"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "keys": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "required": [
+                "kid",
+                "x"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "kid": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._-]{1,64}$",
+                  "description": "Key id the consent platform names in X-Consent-Kid."
+                },
+                "kty": {
+                  "const": "OKP"
+                },
+                "crv": {
+                  "const": "Ed25519"
+                },
+                "x": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{43}$",
+                  "description": "The 32-byte Ed25519 public key, base64url without padding."
+                },
+                "use": {
+                  "enum": [
+                    "cmp",
+                    "api",
+                    "any"
+                  ],
+                  "description": "cmp: webhooks and receipts; api: signed PUT /v1/consent/{subject}; any (default): both."
+                },
+                "notBefore": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "notAfter": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "description": "Signs until this time; receipts issued before it stay verified."
+                },
+                "label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "consentCategoryMap": {
+      "type": "array",
+      "description": "The category map of one property (CS-25): PUT /consent/settings replaces it. Maps a consent platform's category names to purposes or consent scopes; [] ignores a category. security is not a target. Sensitive (CFG-8).",
+      "items": {
+        "type": "object",
+        "required": [
+          "categoryMap"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "property"
+            ]
+          },
+          {
+            "required": [
+              "propertyId"
+            ]
+          }
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "property": {
+            "$ref": "#/$defs/propertyRef"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoryMap": {
+            "type": "object",
+            "maxProperties": 64,
+            "additionalProperties": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string",
+                "minLength": 1
               }
             }
           }

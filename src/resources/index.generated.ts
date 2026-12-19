@@ -35,6 +35,7 @@ import { resource as rulesResource } from "./rules.ts";
 import { resource as invitationsResource } from "./invitations.ts";
 import { resource as usersResource } from "./users.ts";
 import { resource as consentSettingsResource } from "./consent-settings.ts";
+import { resource as consentKeysResource } from "./consent-keys.ts";
 import { resource as retentionResource } from "./retention.ts";
 import { resource as storeRetentionResource } from "./store-retention.ts";
 import { resource as consentPurposesResource } from "./consent-purposes.ts";
@@ -85,6 +86,7 @@ export const RESOURCES: Resource[] = [
   invitationsResource,
   usersResource,
   consentSettingsResource,
+  consentKeysResource,
   retentionResource,
   storeRetentionResource,
   consentPurposesResource,

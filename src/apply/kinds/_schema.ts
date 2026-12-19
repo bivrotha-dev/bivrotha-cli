@@ -36,10 +36,10 @@ export const base = {
     },
     purpose: {
       description:
-        "A consent purpose in any accepted spelling: the short name (analytics), an alias (personalisation, functional, ads, marketing, ...) or the proto name in either case (PURPOSE_ANALYTICS, purpose_analytics). Hyphens are accepted for underscores. The server normalizes to the short name.",
+        "A consent purpose in any accepted spelling: the short name (analytics), an alias (personalisation, necessary, ads, marketing, ...); functional is refused (ambiguous_purpose) or the proto name in either case (PURPOSE_ANALYTICS, purpose_analytics). Hyphens are accepted for underscores. The server normalizes to the short name.",
       type: "string",
       pattern:
-        "^(?:PURPOSE_[A-Z_-]+|(?:purpose_)?(?:personalization|analytics|advertising|recommendations|measurement|research|security|clean[_-]room|personalisation|personalize|functional|necessary|ads|marketing|recommendation|cleanroom))$",
+        "^(?:PURPOSE_[A-Z_-]+|(?:purpose_)?(?:personalization|analytics|advertising|recommendations|measurement|research|security|clean[_-]room|personalisation|personalize|necessary|ads|marketing|recommendation|cleanroom))$",
     },
     overlay: {
       type: "object",
