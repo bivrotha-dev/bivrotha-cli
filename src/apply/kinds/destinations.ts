@@ -53,6 +53,8 @@ function patchBody(d: Item, live: Item): Row {
     acceptTestEvents: d.acceptTestEvents ?? false,
     requirePurposes: d.requirePurposes ?? [],
     regions: d.regions ?? [],
+    // explicit defaults: a file without a `health` block resets the thresholds, as a PUT did
+    health: { ...HEALTH_DEFAULTS, ...((d.health as object | undefined) ?? {}) },
   };
   if (Object.keys(config).length) body.config = config;
   const dl = delivery(d.delivery);
