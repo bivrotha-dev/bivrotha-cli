@@ -25,6 +25,21 @@ export const schema = {
         type: "integer",
         minimum: 1,
       },
+      unit: {
+        enum: ["person", "group"],
+        description: "What is evaluated: a person (default) or a group of groupKind (MK-4).",
+      },
+      groupKind: {
+        type: "string",
+        pattern: "^[a-z][a-z0-9_]{0,31}$",
+        description: "The kind of group; required when unit is group.",
+      },
+      activationRole: {
+        type: "string",
+        pattern: "^[a-z][a-z0-9_]{0,31}$",
+        description:
+          "Group audiences only: the member role the audience is activated to (default owner).",
+      },
     },
   },
 };

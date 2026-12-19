@@ -6,10 +6,11 @@ export const order = 100;
 export const kind = {
   key: byName,
   async list(ctx) {
-    return rowsOf(await ctx.call("GET", "predictions")).map((r) => ({
-      ...((r.spec as Record<string, unknown>) ?? {}),
-      name: String(r.name),
-    }));
+    return rowsOf(await ctx.call("GET", "predictions")).map((r) => {
+      // the stored spec spells the kind group_kind; the config (and the API's input) say groupKind
+      const { group_kind: groupKind, ...spec } = (r.spec as Record<string, unknown>) ?? {};
+      return { ...spec, ...(groupKind ? { groupKind } : {}), name: String(r.name) };
+    });
   },
   create: (ctx, d) => savePrediction(ctx, d),
   update: (ctx, d) => savePrediction(ctx, d),
@@ -69,6 +70,15 @@ export const schema = {
       min_examples: {
         type: "integer",
         minimum: 1,
+      },
+      unit: {
+        enum: ["person", "group"],
+        description: "What is evaluated: a person (default) or a group of groupKind (MK-4).",
+      },
+      groupKind: {
+        type: "string",
+        pattern: "^[a-z][a-z0-9_]{0,31}$",
+        description: "The kind of group; required when unit is group.",
       },
     },
   },
