@@ -389,7 +389,7 @@
           },
           "bucket_by": {
             "type": "string",
-            "pattern": "^(subject|first_seen_id|group:[a-z][a-z0-9_.-]{0,63})$",
+            "pattern": "^(subject|first_seen_id|group:[a-z][a-z0-9_]{0,31})$",
             "default": "subject",
             "description": "AJ-68: what the bucket is hashed on: `subject`, `first_seen_id` (the variant survives signup) or `group:<kind>`."
           },
