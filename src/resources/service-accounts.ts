@@ -1,35 +1,66 @@
-import { str, usage } from "../args.ts";
+import { type Args, str, usage } from "../args.ts";
+import type { Client } from "../http.ts";
 import type { Resource } from "./_types.ts";
 
 /** Position in the resource list (help, completion); a new resource picks a free number. */
 export const order = 430;
 
-const TOKEN_USE = "bivrotha service-accounts token <id> --name <name> [--expires-days 90]";
+const TOKEN_USE =
+  "bivrotha service-accounts token <id> --name <name> [--expires-days 90] " +
+  "[--scopes keys:read,properties:read] [--read-only]";
+const REVOKE_USE = "bivrotha service-accounts revoke-token <id> <tokenId>";
+
+/** Mints a token; the body carries numbers, a list and a flag, which the generic action flags cannot send. */
+const token = (c: Client, a: Args) => {
+  const id = a.pos[2];
+  const name = str(a, "--name");
+  if (!id || !name) throw usage(TOKEN_USE);
+  const days = str(a, "--expires-days");
+  const n = days === undefined ? undefined : Number(days);
+  if (n !== undefined && !Number.isInteger(n)) throw usage(TOKEN_USE);
+  const scopes = str(a, "--scopes")
+    ?.split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return c.mgmt("POST", `service-accounts/${encodeURIComponent(id)}/tokens`, {
+    body: {
+      name,
+      ...(n === undefined ? {} : { expiresInDays: n }),
+      ...(scopes?.length ? { scopes } : {}),
+      ...(a.flags.has("--read-only") ? { readOnly: true } : {}),
+    },
+  });
+};
 
 export const resource: Resource = {
   name: "service-accounts",
-  aliases: ["service-account"],
+  aliases: ["service-account", "sa"],
   path: "service-accounts",
-  verbs: ["list", "get", "create", "delete"],
+  verbs: ["list", "get", "create", "update", "delete"],
   key: "path",
   getById: true,
+  update: "PATCH",
   orgBody: true,
+  actions: { tokens: ["GET", "tokens"] },
   custom: {
-    // the body carries a number, which the generic action flags cannot send
-    token: (c, a) => {
+    token,
+    "mint-token": token,
+    "revoke-token": (c, a) => {
       const id = a.pos[2];
-      const name = str(a, "--name");
-      if (!id || !name) throw usage(TOKEN_USE);
-      const days = str(a, "--expires-days");
-      const n = days === undefined ? undefined : Number(days);
-      if (n !== undefined && !Number.isInteger(n)) throw usage(TOKEN_USE);
-      return c.mgmt("POST", `service-accounts/${encodeURIComponent(id)}/tokens`, {
-        body: { name, ...(n === undefined ? {} : { expiresInDays: n }) },
-      });
+      const tokenId = a.pos[3];
+      if (!id || !tokenId) throw usage(REVOKE_USE);
+      return c.mgmt(
+        "DELETE",
+        `service-accounts/${encodeURIComponent(id)}/tokens/${encodeURIComponent(tokenId)}`,
+      );
     },
   },
-  why: { update: "name and role are set at creation; create a new account and delete this one" },
   note:
-    'create --data \'{"name":"ci","role":"developer","tokenDays":90}\' (tokenDays also mints a first token); ' +
-    "token <id> --name ci [--expires-days 90] mints an access token, printed once; delete <id> removes it",
+    'create --data \'{"name":"ci","role":"developer","tokenDays":90,"tokenScopes":["keys:read"]}\' ' +
+    "(any role but owner, built-in or custom:<name>; tokenDays also mints a first token); " +
+    'update <id> --data \'{"role":"viewer"}\' narrows the role without recreating the account; ' +
+    "token <id> --name ci [--expires-days 90] [--scopes keys:read] [--read-only] (alias mint-token) " +
+    "mints an access token, printed once; tokens <id> lists them; revoke-token <id> <tokenId> " +
+    "revokes one; delete <id> removes the account. Purpose and collaboration limits: " +
+    '--data \'{"purposes":["analytics"],"collaborationId":"<id>"}\'',
 };
