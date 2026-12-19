@@ -214,6 +214,11 @@ export interface Ctx {
   dryRun?: boolean | undefined;
   /** Test mode (`--test` or BIVROTHA_TEST=1): every edge call carries `X-Bivrotha-Test: 1`. */
   test?: boolean | undefined;
+  /**
+   * `--api-version <date>` or BIVROTHA_API_VERSION: sent as the API-Version header on every call. It
+   * asserts the contract the caller was built against and never selects behaviour (DX-85).
+   */
+  apiVersion?: string | undefined;
   /** Notes for stderr, e.g. deprecated NET_* variables. */
   warnings: string[];
 }
@@ -306,6 +311,7 @@ export function resolveCtx(
     envName,
     dryRun: has(a, "--dry-run"),
     test: testSwitch(a, env.BIVROTHA_TEST),
+    apiVersion: str(a, "--api-version") ?? env.BIVROTHA_API_VERSION,
     warnings,
   };
 }
