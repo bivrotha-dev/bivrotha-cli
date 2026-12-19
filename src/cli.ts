@@ -56,8 +56,9 @@ bivrotha events delete --event-id <id> | --subject <s> | --from <iso> --to <iso>
 bivrotha events refund <eventId> [--amount 12.30] [--currency EUR] [--reason r]
 bivrotha events refunds [--event-id <id>]   status: applied, pending, rejected or expired
 bivrotha events revenue --from <iso> --to <iso> [--subject s]   gross, refunded and net per currency
-bivrotha events schema-settings [<event>]   allowed changes and sensitive fields per event
+bivrotha events schema-settings [<event>]   allowed changes, sensitive fields and item fields per event
 bivrotha events schema-settings set --data '{"eventName":"buy","sensitive":{"email":["support"]}}'
+bivrotha events schema-settings set --event listing_view --item-field title --item-field items.brand   fields that describe an item, not the person (replaces the row; use --event '*' for every event)
 bivrotha events policy [set --data '{"piiMode":"redact","rules":{"*":{"sampleRate":0.5}}}']
 bivrotha events traces [--subject s] [--since <iso>] [--limit 100]   live debugger rows`,
   profile: `bivrotha profile get <subject> [--purpose personalization] [--explain] [--include a,b]
@@ -80,7 +81,7 @@ bivrotha preferences list|update|delete ...      the definitions (preference-def
   audience:
     "bivrotha audience members <audienceId> [--subject s] [--purpose p] [--limit n] [--cursor c]",
   consent:
-    "bivrotha consent get <subject>\nbivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny p] [--notice v] [--region EU]\nbivrotha consent revoke <subject> [--purpose p] [--erase]\nbivrotha consent tombstone get <subject>\nbivrotha consent tombstone lift <subject> --reason <text>",
+    "bivrotha consent get <subject>\nbivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny p] [--notice v] [--region EU]\nbivrotha consent revoke <subject> [--purpose p] [--erase]\nbivrotha consent tombstone get <subject>\nbivrotha consent tombstone lift <subject> --reason <text>\nbivrotha consent sensitive-terms [--list-version n]\nbivrotha consent sensitive-terms check [--event name] [--locale de] --data '{\"title\":\"Kids bike\"}'",
   query: `bivrotha query series <event> [--grain hour|day] [--from 7d] [--to now] [--by dim]
 bivrotha query funnel signup,activate,purchase [--window 86400] [--from 30d] [--by dim]
 bivrotha query retention [--from 2026-12-01] [--limit cohorts] [--by dim]

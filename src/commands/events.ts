@@ -67,6 +67,23 @@ export function fateRow(f: Fate): Record<string, unknown> {
   };
 }
 
+/**
+ * Body of `events schema-settings set`: --data/--file, then `--event <name>` and each
+ * `--item-field <path>` (a field that describes an item, not the person: CS-59), merged over it.
+ */
+export function schemaSettingsBody(a: Args): Record<string, unknown> {
+  const body = readBody(a);
+  const event = str(a, "--event");
+  if (event) body.eventName = event;
+  const items = a.all.get("--item-field") ?? [];
+  if (items.length)
+    body.subjectMatter = {
+      ...((body.subjectMatter as Record<string, string> | undefined) ?? {}),
+      ...Object.fromEntries(items.map((p) => [p, "item"])),
+    };
+  return body;
+}
+
 /** Query of `events revenue` (EV-12): flags -> GET /events/revenue. */
 export function revenueQuery(a: Args, property?: string): Record<string, string> {
   const from = str(a, "--from");
@@ -352,8 +369,10 @@ export async function events(e: Env): Promise<unknown> {
     return c.mgmt("GET", "events/revenue", { query: revenueQuery(a, c.ctx.property) });
   }
   if (sub === "schema-settings") {
-    // EV-4 / EV-5: per event, allowed changes and sensitive fields (attribute -> purposes).
-    if (a.pos[2] === "set") return c.mgmt("PUT", "schemas/settings", { body: readBody(a) });
+    // EV-4 / EV-5 / CS-59: per event, allowed changes, sensitive fields (attribute -> purposes) and
+    // the fields that describe an item (subjectMatter).
+    if (a.pos[2] === "set")
+      return c.mgmt("PUT", "schemas/settings", { body: schemaSettingsBody(a) });
     const ev = a.pos[2] ?? str(a, "--event");
     return c.mgmt("GET", "schemas/settings", { query: ev ? { event: ev } : {} });
   }

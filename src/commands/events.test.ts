@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { parseArgs } from "../args.ts";
 import { run } from "../cli.ts";
-import { chunk, deleteQuery, fateRow, idsFromFile, listQuery, revenueQuery } from "./events.ts";
+import {
+  chunk,
+  deleteQuery,
+  fateRow,
+  idsFromFile,
+  listQuery,
+  revenueQuery,
+  schemaSettingsBody,
+} from "./events.ts";
 
 describe("events delete query", () => {
   it("maps flags to the DELETE /events selector", () => {
@@ -148,5 +156,31 @@ describe("events list and get against a fake edge", () => {
     expect(calls[0]?.method).toBe("POST");
     expect(JSON.parse(calls[0]?.body ?? "{}")).toEqual({ ids: ["a", "b"] });
     expect(JSON.parse(out.o.join("")).unknown).toEqual(["b"]);
+  });
+});
+
+describe("events schema-settings set (CS-59)", () => {
+  it("turns --item-field flags into subjectMatter, over a --data body", () => {
+    const a = parseArgs([
+      "events",
+      "schema-settings",
+      "set",
+      "--data",
+      '{"eventName":"x","subjectMatter":{"brand":"item"}}',
+      "--event",
+      "listing_view",
+      "--item-field",
+      "title",
+      "--item-field",
+      "items.category",
+    ]);
+    expect(schemaSettingsBody(a)).toEqual({
+      eventName: "listing_view",
+      subjectMatter: { brand: "item", title: "item", "items.category": "item" },
+    });
+  });
+  it("leaves the body alone without the flags", () => {
+    const a = parseArgs(["events", "schema-settings", "set", "--data", '{"eventName":"x"}']);
+    expect(schemaSettingsBody(a)).toEqual({ eventName: "x" });
   });
 });

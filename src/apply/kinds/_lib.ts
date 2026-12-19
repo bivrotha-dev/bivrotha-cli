@@ -361,7 +361,9 @@ export function schemaSettingsView(d: Record<string, unknown>) {
   const sensitive: Record<string, string[]> = {};
   for (const [k, v] of Object.entries((d.sensitive ?? {}) as Record<string, string[]>))
     sensitive[k] = (v ?? []).map((p) => p.replace(/^PURPOSE_/i, "").toLowerCase());
-  return { compatibility: d.compatibility ?? "major", sensitive };
+  // fields that describe an item, not the person (CS-59): path -> "item"
+  const subjectMatter = (d.subjectMatter ?? {}) as Record<string, string>;
+  return { compatibility: d.compatibility ?? "major", sensitive, subjectMatter };
 }
 
 export async function schemaSettingsPut(ctx: Ctx, d: Item) {
