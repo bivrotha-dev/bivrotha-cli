@@ -10,8 +10,12 @@ bivrotha aspects domains
 bivrotha aspects show <key> [--depth 1|2]   includes filledBy: sent, derived (from) or counted (event, agg)
 bivrotha aspects relations <key> [--depth 1|2]   incoming and outgoing relations
 bivrotha aspects override set <key> [--disabled] [--label l] [--purposes a,b] [--explicit-consent true|false]
+  [--half-life-days n] [--extra-values a,b] [--value-alias FROM=to ...] [--inferable true|false]
 bivrotha aspects override clear <key>
-  The standard aspect map with this org's overrides (docs/aspects.md).`;
+  The standard aspect map with this org's overrides (docs/aspects.md). override set replaces the
+  whole override: a flag you leave out goes back to the standard. --half-life-days is 1 to 3650,
+  --extra-values adds enum members (a-z, 0-9, _), --value-alias maps your spelling to a value
+  (repeat it; case-insensitive), --inferable false keeps the value out of interest inference.`;
 
 const enc = encodeURIComponent;
 
@@ -33,6 +37,33 @@ export function overrideBody(a: Args): Record<string, unknown> {
   if (ec !== undefined) {
     if (ec !== "true" && ec !== "false") throw usage("--explicit-consent true|false");
     b.explicitConsent = ec === "true";
+  }
+  const h = str(a, "--half-life-days");
+  if (h !== undefined) {
+    const n = Number(h);
+    if (!/^\d+$/.test(h) || n < 1 || n > 3650) throw usage("--half-life-days 1..3650");
+    b.halfLifeDays = n;
+  }
+  const ev = str(a, "--extra-values");
+  if (ev !== undefined)
+    b.extraValues = ev
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  const aliases = a.all.get("--value-alias");
+  if (aliases?.length) {
+    const m: Record<string, string> = {};
+    for (const x of aliases) {
+      const i = x.indexOf("=");
+      if (i < 1 || i === x.length - 1) throw usage("--value-alias FROM=to");
+      m[x.slice(0, i).trim()] = x.slice(i + 1).trim();
+    }
+    b.valueAliases = m;
+  }
+  const inf = str(a, "--inferable");
+  if (inf !== undefined) {
+    if (inf !== "true" && inf !== "false") throw usage("--inferable true|false");
+    b.inferable = inf === "true";
   }
   return b;
 }
@@ -78,7 +109,7 @@ export async function aspects(e: Env): Promise<unknown> {
     const body = overrideBody(a);
     if (!Object.keys(body).length)
       throw usage(
-        "bivrotha aspects override set <key> --disabled | --label l | --purposes a,b | --explicit-consent true|false",
+        "bivrotha aspects override set <key> --disabled | --label l | --purposes a,b | --explicit-consent true|false | --half-life-days n | --extra-values a,b | --value-alias FROM=to | --inferable true|false",
       );
     return c.mgmt("PUT", `aspects/${enc(key)}/override`, { body });
   }
