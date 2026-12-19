@@ -34,6 +34,12 @@ export const schema = {
         pattern: "^[a-z][a-z0-9_]{0,31}$",
         description: "The kind of group; required when unit is group.",
       },
+      activationRole: {
+        type: "string",
+        pattern: "^[a-z][a-z0-9_]{0,31}$",
+        description:
+          "Group audiences only: the member role the audience is activated to (default owner).",
+      },
     },
   },
 };
