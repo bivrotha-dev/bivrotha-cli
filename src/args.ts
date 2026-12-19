@@ -58,6 +58,8 @@ const VALUED = new Set([
   "--subject",
   "--status",
   "--event",
+  "--follow",
+  "--request",
   "--from",
   "--to",
   "--grain",

@@ -370,7 +370,11 @@ bivrotha events revenue --from 2026-12-01T00:00:00Z --to 2026-12-17T00:00:00Z [-
 bivrotha events schema-settings [purchase]                # allowed changes, sensitive fields
 bivrotha events schema-settings set --data '{"eventName":"purchase","compatibility":"minor","sensitive":{"email":["support"]}}'
 bivrotha events policy [set --data '{"piiMode":"redact"}'] # PII mode, sampling, budgets
-bivrotha events traces [--subject u1]                      # live debugger rows
+bivrotha events traces [--subject u1] [--event id] [--request id]   # debugger rows
+bivrotha events explain <eventId>                          # why it was dropped, or applied, and the next step
+bivrotha events tail --follow <id>                         # one person across identities
+bivrotha events record --subject u1 --out fixtures.json    # a scrubbed test fixture (docs/guides/testing-with-fixtures.md)
+bivrotha dev --fixtures fixtures.json                      # serve it locally; `dev replay fixtures.json` posts its events
 bivrotha recommend <subject> --slot home [--limit 10] [--catalog items.json]
 bivrotha recommend evaluate --slot home [--config boost.json] [--days 30] [--k 10] --wait   # offline: this change vs current
 bivrotha flags eval <subject> [--name checkout_v2]
