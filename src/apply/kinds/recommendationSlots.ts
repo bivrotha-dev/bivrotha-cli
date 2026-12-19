@@ -6,7 +6,16 @@ export const order = 130;
 // REC-4: named recommendation slots (catalog + strategy + rules + experiment flag).
 export const kind = {
   key: byName,
-  compare: ["catalog", "strategy", "filters", "rules", "limit", "flagKey", "variantStrategies"],
+  compare: [
+    "catalog",
+    "strategy",
+    "filters",
+    "rules",
+    "preferences",
+    "limit",
+    "flagKey",
+    "variantStrategies",
+  ],
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "catalogs/slots")).map((r) => ({
       ...r,
@@ -57,8 +66,12 @@ export const schema = {
       filters: {
         type: "object",
         description:
-          "The slot's default filters (docs/recommendations.md, section 6): priceMin, priceMax, currency, categories, brands, owners, locale, attributes, inStock, excludeSeen, excludePurchased, excludeIds, knownOnly.",
+          "The slot's default filters (docs/recommendations.md, section 6): priceMin, priceMax, currency, categories, brands, owners (at most 1000), locale, attributes, inStock, excludeSeen, excludePurchased, excludeIds, knownOnly, strict.",
         properties: {
+          strict: {
+            type: "boolean",
+            description: "The same switch as knownOnly (knownOnly wins when both are set).",
+          },
           knownOnly: {
             type: "boolean",
             description:
@@ -68,6 +81,21 @@ export const schema = {
       },
       rules: {
         type: "object",
+      },
+      preferences: {
+        type: "object",
+        description:
+          "Rules for stated preference keys (docs/recommendations.md, Which stated preferences rank): {<key>: {mode: off|lift|filter, weight}}. brand and size lift 0.5 by default; category, condition, price_band and locale are off; a custom key needs `match` on its preferenceDefinitions entry. A request's own preferences win per key.",
+        propertyNames: { pattern: "^[a-z][a-z0-9_]{0,63}$" },
+        additionalProperties: {
+          type: "object",
+          required: ["mode"],
+          additionalProperties: false,
+          properties: {
+            mode: { enum: ["off", "lift", "filter"] },
+            weight: { type: "number", minimum: 0, maximum: 5 },
+          },
+        },
       },
       limit: {
         type: "integer",

@@ -162,7 +162,7 @@ export async function recommend(e: Env): Promise<unknown> {
   const a = e.args;
   if (a.pos[1] === "settings") return recommendSettings(e); // MK-45: signal weights, not a subject
   const use =
-    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--body file.json]";
+    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--body file.json] [--scope owner] [--preferences @file.json] [--session @file.json]";
   const subject = need(a, 1, use);
   const slot = str(a, "--slot");
   const catalog = str(a, "--catalog");
@@ -171,9 +171,24 @@ export async function recommend(e: Env): Promise<unknown> {
   const file = str(a, "--body") ?? str(a, "--file");
   const extra = file ? (JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>) : {};
   const opt = (k: string, v: string | undefined) => (v ? { [k]: v } : {});
+  // --scope <owner> stays inside one catalog owner; --preferences / --session take @file.json (or inline JSON).
+  const json = (flag: string) => {
+    const v = str(a, flag);
+    if (!v) return {};
+    try {
+      const text = v.startsWith("@") ? readFileSync(v.slice(1), "utf8") : v;
+      return { [flag.slice(2)]: JSON.parse(text) };
+    } catch (err) {
+      throw usage(`${flag} must be JSON or @file.json (${(err as Error).message})`);
+    }
+  };
+  const owner = str(a, "--scope");
   return client(e.ctx(), e.fetch).edge("POST", "v1/recommend", {
     body: {
       ...extra,
+      ...(owner ? { scope: { owner } } : {}),
+      ...json("--preferences"),
+      ...json("--session"),
       subject,
       ...opt("slot", slot),
       ...opt("catalog", catalog),
