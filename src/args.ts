@@ -177,6 +177,9 @@ const VALUED = new Set([
   "--item-field",
   "--list-version",
   "--found-at",
+  "--origins",
+  "--app-ids",
+  "--tags",
 ]);
 
 export interface Args {

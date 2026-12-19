@@ -978,6 +978,24 @@ export function createDevEdge(o: DevOptions) {
       },
     ],
     [
+      "POST",
+      /^\/v1\/events\/fates$/,
+      ({ body, rid }) => {
+        const ids = [...new Set(strs(body.ids))];
+        if (!ids.length || ids.length > 1000)
+          return fail(400, "invalid_request", "ids needs 1 to 1000 entries");
+        const known = ids.flatMap((id) => fates.get(id)?.event ?? []);
+        return {
+          body: {
+            events: known,
+            unknown: ids.filter((id) => !fates.has(id)),
+            clientIds: {},
+            requestId: rid,
+          },
+        };
+      },
+    ],
+    [
       "GET",
       /^\/v1\/events$/,
       ({ q, rid }) => {
