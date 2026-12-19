@@ -158,6 +158,21 @@ export const schema = {
           },
         },
       },
+      rollout_plan: {
+        type: ["array", "null"],
+        maxItems: 10,
+        description:
+          "AJ-75: a staged rollout. Steps of `pct` (strictly rising) and `hold_secs`; an enabled flag serves the first step and moves to the next when the hold has passed and no guardrail is breached. The last step needs no hold.",
+        items: {
+          type: "object",
+          required: ["pct"],
+          additionalProperties: false,
+          properties: {
+            pct: { type: "number", exclusiveMinimum: 0, maximum: 100 },
+            hold_secs: { type: "integer", minimum: 60, maximum: 2592000 },
+          },
+        },
+      },
       guardrail_baseline_days: {
         type: "integer",
         minimum: 1,

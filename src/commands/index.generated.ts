@@ -15,9 +15,11 @@ import { command as configfileCommand } from "./configfile.ts";
 import { command as deprecationsCommand } from "./deprecations.ts";
 import { command as destinationLogCommand } from "./destination-log.ts";
 import { command as devCommand } from "./dev.ts";
+import { command as docsCommand } from "./docs.ts";
 import { command as doctorCommand } from "./doctor.ts";
 import { command as dsrCommand } from "./dsr.ts";
 import { command as eventsCommand } from "./events.ts";
+import { command as feedbackCommand } from "./feedback.ts";
 import { command as flagsCommand } from "./flags.ts";
 import { command as generateCommand } from "./generate.ts";
 import { command as historyCommand } from "./history.ts";
@@ -31,18 +33,25 @@ import { command as jobsCommand } from "./jobs.ts";
 import { command as limitsCommand } from "./limits.ts";
 import { command as lookalikeCommand } from "./lookalike.ts";
 import { command as lookupCommand } from "./lookup.ts";
+import { command as mappingsCommand } from "./mappings.ts";
 import { command as networkCommand } from "./network.ts";
 import { command as openCommand } from "./open.ts";
 import { command as opsCommand } from "./ops.ts";
 import { command as originsCommand } from "./origins.ts";
 import { command as planCommand } from "./plan.ts";
+import { command as predictionsScoresCommand } from "./predictions-scores.ts";
 import { command as preferencesCommand } from "./preferences.ts";
 import { command as readinessCommand } from "./readiness.ts";
 import { command as rulesCommand } from "./rules.ts";
+import { command as sandboxCommand } from "./sandbox.ts";
+import { command as schemaOfCommand } from "./schema-of.ts";
 import { command as schemaCommand } from "./schema.ts";
 import { command as sdksCommand } from "./sdks.ts";
 import { command as securityCommand } from "./security.ts";
+import { command as serviceAccountFederationsCommand } from "./service-account-federations.ts";
 import { command as sourcesCommand } from "./sources.ts";
+import { command as taxonomyCommand } from "./taxonomy.ts";
+import { command as testDataCommand } from "./test-data.ts";
 import { command as tokensCreateAgentCommand } from "./tokens-create-agent.ts";
 import { command as versionCommand } from "./version.ts";
 import { command as visitorTokensCommand } from "./visitor-tokens.ts";
@@ -64,9 +73,11 @@ export const COMMAND_LIST: Command[] = [
   deprecationsCommand,
   destinationLogCommand,
   devCommand,
+  docsCommand,
   doctorCommand,
   dsrCommand,
   eventsCommand,
+  feedbackCommand,
   flagsCommand,
   generateCommand,
   historyCommand,
@@ -80,18 +91,25 @@ export const COMMAND_LIST: Command[] = [
   limitsCommand,
   lookalikeCommand,
   lookupCommand,
+  mappingsCommand,
   networkCommand,
   openCommand,
   opsCommand,
   originsCommand,
   planCommand,
+  predictionsScoresCommand,
   preferencesCommand,
   readinessCommand,
   rulesCommand,
+  sandboxCommand,
+  schemaOfCommand,
   schemaCommand,
   sdksCommand,
   securityCommand,
+  serviceAccountFederationsCommand,
   sourcesCommand,
+  taxonomyCommand,
+  testDataCommand,
   tokensCreateAgentCommand,
   versionCommand,
   visitorTokensCommand,

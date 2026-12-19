@@ -591,6 +591,33 @@
               }
             }
           },
+          "rollout_plan": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "maxItems": 10,
+            "description": "AJ-75: a staged rollout. Steps of `pct` (strictly rising) and `hold_secs`; an enabled flag serves the first step and moves to the next when the hold has passed and no guardrail is breached. The last step needs no hold.",
+            "items": {
+              "type": "object",
+              "required": [
+                "pct"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "pct": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 100
+                },
+                "hold_secs": {
+                  "type": "integer",
+                  "minimum": 60,
+                  "maximum": 2592000
+                }
+              }
+            }
+          },
           "guardrail_baseline_days": {
             "type": "integer",
             "minimum": 1,
@@ -1668,7 +1695,8 @@
               "events",
               "profiles",
               "audience_membership",
-              "consent_receipts"
+              "consent_receipts",
+              "event_changes"
             ]
           },
           "format": {
@@ -1964,6 +1992,22 @@
               }
             }
           }
+        }
+      }
+    },
+    "consentScope": {
+      "type": "object",
+      "description": "Where an answer holds when a consent write names no scope (CS-13): `property` (the property it was written on) or `org` (every property of the org). One per org; PUT /consent/settings. New orgs start on property. Sensitive (CFG-8).",
+      "required": [
+        "defaultScope"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "defaultScope": {
+          "enum": [
+            "property",
+            "org"
+          ]
         }
       }
     },
@@ -2328,6 +2372,21 @@
               null
             ],
             "description": "What to do with fields an event's schema does not list (EV-58); null follows schemaMode."
+          },
+          "clockSkew": {
+            "type": "object",
+            "description": "How sentAt corrects occurredAt (EV-28): correct false accepts sentAt and ignores it; maxSeconds is the largest clock difference corrected (default 86400), past which occurredAt is kept as sent and the receipt says skewIgnored.",
+            "additionalProperties": false,
+            "properties": {
+              "correct": {
+                "type": "boolean"
+              },
+              "maxSeconds": {
+                "type": "integer",
+                "minimum": 60,
+                "maximum": 2592000
+              }
+            }
           },
           "rules": {
             "type": "object",

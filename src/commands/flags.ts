@@ -13,7 +13,9 @@ export const command: Command = {
     if (cmd !== "experiments" && a.pos[1] === "eval") return flagsEval(e);
     // Plain CRUD (and the experiment design verbs) go through the resource table.
     const fancy =
-      cmd === "experiments" ? ["list", "results", "start", "stop"] : ["list", "get", "kill"];
+      cmd === "experiments"
+        ? ["list", "results", "start", "stop"]
+        : ["list", "get", "kill", "history", "stats", "copy"];
     if (!fancy.includes(a.pos[1] ?? "")) {
       const res = findResource(cmd);
       if (res) return runResource(client(e.ctx(), e.fetch), res, a, e.io.out);

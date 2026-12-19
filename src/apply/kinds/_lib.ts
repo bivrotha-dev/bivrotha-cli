@@ -237,7 +237,16 @@ export const FLAG_DEFAULTS = {
   bucket_by: "subject",
 };
 /** Server-managed flag fields; listed back but never written. */
-export const FLAG_READ_ONLY = ["killed_at", "kill_reason", "guardrails_since", "guardrail_result"];
+export const FLAG_READ_ONLY = [
+  "killed_at",
+  "kill_reason",
+  "guardrails_since",
+  "guardrail_result",
+  "rollout_step",
+  "rollout_step_at",
+  "stale",
+  "stale_reason",
+];
 export const flagBody = (d: Item) => ({
   ...FLAG_DEFAULTS,
   ...without(d, "name", "property", "propertyId", ...FLAG_READ_ONLY),
