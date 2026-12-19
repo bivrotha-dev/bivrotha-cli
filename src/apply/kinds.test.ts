@@ -71,6 +71,23 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
     );
   });
 
+  it("networkControls reads and replaces one property's controls, requireGroup included", async () => {
+    const doc = { sharedEvents: ["item_viewed"], blockedEvents: [], requireGroup: true };
+    const { ctx, calls } = fake({ [`GET properties/${P}/network`]: doc });
+    const live = await adapters.networkControls.list(ctx, [{ name: P, property: "web" } as Item]);
+    expect(live).toEqual([{ ...doc, name: P, propertyId: P }]);
+    await adapters.networkControls.update(
+      ctx,
+      { name: P, property: "web", requireGroup: false, blockedEvents: ["search"] },
+      live[0] as Item,
+    );
+    expect(calls.at(-1)).toEqual({
+      method: "PUT",
+      path: `properties/${P}/network`,
+      body: { requireGroup: false, blockedEvents: ["search"] },
+    });
+  });
+
   it("consent PUTs {propertyId, regions} and reads back only the property's rows", async () => {
     const { ctx, calls } = fake({
       [`GET consent/settings?propertyId=${P}`]: {

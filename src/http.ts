@@ -144,7 +144,13 @@ export function uuidv7(now = Date.now()): string {
 export function envelope(
   name: string,
   attributes: Record<string, unknown>,
-  o: { subject?: string; accountId?: string; purposes?: string[]; test?: boolean } = {},
+  o: {
+    subject?: string;
+    accountId?: string;
+    purposes?: string[];
+    test?: boolean;
+    groupId?: string;
+  } = {},
 ) {
   return {
     eventId: uuidv7(),
@@ -156,6 +162,7 @@ export function envelope(
     },
     purposes: o.purposes?.length ? o.purposes : ["PURPOSE_ANALYTICS"],
     attributes,
+    ...(o.groupId ? { groupId: o.groupId } : {}),
     ...(o.test ? { test: true } : {}),
   };
 }

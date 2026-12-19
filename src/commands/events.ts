@@ -127,10 +127,12 @@ export function toEnvelope(r: Record<string, unknown>, defaults: string[] = []) 
   const name = r.eventName ?? r.event ?? r.name;
   if (typeof name !== "string" || !name) throw new CliError("event without a name", EXIT.INVALID);
   const subj = r.subject;
-  const env = envelope(name, (r.attributes ?? r.properties ?? {}) as Record<string, unknown>, {
+  const attributes = (r.attributes ?? r.properties ?? {}) as Record<string, unknown>;
+  const env = envelope(name, attributes, {
     ...(typeof subj === "string" ? { subject: subj } : {}),
     ...(typeof r.accountId === "string" ? { accountId: r.accountId } : {}),
     purposes: Array.isArray(r.purposes) ? (r.purposes as string[]) : defaults,
+    ...(typeof r.groupId === "string" && r.groupId ? { groupId: r.groupId } : {}), // MK-3: the group it is about
   });
   if (typeof r.timestamp === "string" || typeof r.occurredAt === "string")
     env.occurredAt = String(r.occurredAt ?? r.timestamp);
@@ -182,13 +184,14 @@ export async function events(e: Env): Promise<unknown> {
     const name = need(
       a,
       2,
-      "bivrotha events send <name> [--data '{...}'] [--subject s] [--purpose p] [--dry-run]",
+      "bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--purpose p] [--dry-run]",
     );
     const ev = toEnvelope(
       {
         name,
         attributes: readBody(a),
         ...(str(a, "--subject") ? { subject: str(a, "--subject") } : {}),
+        ...(str(a, "--group") ? { groupId: str(a, "--group") } : {}),
       },
       purposes(a),
     );

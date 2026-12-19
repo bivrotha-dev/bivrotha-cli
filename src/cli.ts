@@ -45,7 +45,7 @@ export const COMMAND_HELP: Record<string, string> = {
   --project checks a repository: @bivrotha/* versions agree across workspaces, one installed copy of each,
     the variables the framework reads are set, and bivrotha.yaml matches the live workspace.
   --only limits the run to the named groups. Exit 1 on any failure.`,
-  events: `bivrotha events send <name> [--data '{...}'] [--subject s] [--purpose analytics ...] [--dry-run]
+  events: `bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--purpose analytics ...] [--dry-run]
 bivrotha events tail [--name e] [--subject s] [--status quarantined]   live, Ctrl-C to stop
 bivrotha events list [--status s] [--name e] [--subject s] [--reason schema:] [--source key|-] [--from iso] [--to iso] [--limit n] [--cursor c] [--all] [--ndjson]
 bivrotha events get <eventId> [<eventId>...] [--file ids.txt]   the fate: source, lane, purposes kept and dropped, warnings, times (several ids: one bulk call per 1000)
@@ -67,7 +67,8 @@ bivrotha profile alias <anonymousId> <accountId>   join at login: profileId, mer
   group: `bivrotha group list [--after cursor] [--limit 100]
 bivrotha group get <groupId> [--purpose analytics] [--limit 50] [--after cursor]
 bivrotha group delete <groupId>
-bivrotha group set <groupId> --data '{"kind":"company","traits":{},"addMembers":[{"subject":"u1"}]}'`,
+bivrotha group set <groupId> --data '{"kind":"company","traits":{},"addMembers":[{"subject":"u1"}]}'
+  The reserved trait network: false (--data '{"traits":{"network":false}}') keeps every event that names the group out of the network.`,
   recommend:
     "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--limit 10] [--body req.json] [--purpose p]",
   flags:
@@ -88,7 +89,8 @@ bivrotha query paths <event> [--direction next|prev] [--steps 1..3] [--limit n] 
 bivrotha query breakdown [<event>] --by country|attr.plan|flag.key [--measure count|uniques]
 bivrotha query content [<click event>] [--key post_id] [--conversion purchase] [--segments id,..]
 bivrotha query json '{"kind":"funnel","steps":["signup","purchase"],"by":"utm_source"}' | --file q.json
-  Scope, on every subcommand: --property id[,id] (repeatable), --audience id,
+  Scope, on every subcommand: --property id[,id] (repeatable), --group id (events that name that group;
+  --by group splits by group), --audience id,
   --filter dim:op:value (repeatable; op eq|neq|in|contains|gt|lt, or dim:exists).
   Output: --output table|json|csv|yaml. Times: ISO 8601 or relative (90m, 24h, 7d).
   Prints "data up to <time>" on stderr: how fresh the answer is.`,

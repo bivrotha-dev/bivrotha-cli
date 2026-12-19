@@ -692,6 +692,29 @@ describe("run (CLI-10, CLI-16)", () => {
       await run(["query", "funnel", "a,b", "--filter", "country", "--token", "t"], io().io, d),
     ).toBe(EXIT.USAGE);
   });
+  it("query --group narrows to one group (GET query key group, POST body groupId)", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/analytics/series": [200, { rows: [], meta: {} }],
+      "POST /api/v1/analytics/query": [200, { rows: [], meta: {} }],
+    });
+    const d = { ...deps, fetch: f };
+    expect(
+      await run(
+        ["query", "series", "item_viewed", "--group", "store-a", "--by", "group", "--token", "t"],
+        io().io,
+        d,
+      ),
+    ).toBe(0);
+    const url = new URL(calls[0]?.url ?? "");
+    expect([url.searchParams.get("group"), url.searchParams.get("by")]).toEqual([
+      "store-a",
+      "group",
+    ]);
+    expect(
+      await run(["query", "json", '{"event":"x"}', "--group", "store-b", "--token", "t"], io().io, d),
+    ).toBe(0);
+    expect(calls[1]?.body).toMatchObject({ event: "x", groupId: "store-b" });
+  });
   it("query content hits the content-by-audience route", async () => {
     const { f, calls } = fakeFetch({ "GET /api/v1/analytics/content": [200, { rows: [] }] });
     const argv = ["query", "content", "--key", "post_id", "--conversion", "purchase"];
