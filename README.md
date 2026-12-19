@@ -392,6 +392,9 @@ bivrotha aspects search age
 bivrotha aspects domains
 bivrotha aspects version                            # release number of the standard map
 bivrotha aspects changes [--since 3] [--change reclassified,merged] [--affected] [--all]
+bivrotha taxonomy list | propose --file nodes.json | proposals [--state pending]   # taxonomy v1 and your proposed nodes
+bivrotha mappings put --event e --source-path /category --node n --match one_of:a,b   # value-matched mapping
+bivrotha mappings bulk --event e --source-path /category --file rules.json | coverage [--values]
 bivrotha aspects show demographics.age_band [--depth 2]
 bivrotha aspects relations demographics.age_band       # in and out relations
 bivrotha aspects override set demographics.age_band [--disabled] [--label "Age"] [--purposes analytics,personalization_site] [--explicit-consent true]

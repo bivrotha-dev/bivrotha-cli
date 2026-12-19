@@ -67,6 +67,13 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
         ],
       };
     }
+    case "taxonomy.propose": {
+      const file = join(mkdtempSync(join(tmpdir(), "bv-tax-")), "nodes.json");
+      writeFileSync(file, JSON.stringify(a.nodes));
+      return { args: ["taxonomy", "propose", "--file", file] };
+    }
+    case "taxonomy.proposals":
+      return { args: ["taxonomy", "proposals", ...flag("state", a.state), ...flag("limit", a.limit)] };
     case "aspects.clearOverride":
       return { args: ["aspects", "override", "clear", String(a.key)] };
     case "paginate": {
