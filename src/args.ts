@@ -207,6 +207,15 @@ const VALUED = new Set([
   "--subject-pattern",
   "--claim",
   "--max-ttl-seconds",
+  "--origins",
+  "--app-ids",
+  "--tags",
+  "--allowed-events",
+  "--allowed-ips",
+  "--schema-mode",
+  "--rate-per-second",
+  "--daily-budget",
+  "--skew-correction",
 ]);
 
 export interface Args {
