@@ -11,6 +11,9 @@ export const resource: Resource = {
   key: "path",
   getById: true,
   update: "PATCH",
-  note: 'update <id> --data \'{"name":"ci"}\' renames; scopes and read-only are fixed (create a new token)',
+  note:
+    'create --data \'{"name":"ci","scopes":["keys:write","properties:read"]}\'; the valid scopes ' +
+    "are TokenScope in `bivrotha api GET /openapi.json` (<resource>:read|write, *:read, *:write). " +
+    'update <id> --data \'{"name":"ci"}\' renames; scopes and read-only are fixed (create a new token)',
   actions: { revoke: ["DELETE", ""] },
 };

@@ -16,5 +16,6 @@ export const resource: Resource = {
   actionFlags: { rotate: { "--overlap-hours": "overlapHours" } },
   note:
     "delete and revoke are the same call; rotate --overlap-hours <n> keeps the old key valid " +
-    "for n hours (overlapHours, default 24, 0 = revoke now)",
+    "for n hours (overlapHours, default 24, 0 = revoke now); the valid scopes are KeyScope in " +
+    "`bivrotha api GET /openapi.json`",
 };
