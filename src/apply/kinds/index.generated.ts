@@ -3,6 +3,7 @@
 // biome-ignore-all assist/source/organizeImports: generated, in registry order
 import type { Adapter } from "./_lib.ts";
 import { kind as propertiesKind } from "./properties.ts";
+import { kind as propertyOriginsKind } from "./propertyOrigins.ts";
 import { kind as orgKind } from "./org.ts";
 import { kind as sourcesKind } from "./sources.ts";
 import { kind as destinationsKind } from "./destinations.ts";
@@ -33,15 +34,18 @@ import { kind as sdkConfigKind } from "./sdkConfig.ts";
 import { kind as eventPolicyKind } from "./eventPolicy.ts";
 import { kind as schemaSettingsKind } from "./schemaSettings.ts";
 import { kind as recommend_settingsKind } from "./recommend_settings.ts";
+import { kind as profileStateRulesKind } from "./profileStateRules.ts";
 import { kind as usersKind } from "./users.ts";
 import { kind as preferenceDefinitionsKind } from "./preferenceDefinitions.ts";
 import { kind as preferenceTopicsKind } from "./preferenceTopics.ts";
 import { kind as handoffKind } from "./handoff.ts";
+import { kind as identityKindsKind } from "./identityKinds.ts";
 import { kind as networkControlsKind } from "./networkControls.ts";
 
 /** Every config kind, in apply order (`order`, then file name). */
 export const adapters = {
   properties: propertiesKind,
+  propertyOrigins: propertyOriginsKind,
   org: orgKind,
   sources: sourcesKind,
   destinations: destinationsKind,
@@ -72,9 +76,11 @@ export const adapters = {
   eventPolicy: eventPolicyKind,
   schemaSettings: schemaSettingsKind,
   recommend_settings: recommend_settingsKind,
+  profileStateRules: profileStateRulesKind,
   users: usersKind,
   preferenceDefinitions: preferenceDefinitionsKind,
   preferenceTopics: preferenceTopicsKind,
   handoff: handoffKind,
+  identityKinds: identityKindsKind,
   networkControls: networkControlsKind,
 } satisfies Record<string, Adapter>;

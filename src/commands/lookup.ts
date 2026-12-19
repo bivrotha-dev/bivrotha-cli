@@ -3,6 +3,7 @@ import { CliError, EXIT, has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { type Client, client } from "../http.ts";
 import { readBody } from "../resources.ts";
+import { stateRules } from "./profile-state-rules.ts";
 import type { Env } from "./env.ts";
 import { recommendSettings } from "./recommend-settings.ts";
 import { preferencesImport } from "./preferences-import.ts";
@@ -16,7 +17,8 @@ const purpose = (e: Env) => str(e.args, "--purpose") ?? "personalization";
 const PROFILE_USE = `bivrotha profile get <subject> [--explain] [--purpose p] [--include a] [--keys k]
   [--interests-limit n] [--interests-prefix p] [--min-score x] [--last-events-limit n]
 bivrotha profile changes [--after cursor] [--subject s] [--limit n] [--legacy]
-bivrotha profile alias <anonymousId> <accountId>`;
+bivrotha profile alias <anonymousId> <accountId>
+bivrotha profile state-rules get|set|clear [--property <id>] [--data '{...}']`;
 
 /** A flag's value; a flag given with no value is a usage error, not a silently ignored option. */
 function val(a: Env["args"], flag: string): string | undefined {
@@ -102,6 +104,7 @@ export async function profile(e: Env): Promise<unknown> {
     const body = { anonymousId: need(a, 2, PROFILE_USE), accountId: need(a, 3, PROFILE_USE) };
     return client(e.ctx(), e.fetch).edge("POST", "v1/alias", { body });
   }
+  if (a.pos[1] === "state-rules") return stateRules(e);
   if (a.pos[1] !== "get") throw usage(PROFILE_USE);
   const subject = need(a, 2, "bivrotha profile get <subject>");
   const c = client(e.ctx(), e.fetch);
