@@ -1516,6 +1516,42 @@
         }
       }
     },
+    "storeRetention": {
+      "type": "array",
+      "description": "Retention per store, next to the event policies (CS-52): PUT /retention/stores per item. A store that is not listed keeps its default (GET /retention/stores: defaultDays, minDays, maxDays); more days than the default needs the Extended retention plan feature. An item is identified by its store; `days` is the only field compared.",
+      "items": {
+        "type": "object",
+        "required": [
+          "store",
+          "days"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Display name in the plan; defaults to the store."
+          },
+          "store": {
+            "type": "string",
+            "enum": [
+              "known_profiles_inactive",
+              "traits",
+              "vault_identifiers",
+              "consent_receipts_after_data",
+              "delivery_logs",
+              "debugger_traces",
+              "request_log",
+              "quarantined_events",
+              "guest_profiles"
+            ]
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
     "sdkConfig": {
       "type": "array",
       "description": "The SDK remote config document of one property (WEB-14): PUT /sdk-config?propertyId= replaces it. Prod properties need --confirm-env prod.",
