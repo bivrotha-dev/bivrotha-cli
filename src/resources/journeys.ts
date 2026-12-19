@@ -20,9 +20,12 @@ export const resource: Resource = {
   },
   actionBody: ["run", "publish", "status"],
   actionFlags: { status: { "--status": "status" } },
+  flagQuery: { "--case": "case" },
   note:
-    'update <id> --data \'{"definition":{..}}\' publishes a version, \'{"status":"paused"}\' sets status; ' +
+    "update <id> is deprecated for a definition or a status (sunset 2027-12-31): " +
+    "publish <id> --data '{\"definition\":{...}}' ships the next version and " +
+    "status <id> --status draft|live|paused sets the status; " +
     "delete needs the journey paused first; " +
-    "publish <id> --data '{\"definition\":{...}}' ships the next version; " +
-    "status <id> --status draft|live|paused",
+    "list/get take --case camel|snake|both " +
+    "(camel is canonical; both is the default until 2027-12-31)",
 };

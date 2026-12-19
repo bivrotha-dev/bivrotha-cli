@@ -248,14 +248,6 @@ export const flagWrite = async (ctx: Ctx, d: Item) => {
   await ctx.call("PUT", `flags/${enc(String(d.name))}?propertyId=${enc(pid(ctx, d))}`, flagBody(d), h);
 };
 
-export const journeyWrite = async (ctx: Ctx, id: string, d: Item, l?: Item) => {
-  const eq = (a: unknown, b: unknown) => stable(a) === stable(b);
-  if (d.definition !== undefined && !eq(d.definition, l?.definition))
-    await ctx.call("POST", `journeys/${enc(id)}`, { orgId: ctx.org, definition: d.definition });
-  if (d.status !== undefined && d.status !== l?.status)
-    await ctx.call("POST", `journeys/${enc(id)}`, { orgId: ctx.org, status: d.status });
-};
-
 export const connectorKey = (i: Record<string, unknown>) =>
   `${String(i.connector)}/${String(i.sourceKey)}`;
 export const connectorCreate = async (ctx: Ctx, d: Item) => {
