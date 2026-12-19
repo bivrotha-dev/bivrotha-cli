@@ -8,10 +8,10 @@ analytics, manage every resource, and keep configuration in git (`plan`, `apply`
 npm install -g @bivrotha/cli
 bivrotha login
 bivrotha init          # in your app's directory: property, key, env file, SDK, snippet, test event
-bivrotha doctor        # token, org, property, domain, key, clock, event round trip, profile read, known issues
+bivrotha doctor        # token, org, property, domain, key, clock, event round trip, profile read, deprecations, known issues
 ```
 
-`net`, the 0.1 binary name, still works for one release and prints a deprecation warning.
+`net`, the 0.1 binary name, still works and prints a deprecation warning (`BV-DEP-0008`). It is removed in 0.6.0, not before 2027-03-17; use `bivrotha` or `bv`.
 
 ## One file for the whole account
 
@@ -156,6 +156,13 @@ Account:
 | clock      | compares the local clock with the edge's `Date` header (fails beyond 60s) |
 | round trip | sends a test event and waits for its receipt (`GET /v1/events/{id}`)      |
 | profile    | reads the test subject's profile back                                     |
+| deprecations | the deprecated routes, parameters, fields and event names your org still uses |
+
+The `deprecations` row asks `GET /api/v1/deprecations` (the last 30 days): `pass` when nothing
+deprecated is in use, `warn` listing each key with its call count, what to use instead and its
+sunset date, `fail` when a sunset is under 30 days away, `skip` without a token or an org or when
+the server has no such route. `bivrotha deprecations [--days N]` prints the same list (1 to 90 days,
+default 30; `--json` for the whole answer, `items` and `sdkVersions`).
 
 The last rows, `known-issues`, are the open [known issues](https://bivrotha.com/docs/known-issues)
 that affect this setup: those of the CLI and of the `@bivrotha/*` packages of the project in the
