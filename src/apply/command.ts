@@ -15,6 +15,7 @@ import {
   planWithState,
   recordState,
   requestApproval,
+  requestWriteApproval,
   sensitive,
 } from "./client.ts";
 import { adapter, type Item, KINDS, type Kind } from "./kinds.ts";
@@ -489,6 +490,29 @@ function reportAdoption(r: AdoptResult, drifted: Change[], io: IO): void {
 
 async function approval(rest: string[], io: IO, defaults: Partial<Api> = {}): Promise<number> {
   const [sub, ...args] = rest;
+  if (sub === "request" && (opt(args, "--kind") || opt(args, "--name"))) {
+    // a direct write the server refused with approval_required: ask for that one resource
+    const kind = opt(args, "--kind");
+    const name = opt(args, "--name");
+    if (!kind || !name)
+      throw new Error(
+        "usage: bivrotha approval request --kind <kind> --name <name> [--comment <text>]",
+      );
+    const a = await requestWriteApproval(
+      apiFrom(args, process.env, defaults),
+      kind,
+      name,
+      opt(args, "--comment") ?? "",
+    );
+    const mode = outputMode(parseArgs(args));
+    io.out(
+      mode === "table"
+        ? `Approval ${a.status}: ${a.id}\nAn approver runs: bivrotha approval approve ${a.id}\n` +
+            `Once approved, repeat the write with x-config-approval: ${a.id}\n`
+        : render(a, mode),
+    );
+    return 0;
+  }
   if (sub === "request") {
     const file = positional(args);
     if (!file) throw new Error("usage: bivrotha approval request <config.yaml>");
@@ -519,6 +543,7 @@ async function approval(rest: string[], io: IO, defaults: Partial<Api> = {}): Pr
   }
   throw new Error(
     "usage: bivrotha approval request <config.yaml> | " +
+      "bivrotha approval request --kind <kind> --name <name> | " +
       "bivrotha approval approve|reject <id> [--comment text]",
   );
 }

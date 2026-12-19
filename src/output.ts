@@ -152,6 +152,26 @@ export function render(data: unknown, mode: Mode, width = 60): string {
   return `${[line(cols.map((c) => c.toUpperCase())), ...grid.map(line)].join("\n")}\n`;
 }
 
+/**
+ * The line after an error that has a next step (DX-91): the `bivrotha` command when the body's `fix`
+ * names one, else the API call (method, path, headers, body), else the docs page. It is printed,
+ * never run: a fix that widens access (an origin, the prod confirmation) is the user's to apply.
+ */
+export function nextStep(body: unknown): string | undefined {
+  const fix = (body as { fix?: unknown } | null)?.fix as
+    | { cli?: unknown; api?: Record<string, unknown>; docs?: unknown }
+    | undefined;
+  if (!fix || typeof fix !== "object") return undefined;
+  if (typeof fix.cli === "string" && fix.cli) return `next: ${fix.cli}`;
+  const a = fix.api;
+  if (a && typeof a.method === "string" && typeof a.path === "string") {
+    const h = a.headers && typeof a.headers === "object" ? JSON.stringify(a.headers) : "";
+    const b = a.body && typeof a.body === "object" ? JSON.stringify(a.body) : "";
+    return `next: ${a.method} ${a.path}${h ? ` with headers ${h}` : ""}${b ? ` and body ${b}` : ""}`;
+  }
+  return typeof fix.docs === "string" && fix.docs ? `next: see ${fix.docs}` : undefined;
+}
+
 /** ANSI colour unless --no-color, NO_COLOR, or not a terminal. */
 export function painter(a: Args, env: Record<string, string | undefined>, tty: boolean) {
   const on = tty && !has(a, "--no-color") && !env.NO_COLOR;

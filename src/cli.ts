@@ -130,6 +130,7 @@ ${kindsHelp()}`,
   apply: `bivrotha apply <config.yaml> (plan flags) [--plan plan.json] [--yes] [--no-lock] [--confirm-env prod] [--source <label>]
   Apply the diff (idempotent); asks first unless --yes; records state for drift. Exit 7: approval needed.`,
   approval: `bivrotha approval request <config.yaml> (plan flags) [--comment <text>]   ask a second person to approve this plan
+bivrotha approval request --kind <kind> --name <name> [--comment <text>]   ask for one resource (after a write answered 409 approval_required)
 bivrotha approval approve|reject <id> [--comment <text>]`,
   experiments: FLAGS_HELP.replaceAll("net ", "bivrotha "),
   export: `bivrotha export [--out bivrotha.yaml] [--kinds properties,sources,...] [--format yaml|json]
