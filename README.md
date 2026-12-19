@@ -582,6 +582,7 @@ bivrotha generate ./schemas --biome ./bivrotha-events.grit   # Biome 2 lint plug
 bivrotha generate flags --live --property <id> --out ./gen
 bivrotha schema validate ./schemas
 bivrotha schema compat ./old ./new             # exit 1 when a breaking change lacks a major bump
+bivrotha schema review ./old ./new --src ./src # the pull request comment (below)
 ```
 
 Sources:
@@ -674,13 +675,45 @@ Pin the action by commit and give the job the permissions it needs:
 ```yaml
 permissions:
   contents: read
-  pull-requests: write # only for the plan comment; add id-token: write when the token is OIDC
+  pull-requests: write # for the plan or review comment; add id-token: write when the token is OIDC
 steps:
   - uses: actions/checkout@v4
   - uses: bivrotha-dev/bivrotha-action@<40-character commit sha> # v1.x.y
     with:
       mode: schema-check
       base: base/schemas
+```
+
+### Review schema changes in a pull request
+
+`bivrotha schema review <base-dir> <head-dir>` compares the schema files of the base branch with the
+pull request and prints one Markdown comment (`--format json` for a script):
+
+- a summary line with the verdict: `breaking` (a breaking change without the major `x-version` bump
+  it needs, so the command exits 1), `major` (breaking, bumped), `minor` or `none`;
+- a table of the events that changed, their version and the fields added, removed or retyped;
+- with `--src <dir>`, the call sites (`file:line`) of every changed event, found with the same
+  scanner as `generate --check` (`--call analytics.track,trackEvent` or `codegen.calls` add wrapper
+  names);
+- with a token and org (`--org`, `BIVROTHA_TOKEN`), the audiences, journeys, destination mappings
+  and filters, computed traits, transformations, flags and experiments that read a removed or
+  retyped field, with a link to their dashboard page (`POST /api/v1/schemas/impact`). When that call
+  fails the comment says so and the review still stands;
+- when it is breaking, a footer with the failing rule.
+
+A directory that does not exist counts as no schemas, so the first pull request that adds schemas
+passes. In the action, `mode: schema-check` runs `schema validate`, then `schema review`, and posts
+the result as one sticky comment (the first line is `<!-- bivrotha-schema-review -->`; a push
+updates the comment instead of adding another):
+
+```yaml
+- uses: bivrotha-dev/bivrotha-action@<40-character commit sha> # v1.x.y
+  with:
+    mode: schema-check
+    base: base/schemas
+    src: src
+    org: ${{ vars.BIVROTHA_ORG }}
+    token: ${{ secrets.BIVROTHA_TOKEN }}
 ```
 
 ## Importing tracking plans

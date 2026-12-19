@@ -338,14 +338,28 @@ const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * behind any receiver (`this.track`, `bv.track`) and with optional chaining (`a?.track?.("x")`).
  */
 export function trackedCalls(src: string, calls: string[] = []): string[] {
+  return trackedSites(src, calls).map((s) => s.event);
+}
+
+/** `trackedCalls` with the 1-based line of each call: the data `schema review` lists per event. */
+export function trackedSites(src: string, calls: string[] = []): { event: string; line: number }[] {
   const names = [...new Set([...DEFAULT_CALLS, ...calls.map((c) => c.trim()).filter(Boolean)])];
   const alts = names.map((n) => n.split(".").map(esc).join("\\s*\\??\\.\\s*")).join("|");
   const re = new RegExp(
     `(?<![\\w$])(?:${alts})\\s*(?:\\?\\.\\s*)?\\(\\s*["'\`]([A-Za-z0-9_.:-]+)["'\`]`,
     "g",
   );
-  const out: string[] = [];
-  for (const m of src.matchAll(re)) if (m[1]) out.push(m[1]);
+  const out: { event: string; line: number }[] = [];
+  let line = 1;
+  let from = 0;
+  for (const m of src.matchAll(re)) {
+    const at = m.index ?? 0;
+    for (let i = src.indexOf("\n", from); i !== -1 && i < at; i = src.indexOf("\n", from)) {
+      line++;
+      from = i + 1;
+    }
+    if (m[1]) out.push({ event: m[1], line });
+  }
   return out;
 }
 
