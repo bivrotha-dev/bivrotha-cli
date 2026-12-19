@@ -173,6 +173,8 @@ const VALUED = new Set([
   "--locale",
   "--item-field",
   "--list-version",
+  "--interest-signal",
+  "--role-signal",
 ]);
 
 export interface Args {
