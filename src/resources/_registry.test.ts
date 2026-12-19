@@ -60,6 +60,9 @@ const RESOURCE_NAMES = [
   "labels",
   "billing-identity",
   "invoices",
+  "sla",
+  "sla-claims",
+  "status-probes",
 ];
 const KIND_NAMES = [
   "properties",
