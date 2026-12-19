@@ -491,7 +491,7 @@ bivrotha export --split config --out bivrotha.yaml     # one file per kind plus 
 The YAML reader handles anchors, aliases and merge keys (`<<: *name`); tags and multiple
 documents are rejected with a line and column. `include: ["config/*.yaml", "schemas/*.schema.json"]`
 splits the file; the same item in two files is an error that names both, and `--target-file`
-limits a run to one file. See [config as code](../../docs/config-as-code.md).
+limits a run to one file. See [config as code](https://bivrotha.com/docs/config-as-code).
 
 - `plan` compares only the fields the file names, so values the server manages never show as
   drift. A dashboard edit to a field the file names appears as a change (`~`) back to the file's
