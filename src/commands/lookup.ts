@@ -16,7 +16,8 @@ const enc = encodeURIComponent;
 const purpose = (e: Env) => str(e.args, "--purpose") ?? "personalization";
 
 const PROFILE_USE = `bivrotha profile get <subject> [--explain] [--purpose p] [--include a] [--keys k]
-  [--interests-limit n] [--interests-prefix p] [--min-score x] [--last-events-limit n]
+  [--interests-limit n] [--interests-prefix p] [--min-score x] [--last-events-limit n] [--at time]
+bivrotha lookup <subject> [--at time] [--purpose p] [--include a] [--keys k]   the profile as it was at a past time
 bivrotha profile changes [--after cursor] [--subject s] [--limit n] [--legacy]
 bivrotha profile alias <anonymousId> <accountId>
 bivrotha profile get <subject> --panel [--include computed,preferences,groups] [--traits k1,k2] [--top n]
@@ -114,8 +115,42 @@ export async function profile(e: Env): Promise<unknown> {
   }
   if (a.pos[1] === "traits") return traits(e);
   if (a.pos[1] !== "get") throw usage(PROFILE_USE);
-  const subject = need(a, 2, "bivrotha profile get <subject>");
+  return readProfile(e, need(a, 2, "bivrotha profile get <subject>"));
+}
+
+/**
+ * `lookup <subject> [--at time]` (PF-14): the profile document, as it was at `--at` (an ISO time or
+ * a relative "7d"/"24h" ago) when given. A past time is read through the management API, which
+ * rebuilds it from history; the edge always answers the current document.
+ */
+export async function lookup(e: Env): Promise<unknown> {
+  return readProfile(e, need(e.args, 1, "bivrotha lookup <subject> [--at time]"));
+}
+
+/** The time of `--at` as the API's RFC 3339 `at`; undefined without the flag. */
+export function atFlag(a: Env["args"], now = Date.now()): string | undefined {
+  const v = val(a, "--at");
+  return v === undefined ? undefined : instant(v, 0, now);
+}
+
+async function readProfile(e: Env, subject: string): Promise<unknown> {
+  const a = e.args;
   const c = client(e.ctx(), e.fetch);
+  const at = atFlag(a);
+  if (at) {
+    return c.mgmt("GET", "profiles", {
+      query: {
+        subject,
+        at,
+        purpose: purpose(e),
+        ...(c.ctx.property ? { property: c.ctx.property } : {}),
+        ...(has(a, "--explain") ? { explain: 1 } : {}),
+        ...(str(a, "--include") ? { include: str(a, "--include") } : {}),
+        ...(str(a, "--keys") ? { keys: str(a, "--keys") } : {}),
+        ...sectionOptions(a),
+      },
+    });
+  }
   // PF-16: the support panel (the saved layout unless --include, --traits or --top say otherwise)
   if (has(a, "--panel"))
     return c.mgmt("GET", "profiles/panel", {
@@ -685,6 +720,17 @@ export async function preferences(e: Env): Promise<unknown> {
 
 export const command: Command[] = [
   { names: ["profile", "profiles"], run: profile },
+  {
+    names: ["lookup"],
+    run: lookup,
+    summary: "lookup <subject> [--at time]  a profile now, or as it was at a past time",
+    help: {
+      lookup: `bivrotha lookup <subject> [--at <time>] [--purpose p] [--include a,b] [--keys k]
+  The profile document. With --at (an ISO time such as 2026-12-01T10:00:00Z, or 7d / 24h ago) it is
+  rebuilt as it was then, inside the org's event retention window; the answer carries at, asOf and
+  historical.{complete, since}. flags, identities and groups are current-only and left out.`,
+    },
+  },
   { names: ["recommend"], run: recommend, complete: { recommend: ["evaluate"] } },
   { names: ["group", "groups"], run: group },
   { names: ["consent"], run: consent },
