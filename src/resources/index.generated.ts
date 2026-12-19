@@ -22,6 +22,7 @@ import { resource as experimentsResource } from "./experiments.ts";
 import { resource as audienceCatalogResource } from "./audience-catalog.ts";
 import { resource as catalogsResource } from "./catalogs.ts";
 import { resource as catalogItemsResource } from "./catalog-items.ts";
+import { resource as catalogVectorsResource } from "./catalog-vectors.ts";
 import { resource as recommendationSlotsResource } from "./recommendation-slots.ts";
 import { resource as catalogFeedsResource } from "./catalog-feeds.ts";
 import { resource as computedTraitsResource } from "./computed-traits.ts";
@@ -67,6 +68,7 @@ export const RESOURCES: Resource[] = [
   audienceCatalogResource,
   catalogsResource,
   catalogItemsResource,
+  catalogVectorsResource,
   recommendationSlotsResource,
   catalogFeedsResource,
   computedTraitsResource,

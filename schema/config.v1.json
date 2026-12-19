@@ -689,6 +689,35 @@
           "description": {
             "type": "string",
             "maxLength": 1000
+          },
+          "vector": {
+            "type": "object",
+            "description": "Item vector space (MK-40): your own embeddings, sent as `vector` on catalog items. Changing it while items hold vectors is refused (409 vector_declared).",
+            "required": [
+              "name",
+              "dimensions",
+              "metric"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+              },
+              "dimensions": {
+                "type": "integer",
+                "minimum": 8,
+                "maximum": 1024
+              },
+              "metric": {
+                "type": "string",
+                "enum": [
+                  "cosine",
+                  "dot",
+                  "l2"
+                ]
+              }
+            }
           }
         }
       }
