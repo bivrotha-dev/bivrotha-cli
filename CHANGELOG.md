@@ -6,6 +6,10 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `bivrotha properties app-clients list|set`: the native apps registered on a property and what a
+  public-key call with no Origin must prove (`open`, `visitor_token`, `attested`); and the config
+  kind `propertyAppClients` for the same as code. Several command files may now share a first word
+  (`properties origins`, `properties app-clients`): the first whose `when` takes the arguments runs.
 - Config kind `org` (`org.contacts`): the org's notice contacts (technical, billing, security, privacy; up to 10 emails each) kept as code. A category left out is declared empty and falls back to the org owners.
 - `bivrotha limits rates`: the edge's rate-limit buckets (scope, rate, burst, what each counts) from `GET /v1/limits`; no login needed.
 - Resources `webhook-endpoints` (`webhooks create|list|get|update|delete|test|deliveries|event-names`),

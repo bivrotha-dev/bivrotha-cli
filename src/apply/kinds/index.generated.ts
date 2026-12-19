@@ -4,6 +4,7 @@
 import type { Adapter } from "./_lib.ts";
 import { kind as propertiesKind } from "./properties.ts";
 import { kind as propertyOriginsKind } from "./propertyOrigins.ts";
+import { kind as propertyAppClientsKind } from "./propertyAppClients.ts";
 import { kind as orgKind } from "./org.ts";
 import { kind as sourcesKind } from "./sources.ts";
 import { kind as destinationsKind } from "./destinations.ts";
@@ -47,6 +48,7 @@ import { kind as profilePanelKind } from "./profilePanel.ts";
 export const adapters = {
   properties: propertiesKind,
   propertyOrigins: propertyOriginsKind,
+  propertyAppClients: propertyAppClientsKind,
   org: orgKind,
   sources: sourcesKind,
   destinations: destinationsKind,

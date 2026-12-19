@@ -201,6 +201,101 @@
         }
       }
     },
+    "propertyAppClients": {
+      "type": "array",
+      "description": "The native apps of a property and what a public-key call with no Origin must prove (CS-80). The list is the whole set: apps not listed are removed. A credential for android_integrity is write-only: it is sealed by the server and compared by nothing, so changing it needs a new apply with the new value. Prod properties need --confirm-env prod.",
+      "items": {
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "property"
+            ]
+          },
+          {
+            "required": [
+              "propertyId"
+            ]
+          }
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "property": {
+            "$ref": "#/$defs/propertyRef"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mode": {
+            "enum": [
+              "open",
+              "visitor_token",
+              "attested"
+            ],
+            "description": "open: nothing is proven; visitor_token: every write carries a visitor token minted for its anonymous id; attested: every call carries an app token issued after a platform attestation."
+          },
+          "clients": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "required": [
+                "platform",
+                "appId"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                },
+                "platform": {
+                  "enum": [
+                    "ios",
+                    "android",
+                    "other"
+                  ]
+                },
+                "appId": {
+                  "type": "string",
+                  "description": "The bundle id or package name the app sends as X-Bivrotha-App."
+                },
+                "attestation": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "required": [
+                    "provider"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "provider": {
+                      "enum": [
+                        "ios_attest",
+                        "android_integrity"
+                      ]
+                    },
+                    "teamId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9]{10}$"
+                    },
+                    "credential": {
+                      "$ref": "#/$defs/secretRef",
+                      "description": "android_integrity: the service account key (JSON), as ${file:./key.json}."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "org": {
       "type": "object",
       "description": "The org's settings kept as code: its notice contacts. A category left out is declared empty, so its notices go to the org owners.",
