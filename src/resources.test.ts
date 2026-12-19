@@ -184,6 +184,57 @@ describe("resources for webhooks, service accounts, roles, hostnames, monitors a
     ).rejects.toThrow(/usage/);
   });
 
+  it("service-accounts narrows tokens, lists and revokes them, and patches the role (CS-68)", async () => {
+    expect(
+      (
+        await call([
+          "service-accounts",
+          "mint-token",
+          "s1",
+          "--name",
+          "ro",
+          "--scopes",
+          "keys:read, properties:read",
+          "--read-only",
+        ])
+      )?.slice(0, 3),
+    ).toEqual([
+      "POST",
+      "service-accounts/s1/tokens",
+      { body: { name: "ro", scopes: ["keys:read", "properties:read"], readOnly: true } },
+    ]);
+    expect((await call(["sa", "tokens", "s1"]))?.slice(0, 2)).toEqual([
+      "GET",
+      "service-accounts/s1/tokens",
+    ]);
+    expect((await call(["sa", "revoke-token", "s1", "t1"]))?.slice(0, 2)).toEqual([
+      "DELETE",
+      "service-accounts/s1/tokens/t1",
+    ]);
+    await expect(call(["sa", "revoke-token", "s1"])).rejects.toThrow(/usage/);
+    const upd = await call(["sa", "update", "s1", "--data", '{"role":"viewer"}']);
+    expect(upd?.slice(0, 2)).toEqual(["PATCH", "service-accounts/s1"]);
+  });
+
+  it("scim tokens and group mappings are resources (CS-71)", async () => {
+    expect((await call(["scim-tokens", "list"]))?.slice(0, 2)).toEqual(["GET", "scim/tokens"]);
+    expect((await call(["scim-tokens", "delete", "t1"]))?.slice(0, 2)).toEqual([
+      "DELETE",
+      "scim/tokens/t1",
+    ]);
+    expect((await call(["scim-group-mappings", "get"]))?.slice(0, 2)).toEqual([
+      "GET",
+      "scim/group-mappings",
+    ]);
+    const put = await call([
+      "scim-group-mappings",
+      "update",
+      "--data",
+      '{"groupMappings":[{"group":"Data Team EU","role":"viewer"}]}',
+    ]);
+    expect(put?.slice(0, 2)).toEqual(["PUT", "scim/group-mappings"]);
+  });
+
   it("routes roles, hostnames, alert channels, monitors, reports, dashboards, usage and data-health", async () => {
     expect((await call(["roles", "delete", "custom:analyst"]))?.slice(0, 2)).toEqual([
       "DELETE",
