@@ -68,8 +68,10 @@ bivrotha profile alias <anonymousId> <accountId>   join at login: profileId, mer
 bivrotha group get <groupId> [--purpose analytics] [--limit 50] [--after cursor]
 bivrotha group delete <groupId>
 bivrotha group set <groupId> --data '{"kind":"company","traits":{},"addMembers":[{"subject":"u1"}]}'`,
-  recommend:
-    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--limit 10] [--body req.json] [--purpose p]",
+  recommend: `bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--limit 10] [--body req.json] [--purpose p]
+bivrotha recommend evaluate [--slot <slot>] [--config file.json] [--baseline file.json] [--days 30] [--k 10] [--wait]
+  Replays the last days of interactions for a slot configuration and for the current one (the stored
+  slot, else popular) and compares them offline. --wait polls and prints both columns (--json: the evaluation).`,
   flags:
     "bivrotha flags list|get|create|update|delete ...   manage flags (property-scoped: --property or --env)\nbivrotha flags eval <subject> [--name flagKey]   resolved variants for one person",
   preferences: `bivrotha preferences get <subject>                stored preferences

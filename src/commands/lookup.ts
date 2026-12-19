@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { CliError, EXIT, has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { type Client, client } from "../http.ts";
+import { explicitMode } from "../output.ts";
 import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
 import { tombstone } from "./tombstone.ts";
@@ -81,11 +82,122 @@ export async function group(e: Env): Promise<unknown> {
   return c.edge("GET", `v1/groups/${enc(id)}`, { query });
 }
 
-/** `recommend <subject> --slot s | --catalog c [--strategy x] [--item id] [--body file.json]` (CLI-6, REC-12). */
+const EVALUATE_USE =
+  "bivrotha recommend evaluate [--slot <slot>] [--config file.json] [--baseline file.json] [--days 30] [--k 10] [--wait]";
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+type Metrics = {
+  hitRate: number | null;
+  mrr: number | null;
+  attributeHitRate: Record<string, number | null>;
+  coverage: number | null;
+  ownerTop10Share: number | null;
+  ownerGini: number | null;
+  novelty: number | null;
+};
+type Evaluation = {
+  id: string;
+  status: string;
+  error: string | null;
+  result: { candidate: Metrics; baseline: Metrics; users: number; interactions: number } | null;
+};
+
+const num = (v: number | null | undefined, digits = 3) =>
+  v === null || v === undefined ? "n/a" : v.toFixed(digits);
+
+/** The two metric sets side by side: one row per number, candidate then baseline. */
+export function evaluationTable(r: NonNullable<Evaluation["result"]>): string {
+  const { candidate: c, baseline: b } = r;
+  const rows: [string, string, string][] = [
+    ["hit rate", num(c.hitRate), num(b.hitRate)],
+    ["MRR", num(c.mrr), num(b.mrr)],
+    ...Object.keys({ ...b.attributeHitRate, ...c.attributeHitRate }).map(
+      (k): [string, string, string] => [
+        `${k} hit rate`,
+        num(c.attributeHitRate[k]),
+        num(b.attributeHitRate[k]),
+      ],
+    ),
+    ["coverage", num(c.coverage), num(b.coverage)],
+    ["owner top-10 share", num(c.ownerTop10Share), num(b.ownerTop10Share)],
+    ["owner gini", num(c.ownerGini), num(b.ownerGini)],
+    ["novelty", num(c.novelty, 2), num(b.novelty, 2)],
+  ];
+  const w = Math.max(...rows.map((x) => x[0].length));
+  const head = `${"".padEnd(w)}  candidate  current`;
+  return [
+    head,
+    ...rows.map(([k, x, y]) => `${k.padEnd(w)}  ${x.padEnd(9)}  ${y}`),
+    `${r.users} people, ${r.interactions} interactions replayed`,
+  ].join("\n");
+}
+
+/**
+ * `recommend evaluate [--slot s] [--config file.json] [--baseline file.json] [--days n] [--k n]
+ * [--wait]` (RC-87): queues an offline evaluation of a slot configuration against the current one
+ * (the stored slot, else `popular`) and prints it; --wait polls until it ends and prints the two
+ * columns side by side (exit 1 when it failed).
+ */
+async function evaluate(e: Env): Promise<unknown> {
+  const a = e.args;
+  const slot = str(a, "--slot");
+  const read = (flag: string) => {
+    const f = str(a, flag);
+    return f ? (JSON.parse(readFileSync(f, "utf8")) as Record<string, unknown>) : undefined;
+  };
+  const config = read("--config");
+  const baseline = read("--baseline");
+  if (!slot && !config) throw usage(EVALUATE_USE);
+  const int = (flag: string) => {
+    const v = str(a, flag);
+    if (v === undefined) return undefined;
+    if (!/^\d+$/.test(v)) throw usage(`${flag} <whole number>`);
+    return Number(v);
+  };
+  const c = client(e.ctx(), e.fetch);
+  const queued = (await c.mgmt("POST", "recommend/evaluations", {
+    body: {
+      ...(slot ? { slot } : {}),
+      ...(config ? { config } : {}),
+      ...(baseline ? { baseline } : {}),
+      ...(int("--days") === undefined ? {} : { days: int("--days") }),
+      ...(int("--k") === undefined ? {} : { k: int("--k") }),
+    },
+  })) as { id: string };
+  if (!has(a, "--wait")) return queued;
+  const timeout = Number(str(a, "--timeout") ?? 1800) * 1000;
+  const interval = Number(str(a, "--interval") ?? 3) * 1000;
+  const until = Date.now() + timeout;
+  for (;;) {
+    const ev = (await c.mgmt("GET", `recommend/evaluations/${enc(queued.id)}`)) as Evaluation;
+    if (ev.status === "failed")
+      throw new CliError(`evaluation ${ev.id} failed${ev.error ? `: ${ev.error}` : ""}`);
+    if (ev.status === "done" && ev.result) {
+      // a machine format gets the evaluation, the default gets the two columns
+      if (explicitMode(a)) return ev;
+      e.io.out(evaluationTable(ev.result));
+      return 0;
+    }
+    const left = until - Date.now();
+    if (left <= 0)
+      throw new CliError(
+        `evaluation ${queued.id} is still ${ev.status} after ${timeout / 1000} s (it keeps running)`,
+        EXIT.UNAVAILABLE,
+      );
+    await sleep(Math.min(interval, left));
+  }
+}
+
+/**
+ * `recommend <subject> --slot s | --catalog c [--strategy x] [--item id] [--body file.json]`
+ * (CLI-6, REC-12); `recommend evaluate ...` evaluates a configuration offline (RC-87).
+ */
 export async function recommend(e: Env): Promise<unknown> {
   const a = e.args;
+  if (a.pos[1] === "evaluate") return evaluate(e);
   const use =
-    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--body file.json]";
+    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--body file.json]\n" +
+    EVALUATE_USE;
   const subject = need(a, 1, use);
   const slot = str(a, "--slot");
   const catalog = str(a, "--catalog");
@@ -399,7 +511,7 @@ export async function preferences(e: Env): Promise<unknown> {
 
 export const command: Command[] = [
   { names: ["profile", "profiles"], run: profile },
-  { names: ["recommend"], run: recommend },
+  { names: ["recommend"], run: recommend, complete: { recommend: ["evaluate"] } },
   { names: ["group", "groups"], run: group },
   { names: ["consent"], run: consent },
   {
