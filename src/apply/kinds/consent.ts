@@ -7,12 +7,14 @@ export const order = 220;
 // full CMP withdrawal does and what a revoke does to stored events.
 export const kind = perProperty("consent/settings", "consent settings API (CON-2, CON-12)", {
   // GET also returns the org-wide rows (propertyId null); a property item manages only its own.
-  // The two options always exist on a property, so the item does too.
-  read: (doc, p) => ({
-    regions: consentRegions(rowsOf(doc.regions ?? []).filter((r) => r.propertyId === p)),
-    cmpWithdrawal: doc.cmpWithdrawal ?? "revoke",
-    onRevoke: doc.onRevoke ?? "keep",
-  }),
+  // A property with no regions and both options at their defaults has nothing managed: no item.
+  read: (doc, p) => {
+    const regions = consentRegions(rowsOf(doc.regions ?? []).filter((r) => r.propertyId === p));
+    const cmpWithdrawal = doc.cmpWithdrawal ?? "revoke";
+    const onRevoke = doc.onRevoke ?? "keep";
+    if (regions.length === 0 && cmpWithdrawal === "revoke" && onRevoke === "keep") return null;
+    return { regions, cmpWithdrawal, onRevoke };
+  },
   // A key the item leaves out is not sent, so the live value stays (regions are replaced as a set).
   body: (d, p) => ({
     propertyId: p,

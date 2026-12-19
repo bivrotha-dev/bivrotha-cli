@@ -131,10 +131,9 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
       body: { propertyId: P, cmpWithdrawal: "revoke", onRevoke: "keep" },
     });
     expect(calls.at(-1)?.body).not.toHaveProperty("regions");
-    // a property whose API answer carries no options reads as the defaults
+    // a property with no regions and both options at their defaults has nothing managed: no item
     const bare = fake({ [`GET consent/settings?propertyId=${P}`]: { regions: [] } });
-    const [def] = await adapters.consent.list(bare.ctx, [same]);
-    expect(def).toMatchObject({ cmpWithdrawal: "revoke", onRevoke: "keep" });
+    expect(await adapters.consent.list(bare.ctx, [same])).toEqual([]);
   });
 
   it("consentRegions sorts and fills API defaults", () => {
