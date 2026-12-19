@@ -38,14 +38,15 @@ export const COMMAND_HELP: Record<string, string> = {
   use: "bivrotha use org|property|profile <id>   set the context of the current profile\nbivrotha use key <bvk_secret> [--property id]   store the edge secret for a property in the keychain",
   env: "bivrotha env list | set <name> <propertyId> | rm <name>   name environments, then use --env <name> on any command",
   init: "bivrotha init [--property id] [--env dev] [--no-install]\n  Detect the framework, create a property and a key, write the env file, install the SDK, write a snippet, send a test event.",
-  doctor: `bivrotha doctor [--timeout 15] [--url <pageUrl>]... [--project <dir>] [--only account|page|project] [--json]
+  doctor: `bivrotha doctor [--timeout 15] [--url <pageUrl>]... [--project <dir>] [--only account|page|project] [--strict] [--json]
   Account: token, org, property, domain verification, edge key, clock skew, a test event round trip and the profile read back.
   --url (repeatable) fetches a live page: its Content-Security-Policy against the edge (or the proxy the page names)
     and the SDK script host, the SDK version and SRI hash against that version's manifest, a preflight
     from the page's origin, and a scan of the HTML and same-origin scripts for a bvk_ secret key.
   --project checks a repository: @bivrotha/* versions agree across workspaces, one installed copy of each,
     the variables the framework reads are set, and bivrotha.yaml matches the live workspace.
-  --only limits the run to the named groups. Exit 1 on any failure.`,
+  --only limits the run to the named groups. Exit 1 on any failure.
+  --strict also turns open readiness steps into failures (exit 1); without it they only warn.`,
   events: `bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--purpose analytics ...] [--actor-kind person|staff|system|automation|agent [--actor-id id] [--actor-on-behalf-of who]] [--seq n] [--dry-run]
 bivrotha events tail [--name e] [--subject s] [--status quarantined]   live, Ctrl-C to stop
 bivrotha events list [--status s] [--name e] [--subject s] [--reason schema:] [--source key|-] [--from iso] [--to iso] [--limit n] [--cursor c] [--all] [--ndjson]
