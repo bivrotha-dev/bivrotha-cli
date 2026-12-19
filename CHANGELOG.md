@@ -46,6 +46,8 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Changed
 
+- A `bvk_` or `bvp_` value as the management token (`--token`, `BIVROTHA_TOKEN`) exits with `not_a_management_token` and a message that never holds the token.
+- `profile get --keys` is documented as globs over `<section>.<key>` (`interest.fashion/*,trait.plan`); the `dev edge` fixtures use `affinity:` feature keys.
 - `generate --registry <url>` accepts registry rows as well as bare schemas, and sends the login's
   token when the URL is on the login's own API host.
 - `generate` prints `wrote <file> (N events)` (was `N schemas`).

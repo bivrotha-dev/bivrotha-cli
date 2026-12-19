@@ -92,3 +92,25 @@ describe("doctor storage check (DX-57)", () => {
     );
   });
 });
+
+describe("credential prefix (DX-11)", () => {
+  it.each(["bvk_x", "bvp_x"])("refuses %s as the management token", (t) => {
+    expect(() => ctxOf({ BIVROTHA_TOKEN: t })).toThrowError(/not_a_management_token/);
+    expect(() => ctxOf({}, ["--token", t])).toThrowError(/not_a_management_token/);
+  });
+
+  it("never prints the token", () => {
+    expect(() => ctxOf({ BIVROTHA_TOKEN: "bvk_topsecret" })).toThrowError(
+      expect.objectContaining({ message: expect.not.stringContaining("topsecret") }),
+    );
+  });
+
+  it("accepts a bvpat_ token and an OAuth access token", () => {
+    expect(ctxOf({ BIVROTHA_TOKEN: "bvpat_x" }).token).toBe("bvpat_x");
+    expect(ctxOf({ BIVROTHA_TOKEN: "eyJhbGciOi.x.y" }).token).toBe("eyJhbGciOi.x.y");
+  });
+
+  it("a bvk_ secret is still fine as the property key", () => {
+    expect(ctxOf({ BIVROTHA_API_KEY: "bvk_x" }).apiKey).toBe("bvk_x");
+  });
+});
