@@ -79,6 +79,7 @@ const RESOURCE_NAMES = [
   "sla",
   "sla-claims",
   "status-probes",
+  "profile-panel",
 ];
 const KIND_NAMES = [
   "properties",
@@ -116,6 +117,7 @@ const KIND_NAMES = [
   "preferenceDefinitions",
   "handoff",
   "identityKinds",
+  "profilePanel",
 ];
 /** Every first word the hand-written dispatch switch handled. */
 const COMMAND_WORDS = [

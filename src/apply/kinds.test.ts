@@ -535,4 +535,19 @@ describe("org singletons (K1, PREF-4)", () => {
       body: { accent: "#112233", theme: "dark", frameAncestors: [] },
     });
   });
+
+  it("profilePanel fills defaults so a partial YAML map is in sync (PF-16)", async () => {
+    const { ctx, calls } = fake({
+      "GET profiles/panel/layout": { orgId: "o", include: ["groups"], traits: [], top: 5 },
+    });
+    const live = await adapters.profilePanel.list(ctx);
+    const d = { name: "default", include: ["groups"] } as Item;
+    expect(plan({ profilePanel: [d] }, { profilePanel: live })).toEqual([]);
+    await adapters.profilePanel.update(ctx, { ...d, traits: ["plan"] });
+    expect(calls.at(-1)).toMatchObject({
+      method: "PUT",
+      path: "profiles/panel/layout",
+      body: { include: ["groups"], traits: ["plan"], top: 5 },
+    });
+  });
 });

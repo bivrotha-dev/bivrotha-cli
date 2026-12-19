@@ -157,6 +157,7 @@ describe("resources match config kinds (CLI-4a, CLI-4c)", () => {
       preferenceDefinitions: "preference-definitions",
       memberPolicy: "member-policy",
       preferenceCentre: "preference-centre",
+      profilePanel: "profile-panel",
       eventPolicy: "event-policy",
       schemaSettings: "schema-settings",
     };

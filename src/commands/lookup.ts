@@ -19,6 +19,9 @@ const PROFILE_USE = `bivrotha profile get <subject> [--explain] [--purpose p] [-
   [--interests-limit n] [--interests-prefix p] [--min-score x] [--last-events-limit n]
 bivrotha profile changes [--after cursor] [--subject s] [--limit n] [--legacy]
 bivrotha profile alias <anonymousId> <accountId>
+bivrotha profile get <subject> --panel [--include computed,preferences,groups] [--traits k1,k2] [--top n]
+bivrotha profile traits history <subject> [--key k] [--limit n] [--cursor c]
+bivrotha profile traits remove <subject> <key>
 bivrotha profile alias --file pairs.ndjson|pairs.csv [--dry-run]`;
 
 /** A flag's value; a flag given with no value is a usage error, not a silently ignored option. */
@@ -109,9 +112,22 @@ export async function profile(e: Env): Promise<unknown> {
     const body = { anonymousId: need(a, 2, PROFILE_USE), accountId: need(a, 3, PROFILE_USE) };
     return client(e.ctx(), e.fetch).edge("POST", "v1/alias", { body });
   }
+  if (a.pos[1] === "traits") return traits(e);
   if (a.pos[1] !== "get") throw usage(PROFILE_USE);
   const subject = need(a, 2, "bivrotha profile get <subject>");
   const c = client(e.ctx(), e.fetch);
+  // PF-16: the support panel (the saved layout unless --include, --traits or --top say otherwise)
+  if (has(a, "--panel"))
+    return c.mgmt("GET", "profiles/panel", {
+      query: {
+        subject,
+        purpose: purpose(e),
+        ...(c.ctx.property ? { property: c.ctx.property } : {}),
+        ...(str(a, "--include") ? { include: str(a, "--include") } : {}),
+        ...(str(a, "--traits") ? { traits: str(a, "--traits") } : {}),
+        ...(str(a, "--top") ? { top: str(a, "--top") } : {}),
+      },
+    });
   const query = {
     purpose: purpose(e),
     ...(has(a, "--explain") ? { explain: 1 } : {}),
@@ -127,6 +143,33 @@ export async function profile(e: Env): Promise<unknown> {
       throw err;
     return c.edge("GET", `v1/profiles/${enc(subject)}/features`, { query });
   }
+}
+
+const TRAITS_USE =
+  "bivrotha profile traits history <subject> [--key k] [--limit n] [--cursor c] | " +
+  "bivrotha profile traits remove <subject> <key>";
+
+/**
+ * PF-12: `profile traits history <subject>` lists how a person's traits changed (newest first);
+ * `profile traits remove <subject> <key>` removes one (queued as a null for the key; the answer has the event id).
+ */
+export async function traits(e: Env): Promise<unknown> {
+  const a = e.args;
+  const sub = a.pos[2];
+  if (sub !== "history" && sub !== "remove") throw usage(TRAITS_USE);
+  const subject = need(a, 3, TRAITS_USE);
+  const c = client(e.ctx(), e.fetch);
+  const query = { subject, ...(c.ctx.property ? { property: c.ctx.property } : {}) };
+  if (sub === "history")
+    return c.mgmt("GET", "profiles/traits/history", {
+      query: {
+        ...query,
+        ...(str(a, "--key") ? { key: str(a, "--key") } : {}),
+        ...(str(a, "--limit") ? { limit: str(a, "--limit") } : {}),
+        ...(str(a, "--cursor") ? { cursor: str(a, "--cursor") } : {}),
+      },
+    });
+  return c.mgmt("DELETE", "profiles/traits", { query: { ...query, key: need(a, 4, TRAITS_USE) } });
 }
 
 /**
