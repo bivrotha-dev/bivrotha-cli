@@ -93,6 +93,7 @@ export function deleteQuery(a: Args, property?: string): Record<string, string> 
     ["from", str(a, "--from")],
     ["to", str(a, "--to")],
     ["eventName", str(a, "--name")],
+    ["source", str(a, "--source")],
     ["propertyId", str(a, "--property") ?? property],
     ["dryRun", has(a, "--dry-run") ? "1" : undefined],
   ];
@@ -185,12 +186,14 @@ export function tailMatch(row: Record<string, unknown>, a: Args): boolean {
   const name = str(a, "--name") ?? str(a, "--event");
   const subject = str(a, "--subject");
   const status = str(a, "--status");
+  const source = str(a, "--source");
   const s = row.subject as Record<string, unknown> | string | undefined;
   const subjects = typeof s === "string" ? [s] : Object.values(s ?? {}).map(String);
   if (row.subjectId) subjects.push(String(row.subjectId));
   if (name && ![row.eventName, row.event, row.name].includes(name)) return false;
   if (subject && !subjects.includes(subject)) return false;
   if (status && ![row.status, row.outcome].includes(status)) return false;
+  if (source && row.source !== source) return false;
   return true;
 }
 
@@ -353,8 +356,10 @@ export async function events(e: Env): Promise<unknown> {
     if (!q.eventId && !q.subject && !(q.from && q.to))
       throw usage(
         "bivrotha events delete --event-id <id> | --subject <s> | --from <iso> --to <iso> " +
-          "[--name <event>] [--property <id>] [--dry-run]",
+          "[--name <event>] [--source <name>] [--property <id>] [--dry-run]",
       );
+    if (q.source && !q.subject && !(q.from && q.to))
+      throw usage("bivrotha events delete --source <name> needs --from <iso> --to <iso> or --subject <s>");
     return c.mgmt("DELETE", "events", { query: q });
   }
   if (sub === "exclude") return excludeEvents(e); // MK-104: PATCH /events
@@ -421,7 +426,11 @@ async function tail(e: Env): Promise<number> {
   if (!ctx.token) throw new CliError("not logged in", EXIT.AUTH);
   const mode = outputMode(e.args);
   let first = true;
-  const q = `orgId=${encodeURIComponent(ctx.org ?? "")}${ctx.property ? `&propertyId=${encodeURIComponent(ctx.property)}` : ""}`;
+  const source = str(e.args, "--source");
+  const q =
+    `orgId=${encodeURIComponent(ctx.org ?? "")}` +
+    (ctx.property ? `&propertyId=${encodeURIComponent(ctx.property)}` : "") +
+    (source ? `&source=${encodeURIComponent(source)}` : "");
   const headers = { authorization: `Bearer ${ctx.token}`, accept: "text/event-stream" };
   let r = await c.fetch(`${ctx.apiUrl}/api/v1/events/tail?${q}`, { headers });
   if (r.status === 404 || r.status === 405)

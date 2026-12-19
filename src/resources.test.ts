@@ -17,6 +17,26 @@ describe("keys rotate", () => {
   });
 });
 
+describe("sources stats (EV-73)", () => {
+  it("sends --days, --grain and --group-by as query parameters", async () => {
+    const calls: unknown[] = [];
+    const c = { ctx: {}, mgmt: async (...a: unknown[]) => calls.push(a) } as unknown as Client;
+    const sources = RESOURCES.find((r) => r.name === "sources");
+    await runResource(
+      c,
+      sources!,
+      parseArgs(
+        ["sources", "stats", "s1", "--days", "2", "--grain", "hour", "--group-by", "eventName"],
+      ),
+    );
+    expect(calls[0]).toEqual([
+      "GET",
+      "sources/s1/stats",
+      { query: { days: "2", grain: "hour", groupBy: "eventName" } },
+    ]);
+  });
+});
+
 describe("resource verbs (CLI-4)", () => {
   const run = async (argv: string[]) => {
     const calls: unknown[][] = [];

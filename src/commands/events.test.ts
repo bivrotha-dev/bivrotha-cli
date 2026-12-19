@@ -21,6 +21,11 @@ describe("events delete query", () => {
       dryRun: "1",
     });
     expect(deleteQuery(parseArgs(["events", "delete"]))).toEqual({});
+    // EV-72: delete everything one source sent in a window
+    const bySource = parseArgs(
+      ["events", "delete", "--source", "seller-server", "--from", "a", "--to", "b"],
+    );
+    expect(deleteQuery(bySource)).toEqual({ source: "seller-server", from: "a", to: "b" });
   });
 });
 
