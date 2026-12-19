@@ -379,6 +379,20 @@
             "minimum": 0,
             "maximum": 100
           },
+          "purpose": {
+            "enum": [
+              "personalization",
+              "necessary"
+            ],
+            "default": "personalization",
+            "description": "AJ-67: `necessary` marks an operational flag (kill switch, staged rollout): evaluated without personalization consent, and it cannot target by audience, prediction score or preference."
+          },
+          "bucket_by": {
+            "type": "string",
+            "pattern": "^(subject|first_seen_id|group:[a-z][a-z0-9_.-]{0,63})$",
+            "default": "subject",
+            "description": "AJ-68: what the bucket is hashed on: `subject`, `first_seen_id` (the variant survives signup) or `group:<kind>`."
+          },
           "guardrails": {
             "type": "array",
             "maxItems": 10,

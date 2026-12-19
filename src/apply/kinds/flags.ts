@@ -20,6 +20,16 @@ export const kind = {
   check(r) {
     const g = flagGuardrailError(r);
     if (g) throw new Error(`flags: ${g}`);
+    if (r.purpose !== undefined && r.purpose !== "personalization" && r.purpose !== "necessary")
+      throw new Error('flags: purpose must be "personalization" or "necessary"');
+    if (r.purpose === "necessary") {
+      // the API answers the same with 422 invalid_flag; catch it before the plan
+      const bad = (Array.isArray(r.rules) ? (r.rules as Item[]) : [])
+        .flatMap((x) => (Array.isArray(x.conditions) ? (x.conditions as Item[]) : []))
+        .some((c) => /^(audience$|trait\.predicted\.|preference\.)/.test(String(c.attr)));
+      if (bad || r.audience)
+        throw new Error("flags: a necessary flag cannot target by audience or prediction score");
+    }
     if (r.key === undefined) return;
     if (!(r.propertyId ?? r.property)) throw new Error("flags: an item needs propertyId and key");
     if (r.name !== undefined && r.name !== r.key)
@@ -112,6 +122,19 @@ export const schema = {
         type: "number",
         minimum: 0,
         maximum: 100,
+      },
+      purpose: {
+        enum: ["personalization", "necessary"],
+        default: "personalization",
+        description:
+          "AJ-67: `necessary` marks an operational flag (kill switch, staged rollout): evaluated without personalization consent, and it cannot target by audience, prediction score or preference.",
+      },
+      bucket_by: {
+        type: "string",
+        pattern: "^(subject|first_seen_id|group:[a-z][a-z0-9_.-]{0,63})$",
+        default: "subject",
+        description:
+          "AJ-68: what the bucket is hashed on: `subject`, `first_seen_id` (the variant survives signup) or `group:<kind>`.",
       },
       guardrails: {
         type: "array",
