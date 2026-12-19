@@ -42,6 +42,7 @@ const STRATEGIES = [
   "price_dropped",
   "popular",
   "newest",
+  "recently_updated",
   "lookalike",
 ];
 
