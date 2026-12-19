@@ -79,6 +79,17 @@ describe("account import", () => {
     expect(JSON.parse(o.o.join(""))).toMatchObject({ id: "i1", status: "queued" });
   });
 
+  it("is reached as `account import` and `account imports list`", async () => {
+    const { f, calls } = fakeFetch({
+      "POST /api/v1/account/imports": [[202, view("queued")]],
+      "GET /api/v1/account/imports": [[200, { items: [] }]],
+    });
+    expect(await bv(["account", "import", `--from=${CONN}/bk/e1`], f)).toBe(EXIT.OK);
+    expect(calls[0]?.body).toEqual({ connectionId: CONN, prefix: "bk/e1" });
+    expect(await bv(["account", "imports", "list"], f)).toBe(EXIT.OK);
+    expect(calls[1]?.method).toBe("GET");
+  });
+
   it("finds a connection by name, and takes a manifest URL as it is", async () => {
     const { f, calls } = fakeFetch({
       "GET /api/v1/warehouse/connections": [[200, { items: [{ id: CONN, name: "lake" }] }]],
