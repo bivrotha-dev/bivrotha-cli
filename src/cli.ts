@@ -66,6 +66,7 @@ bivrotha events traces [--subject s] [--since <iso>] [--limit 100]   live debugg
   profile: `bivrotha profile get <subject> [--purpose personalization] [--explain] [--include a,b]
   [--keys interest.fashion/*,trait.plan]   globs over <section>.<key>
   [--interests-limit 1..500] [--interests-prefix a/,b/] [--min-score 0..1] [--last-events-limit 0..50]
+  [--scope merged|property]   property: only what the credential's property built
 bivrotha profile changes [--after cursor] [--subject s] [--limit 100] [--legacy]   the change feed
 bivrotha profile alias <anonymousId> <accountId>   join at login: profileId, merged, eventsMoved`,
   group: `bivrotha group list [--after cursor] [--limit 100] [--kind store] [--trait plan=pro]
