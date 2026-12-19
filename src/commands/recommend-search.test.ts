@@ -65,7 +65,7 @@ describe("search (RC-72, RC-Q10)", () => {
     });
   });
 
-  it("refuses a missing query, a bad number and a missing catalog before any call", async () => {
+  it("refuses a missing query, a bad number and a limit over 100 before any call", async () => {
     calls.length = 0;
     expect(await bv(["search", "acct-1", "--catalog", "shop"])).toBe(EXIT.USAGE);
     expect(await bv(["search", "acct-1", "--query", "x", "--catalog", "c", "--offset", "901"])).toBe(
@@ -74,8 +74,11 @@ describe("search (RC-72, RC-Q10)", () => {
     expect(await bv(["search", "acct-1", "--query", "x", "--catalog", "c", "--weight", "2"])).toBe(
       EXIT.USAGE,
     );
-    expect(await bv(["search", "acct-1", "--query", "x"])).toBe(EXIT.USAGE);
+    expect(await bv(["search", "acct-1", "--query", "x", "--limit", "101"])).toBe(EXIT.USAGE);
     expect(calls).toHaveLength(0);
+    // no catalog: the edge defaults it
+    expect(await bv(["search", "acct-1", "--query", "x"])).toBe(EXIT.OK);
+    expect(calls).toHaveLength(1);
     expect(parseArgs(["search", "a"]).pos[1]).toBe("a");
   });
 });
