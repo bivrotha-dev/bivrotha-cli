@@ -8,7 +8,7 @@ export const FLAGS_HELP = `  bivrotha flags list --property <id>             fla
   bivrotha flags kill <key> --property <id> --reason <text> [--confirm-prod]
                                        kill switch: off now; SDKs serve the default on refresh
   bivrotha experiments list [--property <id>] [--flag <key>]
-  bivrotha experiments results <id>       readout: rates, lift, p-value, guardrails, decision
+  bivrotha experiments results <id>       readout: every metric with lift, p-value and interval, sample ratio, guardrails, decision
   bivrotha experiments start <id> [--confirm-prod]
   bivrotha experiments stop <id> [--ship <variant>] [--confirm-prod]
   (all take --api <url> --org <id> and --json | --output table|json|yaml|csv;
@@ -58,18 +58,67 @@ function flagLine(f: Row): string {
   return `${String(f.key)}\t${state}\t${purpose}\t${type}\t${rules} rules\t${share}\t${guard}\t${variants}`;
 }
 
+const shares = (m: unknown) =>
+  Object.entries((m as Record<string, number> | undefined) ?? {})
+    .map(([k, v]) => `${k} ${(v * 100).toFixed(1)}%`)
+    .join(", ");
+const n3 = (v: unknown) => (typeof v === "number" ? v.toFixed(3) : "-");
+
+/** The interval of a variant's difference to the control, as the readout gives it (AJ-79). */
+function ciText(ci: Row | null | undefined): string {
+  if (!ci) return "-";
+  const kind = ci.alwaysValid ? "always valid" : "fixed horizon";
+  return `${pct(ci.diffLow)} to ${pct(ci.diffHigh)} (${(Number(ci.level) * 100).toFixed(1)}%, ${kind})`;
+}
+
 function resultText(r: Row): string {
+  const variants = (r.variants as Row[] | undefined) ?? [];
+  const srm = r.srm as Row | null | undefined;
   const lines = [
     `decision: ${String(r.decision)}${r.winner ? ` (winner ${String(r.winner)})` : ""}`,
     `progress: ${pct(r.progress)} of ${String(r.sampleSizePerVariant ?? "-")} per variant`,
+    ...(r.method
+      ? [
+          `method: ${String(r.method)}${r.analysis ? ` (${String(r.analysis)} analysis)` : ""}`,
+        ]
+      : []),
+    ...(srm
+      ? [
+          srm.ok
+            ? `sample ratio: ok${srm.pValue == null ? " (too few people to test)" : ` (p ${Number(srm.pValue).toFixed(4)})`}`
+            : `sample ratio: MISMATCH${srm.reason === "unknown_variant" ? " (unknown variant)" : ` (p ${Number(srm.pValue).toExponential(1)})`}, expected ${shares(srm.expected)}; observed ${shares(srm.observed)}. The readout is invalid.`,
+        ]
+      : []),
+    ...((r.warnings as Row[] | undefined) ?? []).map(
+      (w) =>
+        `warning: ${String(w.code)}${Array.isArray(w.fields) ? ` (${(w.fields as string[]).join(", ")})` : ""}${w.at ? ` at ${String(w.at)}` : ""}`,
+    ),
     "variant\texposed\tconverted\trate\tlift\tp-value\tsignificant",
-    ...((r.variants as Row[] | undefined) ?? []).map(
+    ...variants.map(
       (v) =>
         `${String(v.variant)}\t${String(v.exposed)}\t${String(v.converted)}\t${pct(v.rate)}\t${pct(v.lift)}\t${
-          typeof v.pValue === "number" ? v.pValue.toFixed(4) : "-"
+          typeof v.pValue === "number" ? v.pValue.toFixed(4) : v.hiddenUntilSample ? "hidden" : "-"
         }\t${v.significant ? "yes" : "no"}`,
     ),
-    ...((r.variants as Row[] | undefined) ?? []).flatMap((v) =>
+    ...variants
+      .filter((v) => v.ci || v.hiddenUntilSample)
+      .map(
+        (v) =>
+          `interval ${String(v.variant)}: ${v.hiddenUntilSample ? "hidden until the planned sample" : ciText(v.ci as Row)}`,
+      ),
+    ...variants.flatMap((v) =>
+      ((v.metrics as Row[] | undefined) ?? []).map(
+        (m) =>
+          `metric ${String(v.variant)} ${String(m.key)} (${String(m.kind)}): n ${String(m.n)}, mean ${n3(m.mean)}, variance ${n3(m.variance)}, lift ${pct(m.lift)}, p ${
+            typeof m.pValue === "number" ? m.pValue.toFixed(4) : m.hiddenUntilSample ? "hidden" : "-"
+          }, interval ${
+            typeof m.ciLow === "number" && typeof m.ciHigh === "number"
+              ? `${n3(m.ciLow)} to ${n3(m.ciHigh)}`
+              : "-"
+          }${m.note ? ` [${String(m.note)}]` : ""}`,
+      ),
+    ),
+    ...variants.flatMap((v) =>
       ((v.revenueByCurrency as Row[] | undefined) ?? []).map(
         (m) =>
           `revenue ${String(v.variant)} ${String(m.currency)}: ${String(m.total)} total, ${Number(
@@ -79,7 +128,9 @@ function resultText(r: Row): string {
     ),
     ...((r.guardrails as Row[] | undefined) ?? []).map(
       (g) =>
-        `guardrail ${String(g.event)} in ${String(g.variant)}: ${pct(g.change)}${g.breached ? " BREACHED" : ""}`,
+        `guardrail ${String(g.event)}${g.direction === "rise" ? " (rise)" : ""} in ${String(g.variant)}: ${
+          g.change == null ? "from 0" : pct(g.change)
+        }${g.breached ? " BREACHED" : ""}`,
     ),
   ];
   return `${lines.join("\n")}\n`;

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { guardrailsError } from "./_metric.ts";
 
 /**
  * One adapter per resource kind of the config file (CFG-1): how to list it, what identifies an item,
@@ -212,18 +213,9 @@ export function consentRegions(v: unknown): Record<string, unknown>[] {
 
 /** FLG-7 rollout guardrails ride on the flag itself (same checks as the API); null when fine. */
 export function flagGuardrailError(r: Record<string, unknown>): string | null {
-  const gs = r.guardrails;
-  if (gs !== undefined) {
-    if (!Array.isArray(gs) || gs.length > 10) return "guardrails: a list of at most 10";
-    const seen = new Set<string>();
-    for (const g of gs as Item[]) {
-      const p = Number(g?.max_drop_pct);
-      if (typeof g?.event !== "string" || !g.event) return "guardrails: each needs an event";
-      if (seen.has(g.event)) return `guardrails: duplicate event "${g.event}"`;
-      seen.add(g.event);
-      if (!(typeof g.max_drop_pct === "number" && p > 0 && p <= 100))
-        return `guardrails: ${g.event}: max_drop_pct must be above 0 and at most 100`;
-    }
+  if (r.guardrails !== undefined) {
+    const err = guardrailsError(r.guardrails);
+    if (err) return err;
   }
   const d = r.guardrail_baseline_days;
   if (d !== undefined && !(Number.isInteger(d) && (d as number) >= 1 && (d as number) <= 28))

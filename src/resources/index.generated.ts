@@ -70,6 +70,7 @@ import { resource as identityKindsResource } from "./identity-kinds.ts";
 import { resource as securityPolicyResource } from "./security-policy.ts";
 import { resource as securityPolicyReportResource } from "./security-policy-report.ts";
 import { resource as audienceDestinationsResource } from "./audience-destinations.ts";
+import { resource as milestonesResource } from "./milestones.ts";
 import { resource as ssoResource } from "./sso.ts";
 import { resource as scimTokensResource } from "./scim-tokens.ts";
 import { resource as scimGroupMappingsResource } from "./scim-group-mappings.ts";
@@ -144,6 +145,7 @@ export const RESOURCES: Resource[] = [
   securityPolicyResource,
   securityPolicyReportResource,
   audienceDestinationsResource,
+  milestonesResource,
   ssoResource,
   scimTokensResource,
   scimGroupMappingsResource,

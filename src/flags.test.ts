@@ -159,8 +159,67 @@ describe("bivrotha flags / experiments", () => {
     const text = o.out.join("");
     expect(text).toContain("decision: ship_winner (winner b)");
     expect(text).toContain("b\t100\t20\t20.00%\t100.00%\t0.0100\tyes");
+    expect(text).not.toContain("sample ratio");
     await runFlags("experiments", ["stop", "e1", "--ship", "b"], o.io, f.api);
     expect(f.log.at(-1)).toMatchObject({ method: "POST", body: { ship: "b" } });
     expect(f.log.at(-1)?.path).toMatch(/^experiments\/e1\/stop/);
+  });
+  it("prints every metric, the interval, the sample ratio and the warnings (AJ-78 to AJ-81)", async () => {
+    const f = fake();
+    const get = f.api.http;
+    f.api.http = async (url, init) => {
+      if (url.includes("experiments/e1/results"))
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            decision: "invalid",
+            winner: null,
+            progress: 0.5,
+            sampleSizePerVariant: 100,
+            analysis: "sequential",
+            method: "msprt_normal_mixture",
+            srm: {
+              ok: false,
+              pValue: 1e-9,
+              expected: { control: 0.5, b: 0.5 },
+              observed: { control: 0.6, b: 0.4 },
+            },
+            warnings: [{ code: "flag_changed_while_running", fields: ["variants"], at: "2026-12-19T10:00:00Z" }],
+            variants: [
+              { variant: "control", exposed: 600, converted: 60, rate: 0.1, lift: null, pValue: null, significant: false },
+              {
+                variant: "b",
+                exposed: 400,
+                converted: 80,
+                rate: 0.2,
+                lift: 1,
+                pValue: 0.02,
+                significant: true,
+                ci: { level: 0.95, diffLow: 0.01, diffHigh: 0.19, alwaysValid: true },
+                metrics: [
+                  { key: "listings", kind: "count", n: 400, mean: 3, variance: 1, lift: 0.5, pValue: 0.02, ciLow: 0.2, ciHigh: 0.8, note: "secondary metrics are not corrected for multiple comparisons" },
+                ],
+              },
+            ],
+            guardrails: [
+              { event: "refund", direction: "rise", variant: "b", change: 3, breached: true },
+              { event: "refund", direction: "rise", variant: "c", change: null, breached: false },
+            ],
+          }),
+        };
+      return get(url, init);
+    };
+    const o = io();
+    await runFlags("experiments", ["results", "e1"], o.io, f.api);
+    const text = o.out.join("");
+    expect(text).toContain("method: msprt_normal_mixture (sequential analysis)");
+    expect(text).toContain("sample ratio: MISMATCH");
+    expect(text).toContain("expected control 50.0%, b 50.0%; observed control 60.0%, b 40.0%");
+    expect(text).toContain("warning: flag_changed_while_running (variants) at 2026-12-19T10:00:00Z");
+    expect(text).toContain("interval b: 1.00% to 19.00% (95.0%, always valid)");
+    expect(text).toContain("metric b listings (count): n 400, mean 3.000, variance 1.000, lift 50.00%, p 0.0200, interval 0.200 to 0.800");
+    expect(text).toContain("guardrail refund (rise) in b: 300.00% BREACHED");
+    expect(text).toContain("guardrail refund (rise) in c: from 0");
   });
 });

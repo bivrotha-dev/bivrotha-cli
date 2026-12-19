@@ -1,4 +1,11 @@
-import { type Adapter, byName, enc, pid, rowsOf, without } from "./_lib.ts";
+import { type Adapter, byName, enc, type Item, pid, rowsOf, without } from "./_lib.ts";
+import {
+  canonExperiment,
+  guardrailProperties,
+  guardrailsError,
+  experimentMetricSchema,
+  metricError,
+} from "./_metric.ts";
 
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 80;
@@ -7,12 +14,41 @@ export const order = 80;
 export const kind = {
   key: byName,
   property: true,
+  // AJ-78/AJ-81: the metric objects and guardrails fail here with the API's wording, before the plan.
+  check(r) {
+    // An item experiment's metrics (MK-37: a name, or {event, per}) are checked by the API.
+    const subject = r.unit !== "item";
+    const own = (m: unknown): m is Record<string, unknown> =>
+      subject && !!m && typeof m === "object";
+    const pm = r.primaryMetric;
+    if (own(pm)) {
+      const err = metricError(pm, "experiments: primaryMetric");
+      if (err) throw new Error(err);
+    }
+    const more = r.secondaryMetrics ?? r.metrics;
+    if (more !== undefined && subject) {
+      if (!Array.isArray(more) || more.length > 10)
+        throw new Error("experiments: metrics: a list of at most 10");
+      for (const m of more) {
+        if (!own(m)) continue;
+        const err = metricError(m, `experiments: metric ${String(m.event)}`);
+        if (err) throw new Error(err);
+      }
+    }
+    if (r.guardrails !== undefined) {
+      const err = guardrailsError(r.guardrails, "experiments: guardrails");
+      if (err) throw new Error(err);
+    }
+  },
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "experiments")).map((r) => ({
-      ...r,
+      ...canonExperiment(r),
       name: String(r.name),
     }));
   },
+  // What the file says and what the API returns are compared in one canonical form (a plain
+  // conversion is its event name, a guardrail uses snake_case limits).
+  view: (d) => canonExperiment(d) as Item,
   create: async (ctx, d) =>
     void (await ctx.call("POST", "experiments", {
       ...without(d, "property"),
@@ -66,19 +102,8 @@ export const schema = {
       },
       primaryMetric: {
         description:
-          "Event name (conversion = did it after first exposure); for unit item also a ready-made metric name (favorite_rate, view_to_offer_rate, views_per_day, offers_per_day, sale) or {event, per}.",
-        oneOf: [
-          { type: "string", minLength: 1 },
-          {
-            type: "object",
-            required: ["event"],
-            additionalProperties: false,
-            properties: {
-              event: { type: "string", minLength: 1 },
-              per: { type: "string", enum: ["exposure", "item", "item_day"] },
-            },
-          },
-        ],
+          "Event name (conversion = did it after first exposure), a metric object {event, kind, where, valueAttr, windowSecs, retention, after} (AJ-78); for unit item also a ready-made metric name (favorite_rate, view_to_offer_rate, views_per_day, offers_per_day, sale) or {event, per}.",
+        anyOf: [{ type: "string", minLength: 1 }, experimentMetricSchema],
       },
       unit: {
         type: "string",
@@ -103,23 +128,16 @@ export const schema = {
       },
       metrics: {
         type: "array",
-        maxItems: 8,
+        maxItems: 10,
+        items: { anyOf: [{ type: "string", minLength: 1 }, experimentMetricSchema] },
         description:
-          "Further metrics of an item experiment: a ready-made name, or {name, event, per}.",
-        items: {
-          oneOf: [
-            { type: "string", minLength: 1 },
-            {
-              type: "object",
-              additionalProperties: false,
-              properties: {
-                name: { type: "string", minLength: 1 },
-                event: { type: "string", minLength: 1 },
-                per: { type: "string", enum: ["exposure", "item", "item_day"] },
-              },
-            },
-          ],
-        },
+          "Further metrics, not corrected for multiple comparisons: a subject experiment's secondary metrics (AJ-78, up to 10), an item experiment's (MK-37, up to 8: a ready-made name, or {name, event, per}).",
+      },
+      secondaryMetrics: {
+        type: "array",
+        maxItems: 10,
+        items: { anyOf: [{ type: "string", minLength: 1 }, experimentMetricSchema] },
+        description: "Deprecated alias of metrics for a subject experiment (AJ-78).",
       },
       itemScope: {
         type: "object",
@@ -164,20 +182,33 @@ export const schema = {
         maxItems: 10,
         items: {
           type: "object",
-          required: ["event", "max_drop_pct"],
           additionalProperties: false,
+          anyOf: [{ required: ["event"] }, { required: ["metric"] }],
           properties: {
-            event: {
-              type: "string",
-              minLength: 1,
-            },
-            max_drop_pct: {
-              type: "number",
-              exclusiveMinimum: 0,
-              maximum: 100,
-            },
+            ...guardrailProperties,
+            maxChangePct: { type: "number", exclusiveMinimum: 0, maximum: 10000 },
+            maxDropPct: { type: "number", exclusiveMinimum: 0, maximum: 100 },
+            minExposed: { type: "integer", minimum: 50, maximum: 1000000 },
           },
+          description:
+            "AJ-81: a metric that must not fall (direction drop, maxDropPct) or grow (direction rise, maxChangePct) by more than the limit.",
         },
+      },
+      baselineMean: {
+        type: ["number", "null"],
+        exclusiveMinimum: 0,
+        description: "AJ-78: count and sum primary metric: the control's per-person mean, for the sample size.",
+      },
+      baselineSd: {
+        type: ["number", "null"],
+        exclusiveMinimum: 0,
+        description: "AJ-78: count and sum primary metric: the control's per-person standard deviation.",
+      },
+      analysis: {
+        enum: ["sequential", "fixed"],
+        default: "sequential",
+        description:
+          "AJ-79: sequential = always-valid p-value, peeking is safe; fixed = p-value and interval withheld until the planned sample.",
       },
       controlVariant: {
         type: "string",
