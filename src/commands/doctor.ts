@@ -8,6 +8,7 @@ import { outputMode, render } from "../output.ts";
 import { deprecationCheck } from "./deprecations.ts";
 import { checkPage } from "./doctor-page.ts";
 import { projectChecks } from "./doctor-project.ts";
+import { sdkVersionCheck } from "./doctor-sdk-versions.ts";
 import type { Env } from "./env.ts";
 
 export type Status = "pass" | "warn" | "fail" | "skip";
@@ -164,6 +165,7 @@ export async function runDoctor(
   const finish = async (): Promise<Check[]> => {
     const packages = o.packages ?? { "@bivrotha/cli": VERSION };
     out.push(await deprecationCheck(ctx, f));
+    out.push(await sdkVersionCheck(ctx, f));
     out.push(...(await knownIssueChecks(ctx, f, out, packages)));
     return out;
   };
