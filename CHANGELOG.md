@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `bivrotha limits`: the edge's rate-limit buckets (scope, rate, burst, what each counts) from `GET /v1/limits`; no login needed.
 - `generate --live`: read the tracking plan from the registry with the stored login, org and
   `--property` / `--env`; the schema directory is optional with it.
 - `generate --format ts-augment` (also `--format ts --augment`): `bivrotha-events.d.ts` with the
