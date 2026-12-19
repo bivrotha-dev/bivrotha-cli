@@ -4,6 +4,7 @@ import { CliError, EXIT, has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { type Client, client } from "../http.ts";
 import { explicitMode } from "../output.ts";
+import { outputMode } from "../output.ts";
 import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
 import { changeSettings } from "./profile-change-settings.ts";
@@ -417,23 +418,51 @@ export async function consent(e: Env): Promise<unknown> {
   const c: Client = client(e.ctx(), e.fetch);
   const path = `v1/consent/${enc(subject)}`;
   const ps = a.all.get("--purpose") ?? [];
-  if (sub === "get") return c.edge("GET", path);
+  // CS-13, CS-15: --scope property|org names where the answer holds; --wait answers once it is in
+  // force (--timeout <seconds>, at most 10, how long to wait)
+  const scope = str(a, "--scope");
+  if (scope !== undefined && scope !== "property" && scope !== "org" && !scope.startsWith("group:"))
+    throw usage("--scope is property, org or group:<id>");
+  const timeout = str(a, "--timeout");
+  const wait = a.flags.has("--wait")
+    ? { wait: "1", ...(timeout ? { waitMs: String(Math.round(Number(timeout) * 1000)) } : {}) }
+    : {};
+  if (sub === "get") {
+    const doc = (await c.edge("GET", path, {
+      query: {
+        ...(str(a, "--region") ? { region: str(a, "--region") } : {}),
+      },
+    })) as { state?: Record<string, Record<string, unknown>> } | null;
+    // CS-16: a table shows one row per purpose; --json keeps the whole document
+    if (outputMode(a) === "table" && doc?.state)
+      return {
+        rows: Object.entries(doc.state).map(([purpose, s]) => ({
+          purpose,
+          value: s.value,
+          at: s.at,
+          source: s.source,
+        })),
+      };
+    return doc;
+  }
   if (sub === "set") {
     const deny = a.all.get("--deny") ?? [];
     // CS-4: --gpc stores the person's Global Privacy Control signal, --no-gpc clears it
     const gpc = a.flags.has("--gpc") ? true : a.flags.has("--no-gpc") ? false : undefined;
     if (!ps.length && !deny.length && gpc === undefined)
       throw usage(
-        "bivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny advertising] [--gpc|--no-gpc] [--region CA-QC]",
+        "bivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny advertising] [--gpc|--no-gpc] [--region CA-QC] [--scope property|org] [--wait [--timeout 5]]",
       );
     // The edge takes grant/deny lists (or a purposes map); a purposes array is rejected.
     // --sign-key <pem> --kid <kid> signs the write (CS-23): it answers verified "pending".
     return c.edge("PUT", path, {
+      query: wait,
       body: {
         ...(ps.length || deny.length ? { grant: ps, deny } : {}),
         ...(gpc === undefined ? {} : { gpc }),
         ...(str(a, "--notice") ? { noticeVersion: str(a, "--notice") } : {}),
         ...(str(a, "--region") ? { region: str(a, "--region") } : {}),
+        ...(scope ? { scope } : {}),
         ...signedFields(e, subject, ps, deny, str(a, "--notice") ?? "api"),
       },
     });
@@ -443,6 +472,9 @@ export async function consent(e: Env): Promise<unknown> {
       query: {
         ...(ps.length ? { purposes: ps.join(",") } : {}),
         ...(a.flags.has("--erase") ? { erase: "true" } : {}),
+        ...(scope ? { scope } : {}),
+        ...(a.flags.has("--all-properties") ? { allProperties: "true" } : {}),
+        ...wait,
       },
     });
   throw usage("bivrotha consent get|set|revoke <subject>");
