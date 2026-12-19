@@ -77,7 +77,8 @@ bivrotha group set <groupId> --data '{"kind":"company","traits":{},"addMembers":
   preferences: `bivrotha preferences get <subject>                stored preferences
 bivrotha preferences history <subject> [--limit 100]  who or what set each value, newest first
 bivrotha preferences set <subject> --data '{"newsletter":true}' [--source stated|inferred|network]
-bivrotha preferences clear <subject>
+bivrotha preferences clear <subject> [--source stated|inferred|network|all]   stated by default
+bivrotha preferences import <file.ndjson|file.csv> [--source stated] [--actor a] [--set-at-column set_at]
 bivrotha preferences list|update|delete ...      the definitions (preference-definitions)`,
   audience:
     "bivrotha audience members <audienceId> [--subject s] [--purpose p] [--limit n] [--cursor c]",

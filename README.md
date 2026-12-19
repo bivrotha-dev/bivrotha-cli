@@ -473,8 +473,20 @@ is `recommendation-slots`, `catalogFeeds` is `catalog-feeds`, `computedTraits` i
 bivrotha preferences get <subject>
 bivrotha preferences history <subject> [--limit 100]   # who or what set each value
 bivrotha preferences set <subject> --data '{"newsletter":true}' [--source stated]
-bivrotha preferences clear <subject>
+bivrotha preferences clear <subject> [--source stated|inferred|network|all]   # stated by default
+bivrotha preferences import <file.ndjson|file.csv> [--source stated] [--actor import:legacy] [--set-at-column set_at]
 ```
+
+`preferences clear` removes stated values by default and leaves inferred and network values in
+place; `--source` chooses which sources go (`all`, or a list such as `inferred,network`).
+
+`preferences import` writes preferences for many people through `PUT /api/v1/profiles/preferences/batch`,
+1000 rows per call, and prints a summary per chunk. An ndjson row is
+`{"subject": "account:1", "values": {"size": ["M"]}, "setAt": "2025-03-01T10:00:00Z"}` (`source`,
+`confidence` and `actor` are optional); a csv file has a `subject` column, optional `source`,
+`confidence`, `actor` and set-at columns, and one column per preference key (a cell that parses as
+JSON is JSON, an empty cell leaves the key out). Rows that fail are written to
+`<file>.failed.ndjson` with their error, and the exit code is 1 when any row failed.
 
 `preferences list|update|delete` manage the definitions (`preference-definitions`).
 
