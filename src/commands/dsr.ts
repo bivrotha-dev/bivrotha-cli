@@ -4,7 +4,26 @@ import type { Command } from "../command.ts";
 import { client } from "../http.ts";
 import type { Env } from "./env.ts";
 
-const KINDS = ["access", "delete", "opt_out"];
+const KINDS = [
+  "access",
+  "delete",
+  "opt_out",
+  "rectify",
+  "restrict",
+  "object",
+  "portability",
+];
+const REASONS = [
+  "unverifiable",
+  "duplicate",
+  "manifestly_unfounded",
+  "excessive",
+  "legal_obligation",
+  "legal_claim",
+  "withdrawn_by_subject",
+  "not_our_data",
+  "other",
+];
 const BULK_KINDS = ["delete", "opt_out"];
 const KEYS_URL = "https://bivrotha.com/.well-known/bivrotha-evidence-keys.json";
 const METHODS = [
@@ -18,16 +37,28 @@ const METHODS = [
   "other",
 ];
 
-export const DSR_HELP = `bivrotha dsr create --subject <ref> [--kind access|delete|opt_out] [--property <id>]
-  [--jurisdiction gdpr|ccpa|...] [--verified-method ${METHODS.join("|")}]
-  [--verified-by <who>] [--verified-at <ISO time>]
+export const DSR_HELP = `bivrotha dsr create --subject <ref> [--kind ${KINDS.join("|")}] [--property <id>]
+  [--jurisdiction gdpr|us_ca|ca_qc_law25|...] [--verified-method ${METHODS.join("|")}]
+  [--verified-by <who>] [--verified-at <ISO time>] [--due-at <ISO time>] [--hold]
+  [--retain event[*]:basis:YYYY-MM-DD,...]   delete: records kept under a legal basis
+  [--set key=value,...] [--unset key,...] [--remove-id type:value,...]   rectify
+  [--purposes advertising,...]   object
       File a data-subject request (default kind: delete). <ref> is any subject reference:
       an id as sent on events, account:42, anon:..., email:a@b.co, hashed_email:<sha256>,
       phone:+15551234567, hashed_phone:<sha256>, a profile id or ext:<namespace>:<id>.
       One case is filed with one request per property the person is known on. You have
       verified the person: nobody is contacted. --verified-by defaults to "cli",
       --verified-at to now.
-bivrotha dsr ls [--status received|in_progress|completed|rejected] [--overdue] [--case <caseId>]
+bivrotha dsr reject|cancel|hold|release <requestId | caseId> [--reason <code>] [--note text]
+  [--until <ISO time>]
+      decide a request: reject or cancel end it (signed evidence, what its intake blocked is handed
+      back); hold stops it until release (or --until). --reason is one of ${REASONS.join(", ")};
+      it is required except for release.
+bivrotha dsr extend <requestId | caseId> --to <ISO time> --reason <text> [--force]
+      move the deadline out within the jurisdiction's longest extension (--force goes past it)
+bivrotha dsr jurisdictions      the table: days to answer, longest extension, legal basis
+bivrotha dsr ls [--status received|in_progress|on_hold|completed|rejected|cancelled] [--overdue]
+  [--kind k] [--channel api|member|drop|portal] [--jurisdiction code] [--case <caseId>]
   [--cases] [--limit n] [--cursor c]      requests, newest first; --cases lists one row per case
 bivrotha dsr get <requestId | caseId> [--evidence --out evidence.json]
       status, deadline, signed evidence, the export (access); --evidence writes the signed
@@ -58,6 +89,17 @@ const OWN = [
   "--audit",
   "--file",
   "--ttl",
+  "--due-at",
+  "--retain",
+  "--set",
+  "--unset",
+  "--remove-id",
+  "--purposes",
+  "--reason",
+  "--note",
+  "--until",
+  "--to",
+  "--channel",
 ];
 
 /** Values of this command's flags, however they were written. `rest` is what remains positional. */
@@ -92,12 +134,56 @@ export function createBody(a: Args, org: string | undefined, now = new Date()) {
   if (at && Number.isNaN(Date.parse(at))) throw usage("--verified-at must be an ISO time");
   const property = str(a, "--property");
   const jurisdiction = v.get("--jurisdiction");
+  const dueAt = v.get("--due-at");
+  if (dueAt && Number.isNaN(Date.parse(dueAt))) throw usage("--due-at must be an ISO time");
+  const retain = v
+    .get("--retain")
+    ?.split(",")
+    .map((r) => {
+      const [eventName, basis, until] = r.split(":");
+      if (!eventName || !basis || !until) throw usage("--retain event[*]:basis:YYYY-MM-DD,...");
+      return { eventName, basis, until };
+    });
+  const pairs = (flag: string) =>
+    (v.get(flag) ?? "")
+      .split(",")
+      .filter(Boolean)
+      .map((p) => {
+        const i = p.indexOf("=");
+        if (i < 1) throw usage(`${flag} key=value,...`);
+        return [p.slice(0, i), p.slice(i + 1)] as const;
+      });
+  const traits = {
+    ...Object.fromEntries(pairs("--set")),
+    ...Object.fromEntries((v.get("--unset") ?? "").split(",").filter(Boolean).map((k) => [k, null])),
+  };
+  const identifiers = (v.get("--remove-id") ?? "")
+    .split(",")
+    .filter(Boolean)
+    .map((p) => {
+      const i = p.indexOf(":");
+      if (i < 1) throw usage("--remove-id type:value,...");
+      return { type: p.slice(0, i), value: p.slice(i + 1), op: "remove" };
+    });
+  const purposes = v.get("--purposes")?.split(",").filter(Boolean);
   return {
     orgId: org,
     kind: oneOf("--kind", v.get("--kind") ?? "delete", KINDS),
     subject,
     ...(property ? { propertyId: property } : {}),
     ...(jurisdiction ? { jurisdiction } : {}),
+    ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {}),
+    ...(has(a, "--hold") ? { hold: true } : {}),
+    ...(retain?.length ? { retain } : {}),
+    ...(Object.keys(traits).length || identifiers.length
+      ? {
+          rectify: {
+            ...(Object.keys(traits).length ? { traits } : {}),
+            ...(identifiers.length ? { identifiers } : {}),
+          },
+        }
+      : {}),
+    ...(purposes?.length ? { purposes } : {}),
     ...(method
       ? {
           verified: {
@@ -311,12 +397,53 @@ export const subjectsOf = (text: string): string[] =>
 export async function dsr(e: Env): Promise<unknown> {
   const a = e.args;
   const c = () => client(e.ctx(), e.fetch);
-  const sub = need(a, 1, "bivrotha dsr create|ls|get");
+  const sub = need(a, 1, "bivrotha dsr create|ls|get|reject|cancel|hold|release|extend|jurisdictions");
   if (sub === "create" || sub === "new")
     return c().mgmt("POST", "dsr", { body: createBody(a, e.ctx().org) });
+  if (sub === "jurisdictions") return c().mgmt("GET", "dsr/jurisdictions");
+  if (sub === "reject" || sub === "cancel" || sub === "hold" || sub === "release") {
+    const id = need(a, 2, `bivrotha dsr ${sub} <requestId | caseId> --reason <code>`);
+    const { v } = dsrFlags(a, 3);
+    const reason = v.get("--reason");
+    if (sub !== "release" && !reason) throw usage(`--reason ${REASONS.join("|")}`);
+    if (reason) oneOf("--reason", reason, REASONS);
+    const until = v.get("--until");
+    if (until && (sub !== "hold" || Number.isNaN(Date.parse(until))))
+      throw usage("--until is an ISO time, for hold");
+    const note = v.get("--note");
+    return c().mgmt("POST", `dsr/${encodeURIComponent(id)}/decision`, {
+      body: {
+        orgId: e.ctx().org,
+        decision: sub,
+        ...(reason ? { reasonCode: reason } : {}),
+        ...(note ? { note } : {}),
+        ...(until ? { holdUntil: new Date(until).toISOString() } : {}),
+      },
+    });
+  }
+  if (sub === "extend") {
+    const id = need(a, 2, "bivrotha dsr extend <requestId | caseId> --to <ISO time> --reason <text>");
+    const { v } = dsrFlags(a, 3);
+    const to = v.get("--to");
+    const why = v.get("--reason");
+    if (!to || Number.isNaN(Date.parse(to)) || !why)
+      throw usage("bivrotha dsr extend <id> --to <ISO time> --reason <text> [--force]");
+    return c().mgmt("PATCH", `dsr/${encodeURIComponent(id)}`, {
+      body: {
+        orgId: e.ctx().org,
+        extendedTo: new Date(to).toISOString(),
+        extensionReason: why,
+        ...(has(a, "--force") ? { force: true } : {}),
+      },
+    });
+  }
   if (sub === "ls" || sub === "list") {
     const { v } = dsrFlags(a, 2);
     const query: Record<string, string> = {};
+    for (const flag of ["--kind", "--channel", "--jurisdiction"] as const) {
+      const value = v.get(flag);
+      if (value) query[flag.slice(2)] = value;
+    }
     for (const [flag, name] of [
       ["--status", "status"],
       ["--limit", "limit"],
@@ -391,14 +518,14 @@ export async function dsr(e: Env): Promise<unknown> {
     }
     return c().mgmt("GET", id ? `dsr/bulk/${encodeURIComponent(id)}` : "dsr/bulk", { query });
   }
-  throw usage("bivrotha dsr create|ls|get|export|verify|bulk|bulk-status");
+  throw usage("bivrotha dsr create|ls|get|reject|cancel|hold|release|extend|jurisdictions|export|verify|bulk|bulk-status");
 }
 
 export const command: Command = {
   names: ["dsr"],
   run: dsr,
   summary:
-    "dsr create|ls|get|export|verify|bulk|bulk-status   data-subject requests, full export, evidence check, bulk",
+    "dsr create|ls|get|reject|cancel|hold|release|extend|jurisdictions|export|verify|bulk|bulk-status   data-subject requests, decisions, deadlines, full export, evidence check, bulk",
   help: { dsr: DSR_HELP },
   complete: { dsr: ["create", "ls", "get", "export", "verify", "bulk", "bulk-status"] },
 };
