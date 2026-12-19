@@ -37,6 +37,18 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
       };
     case "aspects.all":
       return { args: ["aspects", "list", "--all", ...flag("domain", a.domain)], ndjson: true };
+    case "aspects.changes":
+    case "aspects.allChanges":
+      return {
+        args: [
+          "aspects",
+          "changes",
+          ...(c.op === "aspects.allChanges" ? ["--all"] : []),
+          ...["since", "change", "limit", "cursor"].flatMap((k) => flag(k, a[k])),
+          ...(a.affected ? ["--affected"] : []),
+        ],
+        ...(c.op === "aspects.allChanges" ? { ndjson: true } : {}),
+      };
     case "aspects.get":
       return { args: ["aspects", "show", String(a.key), ...flag("depth", a.depth)] };
     case "aspects.setOverride": {

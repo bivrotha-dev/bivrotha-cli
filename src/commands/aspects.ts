@@ -9,6 +9,10 @@ bivrotha aspects search <q> [--all]
 bivrotha aspects domains
 bivrotha aspects show <key> [--depth 1|2]   includes filledBy: sent, derived (from) or counted (event, agg)
 bivrotha aspects relations <key> [--depth 1|2]   incoming and outgoing relations
+bivrotha aspects version   the release number of the standard map
+bivrotha aspects changes [--since n] [--change a,b] [--affected] [--limit n] [--all]
+  what each release changed (added, removed, merged, retyped, reclassified, purposes_changed, ...);
+  --since is the release you last saw, --affected keeps what touches this org
 bivrotha aspects override set <key> [--disabled] [--label l] [--purposes a,b] [--explicit-consent true|false]
 bivrotha aspects override clear <key>
   The standard aspect map with this org's overrides (docs/aspects.md).`;
@@ -58,6 +62,22 @@ export async function aspects(e: Env): Promise<unknown> {
       : c.mgmt("GET", "aspects", { query: q });
   }
   if (sub === "domains") return c.mgmt("GET", "aspects/domains");
+  if (sub === "version") {
+    const j = (await c.mgmt("GET", "aspects", { query: { limit: "1" } })) as { version?: number };
+    return { version: j?.version ?? 0 };
+  }
+  if (sub === "changes") {
+    const q = {
+      since: str(a, "--since"),
+      change: str(a, "--change"),
+      affected: has(a, "--affected") ? "true" : undefined,
+      limit: str(a, "--limit"),
+      cursor: str(a, "--cursor"),
+    };
+    return has(a, "--all")
+      ? listAll(c, "aspects/changes", q, a, e.io.out)
+      : c.mgmt("GET", "aspects/changes", { query: q });
+  }
   if (sub === "show" || sub === "get") {
     const key = need(a, 2, "bivrotha aspects show <key> [--depth 1|2]");
     return c.mgmt("GET", `aspects/${enc(key)}`, { query: { depth } });

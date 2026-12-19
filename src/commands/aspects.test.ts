@@ -129,6 +129,57 @@ describe("aspects", () => {
     ]);
   });
 
+  it("version reads the release number from GET /aspects", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/aspects": [200, { version: 3, items: [], total: 0, nextCursor: null }],
+    });
+    const o = io();
+    expect(await bv(["aspects", "version", "--json"], f, o)).toBe(EXIT.OK);
+    expect(JSON.parse(o.o.join(""))).toEqual({ version: 3 });
+    expect(new URL(calls[0]?.url ?? "").searchParams.get("limit")).toBe("1");
+  });
+
+  it("changes sends since, change and affected; --all follows nextCursor", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/aspects/changes": [
+        200,
+        { version: 3, since: 1, items: [{ key: "a.x", change: "reclassified" }], nextCursor: "c9" },
+      ],
+      "GET /api/v1/aspects/changes?c9": [
+        200,
+        { version: 3, since: 1, items: [{ key: "b.y", change: "added" }], nextCursor: null },
+      ],
+    });
+    const o = io();
+    expect(
+      await bv(
+        [
+          "aspects",
+          "changes",
+          "--since",
+          "1",
+          "--change",
+          "reclassified,added",
+          "--affected",
+          "--all",
+          "--json",
+        ],
+        f,
+        o,
+      ),
+    ).toBe(EXIT.OK);
+    expect(o.o.join("")).toBe(
+      '{"key":"a.x","change":"reclassified"}\n{"key":"b.y","change":"added"}\n',
+    );
+    const q = new URL(calls[0]?.url ?? "").searchParams;
+    expect([q.get("since"), q.get("change"), q.get("affected")]).toEqual([
+      "1",
+      "reclassified,added",
+      "true",
+    ]);
+    expect(new URL(calls[1]?.url ?? "").searchParams.get("cursor")).toBe("c9");
+  });
+
   it("override set builds the body; clear sends DELETE", async () => {
     const { f, calls } = fakeFetch({
       "PUT /api/v1/aspects/k/override": [200, { key: "k" }],

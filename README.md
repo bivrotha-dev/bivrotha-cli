@@ -380,6 +380,8 @@ These calls go to the edge with the property id and secret (`BIVROTHA_PROPERTY_I
 bivrotha aspects list [--search age] [--domain demographics,parenting] [--sensitivity special] [--all]
 bivrotha aspects search age
 bivrotha aspects domains
+bivrotha aspects version                            # release number of the standard map
+bivrotha aspects changes [--since 3] [--change reclassified,merged] [--affected] [--all]
 bivrotha aspects show demographics.age_band [--depth 2]
 bivrotha aspects relations demographics.age_band       # in and out relations
 bivrotha aspects override set demographics.age_band [--disabled] [--label "Age"] [--purposes analytics,personalization_site] [--explicit-consent true]
