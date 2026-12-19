@@ -15,6 +15,7 @@ import { command as dsrCommand } from "./dsr.ts";
 import { command as eventsCommand } from "./events.ts";
 import { command as flagsCommand } from "./flags.ts";
 import { command as generateCommand } from "./generate.ts";
+import { command as identityKindsCommand } from "./identity-kinds.ts";
 import { command as importCommand } from "./import.ts";
 import { command as initCommand } from "./init.ts";
 import { command as jobsCommand } from "./jobs.ts";
@@ -42,6 +43,7 @@ export const COMMAND_LIST: Command[] = [
   eventsCommand,
   flagsCommand,
   generateCommand,
+  identityKindsCommand,
   importCommand,
   initCommand,
   jobsCommand,

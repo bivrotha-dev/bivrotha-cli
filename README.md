@@ -39,7 +39,7 @@ bivrotha approval approve <id>
 ```
 
 <!-- facts:config-kinds:start -->
-32 config kinds: `include`, `defaults`, `codegen`, `properties`, `sources`, `destinations`, `audiences`, `schemas`, `transformations`, `flags`, `experiments`, `journeys`, `predictions`, `connectors`, `catalog`, `recommendationSlots`, `catalogFeeds`, `identityRules`, `memberPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraits`, `warehouseExports`, `consent`, `retention`, `sdkConfig`, `eventPolicy`, `schemaSettings`, `users`, `preferenceDefinitions`, `handoff`.
+33 config kinds: `include`, `defaults`, `codegen`, `properties`, `sources`, `destinations`, `audiences`, `schemas`, `transformations`, `flags`, `experiments`, `journeys`, `predictions`, `connectors`, `catalog`, `recommendationSlots`, `catalogFeeds`, `identityRules`, `memberPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraits`, `warehouseExports`, `consent`, `retention`, `sdkConfig`, `eventPolicy`, `schemaSettings`, `users`, `preferenceDefinitions`, `handoff`, `identityKinds`.
 <!-- facts:config-kinds:end -->
 
 Environments overlay with `environments.<env>` or a sibling file `bivrotha.<env>.yaml`. Each apply records what it wrote, so the next plan flags dashboard edits as drift. The JSON Schema ships in this package at `schema/config.v1.json`. Exit codes: 0 ok, 1 error, 2 changes, 7 approval needed. GitHub Action: `bivrotha-dev/bivrotha-action@v1`.
