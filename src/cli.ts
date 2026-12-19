@@ -61,7 +61,7 @@ bivrotha events revenue --from <iso> --to <iso> [--subject s]   gross, refunded 
 bivrotha events schema-settings [<event>]   allowed changes, sensitive fields and item fields per event
 bivrotha events schema-settings set --data '{"eventName":"buy","sensitive":{"email":["support"]}}'
 bivrotha events schema-settings set --event listing_view --item-field title --item-field items.brand   fields that describe an item, not the person (replaces the row; use --event '*' for every event)
-bivrotha events policy [set --data '{"piiMode":"redact","rules":{"*":{"sampleRate":0.5}}}']
+bivrotha events policy [set --data '{"piiMode":"redact","rules":{"*":{"sampleRate":0.5}}}']   piiMode: a new property redacts by default; a property made before keeps flag
 bivrotha events traces [--subject s] [--since <iso>] [--limit 100]   live debugger rows`,
   profile: `bivrotha profile get <subject> [--purpose personalization] [--explain] [--include a,b]
   [--keys interest.fashion/*,trait.plan]   globs over <section>.<key>
@@ -196,7 +196,7 @@ Data
   query series|funnel|retention|paths|breakdown|content|json
 Resources (list|get|create|update|delete, plus actions)
   ${RESOURCES.map((r) => r.name).join(", ")}
-  schemas vocabulary install [version] [--merge] [--property id], keys rotate|revoke <id>, tokens revoke <id>, properties verify <id>, destinations test <id>,
+  schemas vocabulary install [version] [--merge] [--property id], keys rotate|revoke <id>, tokens revoke <id>, properties verify <id>, destinations test <id> [--subject s],
   journeys run <id>, models run <id>, experiments start|stop|results <id>, catalog-feeds run <id>
 Config as code
   plan, apply, config validate|fmt, export (pull), promote, generate, schema validate|import|compat, import <vendor>

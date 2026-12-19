@@ -51,6 +51,8 @@ export const schema = {
       },
       piiMode: {
         enum: ["off", "flag", "redact", "block"],
+        description:
+          "Whether personal data in attributes is flagged, redacted or refused. New properties start on redact (email, phone, card, IP address, IBAN, national id, API key or token, address and name fields); a property that existed before keeps flag (CS-60).",
       },
       vocabulary: {
         const: "v1",

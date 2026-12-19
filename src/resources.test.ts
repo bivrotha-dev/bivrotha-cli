@@ -310,3 +310,37 @@ describe("requests get (DX-63)", () => {
     expect((await go(["requests", "list", "--status", "bad"], {})).code).toBe(2);
   });
 });
+
+describe("destinations test (CS-65)", () => {
+  const dest = RESOURCES.find((r) => r.name === "destinations");
+  const send = async (argv: string[]) => {
+    const calls: unknown[] = [];
+    const mgmt = async (...a: unknown[]) => calls.push(a);
+    await runResource({ ctx: { org: "o1" }, mgmt } as unknown as Client, dest!, parseArgs(argv));
+    return calls[0];
+  };
+  it("is synthetic without --subject", async () => {
+    expect(await send(["destinations", "test", "d1"])).toEqual([
+      "POST",
+      "destinations/d1/test",
+      { query: {}, body: { orgId: "o1" } },
+    ]);
+  });
+  it("sends --subject and the sample in the body", async () => {
+    expect(
+      await send([
+        "destinations",
+        "test",
+        "d1",
+        "--subject",
+        "account:u1",
+        "--data",
+        '{"event":{"name":"purchase"}}',
+      ]),
+    ).toEqual([
+      "POST",
+      "destinations/d1/test",
+      { query: {}, body: { orgId: "o1", event: { name: "purchase" }, subject: "account:u1" } },
+    ]);
+  });
+});
