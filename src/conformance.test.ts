@@ -35,7 +35,9 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
         args: [
           "aspects",
           "list",
-          ...["search", "domain", "sensitivity", "limit", "cursor"].flatMap((k) => flag(k, a[k])),
+          ...["search", "domain", "sensitivity", "origin", "limit", "cursor"].flatMap((k) =>
+            flag(k, a[k]),
+          ),
         ],
       };
     case "aspects.all":
@@ -54,6 +56,10 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
       };
     case "aspects.get":
       return { args: ["aspects", "show", String(a.key), ...flag("depth", a.depth)] };
+    case "aspects.custom.put":
+      return {
+        args: ["aspects", "custom", "set", String(a.key), "--data", JSON.stringify(a.aspect)],
+      };
     case "aspects.setOverride": {
       const o = a.override as { label?: string; disabled?: boolean };
       return {
