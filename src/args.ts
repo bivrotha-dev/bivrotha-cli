@@ -162,6 +162,13 @@ const VALUED = new Set([
   "--environment",
   "--redact",
   "--rpm",
+  "--interests-limit",
+  "--interests-prefix",
+  "--min-score",
+  "--last-events-limit",
+  "--kind",
+  "--member",
+  "--trait",
 ]);
 
 export interface Args {
