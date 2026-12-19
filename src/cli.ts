@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { kindsHelp, runConfig } from "./apply/command.ts";
 import { type Args, CliError, EXIT, has, need, parseArgs, str, usage } from "./args.ts";
 import { api } from "./commands/api.ts";
+import { ASPECTS_HELP, aspects } from "./commands/aspects.ts";
 import { envCmd, login, logout, use, whoami } from "./commands/auth.ts";
 import { exportCmd, promote } from "./commands/config.ts";
 import { dev } from "./commands/dev.ts";
@@ -131,6 +132,7 @@ bivrotha webhooks sign --secret s --file body.json
 bivrotha webhooks trigger <url> --secret s [--event name] [--data '{...}']
   Secret may come from BIVROTHA_WEBHOOK_SECRET.`,
   lookalike: LOOKALIKE_HELP,
+  aspects: ASPECTS_HELP,
   completion: "bivrotha completion bash|zsh|fish",
   api: `bivrotha api GET|POST|PUT|PATCH|DELETE /path[?query] [--data '{...}' | --file f.json|yaml]
   Any management API call (the dashboard's "Copy as CLI" uses this). Org comes from your profile.`,
@@ -145,7 +147,7 @@ Start
 Data
   events send|tail|get|replay|import|delete|refund|refunds|revenue|policy|schema-settings|traces,
   profile get|changes|alias, group list|get|set|delete, recommend, flags eval, audience members,
-  lookalike config|seeds|query|backtest,
+  lookalike query|score|config|seeds|backtest, aspects list|search|show|relations|override,
   consent get|set|revoke, preferences get|history|set|clear,
   query series|funnel|retention|breakdown|content|json
 Resources (list|get|create|update|delete, plus actions)
@@ -160,6 +162,7 @@ Tools
 Global flags
   --json, --output table|json|yaml|csv, --quiet, --no-color, --profile p, --env name,
   --org id, --property id, --token t, --api url, --edge url, --help, --version
+  Lists: --all (every page, following nextCursor), --sort, --limit, --cursor, --search
 
 Environment (shared with the MCP server and SDKs)
   BIVROTHA_TOKEN, BIVROTHA_API_URL, BIVROTHA_EDGE_URL, BIVROTHA_ORG, BIVROTHA_PROPERTY_ID,
@@ -387,6 +390,9 @@ async function dispatch(e: Env): Promise<unknown> {
     case "lookalike":
     case "lookalikes":
       return lookalike(e);
+    case "aspects":
+    case "aspect":
+      return aspects(e);
     case "group":
     case "groups":
       return group(e);
@@ -412,7 +418,7 @@ async function dispatch(e: Env): Promise<unknown> {
         cmd === "experiments" ? ["list", "results", "start", "stop"] : ["list", "get", "kill"];
       if (!fancy.includes(a.pos[1] ?? "")) {
         const res = findResource(cmd === "experiments" ? "experiments" : "flags");
-        if (res) return runResource(client(e.ctx(), e.fetch), res, a);
+        if (res) return runResource(client(e.ctx(), e.fetch), res, a, e.io.out);
       }
       // flag CRUD, kill switch and experiments (flags.ts) take the raw argument list
       const ctx = e.ctx();
@@ -478,7 +484,7 @@ async function dispatch(e: Env): Promise<unknown> {
       return EXIT.OK;
   }
   const r = findResource(cmd);
-  if (r) return runResource(client(e.ctx(), e.fetch), r, a);
+  if (r) return runResource(client(e.ctx(), e.fetch), r, a, e.io.out);
   throw new CliError(`unknown command: ${a.pos.join(" ")}\n\n${HELP}`, EXIT.USAGE);
 }
 

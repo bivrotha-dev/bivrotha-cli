@@ -4,9 +4,21 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-18
+
 ### Added
 
 - `bivrotha lookalike` (config, seeds, query, index, rebuild, backtests); see docs/lookalikes.md.
+- `bivrotha aspects list|search|show|relations|domains` and `aspects override set|clear <key>`
+  (`--disabled`, `--label`, `--purposes`, `--explicit-consent`).
+- `bivrotha lookalike score --seed <id>` (edge `POST /v1/lookalike/score`); bare `bivrotha lookalike --flags` runs a query.
+- `--all` on every `list` follows `nextCursor` (keeps `--sort`), streaming items in json/yaml/csv;
+  `--sort`, `--limit`, `--cursor`, `--search` on every list.
+- Clear messages for `402 plan_upgrade_required` (names the required plan) and `invalid_cursor`.
+
+### Fixed
+
+- `aspects list --search/--domain` flags were not sent.
 
 ## [0.3.0] - 2026-12-18
 

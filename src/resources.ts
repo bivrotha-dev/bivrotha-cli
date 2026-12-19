@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { parseYaml } from "./apply/yaml.ts";
-import { type Args, CliError, EXIT, need, str, usage } from "./args.ts";
+import { type Args, CliError, EXIT, has, need, str, usage } from "./args.ts";
 import type { Client } from "./http.ts";
+import { outputMode, streamLine } from "./output.ts";
 
 export type Verb = "list" | "get" | "create" | "update" | "delete";
 
@@ -528,7 +529,12 @@ export const RESOURCES: Resource[] = [
     },
     key: "path",
     getById: true,
-    flagQuery: { search: "search", domain: "domain", depth: "depth" },
+    flagQuery: {
+      "--search": "search",
+      "--domain": "domain",
+      "--sensitivity": "sensitivity",
+      "--depth": "depth",
+    },
     actions: { override: ["PUT", "override"], "clear-override": ["DELETE", "override"] },
     actionBody: ["override"],
     note:
@@ -641,8 +647,62 @@ const idPath = (id: string) => id.split("/").map(encodeURIComponent).join("/");
 const rowsOf = (j: unknown): Record<string, unknown>[] =>
   (Array.isArray(j) ? j : ((j as { items?: unknown[] })?.items ?? [])) as Record<string, unknown>[];
 
+type Query = Record<string, string | number | undefined>;
+const PAGE_KEYS = ["items", "rows", "members", "nodes"];
+
+/** Every item of a keyset-paged management list: same query (and sort), plus nextCursor, until it is null. */
+export async function* pages(c: Client, path: string, query: Query = {}): AsyncGenerator<unknown> {
+  let cursor: string | undefined;
+  do {
+    const j = (await c.mgmt("GET", path, { query: cursor ? { ...query, cursor } : query })) as
+      | Record<string, unknown>
+      | unknown[]
+      | null;
+    const list = Array.isArray(j) ? j : (PAGE_KEYS.map((k) => j?.[k]).find(Array.isArray) ?? []);
+    yield* list as unknown[];
+    cursor = Array.isArray(j) ? undefined : ((j?.nextCursor as string | null) ?? undefined);
+  } while (cursor);
+}
+
+/** Global list flags (docs/api/conventions.md "Lists"). */
+export const listQuery = (a: Args): Query => ({
+  sort: str(a, "--sort"),
+  limit: str(a, "--limit"),
+  cursor: str(a, "--cursor"),
+  search: str(a, "--search"),
+});
+
+/**
+ * `list --all`: json/yaml/csv stream each item as it arrives (NDJSON, `---` docs, CSV rows);
+ * a table needs every row for its column widths, so it is returned whole.
+ */
+export async function listAll(
+  c: Client,
+  path: string,
+  query: Query,
+  a: Args,
+  out?: (s: string) => void,
+): Promise<unknown> {
+  const mode = outputMode(a);
+  const items: unknown[] = [];
+  let n = 0;
+  for await (const x of pages(c, path, query)) {
+    if (mode === "table" || !out) items.push(x);
+    else {
+      const row = x && typeof x === "object" ? (x as Record<string, unknown>) : { value: x };
+      out(streamLine(row, mode, n++ === 0));
+    }
+  }
+  return mode === "table" || !out ? { items } : undefined;
+}
+
 /** Run `<resource> <verb> [id]`. Returns the API's JSON. */
-export async function runResource(c: Client, r: Resource, a: Args): Promise<unknown> {
+export async function runResource(
+  c: Client,
+  r: Resource,
+  a: Args,
+  out?: (s: string) => void,
+): Promise<unknown> {
   const verb = a.pos[1] ?? "list";
   const fq: Record<string, string> = {};
   for (const [flag, param] of Object.entries(r.flagQuery ?? {})) {
@@ -684,8 +744,10 @@ export async function runResource(c: Client, r: Resource, a: Args): Promise<unkn
     );
   }
   switch (verb as Verb) {
-    case "list":
-      return c.mgmt("GET", r.path, { query: pq });
+    case "list": {
+      const q = { ...listQuery(a), ...pq };
+      return has(a, "--all") ? listAll(c, r.path, q, a, out) : c.mgmt("GET", r.path, { query: q });
+    }
     case "get": {
       if (r.singleton && !a.pos[2]) return c.mgmt("GET", r.path, { query: pq });
       const id = need(a, 2, `bivrotha ${r.name} get <id>`);

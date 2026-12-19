@@ -112,6 +112,15 @@ const VALUED = new Set([
   "--anonymous-id",
   "--account-id",
   "--consent",
+  "--sort",
+  "--search",
+  "--domain",
+  "--sensitivity",
+  "--depth",
+  "--label",
+  "--purposes",
+  "--explicit-consent",
+  "--seed",
 ]);
 
 export interface Args {

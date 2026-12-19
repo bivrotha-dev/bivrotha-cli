@@ -19,6 +19,9 @@ bivrotha lookalike seeds rm <seedId>
 bivrotha lookalike query [--context '{"utm":{"source":"tiktok"},"localHour":21}' | --context @ctx.json]
   [--anonymous-id a | --account-id u] [--consent personalization_site,...] [--scope site|network|auto]
   [--outcomes conversion,categories,...] [--explain] [--data '{...full request...}']
+bivrotha lookalike score --seed <seedId> [--anonymous-id a | --account-id u] [--context '{...}']
+  [--data '{...full request...}']   one visitor's similarity to a seed (edge POST /v1/lookalike/score)
+bivrotha lookalike [query flags]   same as \`lookalike query\`
 bivrotha lookalike backtest run [--data '{...params...}']
 bivrotha lookalike backtest show <backtestId>
   What visitors like this one went on to do, from at least ${K_FLOOR} similar past visitors (docs/lookalikes.md).`;
@@ -109,7 +112,10 @@ export function queryBody(a: Args): Record<string, unknown> {
 export async function lookalike(e: Env): Promise<unknown> {
   const a = e.args;
   const c = () => client(e.ctx(), e.fetch);
-  const sub = need(a, 1, "bivrotha lookalike config|seeds|query|backtest");
+  // Bare `lookalike --context ...` is a query.
+  const sub =
+    a.pos[1] ??
+    (a.flags.size ? "query" : need(a, 1, "bivrotha lookalike query|score|config|seeds|backtest"));
   const verb = a.pos[2];
   if (sub === "config") {
     if (verb === "get") return c().mgmt("GET", "lookalike/config");
@@ -134,6 +140,13 @@ export async function lookalike(e: Env): Promise<unknown> {
     }
     throw usage("bivrotha lookalike seeds ls|add|rm");
   }
+  if (sub === "score") {
+    const { scope: _s, outcomes: _o, explain: _x, consent: _c, ...b } = queryBody(a);
+    const seed = str(a, "--seed") ?? b.seed;
+    if (!seed)
+      throw usage("bivrotha lookalike score --seed <seedId> [--anonymous-id a | --account-id u]");
+    return c().edge("POST", "v1/lookalike/score", { body: { ...b, seed } });
+  }
   if (sub === "query") return c().mgmt("POST", "lookalike/query", { body: queryBody(a) });
   if (sub === "backtest" || sub === "backtests") {
     if (verb === "run") return c().mgmt("POST", "lookalike/backtests", { body: readBody(a) });
@@ -143,5 +156,5 @@ export async function lookalike(e: Env): Promise<unknown> {
     }
     throw usage("bivrotha lookalike backtest run|show");
   }
-  throw usage("bivrotha lookalike config|seeds|query|backtest");
+  throw usage("bivrotha lookalike query|score|config|seeds|backtest");
 }

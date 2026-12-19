@@ -196,10 +196,23 @@ bivrotha audience members <audienceId> [--subject u1] [--purpose advertising] [-
 bivrotha consent get <subject>
 bivrotha consent set <subject> --purpose analytics --purpose personalization [--deny advertising] [--notice v3] [--region EU]
 bivrotha consent revoke <subject> [--purpose advertising] [--erase]
+bivrotha lookalike score --seed best_customers --account-id u1   # {score, percentile}
 ```
 
 These calls go to the edge with the property id and secret (`BIVROTHA_PROPERTY_ID` and
 `BIVROTHA_API_KEY`, or `use property` and `use key`).
+
+## Aspects
+
+```
+bivrotha aspects list [--search age] [--domain demographics,parenting] [--sensitivity special] [--all]
+bivrotha aspects search age
+bivrotha aspects domains
+bivrotha aspects show demographics.age_band [--depth 2]
+bivrotha aspects relations demographics.age_band       # in and out relations
+bivrotha aspects override set demographics.age_band [--disabled] [--label "Age"] [--purposes analytics,personalization_site] [--explicit-consent true]
+bivrotha aspects override clear demographics.age_band
+```
 
 ## Analytics
 
@@ -391,7 +404,12 @@ start, deleted on Ctrl-C) and streams what it receives. Point a `webhook.cli_rel
 Every command takes `--json` or `--output table|json|yaml|csv`, `--quiet`, `--no-color` and
 `--help`. Prompts appear only on a terminal: without one, `apply` and `promote` need `--yes`, and
 `login` needs `--token` or `--with-token`. Errors go to stderr with the API's error code, field and
-request id. An HTML page returned instead of JSON is reported as an error.
+request id. An HTML page returned instead of JSON is reported as an error. A plan limit prints
+`plan_upgrade_required: <feature> needs the <plan> plan`; a stale cursor prints `invalid_cursor: ...`.
+
+Every `list` takes `--sort -createdAt,name`, `--limit n`, `--cursor c` and `--search q`; `--all`
+follows `nextCursor` to the last page with the same sort. With `--json`, `--output yaml` or `--output csv`
+the items stream out as they arrive (one JSON line, YAML document or CSV row each); a table prints at the end.
 
 | Code | Meaning                                                         |
 | ---- | --------------------------------------------------------------- |

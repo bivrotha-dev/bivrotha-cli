@@ -22,10 +22,20 @@ export function errorText(status: number, text: string): string {
       .filter((x) => typeof x === "string" && x)
       .join(": ");
     const rid = j.requestId ?? e.requestId;
-    return `HTTP ${status} ${parts || text.slice(0, 300)}${rid ? ` (request ${rid})` : ""}`;
+    return `HTTP ${status} ${typedText(j) ?? (parts || text.slice(0, 300))}${rid ? ` (request ${rid})` : ""}`;
   } catch {
     return `HTTP ${status} ${text.slice(0, 300).replace(/\s+/g, " ")}`;
   }
+}
+
+/** 402 plan_upgrade_required and the invalid_cursor field rule get a message that says what to do. */
+function typedText(j: Record<string, unknown>): string | undefined {
+  if (j.error === "plan_upgrade_required")
+    return `plan_upgrade_required: ${j.featureName ?? j.feature ?? "this feature"} needs the ${j.requiredPlan ?? "a higher"} plan${j.plan ? ` (current: ${j.plan})` : ""}; upgrade under Billing`;
+  const f = Array.isArray(j.fields) ? (j.fields as { rule?: string }[]) : [];
+  if (f.some((x) => x?.rule === "invalid_cursor"))
+    return "invalid_cursor: the cursor is unknown, expired or was made with another sort/filter; list again without --cursor (and with the same --sort)";
+  return undefined;
 }
 
 const qs = (q?: Query) => {

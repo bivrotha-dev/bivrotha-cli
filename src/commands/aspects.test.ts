@@ -1,0 +1,216 @@
+import { describe, expect, it } from "vitest";
+import { EXIT } from "../args.ts";
+import { run } from "../cli.ts";
+import type { Secrets } from "../ctx.ts";
+
+const mem = (): Secrets => {
+  const m: Record<string, string> = {};
+  return {
+    kind: "memory",
+    get: (k) => m[k],
+    set: (k, v) => {
+      m[k] = v;
+    },
+    delete: (k) => void delete m[k],
+  };
+};
+
+/** Routes keyed by "METHOD /path?cursor" (cursor part only when present). */
+function fakeFetch(routes: Record<string, [number, unknown]>) {
+  const calls: { method: string; url: string; body?: unknown }[] = [];
+  const f = async (url: string, init?: { method?: string; body?: string }) => {
+    const method = init?.method ?? "GET";
+    const u = new URL(url);
+    calls.push({ method, url, ...(init?.body ? { body: JSON.parse(init.body) } : {}) });
+    const cur = u.searchParams.get("cursor");
+    const [status, body] = routes[`${method} ${u.pathname}${cur ? `?${cur}` : ""}`] ?? [
+      404,
+      { error: "not_found" },
+    ];
+    const text = body === null ? "" : JSON.stringify(body);
+    return {
+      ok: status < 300,
+      status,
+      headers: { get: (k: string) => (k === "content-type" ? "application/json" : null) },
+      text: async () => text,
+    };
+  };
+  return { f: f as unknown as typeof fetch, calls };
+}
+
+const io = () => {
+  const o: string[] = [];
+  const e: string[] = [];
+  return { o, e, io: { out: (s: string) => void o.push(s), err: (s: string) => void e.push(s) } };
+};
+const deps = {
+  env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" },
+  secrets: mem(),
+  tty: false,
+};
+const bv = (argv: string[], f: typeof fetch, out = io()) =>
+  run([...argv, "--token", "t"], out.io, { ...deps, fetch: f });
+
+describe("aspects", () => {
+  it("list sends search/domain/sensitivity/sort", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/aspects": [200, { items: [], nextCursor: null }],
+    });
+    const o = io();
+    const code = await bv(
+      [
+        "aspects",
+        "list",
+        "--search",
+        "age",
+        "--domain",
+        "demographics",
+        "--sensitivity",
+        "special",
+        "--sort",
+        "key",
+        "--json",
+      ],
+      f,
+      o,
+    );
+    expect(code).toBe(EXIT.OK);
+    const q = new URL(calls[0]?.url ?? "").searchParams;
+    expect([q.get("search"), q.get("domain"), q.get("sensitivity"), q.get("sort")]).toEqual([
+      "age",
+      "demographics",
+      "special",
+      "key",
+    ]);
+  });
+
+  it("--all follows nextCursor, keeps sort and streams NDJSON", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/aspects": [200, { items: [{ key: "a" }], nextCursor: "c1" }],
+      "GET /api/v1/aspects?c1": [200, { items: [{ key: "b" }], nextCursor: null }],
+    });
+    const o = io();
+    expect(await bv(["aspects", "search", "age", "--all", "--sort", "key", "--json"], f, o)).toBe(
+      EXIT.OK,
+    );
+    expect(o.o.join("")).toBe('{"key":"a"}\n{"key":"b"}\n');
+    expect(new URL(calls[1]?.url ?? "").searchParams.get("sort")).toBe("key");
+    expect(new URL(calls[1]?.url ?? "").searchParams.get("search")).toBe("age");
+  });
+
+  it("--all on a generic resource list reads rows/members too and renders a table", async () => {
+    const { f } = fakeFetch({
+      "GET /api/v1/audiences": [200, { rows: [{ id: "1" }], nextCursor: "n" }],
+      "GET /api/v1/audiences?n": [200, { rows: [{ id: "2" }], nextCursor: null }],
+    });
+    const o = io();
+    expect(await bv(["audiences", "list", "--all"], f, o)).toBe(EXIT.OK);
+    expect(o.o.join("")).toBe("ID\n1\n2\n");
+  });
+
+  it("relations prints in and out", async () => {
+    const { f } = fakeFetch({
+      "GET /api/v1/aspects/demographics.age_band": [
+        200,
+        {
+          key: "demographics.age_band",
+          relations: {
+            out: [{ type: "implies", to: "x" }],
+            in: [{ type: "derived_from", from: "y" }],
+          },
+        },
+      ],
+    });
+    const o = io();
+    await bv(["aspects", "relations", "demographics.age_band", "--json"], f, o);
+    expect(JSON.parse(o.o.join("")).items).toEqual([
+      { direction: "out", type: "implies", aspect: "x" },
+      { direction: "in", type: "derived_from", aspect: "y" },
+    ]);
+  });
+
+  it("override set builds the body; clear sends DELETE", async () => {
+    const { f, calls } = fakeFetch({
+      "PUT /api/v1/aspects/k/override": [200, { key: "k" }],
+      "DELETE /api/v1/aspects/k/override": [204, null],
+    });
+    await bv(
+      [
+        "aspects",
+        "override",
+        "set",
+        "k",
+        "--disabled",
+        "--purposes",
+        "a,b",
+        "--explicit-consent",
+        "true",
+        "--label",
+        "L",
+      ],
+      f,
+    );
+    expect(calls[0]?.body).toEqual({
+      disabled: true,
+      purposes: ["a", "b"],
+      explicitConsent: true,
+      label: "L",
+    });
+    await bv(["aspects", "override", "clear", "k"], f);
+    expect(calls[1]?.method).toBe("DELETE");
+  });
+
+  it("402 and invalid_cursor print typed messages", async () => {
+    const { f } = fakeFetch({
+      "GET /api/v1/aspects": [
+        402,
+        {
+          error: "plan_upgrade_required",
+          feature: "aspects",
+          featureName: "Aspects",
+          plan: "free",
+          requiredPlan: "growth",
+        },
+      ],
+      "GET /api/v1/aspects?bad": [
+        400,
+        {
+          error: "invalid_request",
+          fields: [{ path: "cursor", rule: "invalid_cursor", message: "x" }],
+        },
+      ],
+    });
+    const o = io();
+    await bv(["aspects", "list"], f, o);
+    expect(o.e.join("")).toContain("needs the growth plan");
+    const o2 = io();
+    expect(await bv(["aspects", "list", "--cursor", "bad"], f, o2)).toBe(EXIT.INVALID);
+    expect(o2.e.join("")).toContain("invalid_cursor");
+  });
+});
+
+describe("lookalike score", () => {
+  it("posts seed and subject to the edge", async () => {
+    const { f, calls } = fakeFetch({
+      "POST /v1/lookalike/score": [200, { score: 0.7, percentile: 91 }],
+    });
+    const o = io();
+    const code = await run(
+      ["lookalike", "score", "--seed", "best_customers", "--account-id", "u1", "--json"],
+      o.io,
+      {
+        ...deps,
+        fetch: f,
+        env: { ...deps.env, BIVROTHA_API_KEY: "bvk_x", BIVROTHA_PROPERTY_ID: "p" },
+      },
+    );
+    expect(code).toBe(EXIT.OK);
+    expect(calls[0]?.body).toEqual({ seed: "best_customers", subject: { accountId: "u1" } });
+  });
+
+  it("bare `lookalike --flags` is a query", async () => {
+    const { f, calls } = fakeFetch({ "POST /api/v1/lookalike/query": [200, { status: "ok" }] });
+    expect(await bv(["lookalike", "--scope", "site", "--json"], f)).toBe(EXIT.OK);
+    expect(calls[0]?.body).toEqual({ scope: "site" });
+  });
+});
