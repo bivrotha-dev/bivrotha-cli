@@ -9,6 +9,8 @@ npm install -g @bivrotha/cli
 bivrotha login
 bivrotha init          # in your app's directory: property, key, env file, SDK, snippet, test event
 bivrotha sdks          # which SDKs are published, and the install command that works today (no login)
+bivrotha docs <query>  # search the docs, package READMEs and API operations; prints each hit with its Markdown url (no login)
+bivrotha feedback docs <page> -m "what is wrong"   # report a problem with a docs page or package (no login, no GitHub account)
 bivrotha doctor        # token, org, property, domain, key, clock, event round trip, profile read, deprecations, known issues
 ```
 
@@ -826,5 +828,5 @@ fall back where they can and report a clear error where they cannot:
 - `GET /api/v1/events/tail` (live event stream). Without it, `tail` follows the delivery log.
 - `GET /api/v1/audiences/{id}/members`.
 
-This repository is a read-only mirror of the SDK in the Bivrotha monorepo. Open issues here;
+This repository is a read-only mirror of the SDK in the Bivrotha monorepo. Open issues [here](https://github.com/bivrotha-dev/bivrotha-cli/issues/new?template=sdk.yml);
 changes land upstream and sync automatically.
