@@ -158,3 +158,57 @@ describe("retention config kind (CS-54, CS-Q10)", () => {
     expect(f.log.filter((l) => l.startsWith("PUT"))).toEqual([]);
   });
 });
+
+describe("storeRetention config kind (CS-52)", () => {
+  const rows = [
+    { store: "delivery_logs", configurable: true, minDays: 1, maxDays: 90, days: 14 },
+    { store: "traits", configurable: true, minDays: 30, maxDays: 3650, days: null },
+    { store: "audit_log", configurable: false, minDays: 2555, maxDays: 2555, days: null },
+  ];
+
+  it("identifies a store by its name and compares only days", async () => {
+    const { ctx, calls } = ctxOf({ "GET retention/stores": { stores: rows } });
+    const desired = configFromRaw({
+      storeRetention: [{ store: "delivery_logs", days: 30 }],
+    });
+    const d = desired.storeRetention?.[0] as Item;
+    expect(d.name).toBe("delivery_logs");
+    // only a store the org has set is live: traits has no setting, audit_log cannot be set
+    const have = await adapters.storeRetention.list(ctx, [d]);
+    expect(have.map((h) => h.name)).toEqual(["delivery_logs"]);
+    expect(plan(desired, { storeRetention: have })).toMatchObject([
+      { op: "update", kind: "storeRetention", fields: { days: [14, 30] } },
+    ]);
+    await adapters.storeRetention.update(ctx, d);
+    expect(calls.at(-1)).toEqual({
+      method: "PUT",
+      path: "retention/stores",
+      body: { orgId: "o1", store: "delivery_logs", days: 30 },
+    });
+    // --prune resets a store that is set but no longer in the file
+    await adapters.storeRetention.remove(ctx, have[0] as Item);
+    expect(calls.at(-1)).toMatchObject({
+      method: "PUT",
+      path: "retention/stores",
+      body: { store: "delivery_logs", days: null },
+    });
+    // the same file again: nothing to do
+    expect(
+      plan(configFromRaw({ storeRetention: [{ store: "delivery_logs", days: 14 }] }), {
+        storeRetention: have,
+      }),
+    ).toEqual([]);
+  });
+
+  it("refuses bad items when the file is read, and days outside the range at plan time", async () => {
+    const bad = (item: Record<string, unknown>) => () => configFromRaw({ storeRetention: [item] });
+    expect(bad({ store: "audit_log", days: 30 })).toThrow(/store must be one of/);
+    expect(bad({ store: "traits", days: -1 })).toThrow(/whole number/);
+    expect(bad({ store: "traits", days: "30" })).toThrow(/whole number/);
+    const { ctx } = ctxOf({ "GET retention/stores": { stores: rows } });
+    const d = { name: "delivery_logs", store: "delivery_logs", days: 120 } as Item;
+    await expect(adapters.storeRetention.list(ctx, [d])).rejects.toThrow(
+      /days_out_of_range: delivery_logs takes 1 to 90 days/,
+    );
+  });
+});
