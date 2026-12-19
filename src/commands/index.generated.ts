@@ -2,14 +2,17 @@
 // biome-ignore-all format: generated
 // biome-ignore-all assist/source/organizeImports: generated, in registry order
 import type { Command } from "../command.ts";
+import { command as accountCommand } from "./account.ts";
 import { command as apiCommand } from "./api.ts";
 import { command as aspectsCommand } from "./aspects.ts";
 import { command as authCommand } from "./auth.ts";
+import { command as catalogMaturityCommand } from "./catalog-maturity.ts";
 import { command as changelogCommand } from "./changelog.ts";
 import { command as completionCommand } from "./completion.ts";
 import { command as configCommand } from "./config.ts";
 import { command as configfileCommand } from "./configfile.ts";
 import { command as deprecationsCommand } from "./deprecations.ts";
+import { command as destinationLogCommand } from "./destination-log.ts";
 import { command as devCommand } from "./dev.ts";
 import { command as doctorCommand } from "./doctor.ts";
 import { command as dsrCommand } from "./dsr.ts";
@@ -17,19 +20,25 @@ import { command as eventsCommand } from "./events.ts";
 import { command as flagsCommand } from "./flags.ts";
 import { command as generateCommand } from "./generate.ts";
 import { command as historyCommand } from "./history.ts";
+import { command as identityKindsCommand } from "./identity-kinds.ts";
+import { command as identityCommand } from "./identity.ts";
 import { command as importCommand } from "./import.ts";
 import { command as initCommand } from "./init.ts";
+import { command as integrationsCommand } from "./integrations.ts";
 import { command as interestsCommand } from "./interests.ts";
 import { command as jobsCommand } from "./jobs.ts";
 import { command as limitsCommand } from "./limits.ts";
 import { command as lookalikeCommand } from "./lookalike.ts";
 import { command as lookupCommand } from "./lookup.ts";
+import { command as networkCommand } from "./network.ts";
+import { command as opsCommand } from "./ops.ts";
 import { command as originsCommand } from "./origins.ts";
 import { command as planCommand } from "./plan.ts";
 import { command as preferencesCommand } from "./preferences.ts";
 import { command as schemaCommand } from "./schema.ts";
 import { command as sdksCommand } from "./sdks.ts";
 import { command as sourcesCommand } from "./sources.ts";
+import { command as supportCommand } from "./support.ts";
 import { command as tokensCreateAgentCommand } from "./tokens-create-agent.ts";
 import { command as versionCommand } from "./version.ts";
 import { command as vocabularyCommand } from "./vocabulary.ts";
@@ -37,14 +46,17 @@ import { command as webhooksCommand } from "./webhooks.ts";
 
 /** Every command file's `command` (one or several), by file name. */
 export const COMMAND_LIST: Command[] = [
+  accountCommand,
   apiCommand,
   aspectsCommand,
   authCommand,
+  catalogMaturityCommand,
   changelogCommand,
   completionCommand,
   configCommand,
   configfileCommand,
   deprecationsCommand,
+  destinationLogCommand,
   devCommand,
   doctorCommand,
   dsrCommand,
@@ -52,19 +64,25 @@ export const COMMAND_LIST: Command[] = [
   flagsCommand,
   generateCommand,
   historyCommand,
+  identityKindsCommand,
+  identityCommand,
   importCommand,
   initCommand,
+  integrationsCommand,
   interestsCommand,
   jobsCommand,
   limitsCommand,
   lookalikeCommand,
   lookupCommand,
+  networkCommand,
+  opsCommand,
   originsCommand,
   planCommand,
   preferencesCommand,
   schemaCommand,
   sdksCommand,
   sourcesCommand,
+  supportCommand,
   tokensCreateAgentCommand,
   versionCommand,
   vocabularyCommand,
