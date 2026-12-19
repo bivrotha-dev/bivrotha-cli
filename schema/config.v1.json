@@ -1458,6 +1458,16 @@
               }
             }
           },
+          "soldRetentionDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365,
+            "description": "Days a sold or ended item stays as a tombstone (readable, usable as an anchor, never recommended) before the catalog job deletes it. Default 90."
+          },
+          "stockFromEvents": {
+            "type": "boolean",
+            "description": "Default false. When true, a server-authenticated purchase, order_completed or inventory_sold event lowers the stock of the items it names; an item at stock 0 becomes sold."
+          },
           "sellScore": {
             "type": "object",
             "description": "Sell-through score (MK-38): a per-catalog model of each item's chance to sell within horizonDays. Off by default; trained weekly once the catalog has 500 listed items with sales.",

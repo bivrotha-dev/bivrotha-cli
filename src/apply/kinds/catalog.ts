@@ -14,11 +14,20 @@ const body = (d: Item) => ({
   description: d.description ?? "",
   ...(d.vector ? { vector: d.vector } : {}),
   ...(d.sellScore === undefined ? {} : { sellScore: sellScore(d.sellScore) }),
+  // RC-21, RC-23: left out keeps the stored value
+  ...(d.soldRetentionDays === undefined ? {} : { soldRetentionDays: d.soldRetentionDays }),
+  ...(d.stockFromEvents === undefined ? {} : { stockFromEvents: d.stockFromEvents }),
 });
 
 export const kind = {
   key: byName,
-  compare: ["description", "vector", "sellScore"],
+  compare: [
+    "description",
+    "vector",
+    "sellScore",
+    "soldRetentionDays",
+    "stockFromEvents",
+  ],
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "catalogs")).map((r) => {
       // the API adds a coverage count to the declared vector space: it is not config
@@ -73,6 +82,18 @@ export const schema = {
           dimensions: { type: "integer", minimum: 8, maximum: 1024 },
           metric: { type: "string", enum: ["cosine", "dot", "l2"] },
         },
+      },
+      soldRetentionDays: {
+        type: "integer",
+        minimum: 1,
+        maximum: 365,
+        description:
+          "Days a sold or ended item stays as a tombstone (readable, usable as an anchor, never recommended) before the catalog job deletes it. Default 90.",
+      },
+      stockFromEvents: {
+        type: "boolean",
+        description:
+          "Default false. When true, a server-authenticated purchase, order_completed or inventory_sold event lowers the stock of the items it names; an item at stock 0 becomes sold.",
       },
       sellScore: {
         type: "object",

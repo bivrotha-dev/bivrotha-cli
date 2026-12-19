@@ -63,6 +63,7 @@ export const resource: Resource = {
     '(--data \'{"id":..,"title":..}\'); list pages with --cursor; ' +
     "--fields vector also returns each item's vector; create/update --file items.ndjson upserts a file of items (one JSON object per line, 1000 a call); " +
     "replace --file items.json swaps the whole catalog (replace session: nothing is deleted until commit); " +
+    "status (active, reserved, sold, ended) and soldAt: a sold or ended item stays readable and works as a similar anchor until the catalog's soldRetentionDays pass, but is never recommended; a create/update without status puts it back to active, patch changes only the status; " +
     "create/update replace each item (omitted fields are cleared), patch changes only the fields you send (null clears, unknown ids come back in notFound); " +
     "bulk loads from a file url: `bivrotha catalog-imports`",
 };
