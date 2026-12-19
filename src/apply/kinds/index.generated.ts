@@ -3,6 +3,7 @@
 // biome-ignore-all assist/source/organizeImports: generated, in registry order
 import type { Adapter } from "./_lib.ts";
 import { kind as propertiesKind } from "./properties.ts";
+import { kind as orgKind } from "./org.ts";
 import { kind as sourcesKind } from "./sources.ts";
 import { kind as destinationsKind } from "./destinations.ts";
 import { kind as audiencesKind } from "./audiences.ts";
@@ -35,6 +36,7 @@ import { kind as handoffKind } from "./handoff.ts";
 /** Every config kind, in apply order (`order`, then file name). */
 export const adapters = {
   properties: propertiesKind,
+  org: orgKind,
   sources: sourcesKind,
   destinations: destinationsKind,
   audiences: audiencesKind,

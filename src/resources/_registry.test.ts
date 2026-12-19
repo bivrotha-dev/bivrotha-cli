@@ -63,6 +63,7 @@ const RESOURCE_NAMES = [
 ];
 const KIND_NAMES = [
   "properties",
+  "org",
   "sources",
   "destinations",
   "audiences",
