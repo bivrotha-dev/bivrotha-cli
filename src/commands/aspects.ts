@@ -7,7 +7,7 @@ import type { Env } from "./env.ts";
 export const ASPECTS_HELP = `bivrotha aspects list [--search q] [--domain d1,d2] [--sensitivity s] [--sort f] [--limit n] [--all]
 bivrotha aspects search <q> [--all]
 bivrotha aspects domains
-bivrotha aspects show <key> [--depth 1|2]
+bivrotha aspects show <key> [--depth 1|2]   includes filledBy: sent, derived (from) or counted (event, agg)
 bivrotha aspects relations <key> [--depth 1|2]   incoming and outgoing relations
 bivrotha aspects override set <key> [--disabled] [--label l] [--purposes a,b] [--explicit-consent true|false]
 bivrotha aspects override clear <key>
