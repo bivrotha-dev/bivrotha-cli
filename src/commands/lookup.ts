@@ -450,9 +450,17 @@ export async function consent(e: Env): Promise<unknown> {
     const deny = a.all.get("--deny") ?? [];
     // CS-4: --gpc stores the person's Global Privacy Control signal, --no-gpc clears it
     const gpc = a.flags.has("--gpc") ? true : a.flags.has("--no-gpc") ? false : undefined;
-    if (!ps.length && !deny.length && gpc === undefined)
+    // CS-62: --age-band stores the person's band (server key only); --guardian-ref and
+    // --guardian-method record a parent's answer as a parental receipt
+    const band = str(a, "--age-band");
+    if (band && !["under_13", "13_15", "16_17", "adult", "unknown"].includes(band))
+      throw usage("--age-band is under_13, 13_15, 16_17, adult or unknown");
+    const gRef = str(a, "--guardian-ref");
+    const gMethod = str(a, "--guardian-method");
+    if (!!gRef !== !!gMethod) throw usage("--guardian-ref and --guardian-method go together");
+    if (!ps.length && !deny.length && gpc === undefined && !band)
       throw usage(
-        "bivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny advertising] [--gpc|--no-gpc] [--region CA-QC] [--scope property|org] [--wait [--timeout 5]]",
+        "bivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny advertising] [--gpc|--no-gpc] [--age-band 13_15 [--guardian-ref g-77 --guardian-method email]] [--region CA-QC] [--scope property|org] [--wait [--timeout 5]]",
       );
     // The edge takes grant/deny lists (or a purposes map); a purposes array is rejected.
     // --sign-key <pem> --kid <kid> signs the write (CS-23): it answers verified "pending".
@@ -461,6 +469,8 @@ export async function consent(e: Env): Promise<unknown> {
       body: {
         ...(ps.length || deny.length ? { grant: ps, deny } : {}),
         ...(gpc === undefined ? {} : { gpc }),
+        ...(band ? { ageBand: band } : {}),
+        ...(gRef && gMethod ? { guardian: { ref: gRef, method: gMethod } } : {}),
         ...(str(a, "--notice") ? { noticeVersion: str(a, "--notice") } : {}),
         ...(str(a, "--region") ? { region: str(a, "--region") } : {}),
         ...(scope ? { scope } : {}),

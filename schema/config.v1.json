@@ -1824,6 +1824,15 @@
                 "verifyConsentRef": {
                   "type": "boolean",
                   "default": false
+                },
+                "ageOfConsent": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 12,
+                  "maximum": 18,
+                  "description": "Below this age a person needs a parental receipt for every purpose that needs consent (CS-62). null or absent: the built-in table (a country's own age, 16 where it lists none)."
                 }
               }
             }
