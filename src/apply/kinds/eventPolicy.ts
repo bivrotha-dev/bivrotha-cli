@@ -4,6 +4,17 @@ import { type Adapter, eventPolicyView, perProperty } from "./_lib.ts";
 export const order = 240;
 
 // EV-5 / EV-13: PII mode, schema mode, sampling and daily budgets per property.
+/** The event policy with the API's defaults, the PII guard (EV-65, EV-66) included. */
+const view = (d: Record<string, unknown>) => ({
+  ...eventPolicyView(d),
+  piiRules: d.piiRules ?? [],
+  piiAllow: d.piiAllow ?? [],
+  piiKinds: d.piiKinds ?? {},
+  // null = the default parameter list, [] = no stripping
+  urlStripParams: d.urlStripParams ?? null,
+  piiSubjectIds: d.piiSubjectIds ?? "warn",
+});
+
 export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)", {
   // A property that never saved a policy answers the defaults with isDefault: nothing live.
   read: (doc) =>
@@ -17,18 +28,23 @@ export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)
           unknownEvents: doc.unknownEvents ?? null,
           unregisteredFields: doc.unregisteredFields ?? null,
           oversize: doc.oversize ?? "reject",
+          piiRules: doc.piiRules ?? [],
+          piiAllow: doc.piiAllow ?? [],
+          piiKinds: doc.piiKinds ?? {},
+          urlStripParams: doc.urlStripParams ?? null,
+          piiSubjectIds: doc.piiSubjectIds ?? "warn",
           rules: doc.rules ?? {},
           clockSkew: doc.clockSkew ?? {},
         },
-  body: (d) => eventPolicyView(d),
-  view: (d) => ({ ...d, ...eventPolicyView(d) }),
+  body: (d) => view(d),
+  view: (d) => ({ ...d, ...view(d) }),
 }) satisfies Adapter;
 
 /** JSON Schema of the `eventPolicy` key of the config file (schema/config.v1.json is generated from these). */
 export const schema = {
   type: "array",
   description:
-    "The event policy of one property (EV-5, EV-13): PUT /events/policy?propertyId= replaces it. Omitted fields take the API defaults (warn, redact, v1, 1800 s session timeout, no rules).",
+    "The event policy of one property (EV-5, EV-13): PUT /events/policy?propertyId= replaces it. Omitted fields take the API defaults (warn, redact, v1, 1800 s session timeout, no rules, no PII rules, the default URL parameter list).",
   items: {
     type: "object",
     anyOf: [
@@ -89,6 +105,54 @@ export const schema = {
         enum: ["reject", "truncate"],
         description:
           "What to do with a string over 4096 characters (EV-43): reject the event (default) or cut the string and warn (receipt rule truncated).",
+      },
+      piiRules: {
+        type: "array",
+        description:
+          "Your own PII patterns (EV-65), at most 20: a match reports as pii:<name> and acts by the rule's own action. RE2 syntax: no lookaround, no backreferences.",
+        maxItems: 20,
+        items: {
+          type: "object",
+          required: ["name", "pattern", "action"],
+          additionalProperties: false,
+          properties: {
+            name: { type: "string", pattern: "^[a-z][a-z0-9_]{0,31}$" },
+            pattern: { type: "string", minLength: 1, maxLength: 256 },
+            action: { enum: ["off", "flag", "redact", "block"] },
+          },
+        },
+      },
+      piiAllow: {
+        type: "array",
+        description:
+          "Field paths the PII guard skips (EV-65), at most 200: attributes.support_email, attributes.items[].contact, context.pageUrl, eventName. * matches one segment.",
+        maxItems: 200,
+        items: { type: "string" },
+      },
+      piiKinds: {
+        type: "object",
+        description:
+          "Per-kind action that overrides piiMode (EV-65): redact secrets while only flagging emails.",
+        additionalProperties: false,
+        properties: {
+          email: { enum: ["off", "flag", "redact", "block"] },
+          phone: { enum: ["off", "flag", "redact", "block"] },
+          card: { enum: ["off", "flag", "redact", "block"] },
+          secret: { enum: ["off", "flag", "redact", "block"] },
+          ip: { enum: ["off", "flag", "redact", "block"] },
+        },
+      },
+      urlStripParams: {
+        type: ["array", "null"],
+        description:
+          "Query and fragment parameters removed from context.pageUrl and context.referrer (EV-66), at most 50, case-insensitive. null = the default list (email, e-mail, token, code, key, password, auth, access_token, id_token, session); [] turns it off.",
+        maxItems: 50,
+        items: { type: "string", minLength: 1, maxLength: 100 },
+      },
+      piiSubjectIds: {
+        enum: ["warn", "block"],
+        description:
+          "What a PII-shaped subject.accountId or propertyIdScoped does (EV-66): warn (default) or refuse the event.",
       },
       rules: {
         type: "object",
