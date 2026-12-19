@@ -19,7 +19,7 @@ export const command: Command = {
     if (has(e.args, "--breaking")) q.set("breaking", "true");
     const since = str(e.args, "--since");
     if (since) q.set("since", since);
-    const url = `${e.ctx().apiUrl}/api/v1/changelog${q.size ? `?${q}` : ""}`;
+    const url = `${e.ctx().apiUrl}/api/v1/changelog${q.toString() ? `?${q}` : ""}`;
     let res: Awaited<ReturnType<typeof e.fetch>>;
     try {
       res = await e.fetch(url, { headers: { "user-agent": "bivrotha-cli" } });

@@ -12,8 +12,8 @@ const secrets: Secrets = {
 };
 const items = [
   {
-    id: "crm.brevo",
-    name: "Brevo",
+    id: "crm.example",
+    name: "Example CRM",
     category: "crm",
     maturity: "ga",
     apiVersion: "v3",

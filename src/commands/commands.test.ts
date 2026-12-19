@@ -937,7 +937,7 @@ describe("run (CLI-10, CLI-16)", () => {
     const file = `${dir}/ev.ndjson`;
     writeFileSync(file, '{"event":"a","subject":"u1"}\n{"event":"b","subject":"u1"}\n');
     const o = io();
-    const args = ["events", "import", file, "--atomic", "--json", "--quiet"];
+    const args = ["events", "import", file, "--atomic", "--json"];
     expect(await run(args, o.io, { ...deps, env, fetch: f })).toBe(0);
     expect(calls[0]?.url).toMatch(/\/v1\/batch\?atomic=1$/);
     expect(JSON.parse(o.o.join(""))).toEqual({

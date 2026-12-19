@@ -60,9 +60,7 @@ const HEAD =
   "// Generated from the Bivrotha tracking plan. Do not edit; re-run `bivrotha generate`.";
 
 const registerBlocks = (pkgs: string[], member: string) =>
-  pkgs.map(
-    (p) => `declare module ${lit(p)} {\n  interface Register {\n    ${member};\n  }\n}\n`,
-  );
+  pkgs.map((p) => `declare module ${lit(p)} {\n  interface Register {\n    ${member};\n  }\n}\n`);
 
 /**
  * The declaration-merging file (`--format ts-augment`): `Events`, a type alias of event name to
@@ -133,9 +131,7 @@ export function emitZod(schemas: Schema[]): string {
     const t = zodType({ ...s, type: "object" }, "");
     out.push(`export const ${pascal(s.title ?? "Event")} = ${t};`, "");
   }
-  const rows = schemas.map(
-    (s) => `  ${tsKey(s.title ?? "event")}: ${pascal(s.title ?? "Event")},`,
-  );
+  const rows = schemas.map((s) => `  ${tsKey(s.title ?? "event")}: ${pascal(s.title ?? "Event")},`);
   out.push(`export const schemas = {\n${rows.join("\n")}\n} as const;`, "");
   return out.join("\n");
 }
