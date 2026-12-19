@@ -16,7 +16,7 @@ bivrotha revert <kind> <id> <n> [--approval=<approval id>] [--confirm-env prod]
   revert <kind> <id> <n>     puts version n back through the resource's own write route with your
                              credentials (permissions, approvals and config locks apply); it is a
                              new version. --approval sends x-config-approval for a sensitive kind.
-  kinds: flags, audiences, destinations, consent, eventPolicy, sdkConfig, memberPolicy,
+  kinds: flags, audiences, destinations (by id), consent, eventPolicy, sdkConfig, memberPolicy,
   recommendationSlots, computedTraits, connectors, handoff, journeys, schemas, identityRules,
   transformations`;
 
