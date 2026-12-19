@@ -1250,6 +1250,74 @@
         }
       }
     },
+    "retention": {
+      "type": "array",
+      "description": "Event retention policies (CON-8, CS-54): PUT /retention per item. An event is deleted once older than the shortest policy that matches it; a policy can only shorten the event window (GET /retention `maxDays`, 395 by default), so more days are refused at plan time. An item is identified by its scope (eventName, purpose, property, region); `days` is the only field compared.",
+      "items": {
+        "type": "object",
+        "required": [
+          "days"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "eventName"
+            ]
+          },
+          {
+            "required": [
+              "purpose"
+            ]
+          },
+          {
+            "required": [
+              "property"
+            ]
+          },
+          {
+            "required": [
+              "propertyId"
+            ]
+          },
+          {
+            "required": [
+              "region"
+            ]
+          }
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Display name in the plan; defaults to the scope."
+          },
+          "eventName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "purpose": {
+            "type": "string",
+            "description": "One of personalization, analytics, advertising, recommendations, measurement, research, security, clean_room (or its PURPOSE_ form)."
+          },
+          "property": {
+            "$ref": "#/$defs/propertyRef"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "region": {
+            "type": "string",
+            "description": "Where the visitor was (the location stamped on the event): a group (EU, EEA, UK), a country (DE) or a subdivision (CA-QC). Not the storage cell."
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
     "sdkConfig": {
       "type": "array",
       "description": "The SDK remote config document of one property (WEB-14): PUT /sdk-config?propertyId= replaces it. Prod properties need --confirm-env prod.",

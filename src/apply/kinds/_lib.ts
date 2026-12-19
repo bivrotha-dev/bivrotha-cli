@@ -49,6 +49,11 @@ export interface Adapter {
   writeOnly?: string[];
   /** Desired value in the live representation (destinations list config values as sha256 digests). */
   view?(d: Item): Item;
+  /**
+   * One plan line about what a create or update would do beyond the diff (the events a retention
+   * policy would delete); null for nothing to say. Must not change anything.
+   */
+  note?(ctx: Ctx, d: Item): Promise<string | null>;
   /** Writes need the endpoint another workstream ships; a 404 on list says so instead of failing obscurely. */
   pending?: string;
 }

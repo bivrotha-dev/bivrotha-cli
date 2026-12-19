@@ -8,6 +8,7 @@ import {
   fetchPolicy,
   fetchState,
   findApproval,
+  planNotes,
   planWithState,
   recordState,
   requestApproval,
@@ -19,8 +20,9 @@ import { type Change, comparedFields, formatPlan, planDigest } from "./plan.ts";
 import { stringifyYaml } from "./yaml.ts";
 
 /**
- * `bivrotha plan|apply|approval` (config as code, CFG-1..8). Exit codes (args.ts EXIT): 0 ok,
- * 1 error, 2 changes (--detailed-exitcode), 7 approval needed.
+ * `bivrotha plan|apply|approval` (config as code, CFG-1..8). `apply --dry-run` prints the plan
+ * and applies nothing. Exit codes (args.ts EXIT): 0 ok, 1 error, 2 changes (--detailed-exitcode),
+ * 7 approval needed.
  */
 
 export interface IO {
@@ -221,6 +223,8 @@ export async function runConfig(
         2,
       )}\n`,
     );
+  // What the changes would do beyond the diff (the events a retention policy would delete).
+  const notes = await planNotes(p.api, p.changes);
   const md = opt(rest, "--markdown");
   if (md)
     writeFileSync(
@@ -244,12 +248,14 @@ export async function runConfig(
           approval: p.sens.length
             ? { required: true, id: approved?.id ?? null }
             : { required: false },
+          ...(notes.length ? { notes } : {}),
         },
         mode,
       ),
     );
   else {
     io.out(formatPlan(p.changes));
+    if (notes.length) io.out(`${notes.map((n) => `  ${n}`).join("\n")}\n`);
     if (approvalNote) io.out(`${approvalNote}\n`);
   }
   if (p.drifted.length && p.onDrift === "fail") {
@@ -262,6 +268,8 @@ export async function runConfig(
     );
 
   if (cmd === "plan") return rest.includes("--detailed-exitcode") && p.changes.length ? 2 : 0;
+  // `apply --dry-run` stops here: the plan and its notes are printed, nothing is written.
+  if (rest.includes("--dry-run")) return 0;
 
   if (p.sens.length && !approved) {
     io.err(
