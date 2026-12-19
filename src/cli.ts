@@ -74,13 +74,17 @@ bivrotha preferences list|update|delete ...      the definitions (preference-def
     "bivrotha audience members <audienceId> [--subject s] [--purpose p] [--limit n] [--cursor c]",
   consent:
     "bivrotha consent get <subject>\nbivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny p] [--notice v] [--region EU]\nbivrotha consent revoke <subject> [--purpose p] [--erase]",
-  query: `bivrotha query series <event> [--grain hour|day] [--from 7d] [--to now]
-bivrotha query funnel signup,activate,purchase [--window 86400] [--from 30d]
-bivrotha query retention [--from 2026-12-01] [--limit cohorts]
+  query: `bivrotha query series <event> [--grain hour|day] [--from 7d] [--to now] [--by dim]
+bivrotha query funnel signup,activate,purchase [--window 86400] [--from 30d] [--by dim]
+bivrotha query retention [--from 2026-12-01] [--limit cohorts] [--by dim]
+bivrotha query paths <event> [--direction next|prev] [--steps 1..3] [--limit n] [--by dim]
 bivrotha query breakdown [<event>] --by country|attr.plan|flag.key [--measure count|uniques]
 bivrotha query content [<click event>] [--key post_id] [--conversion purchase] [--segments id,..]
-bivrotha query json '{"event":"purchase","groupBy":["utm_source"],"measure":{"sum":"revenue"}}' | --file q.json
-  Output: --output table|json|csv|yaml. Times: ISO 8601 or relative (90m, 24h, 7d).`,
+bivrotha query json '{"kind":"funnel","steps":["signup","purchase"],"by":"utm_source"}' | --file q.json
+  Scope, on every subcommand: --property id[,id] (repeatable), --audience id,
+  --filter dim:op:value (repeatable; op eq|neq|in|contains|gt|lt, or dim:exists).
+  Output: --output table|json|csv|yaml. Times: ISO 8601 or relative (90m, 24h, 7d).
+  Prints "data up to <time>" on stderr: how fresh the answer is.`,
   plan: `bivrotha plan <config.yaml> [--env <name>] [--var k=v]... [--prune] [--on-drift overwrite|adopt|fail]
            [--detailed-exitcode] [--json] [--markdown <file>] [--target kind[/name]]...
            [--out plan.json]
@@ -138,7 +142,7 @@ Data
   profile get|changes|alias, group list|get|set|delete, recommend, flags eval, audience members,
   lookalike query|score|config|seeds|backtest, aspects list|search|show|relations|override,
   consent get|set|revoke, preferences get|history|set|clear,
-  query series|funnel|retention|breakdown|content|json
+  query series|funnel|retention|paths|breakdown|content|json
 Resources (list|get|create|update|delete, plus actions)
   ${RESOURCES.map((r) => r.name).join(", ")}
   schemas vocabulary install [version] [--merge], keys rotate|revoke <id>, tokens revoke <id>, properties verify <id>, destinations test <id>,

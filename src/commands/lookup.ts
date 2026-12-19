@@ -181,57 +181,147 @@ export function instant(v: string | undefined, fallback: number, now = Date.now(
   return d.toISOString();
 }
 
-const QUERY_USAGE = "bivrotha query series|funnel|retention|breakdown|content|json";
+const QUERY_USAGE = "bivrotha query series|funnel|retention|paths|breakdown|content|json";
 
-/** `query series|funnel|retention|breakdown|content|json` (CLI-7, AN-1..AN-4). Output follows --output (table/json/csv). */
+/** `--filter dim:op:value` (repeatable): `country:eq:DE`, `utm_source:in:google,bing`, `attr.price:gt:10`, `attr.plan:exists`. */
+function filterOf(v: string): Record<string, unknown> {
+  const [dim, op, ...rest] = v.split(":");
+  const raw = rest.join(":");
+  if (!dim || !op || (op === "exists") !== (rest.length === 0))
+    throw usage("--filter dim:op:value (op eq|neq|in|contains|gt|lt), or dim:exists");
+  if (op === "exists") return { dim, op };
+  const value = op === "in" ? raw.split(",") : op === "gt" || op === "lt" ? Number(raw) : raw;
+  return { dim, op, value };
+}
+
+/** The scope flags every `query` subcommand takes: `--property id[,id]` (repeatable), `--audience id`, `--filter`. */
+function scopeFlags(a: Env["args"]) {
+  const property = (a.all.get("--property") ?? []).join(",");
+  const filters = (a.all.get("--filter") ?? []).map(filterOf);
+  return {
+    ...(property ? { propertyId: property } : {}),
+    ...(str(a, "--audience") ? { audienceId: str(a, "--audience") } : {}),
+    ...(filters.length ? { filters } : {}),
+  };
+}
+
+/** Says on stderr how fresh an enveloped answer is, so stdout stays the data. */
+function freshness(e: Env, out: unknown): void {
+  const m = (out as { meta?: Record<string, unknown> } | null)?.meta;
+  if (!m) return;
+  const notes = [
+    m.partial ? "the last buckets are still filling" : "",
+    m.rowsTruncated ? "rows cut by the limit" : "",
+  ];
+  e.io.err(
+    `data up to ${m.rolledUpTo ?? m.asOf}${notes
+      .filter(Boolean)
+      .map((n) => `; ${n}`)
+      .join("")}\n`,
+  );
+}
+
+/**
+ * `query series|funnel|retention|paths|breakdown|content|json` (CLI-7, AN-1..AN-4). Output follows
+ * --output (table/json/csv). Every call asks for the envelope (`{ rows, meta }`) and prints
+ * `data up to <time>` on stderr.
+ */
 export async function query(e: Env): Promise<unknown> {
   const a = e.args;
   const kind = need(a, 1, QUERY_USAGE);
   const c = client(e.ctx(), e.fetch);
   const from = instant(str(a, "--from"), 7 * DAY);
   const to = instant(str(a, "--to"), 0);
+  const scope = scopeFlags(a);
+  const ask = async (
+    method: string,
+    path: string,
+    query: Record<string, string | undefined>,
+    body?: unknown,
+  ) => {
+    const out = await c.mgmt(method, path, {
+      query: { ...query, envelope: "1" },
+      ...(body === undefined ? {} : { body }),
+    });
+    freshness(e, out);
+    return out;
+  };
+  /** A GET route: the scope goes in the query string, filters as JSON. */
+  const get = (path: string, query: Record<string, string | undefined>) => {
+    const { filters, ...ids } = scope;
+    return ask("GET", path, {
+      ...query,
+      ...ids,
+      ...(filters ? { filters: JSON.stringify(filters) } : {}),
+    });
+  };
   if (kind === "series") {
     const event = str(a, "--event") ?? a.pos[2];
     if (!event)
       throw usage("bivrotha query series <event> [--grain hour|day] [--from 7d] [--to now]");
     const grain = str(a, "--grain") ?? "day";
     if (!["h", "d", "hour", "day"].includes(grain)) throw usage("--grain is hour or day");
-    return c.mgmt("GET", "analytics/series", { query: { event, grain, from, to } });
+    return get("analytics/series", { event, grain, from, to, by: str(a, "--by") });
   }
   if (kind === "funnel") {
     const steps = (str(a, "--steps") ?? a.pos.slice(2).join(",")).split(",").filter(Boolean);
     if (steps.length < 2 || steps.length > 5)
-      throw usage("bivrotha query funnel step1,step2[,..5] [--window 86400]");
-    return c.mgmt("GET", "analytics/funnel", {
-      query: { steps: steps.join(","), from, to, windowSeconds: str(a, "--window") },
+      throw usage("bivrotha query funnel step1,step2[,..5] [--window 86400] [--by dim]");
+    return get("analytics/funnel", {
+      steps: steps.join(","),
+      from,
+      to,
+      windowSeconds: str(a, "--window"),
+      by: str(a, "--by"),
     });
   }
   if (kind === "retention")
-    return c.mgmt("GET", "analytics/retention", {
-      query: { from: from.slice(0, 10), cohorts: str(a, "--limit") },
+    return get("analytics/retention", {
+      from: from.slice(0, 10),
+      cohorts: str(a, "--limit"),
+      by: str(a, "--by"),
     });
+  if (kind === "paths") {
+    const event = str(a, "--event") ?? a.pos[2];
+    if (!event)
+      throw usage(
+        "bivrotha query paths <event> [--direction next|prev] [--steps 1..3] [--limit n] [--by dim]",
+      );
+    return get("analytics/paths", {
+      event,
+      direction: str(a, "--direction"),
+      steps: str(a, "--steps"),
+      limit: str(a, "--limit"),
+      from,
+      to,
+      by: str(a, "--by"),
+    });
+  }
   if (kind === "breakdown") {
     const by = str(a, "--by");
     if (!by)
       throw usage(
         "bivrotha query breakdown [<event>] --by country|attr.plan|flag.key [--measure count|uniques]",
       );
-    return c.mgmt("GET", "analytics/breakdown", {
-      query: { event: str(a, "--event") ?? a.pos[2], by, measure: str(a, "--measure"), from, to },
+    return get("analytics/breakdown", {
+      event: str(a, "--event") ?? a.pos[2],
+      by,
+      measure: str(a, "--measure"),
+      from,
+      to,
     });
   }
   if (kind === "content")
-    // Best content by audience; default range 30 days like the route.
-    return c.mgmt("GET", "analytics/content", {
-      query: {
-        event: str(a, "--event") ?? a.pos[2],
-        contentKey: str(a, "--key"),
-        conversion: str(a, "--conversion"),
-        segments: str(a, "--segments"),
-        limit: str(a, "--limit"),
-        from: str(a, "--from") ? from : instant(undefined, 30 * DAY),
-        to,
-      },
+    // Best content by audience; default range 30 days like the route. It takes one property and no filters.
+    return ask("GET", "analytics/content", {
+      event: str(a, "--event") ?? a.pos[2],
+      contentKey: str(a, "--key"),
+      conversion: str(a, "--conversion"),
+      segments: str(a, "--segments"),
+      limit: str(a, "--limit"),
+      from: str(a, "--from") ? from : instant(undefined, 30 * DAY),
+      to,
+      propertyId: scope.propertyId,
     });
   if (kind === "json" || kind === "sql") {
     // `sql` is the old name; there is no SQL endpoint, the JSON query (POST /analytics/query) replaces it.
@@ -251,7 +341,16 @@ export async function query(e: Env): Promise<unknown> {
         EXIT.USAGE,
       );
     }
-    return c.mgmt("POST", "analytics/query", { body: { from, to, ...body } });
+    const { propertyId, ...rest } = scope;
+    const flags = {
+      ...rest,
+      ...(propertyId ? { propertyId: propertyId.split(",") } : {}),
+      ...(str(a, "--by") ? { by: str(a, "--by") } : {}),
+    };
+    // retention and ltv count cohort days from `from`; the other kinds take the range
+    const range =
+      body.kind === "retention" || body.kind === "ltv" ? { from: from.slice(0, 10) } : { from, to };
+    return ask("POST", "analytics/query", {}, { ...range, ...flags, ...body });
   }
   throw usage(QUERY_USAGE);
 }
