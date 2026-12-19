@@ -9,6 +9,7 @@ import { command as apiCommand } from "./api.ts";
 import { command as appClientsCommand } from "./appClients.ts";
 import { command as aspectsCommand } from "./aspects.ts";
 import { command as authCommand } from "./auth.ts";
+import { command as billingUsageCommand } from "./billing-usage.ts";
 import { command as billingCommand } from "./billing.ts";
 import { command as catalogMaturityCommand } from "./catalog-maturity.ts";
 import { command as changelogCommand } from "./changelog.ts";
@@ -17,6 +18,7 @@ import { command as configCommand } from "./config.ts";
 import { command as configfileCommand } from "./configfile.ts";
 import { command as connectorsBackfillCommand } from "./connectors-backfill.ts";
 import { command as deprecationsCommand } from "./deprecations.ts";
+import { command as destinationFlowCommand } from "./destination-flow.ts";
 import { command as destinationLogCommand } from "./destination-log.ts";
 import { command as destinationPreviewCommand } from "./destination-preview.ts";
 import { command as devCommand } from "./dev.ts";
@@ -76,6 +78,7 @@ export const COMMAND_LIST: Command[] = [
   appClientsCommand,
   aspectsCommand,
   authCommand,
+  billingUsageCommand,
   billingCommand,
   catalogMaturityCommand,
   changelogCommand,
@@ -84,6 +87,7 @@ export const COMMAND_LIST: Command[] = [
   configfileCommand,
   connectorsBackfillCommand,
   deprecationsCommand,
+  destinationFlowCommand,
   destinationLogCommand,
   destinationPreviewCommand,
   devCommand,

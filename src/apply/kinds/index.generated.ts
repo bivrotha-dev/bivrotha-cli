@@ -5,6 +5,7 @@ import type { Adapter } from "./_lib.ts";
 import { kind as propertiesKind } from "./properties.ts";
 import { kind as propertyOriginsKind } from "./propertyOrigins.ts";
 import { kind as propertyAppClientsKind } from "./propertyAppClients.ts";
+import { kind as propertyWriteProofKind } from "./propertyWriteProof.ts";
 import { kind as orgKind } from "./org.ts";
 import { kind as sourcesKind } from "./sources.ts";
 import { kind as destinationsKind } from "./destinations.ts";
@@ -19,6 +20,7 @@ import { kind as connectorsKind } from "./connectors.ts";
 import { kind as catalogKind } from "./catalog.ts";
 import { kind as recommendationSlotsKind } from "./recommendationSlots.ts";
 import { kind as catalogFeedsKind } from "./catalogFeeds.ts";
+import { kind as monitorsKind } from "./monitors.ts";
 import { kind as identityRulesKind } from "./identityRules.ts";
 import { kind as memberPolicyKind } from "./memberPolicy.ts";
 import { kind as preferenceCentreKind } from "./preferenceCentre.ts";
@@ -52,6 +54,7 @@ export const adapters = {
   properties: propertiesKind,
   propertyOrigins: propertyOriginsKind,
   propertyAppClients: propertyAppClientsKind,
+  propertyWriteProof: propertyWriteProofKind,
   org: orgKind,
   sources: sourcesKind,
   destinations: destinationsKind,
@@ -66,6 +69,7 @@ export const adapters = {
   catalog: catalogKind,
   recommendationSlots: recommendationSlotsKind,
   catalogFeeds: catalogFeedsKind,
+  monitors: monitorsKind,
   identityRules: identityRulesKind,
   memberPolicy: memberPolicyKind,
   preferenceCentre: preferenceCentreKind,

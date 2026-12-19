@@ -42,7 +42,7 @@ bivrotha approval approve <id>
 ```
 
 <!-- facts:config-kinds:start -->
-45 config kinds: `include`, `defaults`, `codegen`, `properties`, `propertyOrigins`, `propertyAppClients`, `org`, `sources`, `destinations`, `audiences`, `schemas`, `transformations`, `flags`, `experiments`, `journeys`, `predictions`, `connectors`, `catalog`, `recommendationSlots`, `catalogFeeds`, `identityRules`, `memberPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraits`, `warehouseExports`, `consentGroups`, `consent`, `consentKeys`, `consentCategoryMap`, `retention`, `storeRetention`, `sdkConfig`, `eventPolicy`, `schemaSettings`, `recommend_settings`, `users`, `preferenceDefinitions`, `preferenceTopics`, `handoff`, `identityKinds`, `networkControls`, `profilePanel`, `profileChanges`.
+47 config kinds: `include`, `defaults`, `codegen`, `properties`, `propertyOrigins`, `propertyAppClients`, `org`, `sources`, `destinations`, `audiences`, `schemas`, `transformations`, `flags`, `experiments`, `journeys`, `predictions`, `connectors`, `catalog`, `recommendationSlots`, `catalogFeeds`, `identityRules`, `memberPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraits`, `warehouseExports`, `consentGroups`, `consent`, `consentKeys`, `consentCategoryMap`, `consentScope`, `retention`, `storeRetention`, `sdkConfig`, `eventPolicy`, `schemaSettings`, `recommend_settings`, `users`, `preferenceDefinitions`, `preferenceTopics`, `handoff`, `identityKinds`, `networkControls`, `profilePanel`, `milestones`, `profileChanges`.
 <!-- facts:config-kinds:end -->
 
 Environments overlay with `environments.<env>` or a sibling file `bivrotha.<env>.yaml`. Each apply records what it wrote, so the next plan flags dashboard edits as drift. The JSON Schema ships in this package at `schema/config.v1.json`. Exit codes: 0 ok, 1 error, 2 changes, 7 approval needed. GitHub Action: `bivrotha-dev/bivrotha-action@v1`.
@@ -1015,6 +1015,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `mapping` | ? |
 | `mappings` | ? |
 | `member-policy` | 0.4.0 |
+| `milestones` | ? |
 | `model-preview` | 0.4.0 |
 | `models` | 0.4.0 |
 | `monitors` | 0.4.0 |

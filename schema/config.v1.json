@@ -296,6 +296,49 @@
         }
       }
     },
+    "propertyWriteProof": {
+      "type": "array",
+      "description": "What a property's public-key writes must prove (EV-23) and whether the image pixel accepts a request with no origin (EV-109). A property that is not listed, or that is removed from the list, goes back to origin and false. visitor_token needs visitor tokens enabled on the edge.",
+      "items": {
+        "type": "object",
+        "anyOf": [
+          {
+            "required": [
+              "property"
+            ]
+          },
+          {
+            "required": [
+              "propertyId"
+            ]
+          }
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "property": {
+            "$ref": "#/$defs/propertyRef"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "writeProof": {
+            "enum": [
+              "origin",
+              "monitor",
+              "visitor_token"
+            ],
+            "default": "origin",
+            "description": "origin: the Origin must be an allowed domain. monitor: as origin, and writes that would fail under visitor_token are accepted with a warning and counted. visitor_token: every public-key write needs a valid X-Bivrotha-Visitor token for the event's anonymous id."
+          },
+          "pixelWithoutOrigin": {
+            "type": "boolean",
+            "default": false,
+            "description": "Accept GET /v1/pixel with neither Origin nor Referer (an <img> in an email)."
+          }
+        }
+      }
+    },
     "org": {
       "type": "object",
       "description": "The org's settings kept as code: its notice contacts. A category left out is declared empty, so its notices go to the org owners.",
@@ -479,6 +522,54 @@
           "enabled": {
             "type": "boolean"
           },
+          "changeFilters": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "The object entries of `events` written on their own: {kind, name, key, crosses, direction}.",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "score_moved",
+                    "interest_crossed",
+                    "preference_changed"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "crosses": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "up",
+                    "down",
+                    "either"
+                  ]
+                }
+              }
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only events with these names are delivered; omitted or empty = every event."
+          },
           "propertyIds": {
             "type": "array",
             "items": {
@@ -500,13 +591,6 @@
             },
             "maxItems": 3,
             "description": "Only events of properties in these environments are delivered; omitted or empty = every environment."
-          },
-          "events": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Only events with these names are delivered; omitted or empty = every event."
           },
           "fieldMap": {
             "type": "object",
@@ -803,6 +887,29 @@
             "minimum": 1,
             "maximum": 168,
             "description": "Hours a delivery is retried after it was queued (default 24)."
+          },
+          "health": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "When the destination counts as failing and when it pauses (events are then held up to 72 hours instead of dead-lettered). Left out: failingAfter 20, pauseAfter 200, degradedRate 0.05. Warehouse and streaming destinations never pause.",
+            "properties": {
+              "failingAfter": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              },
+              "pauseAfter": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000,
+                "description": "0 never pauses; at least failingAfter."
+              },
+              "degradedRate": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              }
+            }
           }
         }
       }
@@ -827,6 +934,23 @@
           "kMin": {
             "type": "integer",
             "minimum": 1
+          },
+          "unit": {
+            "enum": [
+              "person",
+              "group"
+            ],
+            "description": "What is evaluated: a person (default) or a group of groupKind (MK-4)."
+          },
+          "groupKind": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "description": "The kind of group; required when unit is group."
+          },
+          "activationRole": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "description": "Group audiences only: the member role the audience is activated to (default owner)."
           }
         }
       }
@@ -2164,6 +2288,18 @@
           "min_examples": {
             "type": "integer",
             "minimum": 1
+          },
+          "unit": {
+            "enum": [
+              "person",
+              "group"
+            ],
+            "description": "What is evaluated: a person (default) or a group of groupKind (MK-4)."
+          },
+          "groupKind": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "description": "The kind of group; required when unit is group."
           }
         }
       }
@@ -2484,6 +2620,148 @@
               "minLength": 1,
               "maxLength": 128
             }
+          }
+        }
+      }
+    },
+    "monitors": {
+      "type": "array",
+      "description": "Monitors (AN-7, RC-89), keyed by name. metric event_volume (the default) alerts when an event drops to zero or spikes; rec_fallback_share, rec_ctr_drop, catalog_stale and rec_fold_late watch recommendation quality and take params. Alerts go to the channels once, when the monitor changes into an alerting state.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "channels"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "event_volume",
+              "rec_fallback_share",
+              "rec_ctr_drop",
+              "catalog_stale",
+              "rec_fold_late"
+            ]
+          },
+          "event": {
+            "type": "string",
+            "description": "event_volume only: the event name watched.",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "propertyId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "target": {
+            "type": "object",
+            "description": "What the monitor watches: {type: event, event}, {type: source, sourceId} or {type: key, keyId}. Required for event_volume (or send event); a recommendation metric takes only a source or key, with silentMinutes."
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "drop_to_zero",
+              "spike",
+              "both",
+              "silent"
+            ]
+          },
+          "factor": {
+            "type": "number",
+            "minimum": 1.1,
+            "maximum": 100
+          },
+          "windowHours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24
+          },
+          "windowMinutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 1440,
+            "multipleOf": 5
+          },
+          "silentMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 5,
+            "maximum": 1440,
+            "description": "Alert when the target has had no event for this long (rule silent, or beside a recommendation metric)."
+          },
+          "activeHours": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "UTC hours {fromHour, toHour} inside which the monitor is checked, for any metric.",
+            "required": [
+              "fromHour",
+              "toHour"
+            ],
+            "properties": {
+              "fromHour": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 23
+              },
+              "toHour": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 23
+              }
+            }
+          },
+          "minBaseline": {
+            "type": "number",
+            "minimum": 0
+          },
+          "params": {
+            "type": "object",
+            "description": "The metric's settings. rec_fallback_share: slot, threshold (0..1), windowHours (1..24), minAnswers (default 100), fallback. rec_ctr_drop: slot, strategy, dropPct (1..100), minShown (default 1000). catalog_stale: catalog, minutes (5..10080). rec_fold_late: minutes (10..1440)."
+          },
+          "channels": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "email",
+                    "webhook"
+                  ]
+                },
+                "to": {
+                  "type": "string",
+                  "format": "email"
+                },
+                "url": {
+                  "type": "string",
+                  "pattern": "^https://"
+                }
+              }
+            }
+          },
+          "paused": {
+            "type": "boolean"
           }
         }
       }
@@ -2872,6 +3150,18 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 366
+          },
+          "unit": {
+            "enum": [
+              "person",
+              "group"
+            ],
+            "description": "What is evaluated: a person (default) or a group of groupKind (MK-4)."
+          },
+          "groupKind": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "description": "The kind of group; required when unit is group."
           }
         }
       }
@@ -3744,6 +4034,17 @@
             ],
             "description": "What a PII-shaped subject.accountId or propertyIdScoped does (EV-66): warn (default) or refuse the event."
           },
+          "neverSample": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Events no sampling rule applies to (EV-67), up to 200 names. null: identify, traits, group and every event with a money revenue field. [] exempts nothing. A rule that gives a listed event a sampleRate is refused (never_sample_conflict).",
+            "maxItems": 200,
+            "items": {
+              "type": "string"
+            }
+          },
           "rules": {
             "type": "object",
             "description": "Event name (or *) -> sampling, daily budget and the event's own schema and PII mode.",
@@ -3760,10 +4061,32 @@
                   "minimum": 0,
                   "maximum": 1
                 },
+                "sampleBy": {
+                  "enum": [
+                    "event",
+                    "subject",
+                    "session"
+                  ],
+                  "description": "What the sample rate hashes (EV-67): the event id (default), the person (subject) or the session. subject keeps a person's events together, so funnels stay whole."
+                },
                 "dailyBudget": {
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 1000000000
+                },
+                "onOverBudget": {
+                  "enum": [
+                    "drop",
+                    "quarantine",
+                    "sample"
+                  ],
+                  "description": "What happens to an event past dailyBudget (EV-68): dropped (default), held in quarantine (up to 5 times the budget, released with POST /events/quarantine/release) or sampled at overBudgetSampleRate. Needs dailyBudget."
+                },
+                "overBudgetSampleRate": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "The share kept with onOverBudget sample (default 0.1)."
                 },
                 "schemaMode": {
                   "enum": [
