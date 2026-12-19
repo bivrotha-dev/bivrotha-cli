@@ -45,7 +45,11 @@ const qs = (q?: Query) => {
 
 export interface Client {
   ctx: Ctx;
-  mgmt(method: string, path: string, opts?: { query?: Query; body?: unknown }): Promise<unknown>;
+  mgmt(
+    method: string,
+    path: string,
+    opts?: { query?: Query; body?: unknown; headers?: Record<string, string> },
+  ): Promise<unknown>;
   edge(method: string, path: string, opts?: { query?: Query; body?: unknown }): Promise<unknown>;
   /** Raw fetch for streaming (events tail). */
   fetch: Fetch;
@@ -102,7 +106,7 @@ export function client(ctx: Ctx, f: Fetch = fetch): Client {
       return go(
         `${ctx.apiUrl}/api/v1/${path.replace(/^\//, "")}${qs(q)}`,
         method,
-        { authorization: `Bearer ${ctx.token}` },
+        { authorization: `Bearer ${ctx.token}`, ...o.headers },
         o.body,
       );
     },
