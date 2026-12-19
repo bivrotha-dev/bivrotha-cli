@@ -184,6 +184,12 @@ const VALUED = new Set([
   "--item-field",
   "--list-version",
   "--found-at",
+  "--subjects-file",
+  "--subjects",
+  "--mode",
+  "--score-delta",
+  "--percentile-delta",
+  "--interest-threshold",
 ]);
 
 export interface Args {

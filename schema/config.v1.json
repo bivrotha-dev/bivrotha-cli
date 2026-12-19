@@ -2900,6 +2900,40 @@
         }
       },
       "additionalProperties": false
+    },
+    "profileChanges": {
+      "type": "object",
+      "description": "What makes the profile change feed record a change (PF-94), one per org: PUT /profiles/changes/settings. score_moved fires for a person's first score, then by scoreMoveMode: delta (the score moved by scoreDelta), band (the percentile band changed) or percentile (the percentile moved by scorePercentileDelta points). A field left out has its default.",
+      "properties": {
+        "interestThreshold": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "An interest crossing it upwards records interest_crossed (default 0.5)."
+        },
+        "scoreDelta": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "scoreMoveMode delta: the score moved by at least this much (default 0.1)."
+        },
+        "scoreMoveMode": {
+          "type": "string",
+          "enum": [
+            "delta",
+            "band",
+            "percentile"
+          ],
+          "description": "What makes a score_moved change (default delta)."
+        },
+        "scorePercentileDelta": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "description": "scoreMoveMode percentile: points of percentile (default 10)."
+        }
+      },
+      "additionalProperties": false
     }
   }
 }
