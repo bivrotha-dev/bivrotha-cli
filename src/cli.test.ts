@@ -265,15 +265,15 @@ describe("exit codes are one table everywhere (DX-8)", () => {
   type Change = { page: string; find: string; replace: string };
 
   /** The docs page after this package's edit list, which tools/docs-apply.mjs folds in at wave close. */
-  const page = async (): Promise<string> => {
-    let text = readFileSync("../../docs/config-as-code.md", "utf8");
+  const page = async (name = "config-as-code.md"): Promise<string> => {
+    let text = readFileSync(`../../docs/${name}`, "utf8");
     const list = "../../docs/_changes/dx-p21.md";
     if (existsSync(list)) {
       // @ts-expect-error a plain .mjs of the monorepo, outside this package
       const { parseChanges } = await import("../../../tools/docs-apply.mjs");
       const changes = parseChanges(readFileSync(list, "utf8"), list) as Change[];
       for (const c of changes)
-        if (c.page === "config-as-code.md") text = text.replace(c.find, c.replace);
+        if (c.page === name) text = text.replace(c.find, c.replace);
     }
     return text;
   };
@@ -286,6 +286,11 @@ describe("exit codes are one table everywhere (DX-8)", () => {
     expect(n.length).toBeGreaterThan(0);
     expect(n.every((x) => x === EXIT.APPROVAL)).toBe(true);
   };
+
+  it("no docs page ties approval to a code other than 7", async () => {
+    const other = /exits?\s*\**[0-6]\**[^\n]{0,60}approval|exit [0-6]:[^\n]{0,40}approval/i;
+    for (const t of [await page(), await page("ai-agents.md")]) expect(t).not.toMatch(other);
+  });
 
   it("names approval next to 7, and no other number, in the help texts", () => {
     onlySeven(HELP);
