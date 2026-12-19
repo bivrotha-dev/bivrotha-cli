@@ -31,7 +31,8 @@ describe("events revenue query", () => {
 
 describe("events list and get (EV-31, EV-34)", () => {
   it("maps list flags to the GET /v1/events query; --all asks for the largest page", () => {
-    const flags = "--status quarantined --name purchase --reason schema: --source shop-web";
+    const flags =
+      "--status quarantined --name purchase --reason schema: --source shop-web --trace-id 4bf92f3577b34da6a3ce929d0e0e4736";
     const range = "--from 2026-12-19T10:00:00Z --to 2026-12-19T11:00:00Z --limit 5";
     const a = parseArgs(["events", "list", ...flags.split(" "), ...range.split(" ")]);
     expect(listQuery(a)).toEqual({
@@ -39,6 +40,7 @@ describe("events list and get (EV-31, EV-34)", () => {
       eventName: "purchase",
       reason: "schema:",
       source: "shop-web",
+      traceId: "4bf92f3577b34da6a3ce929d0e0e4736",
       from: "2026-12-19T10:00:00Z",
       to: "2026-12-19T11:00:00Z",
       limit: "5",
@@ -65,6 +67,7 @@ describe("events list and get (EV-31, EV-34)", () => {
         dropped: ["advertising"],
       },
       warnings: [{ path: "attributes.x", rule: "undeclared" }],
+      traceId: "4bf92f3577b34da6a3ce929d0e0e4736",
       receivedAt: "r",
       processedAt: "p",
       storedAt: "s",
@@ -75,6 +78,7 @@ describe("events list and get (EV-31, EV-34)", () => {
       kept: "analytics",
       dropped: "advertising",
       warnings: "attributes.x:undeclared",
+      traceId: "4bf92f3577b34da6a3ce929d0e0e4736",
       receivedAt: "r",
       processedAt: "p",
       storedAt: "s",
