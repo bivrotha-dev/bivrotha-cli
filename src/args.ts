@@ -95,6 +95,8 @@ const VALUED = new Set([
   "--measure",
   "--notice",
   "--region",
+  "--country",
+  "--subdivision",
   "--strategy",
   "--event-id",
   "--amount",

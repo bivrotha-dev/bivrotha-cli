@@ -763,6 +763,29 @@ describe("run (CLI-10, CLI-16)", () => {
     expect(await run(["consent", "revoke", "u1", "--erase", "--json"], io().io, d)).toBe(0);
     expect(calls[1]?.url).toContain("erase=true");
   });
+  it("consent set --gpc stores only the signal, --no-gpc clears it; events send states the location (CS-3, CS-4)", async () => {
+    const env = { ...deps.env, BIVROTHA_PROPERTY_ID: "p1", BIVROTHA_API_KEY: "bvk_x" };
+    const { f, calls } = fakeFetch({
+      "PUT /v1/consent/u1": [202, { status: "accepted" }],
+      "POST /v1/events": [202, { status: "accepted" }],
+    });
+    const d = { ...deps, env, fetch: f };
+    expect(await run(["consent", "set", "u1", "--gpc", "--json"], io().io, d)).toBe(0);
+    expect(calls[0]?.body).toEqual({ gpc: true });
+    expect(await run(["consent", "set", "u1", "--no-gpc", "--json"], io().io, d)).toBe(0);
+    expect(calls[1]?.body).toEqual({ gpc: false });
+    expect(await run(["consent", "set", "u1", "--json"], io().io, d)).toBe(2);
+    const send = ["events", "send", "page_view", "--subject", "u1", "--json"];
+    expect(
+      await run([...send, "--country", "CA", "--subdivision", "QC", "--gpc"], io().io, d),
+    ).toBe(0);
+    expect((calls[2]?.body as { context?: unknown }).context).toEqual({
+      country: "CA",
+      subdivision: "QC",
+      gpc: true,
+    });
+    expect(await run([...send, "--subdivision", "QC"], io().io, d)).toBe(2);
+  });
   it("events import --backfill --from mixpanel converts rows and posts to /v1/import", async () => {
     const env = { ...deps.env, BIVROTHA_PROPERTY_ID: "p1", BIVROTHA_API_KEY: "bvk_x" };
     const { f, calls } = fakeFetch({ "POST /v1/import": [202, { accepted: 1 }] });
