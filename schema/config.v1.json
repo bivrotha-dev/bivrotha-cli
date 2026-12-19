@@ -154,6 +154,48 @@
         }
       }
     },
+    "propertyOrigins": {
+      "type": "array",
+      "description": "Origins besides websites that may use a property's public key (F-P31): browser extensions, desktop webviews, the literal native (apps send no Origin) and null (dev properties only). The list is the whole set: origins not listed are removed. Prod properties need --confirm-env prod.",
+      "items": {
+        "type": "object",
+        "required": [
+          "origins"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "property"
+            ]
+          },
+          {
+            "required": [
+              "propertyId"
+            ]
+          }
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "property": {
+            "$ref": "#/$defs/propertyRef"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "origins": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "description": "scheme://host[:port] with a non-web scheme (chrome-extension://abc, tauri://localhost), native, or null. A website needs domain verification instead."
+            }
+          }
+        }
+      }
+    },
     "org": {
       "type": "object",
       "description": "The org's settings kept as code: its notice contacts. A category left out is declared empty, so its notices go to the org owners.",
@@ -346,6 +388,14 @@
         "properties": {
           "name": {
             "$ref": "#/$defs/name"
+          },
+          "property": {
+            "$ref": "#/$defs/propertyRef",
+            "description": "The property this schema is for (EV-57); without it the schema is org-wide. A property's own schema of an event replaces the org's for that property."
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
           },
           "jsonSchema": {
             "$ref": "#/$defs/json"
@@ -1935,9 +1985,29 @@
             "minimum": 60,
             "maximum": 86400
           },
+          "unknownEvents": {
+            "enum": [
+              "allow",
+              "warn",
+              "quarantine",
+              "reject",
+              null
+            ],
+            "description": "What to do with an event whose name no schema covers (EV-58); null follows schemaMode."
+          },
+          "unregisteredFields": {
+            "enum": [
+              "allow",
+              "warn",
+              "quarantine",
+              "reject",
+              null
+            ],
+            "description": "What to do with fields an event's schema does not list (EV-58); null follows schemaMode."
+          },
           "rules": {
             "type": "object",
-            "description": "Event name (or *) -> sampling and daily budget.",
+            "description": "Event name (or *) -> sampling, daily budget and the event's own schema and PII mode.",
             "maxProperties": 500,
             "propertyNames": {
               "pattern": "^(\\*|[a-z][a-z0-9_.]{0,63})$"
@@ -1955,6 +2025,22 @@
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 1000000000
+                },
+                "schemaMode": {
+                  "enum": [
+                    "off",
+                    "warn",
+                    "quarantine",
+                    "reject"
+                  ]
+                },
+                "piiMode": {
+                  "enum": [
+                    "off",
+                    "flag",
+                    "redact",
+                    "block"
+                  ]
                 }
               }
             }
@@ -1976,6 +2062,14 @@
             "type": "string",
             "pattern": "^(\\*|[a-z][a-z0-9_.]{0,63})$",
             "description": "The event name, or * for the default row of every event."
+          },
+          "property": {
+            "$ref": "#/$defs/propertyRef",
+            "description": "The property these settings are for (EV-57); without it they are org-wide. A property's own row of an event replaces the org's for that property."
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
           },
           "compatibility": {
             "enum": [
@@ -2330,6 +2424,50 @@
         }
       }
     },
+    "identityKinds": {
+      "type": "array",
+      "description": "Your own identifier kinds (MK-56): ids such as member_id that events carry in subject.identifiers.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "mayMerge": {
+            "type": "boolean",
+            "description": "Two profiles holding the same id may merge (the identity rules must list external_id). Default false."
+          },
+          "verifiedOnly": {
+            "type": "boolean",
+            "description": "Only a value sent with verified: true may merge profiles. Default true."
+          },
+          "limitPerProfile": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "normalize": {
+            "enum": [
+              "exact",
+              "lower",
+              "digits"
+            ]
+          }
+        }
+      }
+    },
     "networkControls": {
       "type": "array",
       "description": "What one property shares with the network (NET-4): PUT /properties/{id}/network replaces the controls. Empty allow lists mean everything.",
@@ -2436,91 +2574,39 @@
         }
       }
     },
-    "identityKinds": {
-      "type": "array",
-      "description": "Your own identifier kinds (MK-56): ids such as member_id that events carry in subject.identifiers.",
-      "items": {
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9_]{0,31}$"
-          },
-          "label": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "mayMerge": {
-            "type": "boolean",
-            "description": "Two profiles holding the same id may merge (the identity rules must list external_id). Default false."
-          },
-          "verifiedOnly": {
-            "type": "boolean",
-            "description": "Only a value sent with verified: true may merge profiles. Default true."
-          },
-          "limitPerProfile": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "minimum": 1,
-            "maximum": 10000
-          },
-          "normalize": {
-            "enum": [
-              "exact",
-              "lower",
-              "digits"
-            ]
-          }
+    "profileChanges": {
+      "type": "object",
+      "description": "What makes the profile change feed record a change (PF-94), one per org: PUT /profiles/changes/settings. score_moved fires for a person's first score, then by scoreMoveMode: delta (the score moved by scoreDelta), band (the percentile band changed) or percentile (the percentile moved by scorePercentileDelta points). A field left out has its default.",
+      "properties": {
+        "interestThreshold": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "An interest crossing it upwards records interest_crossed (default 0.5)."
+        },
+        "scoreDelta": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "scoreMoveMode delta: the score moved by at least this much (default 0.1)."
+        },
+        "scoreMoveMode": {
+          "type": "string",
+          "enum": [
+            "delta",
+            "band",
+            "percentile"
+          ],
+          "description": "What makes a score_moved change (default delta)."
+        },
+        "scorePercentileDelta": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "description": "scoreMoveMode percentile: points of percentile (default 10)."
         }
-      }
-    },
-    "propertyOrigins": {
-      "type": "array",
-      "description": "Origins besides websites that may use a property's public key (F-P31): browser extensions, desktop webviews, the literal native (apps send no Origin) and null (dev properties only). The list is the whole set: origins not listed are removed. Prod properties need --confirm-env prod.",
-      "items": {
-        "type": "object",
-        "required": [
-          "origins"
-        ],
-        "anyOf": [
-          {
-            "required": [
-              "property"
-            ]
-          },
-          {
-            "required": [
-              "propertyId"
-            ]
-          }
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "property": {
-            "$ref": "#/$defs/propertyRef"
-          },
-          "propertyId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "origins": {
-            "type": "array",
-            "maxItems": 50,
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 255,
-              "description": "scheme://host[:port] with a non-web scheme (chrome-extension://abc, tauri://localhost), native, or null. A website needs domain verification instead."
-            }
-          }
-        }
-      }
+      },
+      "additionalProperties": false
     }
   }
 }

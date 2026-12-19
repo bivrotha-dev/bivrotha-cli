@@ -4,6 +4,7 @@ import type { Command } from "../command.ts";
 import { type Client, client } from "../http.ts";
 import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
+import { changeSettings } from "./profile-change-settings.ts";
 import { recommendSettings } from "./recommend-settings.ts";
 import { preferencesImport } from "./preferences-import.ts";
 import { signedFields, snippet, testWebhook } from "./consent-tools.ts";
@@ -89,6 +90,7 @@ export function groupFilters(a: Env["args"]): Record<string, string> {
  */
 export async function profile(e: Env): Promise<unknown> {
   const a = e.args;
+  if (a.pos[1] === "changes" && a.pos[2] === "settings") return changeSettings(e);
   if (a.pos[1] === "changes") {
     const query = {
       ...(str(a, "--after") ? { after: str(a, "--after") } : {}),

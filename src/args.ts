@@ -173,6 +173,12 @@ const VALUED = new Set([
   "--locale",
   "--item-field",
   "--list-version",
+  "--subjects-file",
+  "--subjects",
+  "--mode",
+  "--score-delta",
+  "--percentile-delta",
+  "--interest-threshold",
 ]);
 
 export interface Args {
