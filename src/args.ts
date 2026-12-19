@@ -13,11 +13,10 @@ export const EXIT = {
 } as const;
 
 export class CliError extends Error {
-  constructor(
-    message: string,
-    readonly code: number = EXIT.ERROR,
-  ) {
+  readonly code: number;
+  constructor(message: string, code: number = EXIT.ERROR) {
     super(message);
+    this.code = code;
   }
 }
 export const usage = (m: string) => new CliError(`usage: ${m}`, EXIT.USAGE);

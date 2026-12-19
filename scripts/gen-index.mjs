@@ -123,7 +123,14 @@ async function main() {
   const kinds = entries(read("src/apply/kinds"), "kind", true);
   const commands = entries(read("src/commands"), "command", false);
   // Node runs the .ts kind files directly (type stripping) to read each `schema`.
-  const load = (f) => import(pathToFileURL(join(root, "src/apply/kinds", `${f}.ts`)).href);
+  const load = (f) =>
+    import(pathToFileURL(join(root, "src/apply/kinds", `${f}.ts`)).href).catch((e) => {
+      if (e?.code !== "ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX") throw e;
+      throw new Error(
+        `src/apply/kinds/${f}.ts: a kind file and everything it imports must be erasable TypeScript (no parameter properties, enums or namespaces), because this script runs it with Node type stripping`,
+        { cause: e },
+      );
+    });
   const schema = renderSchema(
     (await load("_schema")).base,
     await Promise.all(kinds.map(async (k) => [k, (await load(k)).schema])),
