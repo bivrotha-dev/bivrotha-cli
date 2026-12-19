@@ -589,7 +589,7 @@ export async function events(e: Env): Promise<unknown> {
       throw usage(
         "bivrotha events delete --event-id <id> | --subject <s> | --from <iso> --to <iso> " +
           "[--name <event>] [--source <name>] [--property <id>] [--dry-run] [--confirm=<n>] " +
-        "[--approval=<id>]",
+          "[--approval=<id>]",
       );
     if (q.source && !q.subject && !(q.from && q.to))
       throw usage("bivrotha events delete --source <name> needs --from <iso> --to <iso> or --subject <s>");
