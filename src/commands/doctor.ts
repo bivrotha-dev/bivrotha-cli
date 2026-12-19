@@ -5,6 +5,7 @@ import { type Client, client, envelope, type Fetch } from "../http.ts";
 import { CHECK_AREA, detectSdks, relevantIssues } from "../known-issues.ts";
 import { VERSION } from "../meta.ts";
 import { outputMode, render } from "../output.ts";
+import { deprecationCheck } from "./deprecations.ts";
 import { checkPage } from "./doctor-page.ts";
 import { projectChecks } from "./doctor-project.ts";
 import type { Env } from "./env.ts";
@@ -70,8 +71,8 @@ export async function knownIssueChecks(
 
 /**
  * CLI-8: token, org, property, domain verification, edge key, clock skew, a test event round trip,
- * then the profile read back, then the known issues that affect this setup. Every failure says
- * what to do next.
+ * then the profile read back, the deprecated things still in use (DX-54), then the known issues
+ * that affect this setup. Every failure says what to do next.
  */
 export async function runDoctor(
   ctx: Ctx,
@@ -88,6 +89,7 @@ export async function runDoctor(
     out.push({ check, status, detail });
   const finish = async (): Promise<Check[]> => {
     const packages = o.packages ?? { "@bivrotha/cli": VERSION };
+    out.push(await deprecationCheck(ctx, f));
     out.push(...(await knownIssueChecks(ctx, f, out, packages)));
     return out;
   };

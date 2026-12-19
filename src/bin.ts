@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 import { createInterface } from "node:readline/promises";
 import { run } from "./cli.ts";
+import { warnIfNet } from "./deprecation.ts";
 
 const argv = process.argv.slice(2);
-// `net` is the 0.1 binary name; it still works for one release (CLI-1).
-if (/(^|[\\/])net(\.js)?$/.test(process.argv[1] ?? ""))
-  process.stderr.write("warning: `net` is deprecated; the command is now `bivrotha` (or `bv`)\n");
+// `net` is the 0.1 binary name; it works until 0.6.0 and not before 2027-03-17 (BV-DEP-0008).
+warnIfNet(process.argv[1], (s) => process.stderr.write(s));
 
 const ask = async (q: string) => {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
