@@ -25,6 +25,7 @@ import { command as lookalikeCommand } from "./lookalike.ts";
 import { command as lookupCommand } from "./lookup.ts";
 import { command as originsCommand } from "./origins.ts";
 import { command as planCommand } from "./plan.ts";
+import { command as preferencesCommand } from "./preferences.ts";
 import { command as schemaCommand } from "./schema.ts";
 import { command as sourcesCommand } from "./sources.ts";
 import { command as versionCommand } from "./version.ts";
@@ -56,6 +57,7 @@ export const COMMAND_LIST: Command[] = [
   lookupCommand,
   originsCommand,
   planCommand,
+  preferencesCommand,
   schemaCommand,
   sourcesCommand,
   versionCommand,

@@ -32,6 +32,7 @@ import { kind as schemaSettingsKind } from "./schemaSettings.ts";
 import { kind as recommend_settingsKind } from "./recommend_settings.ts";
 import { kind as usersKind } from "./users.ts";
 import { kind as preferenceDefinitionsKind } from "./preferenceDefinitions.ts";
+import { kind as preferenceTopicsKind } from "./preferenceTopics.ts";
 import { kind as handoffKind } from "./handoff.ts";
 import { kind as networkControlsKind } from "./networkControls.ts";
 
@@ -67,6 +68,7 @@ export const adapters = {
   recommend_settings: recommend_settingsKind,
   users: usersKind,
   preferenceDefinitions: preferenceDefinitionsKind,
+  preferenceTopics: preferenceTopicsKind,
   handoff: handoffKind,
   networkControls: networkControlsKind,
 } satisfies Record<string, Adapter>;
