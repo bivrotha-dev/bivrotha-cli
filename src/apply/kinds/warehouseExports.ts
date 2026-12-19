@@ -12,10 +12,13 @@ import {
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 210;
 
+/** What a change replaces the export for: the shared design plus the file layout (IN-53). */
+const DESIGN = [...EXPORT_DESIGN, "partition"] as const;
+
 // PRO-13 / WH-2: scheduled exports (profiles, events, audience membership, consent receipts).
 export const kind = {
   key: byName,
-  compare: [...EXPORT_DESIGN, "active"],
+  compare: [...DESIGN, "active"],
   async list(ctx) {
     const names = new Map([...(await connectionIds(ctx))].map(([n, id]) => [id, n]));
     return rowsOf(await ctx.call("GET", "warehouse/exports")).map((r) => ({
@@ -28,7 +31,7 @@ export const kind = {
   // Only `active` can change in place; any design change replaces the export (the next run
   // starts from the beginning of the dataset).
   async update(ctx, d, l) {
-    const same = EXPORT_DESIGN.every((k) => d[k] === undefined || stable(d[k]) === stable(l[k]));
+    const same = DESIGN.every((k) => d[k] === undefined || stable(d[k]) === stable(l[k]));
     if (!same) {
       await ctx.call("DELETE", `warehouse/exports/${enc(String(l.id))}`);
       return exportCreate(ctx, d);
@@ -64,8 +67,13 @@ export const schema = {
         enum: ["events", "profiles", "audience_membership", "consent_receipts"],
       },
       format: {
-        enum: ["ndjson.gz", "csv"],
+        enum: ["ndjson.gz", "csv", "parquet"],
         default: "ndjson.gz",
+      },
+      partition: {
+        enum: ["none", "dt"],
+        description:
+          "File layout: `dt` (the API default for a new export) writes <prefix>/<dataset>/dt=YYYY-MM-DD/..., one UTC day per file; `none` writes <prefix>/<dataset>/.... Left out, an existing export keeps its layout. Changing it replaces the export.",
       },
       prefix: {
         type: "string",
