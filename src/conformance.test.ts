@@ -1,0 +1,142 @@
+import { describe, expect, it } from "vitest";
+import whole from "../../conformance.json" with { type: "json" };
+import { EXIT } from "./args.ts";
+import { run } from "./cli.ts";
+import type { Secrets } from "./ctx.ts";
+
+type Ex = { request: Record<string, unknown>; status: number; response: unknown };
+type Case = {
+  name: string;
+  call: Record<string, unknown> & { op: string };
+  exchanges: Ex[];
+  result?: unknown;
+  error?: { status: number; code: string; requiredPlan?: string; feature?: string };
+};
+
+const secrets: Secrets = { kind: "memory", get: () => undefined, set: () => {}, delete: () => {} };
+const qs = (u: URL) => {
+  const q: Record<string, string> = {};
+  u.searchParams.forEach((v, k) => {
+    q[k] = v;
+  });
+  return q;
+};
+const flag = (k: string, v: unknown) => (v === undefined ? [] : [`--${k}`, String(v)]);
+
+/** Conformance op -> CLI argv; `items` marks --all output (NDJSON items). */
+function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
+  const a = c as Record<string, unknown>;
+  switch (c.op) {
+    case "aspects.list":
+      return {
+        args: [
+          "aspects",
+          "list",
+          ...["search", "domain", "sensitivity", "limit", "cursor"].flatMap((k) => flag(k, a[k])),
+        ],
+      };
+    case "aspects.all":
+      return { args: ["aspects", "list", "--all", ...flag("domain", a.domain)], ndjson: true };
+    case "aspects.get":
+      return { args: ["aspects", "show", String(a.key), ...flag("depth", a.depth)] };
+    case "aspects.setOverride": {
+      const o = a.override as { label?: string; disabled?: boolean };
+      return {
+        args: [
+          "aspects",
+          "override",
+          "set",
+          String(a.key),
+          ...flag("label", o.label),
+          ...(o.disabled ? ["--disabled"] : []),
+        ],
+      };
+    }
+    case "aspects.clearOverride":
+      return { args: ["aspects", "override", "clear", String(a.key)] };
+    case "paginate": {
+      const q = a.query as Record<string, string>;
+      return {
+        args: [
+          String(a.path).replace(/^\//, ""),
+          "list",
+          "--all",
+          ...Object.entries(q).flatMap(([k, v]) => flag(k, v)),
+        ],
+        ndjson: true,
+      };
+    }
+    case "billing":
+      return { args: ["billing", "get"] };
+    case "vocabulary.install":
+      return {
+        args: [
+          "schemas",
+          "vocabulary",
+          "install",
+          ...(a.version ? [String(a.version)] : []),
+          ...(a.merge ? ["--merge"] : []),
+        ],
+      };
+  }
+  throw new Error(`unmapped op ${c.op}`);
+}
+
+describe("shared conformance suite: management (CLI)", () => {
+  for (const c of (whole as unknown as { management: { cases: Case[] } }).management.cases) {
+    it(c.name, async () => {
+      const seen: unknown[] = [];
+      const queue = [...c.exchanges];
+      const f = (async (u: string, init?: { method?: string; body?: string }) => {
+        const url = new URL(u);
+        const ex = queue.shift();
+        seen.push({
+          method: init?.method,
+          path: url.pathname,
+          query: qs(url),
+          ...(init?.body ? { body: JSON.parse(init.body) } : {}),
+        });
+        const status = ex?.status ?? 500;
+        const text = ex?.response == null ? "" : JSON.stringify(ex.response);
+        return {
+          ok: status < 300,
+          status,
+          headers: { get: (k: string) => (k === "content-type" ? "application/json" : null) },
+          text: async () => text,
+        };
+      }) as unknown as typeof fetch;
+      const { args, ndjson } = argv(c.call);
+      const out: string[] = [];
+      const err: string[] = [];
+      const code = await run(
+        [...args, "--json", "--token", "t", "--api", "https://app"],
+        { out: (s) => void out.push(s), err: (s) => void err.push(s) },
+        {
+          env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" },
+          secrets,
+          tty: false,
+          fetch: f,
+        },
+      );
+      expect(seen).toEqual(c.exchanges.map((x) => ({ query: {}, ...x.request })));
+      if (c.error) {
+        expect(code).not.toBe(EXIT.OK);
+        const msg = err.join("");
+        expect(msg).toContain(`HTTP ${c.error.status} ${c.error.code}`);
+        for (const v of [c.error.requiredPlan, c.error.feature]) if (v) expect(msg).toContain(v);
+        return;
+      }
+      expect(code).toBe(EXIT.OK);
+      const text = out.join("").trim();
+      const got = ndjson
+        ? text
+            .split("\n")
+            .filter(Boolean)
+            .map((l) => JSON.parse(l))
+        : text
+          ? JSON.parse(text)
+          : null;
+      expect(got).toEqual(c.result ?? null);
+    });
+  }
+});

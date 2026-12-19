@@ -152,7 +152,7 @@ Data
   query series|funnel|retention|breakdown|content|json
 Resources (list|get|create|update|delete, plus actions)
   ${RESOURCES.map((r) => r.name).join(", ")}
-  keys rotate|revoke <id>, tokens revoke <id>, properties verify <id>, destinations test <id>,
+  schemas vocabulary install [version] [--merge], keys rotate|revoke <id>, tokens revoke <id>, properties verify <id>, destinations test <id>,
   journeys run <id>, models run <id>, experiments start|stop|results <id>, catalog-feeds run <id>
 Config as code
   plan, apply, export (pull), promote, generate, schema validate|import|compat, import <vendor>
@@ -462,6 +462,13 @@ async function dispatch(e: Env): Promise<unknown> {
       return promote(e);
     case "generate":
       return generate(a, e);
+    case "schemas":
+      // POST /schemas/vocabulary installs the standard event vocabulary into the org
+      if (a.pos[1] === "vocabulary" && a.pos[2] === "install")
+        return client(e.ctx(), e.fetch).mgmt("POST", "schemas/vocabulary", {
+          query: { version: a.pos[3], merge: has(a, "--merge") ? "true" : undefined },
+        });
+      break;
     case "schema":
       if (a.pos[1] === "validate" || a.pos[1] === "import" || a.pos[1] === "compat")
         return schemaCmd(a, e);
