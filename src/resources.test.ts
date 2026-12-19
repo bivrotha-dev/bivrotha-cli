@@ -411,3 +411,65 @@ describe("destinations test (CS-65)", () => {
     ]);
   });
 });
+
+describe("transformations failures, stats, shadow and test (IN-60)", () => {
+  const call = async (argv: string[]) => {
+    const calls: unknown[][] = [];
+    const c = { ctx: { org: "o1" }, mgmt: async (...a: unknown[]) => calls.push(a) };
+    await runResource(
+      c as unknown as Client,
+      RESOURCES.find((x) => x.name === "transformations")!,
+      parseArgs(argv),
+    );
+    return calls[0];
+  };
+  it("reads failures and stats with their filters", async () => {
+    expect(
+      await call(["transformations", "failures", "t1", "--revision", "2", "--limit", "5"]),
+    ).toEqual(["GET", "transformations/t1/failures", { query: { version: "2", limit: "5" } }]);
+    expect(await call(["transformations", "stats", "t1", "--hours", "1"])).toEqual([
+      "GET",
+      "transformations/t1/stats",
+      { query: { hours: "1" } },
+    ]);
+  });
+  it("replays the ids it is given", async () => {
+    expect(
+      await call(["transformations", "replay", "t1", "--data", '{"ids":["4"]}']),
+    ).toEqual([
+      "POST",
+      "transformations/t1/failures/replay",
+      { query: {}, body: { orgId: "o1", ids: ["4"] } },
+    ]);
+  });
+  it("starts, reads and stops a shadow run", async () => {
+    expect(
+      await call(["transformations", "shadow", "t1", "2", "start", "--minutes", "10"]),
+    ).toEqual([
+      "POST",
+      "transformations/t1/versions/2/shadow",
+      { body: { minutes: 10 } },
+    ]);
+    expect(await call(["transformations", "shadow", "t1", "2"])).toEqual([
+      "GET",
+      "transformations/t1/versions/2/shadow",
+    ]);
+    expect((await call(["transformations", "shadow", "t1", "2", "stop"]))?.[0]).toBe("DELETE");
+    await expect(call(["transformations", "shadow", "t1", "2", "start"])).rejects.toThrow(
+      /--minutes/,
+    );
+  });
+  it("tests on the newest events with --recent", async () => {
+    expect(
+      await call(["transformations", "test", "t1", "--recent", "100", "--event-name", "signup"]),
+    ).toEqual([
+      "POST",
+      "transformations/t1/test",
+      { body: { recent: { limit: 100, eventName: "signup" } } },
+    ]);
+    await expect(call(["transformations", "test", "t1", "--recent", "101"])).rejects.toThrow(
+      /1 to 100/,
+    );
+    await expect(call(["transformations", "test", "t1"])).rejects.toThrow(/usage/);
+  });
+});
