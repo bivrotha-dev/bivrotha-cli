@@ -37,8 +37,14 @@ export const COMMAND_HELP: Record<string, string> = {
   use: "bivrotha use org|property|profile <id>   set the context of the current profile\nbivrotha use key <bvk_secret> [--property id]   store the edge secret for a property in the keychain",
   env: "bivrotha env list | set <name> <propertyId> | rm <name>   name environments, then use --env <name> on any command",
   init: "bivrotha init [--property id] [--env dev] [--no-install]\n  Detect the framework, create a property and a key, write the env file, install the SDK, write a snippet, send a test event.",
-  doctor:
-    "bivrotha doctor [--timeout 15] [--json]\n  Checks token, org, property, domain verification, edge key, clock skew, a test event round trip and the profile read back. Exit 1 on any failure.",
+  doctor: `bivrotha doctor [--timeout 15] [--url <pageUrl>]... [--project <dir>] [--only account|page|project] [--json]
+  Account: token, org, property, domain verification, edge key, clock skew, a test event round trip and the profile read back.
+  --url (repeatable) fetches a live page: its Content-Security-Policy against the edge (or the proxy the page names)
+    and the SDK script host, the SDK version and SRI hash against that version's manifest, a preflight
+    from the page's origin, and a scan of the HTML and same-origin scripts for a bvk_ secret key.
+  --project checks a repository: @bivrotha/* versions agree across workspaces, one installed copy of each,
+    the variables the framework reads are set, and bivrotha.yaml matches the live workspace.
+  --only limits the run to the named groups. Exit 1 on any failure.`,
   events: `bivrotha events send <name> [--data '{...}'] [--subject s] [--purpose analytics ...] [--dry-run]
 bivrotha events tail [--name e] [--subject s] [--status quarantined]   live, Ctrl-C to stop
 bivrotha events get <eventId>              the event's fate (receipt, quarantine or dead letter)
@@ -106,7 +112,15 @@ bivrotha schema import <plan.json> --out <dir>   Segment/RudderStack tracking pl
 bivrotha schema compat <old-dir> <new-dir>       exit 1 if a change needs a bigger version bump than declared`,
   import: `bivrotha import segment <export.json> [--out config.json] [--map slug=catalogId]   Segment or RudderStack workspace -> config (dry-run report)
 bivrotha import rudderstack|amplitude|mixpanel|posthog|ga4 <file> --out <schema-dir>   event lists -> schemas`,
-  dev: "bivrotha dev [--port 8787] [--schemas dir] [--strict] [--json]\n  A local edge: validates envelopes and schemas, prints events, serves receipts. No network, no test property.",
+  dev: `bivrotha dev [--port 8787] [--schemas dir] [--strict] [--fixtures dev.yaml] [--config bivrotha.yaml]
+             [--record out.ndjson] [--record-fixtures dev.yaml] [--json]
+  A local edge on 127.0.0.1 that answers every route the SDKs call. No network, no test property.
+  Ingest: validates envelopes and schemas, prints events, serves receipts.
+  Reads: sdk-config, flags, profiles, features, preferences, recommendations, lookalike, consent and
+    groups come from the fixtures file (default: dev.yaml or dev.json here) and this session's calls.
+  --config (default: bivrotha.yaml here) supplies its flags, sdkConfig and schemas under the fixtures.
+  --record appends every received event as one JSON line; --record-fixtures writes the session's
+    traits, preferences, consent and groups as a fixtures file on Ctrl-C.`,
   webhooks: `bivrotha webhooks listen [--port 8788] [--forward-to http://localhost:3000/hook] [--secret s]
 bivrotha webhooks verify --secret s --signature 't=..,v1=..' --file body.json [--tolerance 300]
 bivrotha webhooks sign --secret s --file body.json

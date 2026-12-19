@@ -1,8 +1,10 @@
-import { EXIT, str } from "../args.ts";
+import { EXIT, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import type { Ctx } from "../ctx.ts";
 import { type Client, client, envelope, type Fetch } from "../http.ts";
 import { outputMode, render } from "../output.ts";
+import { checkPage } from "./doctor-page.ts";
+import { projectChecks } from "./doctor-project.ts";
 import type { Env } from "./env.ts";
 
 export type Status = "pass" | "warn" | "fail" | "skip";
@@ -185,10 +187,42 @@ export async function runDoctor(
   return out;
 }
 
+const GROUPS = ["account", "page", "project"];
+
+/**
+ * `doctor [--url <page>]... [--project <dir>] [--only account|page|project]`: the account checks,
+ * plus a deployed page and a repository when asked (DX-58). All groups share the Check shape and
+ * the exit rule: 1 when any check fails.
+ */
 export async function doctor(e: Env): Promise<unknown> {
-  const checks = await runDoctor(e.ctx(), e.fetch, {
-    ...(str(e.args, "--timeout") ? { roundTripMs: Number(str(e.args, "--timeout")) * 1000 } : {}),
-  });
+  const urls = e.args.all.get("--url") ?? [];
+  const only = (e.args.all.get("--only") ?? []).flatMap((s) => s.split(",")).filter(Boolean);
+  const bad = only.filter((g) => !GROUPS.includes(g));
+  if (bad.length) throw usage(`--only takes ${GROUPS.join(", ")} (got ${bad.join(", ")})`);
+  if (only.includes("page") && !urls.length) throw usage("doctor --only page --url <pageUrl>");
+  // `--only project` alone checks the current directory
+  const project = str(e.args, "--project") ?? (only.includes("project") ? "." : undefined);
+  const want = (g: string) => (only.length ? only.includes(g) : true);
+  const ctx = e.ctx();
+  const checks: Check[] = [];
+  if (want("account"))
+    checks.push(
+      ...(await runDoctor(ctx, e.fetch, {
+        ...(str(e.args, "--timeout")
+          ? { roundTripMs: Number(str(e.args, "--timeout")) * 1000 }
+          : {}),
+      })),
+    );
+  if (want("page"))
+    for (const url of urls) {
+      const page = await checkPage(url, ctx, e.fetch);
+      // with several pages, each row says which one it is about
+      checks.push(
+        ...(urls.length > 1 ? page.map((c) => ({ ...c, detail: `[${url}] ${c.detail}` })) : page),
+      );
+    }
+  if (want("project") && project)
+    checks.push(...(await projectChecks(project, ctx, e.fetch, e.env, str(e.args, "--env"))));
   const failed = checks.filter((c) => c.status === "fail").length;
   const mode = outputMode(e.args);
   if (mode !== "table") {
@@ -196,7 +230,7 @@ export async function doctor(e: Env): Promise<unknown> {
     return failed ? EXIT.ERROR : EXIT.OK;
   }
   const mark = { pass: "ok  ", warn: "warn", fail: "FAIL", skip: "skip" };
-  for (const c of checks) e.io.out(`${mark[c.status]}  ${c.check.padEnd(11)} ${c.detail}\n`);
+  for (const c of checks) e.io.out(`${mark[c.status]}  ${c.check.padEnd(13)} ${c.detail}\n`);
   e.io.out(failed ? `\n${failed} check(s) failed.\n` : "\nAll checks passed.\n");
   return failed ? EXIT.ERROR : EXIT.OK;
 }

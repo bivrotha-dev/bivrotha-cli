@@ -1,10 +1,28 @@
 import { randomUUID } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
-import { createServer } from "node:http";
+import {
+  appendFileSync,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { createServer, type ServerResponse } from "node:http";
 import { join } from "node:path";
-import { str } from "../args.ts";
+import { loadRaw, parseText } from "../apply/load.ts";
+import { stringifyYaml } from "../apply/yaml.ts";
+import { CliError, EXIT, str } from "../args.ts";
 import type { Command } from "../command.ts";
+import { VERSION } from "../meta.ts";
 import type { Schema } from "../schema.ts";
+import {
+  checkFixtures,
+  configDefaults,
+  createDevEdge,
+  type DevConfig,
+  type DevOptions,
+  type Fixtures,
+} from "./dev-edge.ts";
 import type { Env } from "./env.ts";
 
 /** Field errors for one value against the registry's JSON Schema subset. Path-qualified, like the edge's 400s. */
@@ -47,7 +65,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface Receipt {
   eventId: string;
-  status: "accepted" | "quarantined" | "rejected";
+  /** `anonymous`: stored consent leaves the event no purpose (reason `declined`), as on the edge. */
+  status: "accepted" | "quarantined" | "rejected" | "anonymous";
   reason?: string;
   errors?: string[];
 }
@@ -102,89 +121,112 @@ export function loadSchemas(dir: string | undefined): Map<string, Schema> {
   return m;
 }
 
-const CORS = {
-  "access-control-allow-origin": "*",
-  "access-control-allow-headers":
-    "content-type, x-bivrotha-property, x-bivrotha-secret, x-bivrotha-key, authorization",
-  "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
-};
+/** A fixtures file (`--fixtures`), YAML or JSON. */
+export function loadFixtures(file: string): Fixtures {
+  return checkFixtures(parseText(readFileSync(file, "utf8")), file);
+}
 
-/** `dev [--port 8787] [--schemas dir] [--strict]`: a local edge (CLI-14). No network, no test property. */
-export function dev(e: Env): Promise<number> {
+/** The config file's `flags`, `sdkConfig` and `schemas` blocks: defaults under the fixtures file. */
+export async function loadDevConfig(
+  file: string,
+): Promise<DevConfig & { schemas: Map<string, Schema> }> {
+  let raw: Record<string, unknown>;
+  try {
+    // no secret is needed to serve flags and schemas: an unset ${env:NAME} reads as empty
+    const environ = new Proxy(process.env, { get: (t, k) => t[String(k)] ?? "" });
+    raw = await loadRaw(file, { environ });
+  } catch {
+    // a reference that cannot be resolved offline (a missing file, a vault): the file as written
+    raw = parseText(readFileSync(file, "utf8"));
+  }
+  const schemas = new Map<string, Schema>();
+  for (const it of Array.isArray(raw.schemas) ? raw.schemas : []) {
+    const s = it as { name?: unknown; jsonSchema?: unknown } | null;
+    if (typeof s?.name === "string" && s.jsonSchema && typeof s.jsonSchema === "object")
+      schemas.set(s.name, s.jsonSchema as Schema);
+  }
+  return { ...configDefaults(raw), schemas };
+}
+
+const mtime = (file: string | undefined): number => {
+  try {
+    return file ? statSync(file).mtimeMs : 0;
+  } catch {
+    return 0;
+  }
+};
+const msg = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+/**
+ * `dev [--port 8787] [--schemas dir] [--strict] [--fixtures dev.yaml] [--config bivrotha.yaml]
+ * [--record out.ndjson] [--record-fixtures dev.yaml]`: a local edge (CLI-14, DX-59). It answers
+ * every route the SDKs call, from the fixtures file and this session. No network, no test property.
+ */
+export async function dev(e: Env): Promise<number> {
   const port = Number(str(e.args, "--port") ?? 8787);
   const dir = str(e.args, "--schemas") ?? (safeExists("schemas") ? "schemas" : undefined);
   const strict = e.args.flags.has("--strict");
-  let schemas = loadSchemas(dir);
-  const fates = new Map<string, Receipt>();
+  const fixturesFile = str(e.args, "--fixtures") ?? ["dev.yaml", "dev.json"].find(existsSync);
+  const configFile =
+    str(e.args, "--config") ?? (existsSync("bivrotha.yaml") ? "bivrotha.yaml" : undefined);
+  for (const [flag, file] of [
+    ["--fixtures", fixturesFile],
+    ["--config", configFile],
+  ] as const)
+    if (file && !existsSync(file)) throw new CliError(`${flag}: no file ${file}`, EXIT.USAGE);
+  const record = str(e.args, "--record");
+  const recordFixtures = str(e.args, "--record-fixtures");
   const json = e.args.flags.has("--json");
-  const log = (r: Receipt, ev: Record<string, unknown>) => {
-    if (json) return e.io.out(`${JSON.stringify({ ...r, event: ev })}\n`);
-    e.io.out(
-      `${new Date().toISOString().slice(11, 19)}  ${r.status.padEnd(11)} ${String(ev.eventName ?? "?").padEnd(24)} ${JSON.stringify(ev.attributes ?? {})}\n`,
-    );
-    for (const x of r.errors ?? []) e.io.out(`            ${x}\n`);
+
+  let config: DevConfig & { schemas: Map<string, Schema> } = configFile
+    ? await loadDevConfig(configFile)
+    : { flags: [], schemas: new Map() };
+  let dirSchemas = loadSchemas(dir);
+  // schema files win over the config file's `schemas` block
+  let schemas = new Map<string, Schema>([...config.schemas, ...dirSchemas]);
+  const opts: DevOptions = {
+    fixtures: fixturesFile ? loadFixtures(fixturesFile) : {},
+    config,
+    version: VERSION,
+    check: (ev) => checkEvent(ev, schemas, strict),
+    info: () => ({ schemas: schemas.size }),
+    record: record ? (ev) => appendFileSync(record, `${JSON.stringify(ev)}\n`) : undefined,
+    log(r, ev) {
+      if (json) return e.io.out(`${JSON.stringify({ ...r, event: ev })}\n`);
+      e.io.out(
+        `${new Date().toISOString().slice(11, 19)}  ${r.status.padEnd(11)} ${String(ev.eventName ?? "?").padEnd(24)} ${JSON.stringify(ev.attributes ?? {})}\n`,
+      );
+      for (const x of r.errors ?? []) e.io.out(`            ${x}\n`);
+    },
   };
+  const edge = createDevEdge(opts);
+  const streams = new Map<ServerResponse, unknown>();
   const server = createServer((req, res) => {
     const chunks: Uint8Array[] = [];
     req.on("data", (c) => chunks.push(c));
     req.on("end", () => {
-      const send = (status: number, body: unknown) => {
-        res.writeHead(status, { "content-type": "application/json", ...CORS });
-        res.end(JSON.stringify(body));
-      };
-      const url = new URL(req.url ?? "/", "http://localhost");
-      const m = req.method ?? "GET";
-      if (m === "OPTIONS") return send(204, {});
-      if (url.pathname === "/healthz")
-        return send(200, { ok: true, mode: "dev", schemas: schemas.size });
-      const got = /^\/v1\/events\/([^/]+)$/.exec(url.pathname);
-      if (m === "GET" && got) {
-        const f = fates.get(decodeURIComponent(got[1] ?? ""));
-        return f
-          ? send(200, f)
-          : send(404, {
-              error: { code: "not_found", message: "no event with that id in this dev session" },
-            });
-      }
-      if (m === "POST" && /^\/v1\/(events|batch|identify|traits)$/.test(url.pathname)) {
-        let body: unknown;
-        try {
-          const text = chunks.map((c) => new TextDecoder().decode(c)).join("");
-          body = JSON.parse(text || "{}");
-        } catch {
-          return send(400, { error: { code: "invalid_json", message: "body is not JSON" } });
-        }
-        const b = body as Record<string, unknown>;
-        const list = (Array.isArray(b.events) ? b.events : [b]) as Record<string, unknown>[];
-        if (url.searchParams.get("dryRun") === "1")
-          return send(200, {
-            dryRun: true,
-            receipts: list.map((ev) => checkEvent(ev, schemas, strict)),
-          });
-        const isEvent = url.pathname === "/v1/events" || url.pathname === "/v1/batch";
-        const receipts = list.map((ev) => {
-          const r = isEvent
-            ? checkEvent(ev, schemas, strict)
-            : ({ eventId: String(ev.eventId ?? ""), status: "accepted" } as Receipt);
-          if (r.eventId) fates.set(r.eventId, r);
-          log(r, isEvent ? ev : { eventName: url.pathname.slice(4), attributes: ev });
-          return r;
-        });
-        const rejected = receipts.filter((r) => r.status === "rejected");
-        if (list.length === 1 && rejected.length)
-          return send(400, {
-            error: {
-              code: "invalid_envelope",
-              message: rejected[0]?.errors?.join("; "),
-              fields: rejected[0]?.errors,
-            },
-          });
-        return send(202, {
-          accepted: receipts.filter((r) => r.status === "accepted").length,
-          receipts,
-        });
-      }
-      send(404, { error: { code: "not_found", message: `dev edge has no ${m} ${url.pathname}` } });
+      const dec = new TextDecoder();
+      const body = chunks.map((c) => dec.decode(c, { stream: true })).join("") + dec.decode();
+      const out = edge.handle({
+        method: req.method ?? "GET",
+        url: req.url ?? "/",
+        headers: req.headers,
+        body,
+      });
+      res.writeHead(out.status, out.headers);
+      const sse = out.sse;
+      if (!sse) return res.end(out.body);
+      // an event stream: the current state now, then whatever changes, until the client leaves
+      res.write(`: bivrotha dev\n\n${edge.poll(sse)}`);
+      const timer = setInterval(() => {
+        const next = edge.poll(sse);
+        if (next) res.write(next);
+      }, 1000);
+      streams.set(res, timer);
+      req.on("close", () => {
+        clearInterval(timer);
+        streams.delete(res);
+      });
     });
   });
   return new Promise((resolve) => {
@@ -192,28 +234,58 @@ export function dev(e: Env): Promise<number> {
       e.io.err(
         `bivrotha dev edge on http://127.0.0.1:${port} (${schemas.size} schema(s)${dir ? ` from ${dir}` : ""}${strict ? ", strict" : ""})\n`,
       );
+      if (fixturesFile) e.io.err(`fixtures: ${fixturesFile}\n`);
+      if (configFile)
+        e.io.err(`config: ${configFile} (${config.flags.length} flag(s) as defaults)\n`);
+      if (record) e.io.err(`recording received events to ${record}\n`);
       e.io.err(
         `point an SDK at it: endpoint "http://127.0.0.1:${port}" (any property id and secret are accepted)\n`,
       );
-      e.io.err("schemas reload every 2s; Ctrl-C to stop.\n");
+      e.io.err("schemas, fixtures and config reload every 2s; Ctrl-C to stop.\n");
     });
-    let timer: unknown;
+    let seenFixtures = mtime(fixturesFile);
+    let seenConfig = mtime(configFile);
+    // Polling, not fs.watch: watch is unreliable on network and container filesystems.
+    const reload = async () => {
+      try {
+        if (fixturesFile && mtime(fixturesFile) !== seenFixtures) {
+          seenFixtures = mtime(fixturesFile);
+          opts.fixtures = loadFixtures(fixturesFile);
+          e.io.err(`reloaded ${fixturesFile}\n`);
+        }
+        if (configFile && mtime(configFile) !== seenConfig) {
+          seenConfig = mtime(configFile);
+          config = await loadDevConfig(configFile);
+          opts.config = config;
+          e.io.err(`reloaded ${configFile}\n`);
+        }
+        dirSchemas = loadSchemas(dir);
+        schemas = new Map([...config.schemas, ...dirSchemas]);
+      } catch (err) {
+        // keep serving what was loaded last
+        e.io.err(`reload failed: ${msg(err)}\n`);
+      }
+    };
+    const timer = dir || fixturesFile || configFile ? setInterval(() => void reload(), 2000) : 0;
     process.on("SIGINT", () => {
       clearInterval(timer);
+      for (const [res, t] of streams) {
+        clearInterval(t);
+        res.end();
+      }
       server.close();
+      if (recordFixtures) {
+        const snap = edge.snapshot();
+        writeFileSync(
+          recordFixtures,
+          recordFixtures.endsWith(".json")
+            ? `${JSON.stringify(snap, null, 2)}\n`
+            : stringifyYaml(snap),
+        );
+        e.io.err(`wrote this session's state to ${recordFixtures}\n`);
+      }
       resolve(0);
     });
-    // Polling, not fs.watch: watch is unreliable on network and container filesystems.
-    if (dir) {
-      const reload = () => {
-        try {
-          schemas = loadSchemas(dir);
-        } catch (err) {
-          e.io.err(`schema reload failed: ${err instanceof Error ? err.message : err}\n`);
-        }
-      };
-      timer = setInterval(reload, 2000);
-    }
   });
 }
 

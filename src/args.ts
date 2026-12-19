@@ -120,6 +120,13 @@ const VALUED = new Set([
   "--purposes",
   "--explicit-consent",
   "--seed",
+  "--url",
+  "--project",
+  "--only",
+  "--fixtures",
+  "--config",
+  "--record",
+  "--record-fixtures",
 ]);
 
 export interface Args {
