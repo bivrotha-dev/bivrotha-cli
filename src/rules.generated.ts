@@ -335,17 +335,22 @@ export const RULES: RuleEntry[] = [
   },
   {
     "code": "server_only",
-    "kind": "rule",
+    "kind": "error",
     "origin": "edge",
     "appliesTo": [
-      "fields.rule"
+      "fields.rule",
+      "receipt.reason",
+      "error.code"
     ],
     "statuses": [
       "rejected"
     ],
     "retryable": false,
     "action": "fix_sender",
-    "fix": "Send this field from a server with a property secret or bearer token, not from a browser or app."
+    "fix": "Send this field, or call this route, from a server with a property secret or bearer token, not from a browser or app. This one code covers subject.identifiers, an effects value other than all, and the server-only routes.",
+    "deprecatedAliases": [
+      "identifiers_server_only"
+    ]
   },
   {
     "code": "ip",
@@ -1334,21 +1339,6 @@ export const RULES: RuleEntry[] = [
     "retryable": false,
     "action": "fix_sender",
     "fix": "Fix the paths named in fields and resend."
-  },
-  {
-    "code": "identifiers_server_only",
-    "kind": "error",
-    "origin": "edge",
-    "appliesTo": [
-      "receipt.reason",
-      "error.code"
-    ],
-    "statuses": [
-      "rejected"
-    ],
-    "retryable": false,
-    "action": "fix_sender",
-    "fix": "Send subject.identifiers from a server with a property secret or bearer token."
   },
   {
     "code": "schema_rejected",

@@ -11,12 +11,14 @@ export interface RuleEntry {
   action: "retry" | "fix_sender" | "fix_config" | "none";
   fix: string;
   pattern?: string;
+  /** Old spellings of the code: no longer sent, found on receipts stored before the rename. */
+  deprecatedAliases?: string[];
 }
 
 /** The entry a code resolves to: the exact code, else the composite form it matches (bot:ua:curl/ is bot:ua:<token>). */
 export function lookupRule(code: string): RuleEntry | undefined {
   return (
-    RULES.find((r) => r.code === code) ??
+    RULES.find((r) => r.code === code || r.deprecatedAliases?.includes(code)) ??
     RULES.find((r) => r.pattern && new RegExp(r.pattern).test(code))
   );
 }
