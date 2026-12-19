@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { adapters, type Ctx, consentRegions, type Item } from "./kinds.ts";
 import { plan } from "./plan.ts";
@@ -576,5 +577,80 @@ describe("org singletons (K1, PREF-4)", () => {
       path: "profiles/panel/layout",
       body: { include: ["groups"], traits: ["plan"], top: 5 },
     });
+  });
+});
+
+describe("destinations: typed config, settings and PATCH (IN-19)", () => {
+  const live = {
+    id: "d1",
+    name: "ads",
+    catalogId: "ads.meta_capi",
+    enabled: true,
+    // the new read shape: a digest per secret key in config, public keys in clear in settings
+    config: { access_token: createHash("sha256").update("tok-1").digest("hex") },
+    settings: {
+      pixel_id: "123456",
+      access_token: { set: true, last4: "tok1", setAt: "2026-12-19T00:00:00Z" },
+    },
+    delivery: { maxBatch: 1, ordering: "none" },
+  };
+  const want = (over: Record<string, unknown> = {}) =>
+    ({
+      name: "ads",
+      catalogId: "ads.meta_capi",
+      config: { pixel_id: 123456, access_token: "tok-1" },
+      ...over,
+    }) as Item;
+
+  it("reads public keys from settings and compares a number with its text", async () => {
+    const { ctx } = fake({ "GET destinations": { items: [live] } });
+    const [row] = await adapters.destinations.list(ctx, []);
+    expect(row?.config).toEqual({
+      access_token: createHash("sha256").update("tok-1").digest("hex"),
+      pixel_id: createHash("sha256").update("123456").digest("hex"),
+    });
+    expect(plan({ destinations: [want()] }, { destinations: [row as Item] })).toEqual([]);
+  });
+
+  it("rotating one secret sends a PATCH with that key alone", async () => {
+    const { ctx, calls } = fake({ "GET destinations": { items: [live] } });
+    const [row] = await adapters.destinations.list(ctx, []);
+    await adapters.destinations.update(
+      ctx,
+      want({ config: { pixel_id: 123456, access_token: "tok-2" } }),
+      row as Item,
+    );
+    expect(calls.at(-1)).toMatchObject({
+      method: "PATCH",
+      path: "destinations/d1",
+      body: { config: { access_token: "tok-2" }, acceptTestEvents: false, regions: [], filter: null },
+    });
+  });
+
+  it("a key the file dropped is removed with null, and a delivery policy is sent whole", async () => {
+    const { ctx, calls } = fake({ "GET destinations": { items: [live] } });
+    const [row] = await adapters.destinations.list(ctx, []);
+    await adapters.destinations.update(
+      ctx,
+      want({
+        config: { access_token: "tok-1" },
+        regions: ["eu"],
+        delivery: { maxBatch: 50, ordering: "per_subject" },
+      }),
+      row as Item,
+    );
+    expect((calls.at(-1)?.body as Record<string, unknown>).config).toEqual({ pixel_id: null });
+    expect(calls.at(-1)?.body).toMatchObject({
+      regions: ["eu"],
+      delivery: { maxBatch: 50, maxPerSecond: 0, ordering: "per_subject" },
+    });
+  });
+
+  it("a delivery policy that names part of it compares against the full answer", async () => {
+    const { ctx } = fake({ "GET destinations": { items: [live] } });
+    const [row] = await adapters.destinations.list(ctx, []);
+    expect(plan({ destinations: [want({ delivery: { ordering: "none" } })] }, { destinations: [row as Item] })).toEqual([]);
+    const [c] = plan({ destinations: [want({ delivery: { maxBatch: 20 } })] }, { destinations: [row as Item] });
+    expect(c).toMatchObject({ op: "update", kind: "destinations" });
   });
 });

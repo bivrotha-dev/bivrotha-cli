@@ -33,6 +33,15 @@ function fake() {
       const i = db[kind].findIndex((r) => r.id === id);
       db[kind][i] = { ...db[kind][i], ...body };
     }
+    if (m === "PATCH" && db[kind]) {
+      // config merges key by key, null removes a key
+      const i = db[kind].findIndex((r) => r.id === id);
+      const cfg = { ...(db[kind][i]?.config as Record<string, unknown>) };
+      for (const [k, v] of Object.entries((body.config ?? {}) as Record<string, unknown>))
+        if (v === null) delete cfg[k];
+        else cfg[k] = String(v);
+      db[kind][i] = { ...db[kind][i], ...body, config: cfg };
+    }
     // like the real API, destinations list config as sha256 digests
     const rows = (db[kind] ?? []).map((r) =>
       kind === "destinations"
@@ -135,7 +144,7 @@ describe("plan/apply", () => {
     expect(formatPlan(upd)).toContain("config: *** -> ***");
     await applyChanges(api, upd);
     expect(await planAgainstLive(api, changed, false)).toEqual([]);
-    expect(log.filter((l) => l.startsWith("PUT"))).toHaveLength(1);
+    expect(log.filter((l) => l.startsWith("PATCH"))).toHaveLength(1);
   });
   it("sends the bearer token, org scope and orgId in property bodies", async () => {
     const calls: { url: string; headers?: Record<string, string>; body?: string }[] = [];
