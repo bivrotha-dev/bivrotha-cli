@@ -41,15 +41,17 @@ export async function snippet(e: Env): Promise<unknown> {
   const s = (await client(e.ctx(), e.fetch).mgmt("GET", "consent/settings", {
     query: { propertyId: property },
   })) as { effectiveCategoryMap?: Record<string, string[]> };
-  const map = JSON.stringify(s.effectiveCategoryMap ?? {}, null, 2).replaceAll("\n", "\n  ");
+  const map = JSON.stringify(s.effectiveCategoryMap ?? {}, null, 2).replaceAll("\n", "\n    ");
   const global = str(e.args, "--cmp") ?? "YourCmp";
   return [
     `import { init } from "@bivrotha/sdk";`,
     "",
     "init({",
     `  propertyKey: "pk_...", // property ${property}`,
-    `  consent: "${global}", // the window global of your consent platform`,
-    `  consentCategoryMap: ${map},`,
+    "  consent: {",
+    `    global: "${global}", // the window global of your consent platform`,
+    `    categoryMap: ${map},`,
+    "  },",
     "});",
   ].join("\n");
 }

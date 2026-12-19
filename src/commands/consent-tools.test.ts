@@ -67,7 +67,7 @@ describe("consent test-webhook, snippet and signed set (CS-24, CS-25, CS-23)", (
     answer = { effectiveCategoryMap: { statistics: ["analytics"] } };
     out.length = 0;
     expect(await bv(["consent", "snippet"])).toBe(EXIT.OK);
-    expect(out.join("")).toContain("consentCategoryMap");
+    expect(out.join("")).toContain("categoryMap:");
     expect(out.join("")).toContain('"statistics"');
   });
 
