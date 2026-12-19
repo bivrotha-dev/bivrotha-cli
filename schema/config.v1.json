@@ -128,6 +128,14 @@
           "name": {
             "$ref": "#/$defs/name"
           },
+          "kind": {
+            "enum": [
+              "server",
+              "public"
+            ],
+            "default": "server",
+            "description": "server: a write key for a backend. public: a public key of its own for one shipped client (needs a property)."
+          },
           "propertyId": {
             "type": [
               "string",
@@ -143,6 +151,22 @@
               "type": "string"
             },
             "maxItems": 50
+          },
+          "allowedOrigins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "description": "Public sources: domains (example.com, *.example.com) or whole origins (chrome-extension://<id>). Empty: the property's domains."
+          },
+          "appIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "description": "Public sources: bundle ids, package names or extension ids accepted in X-Bivrotha-App."
           }
         }
       }

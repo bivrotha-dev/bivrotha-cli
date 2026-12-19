@@ -134,6 +134,9 @@ const COMMAND_WORDS = [
   "webhook",
   "completion",
   "version",
+  // EV-70: `sources create` with flags; every other `sources ...` is still the resource
+  "sources",
+  "source",
 ];
 
 const sources = (dir: string) =>
