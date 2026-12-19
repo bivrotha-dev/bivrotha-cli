@@ -80,6 +80,22 @@ describe("resource verbs (CLI-4)", () => {
       "users/u1",
       { query: {}, body: { orgId: "o1", role: "admin" } },
     ]);
+    // CS-70: a member's sessions and their MFA
+    expect(await run(["users", "sessions", "u1"])).toEqual([
+      "GET",
+      "users/u1/sessions",
+      { query: {} },
+    ]);
+    expect(await run(["users", "revoke-sessions", "u1"])).toEqual([
+      "DELETE",
+      "users/u1/sessions",
+      { query: {} },
+    ]);
+    expect(await run(["users", "reset-mfa", "u1"])).toEqual([
+      "DELETE",
+      "users/u1/mfa",
+      { query: {} },
+    ]);
   });
 });
 
