@@ -125,16 +125,17 @@ export function toEnvelope(r: Record<string, unknown>, defaults: string[] = []) 
   const name = r.eventName ?? r.event ?? r.name;
   if (typeof name !== "string" || !name) throw new CliError("event without a name", EXIT.INVALID);
   const subj = r.subject;
-  const env: ReturnType<typeof envelope> & { groupId?: string } = envelope(name, (r.attributes ?? r.properties ?? {}) as Record<string, unknown>, {
+  const attributes = (r.attributes ?? r.properties ?? {}) as Record<string, unknown>;
+  const env = envelope(name, attributes, {
     ...(typeof subj === "string" ? { subject: subj } : {}),
     ...(typeof r.accountId === "string" ? { accountId: r.accountId } : {}),
     purposes: Array.isArray(r.purposes) ? (r.purposes as string[]) : defaults,
+    ...(typeof r.groupId === "string" && r.groupId ? { groupId: r.groupId } : {}), // MK-3: the group it is about
   });
   if (typeof r.timestamp === "string" || typeof r.occurredAt === "string")
     env.occurredAt = String(r.occurredAt ?? r.timestamp);
   if (subj && typeof subj === "object") (env as { subject: unknown }).subject = subj;
   if (typeof r.eventId === "string") env.eventId = r.eventId; // the source's id, so re-runs dedupe
-  if (typeof r.groupId === "string" && r.groupId) env.groupId = r.groupId; // MK-3: the group it is about
   return env;
 }
 
