@@ -16,5 +16,9 @@ export const resource: Resource = {
   actionFlags: { rotate: { "--overlap-hours": "overlapHours" } },
   note:
     "delete and revoke are the same call; rotate --overlap-hours <n> keeps the old key valid " +
-    "for n hours (overlapHours, default 24, 0 = revoke now)",
+    "for n hours (overlapHours, default 24, 0 = revoke now)\n  " +
+    "scopes: full, ingest, read, read:features, read:recommend, read:segments, consent:write, " +
+    "consent:read, identity:write, profiles:lookup, erase. erase is never implied (full does not " +
+    "grant it) and takes eraseLimitPerHour (default 60), e.g. " +
+    `create --property <id> --data '{"scopes":["consent:write","erase"],"eraseLimitPerHour":20}'`,
 };
