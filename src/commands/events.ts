@@ -9,7 +9,7 @@ import type { Env } from "./env.ts";
 import { excludeEvents } from "./events-exclude.ts";
 
 const EVENT_SUBS =
-  "send|tail|list|get|replay|import|delete|exclude|refund|refunds|revenue|policy|schema-settings|traces";
+  "send|tail|list|get|replay|import|delete|exclude|refund|refunds|revenue|policy|schema-settings|violations|traces";
 
 /** Query of `events list` (EV-31): flags -> GET /v1/events on the edge. */
 export function listQuery(a: Args): Record<string, string> {
@@ -81,6 +81,25 @@ export function revenueQuery(a: Args, property?: string): Record<string, string>
     ["to", to],
     ["subject", str(a, "--subject")],
     ["propertyId", str(a, "--property") ?? property],
+  ];
+  return Object.fromEntries(pairs.filter((p): p is [string, string] => !!p[1]));
+}
+
+/**
+ * Query of `events violations` (EV-62): flags -> GET /schemas/violations, the edge's counts of
+ * schema issues by event, field, rule, source and SDK version (--group-by event,path,rule,source,sdkVersion).
+ */
+export function violationsQuery(a: Args, property?: string): Record<string, string> {
+  const pairs: [string, string | undefined][] = [
+    ["propertyId", str(a, "--property") ?? property],
+    ["groupBy", str(a, "--group-by")],
+    ["from", str(a, "--from")],
+    ["to", str(a, "--to")],
+    ["event", str(a, "--event") ?? str(a, "--name")],
+    ["rule", str(a, "--rule")],
+    ["source", str(a, "--source")],
+    ["outcome", str(a, "--outcome")],
+    ["limit", str(a, "--limit")],
   ];
   return Object.fromEntries(pairs.filter((p): p is [string, string] => !!p[1]));
 }
@@ -414,6 +433,10 @@ export async function events(e: Env): Promise<unknown> {
     const q = { propertyId: property };
     if (a.pos[2] === "set") return c.mgmt("PUT", "events/policy", { query: q, body: readBody(a) });
     return c.mgmt("GET", "events/policy", { query: q });
+  }
+  if (sub === "violations") {
+    // EV-62: who sends bad events (the output's rows are the groups, busiest first)
+    return c.mgmt("GET", "schemas/violations", { query: violationsQuery(a, c.ctx.property) });
   }
   if (sub === "traces") {
     // DASH-2: the live debugger's trace rows.
