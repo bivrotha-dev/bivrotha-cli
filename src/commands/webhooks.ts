@@ -54,8 +54,7 @@ export async function webhooks(e: Env): Promise<unknown> {
     // the table shows what fits a line; --output json|yaml carries schemas and samples too
     const mode = explicitMode(a);
     if (mode && mode !== "table") return items;
-    const old = (t: EventType) =>
-      t.deprecated ? ` (deprecated: use ${t.successor})` : "";
+    const old = (t: EventType) => (t.deprecated ? ` (deprecated: use ${t.successor})` : "");
     return items.map((t) => ({
       type: t.type,
       family: t.family,
@@ -81,6 +80,14 @@ export async function webhooks(e: Env): Promise<unknown> {
     return client(e.ctx(), e.fetch).mgmt(
       "POST",
       `webhooks/${encodeURIComponent(id)}/deliveries/${encodeURIComponent(deliveryId)}/redeliver`,
+    );
+  }
+  if (sub === "rotate-secret") {
+    const id = need(a, 2, "bivrotha webhooks rotate-secret <webhookId>");
+    // The new bvwhsec_ secret is printed once; the old one stops signing now.
+    return client(e.ctx(), e.fetch).mgmt(
+      "POST",
+      `webhooks/${encodeURIComponent(id)}/secret/rotate`,
     );
   }
   if (sub === "replay") {
@@ -165,6 +172,7 @@ const SUBCOMMANDS = [
   "event-types",
   "sample",
   "redeliver",
+  "rotate-secret",
   "replay",
 ];
 const USAGE = `bivrotha webhooks ${SUBCOMMANDS.join("|")}`;
@@ -451,6 +459,7 @@ bivrotha webhooks relay create [--hours 24] | list | delete <relayId>
 bivrotha webhooks event-types                    every event type a webhook can receive
 bivrotha webhooks sample <type> [--secret s]     a signed sample request of one type
 bivrotha webhooks redeliver <webhookId> <deliveryId>   send one delivery again (same delivery id)
+bivrotha webhooks rotate-secret <webhookId>      replace the signing secret; the new one is printed once
 bivrotha webhooks replay <webhookId> --since <time> [--until <time>] [--types a,b.*] [--status dead|failed|all]
   Secret may come from BIVROTHA_WEBHOOK_SECRET.`,
   },

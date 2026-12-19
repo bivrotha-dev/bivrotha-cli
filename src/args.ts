@@ -135,6 +135,7 @@ const VALUED = new Set([
   "--record-fixtures",
   "--target-file",
   "--split",
+  "--found-at",
 ]);
 
 export interface Args {

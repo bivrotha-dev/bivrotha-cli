@@ -22,8 +22,10 @@ import { command as lookalikeCommand } from "./lookalike.ts";
 import { command as lookupCommand } from "./lookup.ts";
 import { command as planCommand } from "./plan.ts";
 import { command as schemaCommand } from "./schema.ts";
+import { command as securityCommand } from "./security.ts";
 import { command as sourcesCommand } from "./sources.ts";
 import { command as versionCommand } from "./version.ts";
+import { command as visitorTokensCommand } from "./visitor-tokens.ts";
 import { command as vocabularyCommand } from "./vocabulary.ts";
 import { command as webhooksCommand } from "./webhooks.ts";
 
@@ -49,8 +51,10 @@ export const COMMAND_LIST: Command[] = [
   lookupCommand,
   planCommand,
   schemaCommand,
+  securityCommand,
   sourcesCommand,
   versionCommand,
+  visitorTokensCommand,
   vocabularyCommand,
   webhooksCommand,
 ].flat();
