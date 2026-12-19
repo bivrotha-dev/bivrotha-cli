@@ -30,6 +30,7 @@ import { kind as eventPolicyKind } from "./eventPolicy.ts";
 import { kind as schemaSettingsKind } from "./schemaSettings.ts";
 import { kind as usersKind } from "./users.ts";
 import { kind as preferenceDefinitionsKind } from "./preferenceDefinitions.ts";
+import { kind as preferenceTopicsKind } from "./preferenceTopics.ts";
 import { kind as handoffKind } from "./handoff.ts";
 
 /** Every config kind, in apply order (`order`, then file name). */
@@ -62,5 +63,6 @@ export const adapters = {
   schemaSettings: schemaSettingsKind,
   users: usersKind,
   preferenceDefinitions: preferenceDefinitionsKind,
+  preferenceTopics: preferenceTopicsKind,
   handoff: handoffKind,
 } satisfies Record<string, Adapter>;

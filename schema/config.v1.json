@@ -1744,6 +1744,58 @@
         }
       }
     },
+    "preferenceTopics": {
+      "type": "array",
+      "description": "Topics the preference centre offers (MK-89). A required topic is transactional: it ignores a pause and a topic opt-out.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{1,48}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "defaults": {
+            "type": "object",
+            "description": "What a person with no stated choice gets, per channel.",
+            "additionalProperties": false,
+            "properties": {
+              "email": {
+                "type": "boolean"
+              },
+              "sms": {
+                "type": "boolean"
+              },
+              "push": {
+                "type": "boolean"
+              },
+              "in_app": {
+                "type": "boolean"
+              },
+              "chat": {
+                "type": "boolean"
+              }
+            }
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
     "handoff": {
       "type": "array",
       "description": "Network-ID handoff per property (the sharing switch). Sensitive (CFG-8).",
