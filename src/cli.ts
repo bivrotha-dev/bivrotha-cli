@@ -75,7 +75,7 @@ bivrotha group delete <groupId>
 bivrotha group set <groupId> --data '{"kind":"company","traits":{},"addMembers":[{"subject":"u1"}]}'
   The reserved trait network: false (--data '{"traits":{"network":false}}') keeps every event that names the group out of the network.`,
   recommend:
-    'bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--limit 10] [--body req.json] [--purpose p]\nbivrotha recommend settings get | set --data \'{"signalWeights":{"popularity":{"offer_made":10}}}\'   signal weights per consumer',
+    'bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--limit 10] [--context json] [--consent purposes] [--body req.json] [--purpose p]\n  --context and --consent feed the lookalike strategy (first-visit referrer, utm, landingUrl, localHour, events); with --context a visitor with no subject may leave <subject> out\nbivrotha recommend settings get | set --data \'{"signalWeights":{"popularity":{"offer_made":10}}}\'   signal weights per consumer',
   flags:
     "bivrotha flags list|get|create|update|delete ...   manage flags (property-scoped: --property or --env)\nbivrotha flags eval <subject> [--name flagKey]   resolved variants for one person",
   preferences: `bivrotha preferences get <subject>                stored preferences

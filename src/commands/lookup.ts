@@ -157,28 +157,66 @@ export async function group(e: Env): Promise<unknown> {
   return c.edge("GET", `v1/groups/${enc(id)}`, { query });
 }
 
-/** `recommend <subject> --slot s | --catalog c [--strategy x] [--item id] [--body file.json]` (CLI-6, REC-12). */
+/** `--context '<json object>'` as the lookalike context of a recommend body. */
+function contextFlag(a: Env["args"]): Record<string, unknown> | undefined {
+  const raw = val(a, "--context");
+  if (raw === undefined) return undefined;
+  let v: unknown;
+  try {
+    v = JSON.parse(raw);
+  } catch {
+    throw usage("--context takes a JSON object, for example '{\"localHour\":21}'");
+  }
+  if (!v || typeof v !== "object" || Array.isArray(v))
+    throw usage("--context takes a JSON object, for example '{\"localHour\":21}'");
+  return v as Record<string, unknown>;
+}
+
+/** `--consent personalization_site,...` as `{purposes}`; at most 32 purposes. */
+function consentFlag(a: Env["args"]): { purposes: string[] } | undefined {
+  const raw = val(a, "--consent");
+  if (raw === undefined) return undefined;
+  const purposes = raw
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (!purposes.length || purposes.length > 32)
+    throw usage(
+      "--consent takes 1 to 32 purposes, comma separated: personalization_site,analytics",
+    );
+  return { purposes };
+}
+
+/**
+ * `recommend <subject> --slot s | --catalog c [--strategy x] [--item id] [--context json]
+ * [--consent purposes] [--body file.json]` (CLI-6, REC-12). A visitor with no subject (the
+ * lookalike strategy, from --context alone) leaves the subject out.
+ */
 export async function recommend(e: Env): Promise<unknown> {
   const a = e.args;
   if (a.pos[1] === "settings") return recommendSettings(e); // MK-45: signal weights, not a subject
   const use =
-    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--body file.json]";
-  const subject = need(a, 1, use);
+    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--limit 10] [--context json] [--consent purposes] [--body file.json] [--purpose p]";
+  const context = contextFlag(a);
+  const consent = consentFlag(a);
+  const subject = context && !a.pos[1] ? undefined : need(a, 1, use);
   const slot = str(a, "--slot");
   const catalog = str(a, "--catalog");
   if (!slot && !catalog) throw usage(use);
   // --body merges a full recommend body (filters, rules, candidateIds...); flags win.
   const file = str(a, "--body") ?? str(a, "--file");
   const extra = file ? (JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>) : {};
-  const opt = (k: string, v: string | undefined) => (v ? { [k]: v } : {});
+  const opt = (k: string, v: unknown) => (v ? { [k]: v } : {});
   return client(e.ctx(), e.fetch).edge("POST", "v1/recommend", {
     body: {
       ...extra,
-      subject,
+      ...opt("subject", subject),
       ...opt("slot", slot),
       ...opt("catalog", catalog),
       ...opt("strategy", str(a, "--strategy")),
       ...opt("itemId", str(a, "--item")),
+      ...opt("context", context),
+      ...opt("consent", consent),
       purpose: purpose(e),
       limit: Number(str(a, "--limit") ?? extra.limit ?? 10),
     },
