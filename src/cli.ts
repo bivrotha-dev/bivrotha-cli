@@ -134,6 +134,9 @@ bivrotha export --split <dir> [--out bivrotha.yaml] [--kinds ...]   one <kind>.y
   ts-augment (or --format ts --augment) writes bivrotha-events.d.ts: the Events type and a
   \`declare module\` block per --register package, so track() is typed with no type parameter.
   --validators also writes events.validators.ts (JSON Schemas for the SDK's validate: "warn").
+  --biome <file.grit> also (or alone) writes the plan as a Biome 2 lint plugin that reports track() calls
+  with an event name that is not in the plan (@bivrotha/eslint-plugin has the other rules); --call
+  adds wrapper names.
 bivrotha generate (<schema-dir> | --live) --check <src-dir> [--call analytics.track,trackEvent]
   Exit 1 when code tracks an event that has no schema. --call (or codegen.calls in ./bivrotha.yaml)
   names your wrapper functions; prints how many call sites were checked and fails when there are none.

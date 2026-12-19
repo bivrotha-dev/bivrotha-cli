@@ -1,11 +1,4 @@
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parseText } from "../apply/load.ts";
 import { META } from "../apply/plan.ts";
@@ -23,6 +16,7 @@ import {
   type FlagDef,
   flagDefs,
 } from "../emit.ts";
+import { emitBiomeGrit } from "../emit-biome.ts";
 import {
   emitDart,
   emitGo,
@@ -127,7 +121,9 @@ async function generate(a: Args, e: Env): Promise<number> {
   const live = has(a, "--live");
   const check = str(a, "--check");
   if (!dir && !registry && !live)
-    throw usage("bivrotha generate (<schema-dir> | --live) --out <dir> | --check <src-dir>");
+    throw usage(
+      "bivrotha generate (<schema-dir> | --live) --out <dir> | --biome <file.grit> | --check <src-dir>",
+    );
   const load = async () => {
     if (!live && !registry) {
       const schemas = loadDir(dir ?? "");
@@ -170,7 +166,8 @@ async function generate(a: Args, e: Env): Promise<number> {
     return EXIT.OK;
   }
   const out = str(a, "--out");
-  if (!out) throw usage("bivrotha generate (<schema-dir> | --live) --out <dir>");
+  const biome = str(a, "--biome");
+  if (!out && !biome) throw usage("bivrotha generate (<schema-dir> | --live) --out <dir>");
   const asked = str(a, "--format") ?? "ts";
   const format = asked === "ts" && has(a, "--augment") ? "ts-augment" : asked;
   const em: [string, (s: Schema[]) => string] | undefined =
@@ -181,15 +178,24 @@ async function generate(a: Args, e: Env): Promise<number> {
   const validators = has(a, "--validators");
   if (validators && format !== "ts" && format !== "ts-augment")
     throw usage("--validators goes with --format ts or ts-augment");
+  if (validators && !out) throw usage("--validators needs --out");
   const once = async () => {
     const schemas = await load();
-    const path = target(out, em[0]);
-    writeFileSync(path, em[1](schemas));
-    e.io.out(`wrote ${path} (${schemas.length} events)\n`);
-    if (validators) {
-      const v = join(dirname(path), "events.validators.ts");
-      writeFileSync(v, emitValidators(schemas));
-      e.io.out(`wrote ${v}\n`);
+    if (out) {
+      const path = target(out, em[0]);
+      writeFileSync(path, em[1](schemas));
+      e.io.out(`wrote ${path} (${schemas.length} events)\n`);
+      if (validators) {
+        const v = join(dirname(path), "events.validators.ts");
+        writeFileSync(v, emitValidators(schemas));
+        e.io.out(`wrote ${v}\n`);
+      }
+    }
+    if (biome) {
+      const path = target(biome, "bivrotha-events.grit");
+      const calls = [...(str(a, "--call")?.split(",") ?? []), ...configCalls()];
+      writeFileSync(path, emitBiomeGrit(schemas, calls));
+      e.io.out(`wrote ${path} (${schemas.length} events)\n`);
     }
   };
   await once();
