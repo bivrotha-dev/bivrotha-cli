@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { adapters } from "../apply/kinds/index.generated.ts";
 import { parseArgs } from "../args.ts";
-import { command, sourceBody } from "./sources.ts";
+import { command, sourceBody, sourceUpdateBody } from "./sources.ts";
 
 const args = (...argv: string[]) => parseArgs(argv);
 
@@ -59,6 +59,69 @@ describe("sources config kind (EV-70)", () => {
       "kind",
       "allowedOrigins",
       "appIds",
+      "paused",
+      "allowedEvents",
+      "schemaMode",
+      "ratePerSecond",
+      "dailyBudget",
+      "allowedIps",
+      "testMode",
+      "skewCorrection",
     ]);
+  });
+});
+
+describe("sources update flags (EV-71)", () => {
+  it("builds the controls body from the flags", () => {
+    const a = args(
+      "sources",
+      "update",
+      "s1",
+      "--paused",
+      "--allowed-events",
+      "invoice_paid, refund_*",
+      "--allowed-ips",
+      "10.0.0.0/8",
+      "--schema-mode",
+      "reject",
+      "--rate-per-second",
+      "50",
+      "--daily-budget",
+      "none",
+      "--test-mode",
+      "on",
+      "--skew-correction",
+      "off",
+    );
+    expect(command.when?.(a)).toBe(true);
+    expect(sourceUpdateBody(a)).toEqual({
+      paused: true,
+      allowedEvents: ["invoice_paid", "refund_*"],
+      allowedIps: ["10.0.0.0/8"],
+      schemaMode: "reject",
+      ratePerSecond: 50,
+      dailyBudget: null,
+      testMode: true,
+      skewCorrection: false,
+    });
+  });
+
+  it("resumes with --paused=false and clears a list with an empty value", () => {
+    const a = args("sources", "update", "s1", "--paused=false", "--allowed-events", "");
+    expect(sourceUpdateBody(a)).toEqual({ paused: false, allowedEvents: [] });
+  });
+
+  it("refuses a wrong value", () => {
+    expect(() =>
+      sourceUpdateBody(args("sources", "update", "s1", "--schema-mode", "loud")),
+    ).toThrow();
+    expect(() =>
+      sourceUpdateBody(args("sources", "update", "s1", "--rate-per-second", "0")),
+    ).toThrow();
+    expect(() => sourceUpdateBody(args("sources", "update", "s1", "--test-mode", "yes"))).toThrow();
+  });
+
+  it("leaves an update with only --data to the resource table", () => {
+    expect(command.when?.(args("sources", "update", "s1", "--data", '{"tags":["a"]}'))).toBe(false);
   });
 });

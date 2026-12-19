@@ -173,6 +173,15 @@ const VALUED = new Set([
   "--locale",
   "--item-field",
   "--list-version",
+  "--origins",
+  "--app-ids",
+  "--tags",
+  "--allowed-events",
+  "--allowed-ips",
+  "--schema-mode",
+  "--rate-per-second",
+  "--daily-budget",
+  "--skew-correction",
 ]);
 
 export interface Args {
