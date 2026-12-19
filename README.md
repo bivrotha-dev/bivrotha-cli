@@ -8,12 +8,12 @@ analytics, manage every resource, and keep configuration in git (`plan`, `apply`
 npm install -g @bivrotha/cli
 bivrotha login
 bivrotha init          # in your app's directory: property, key, env file, SDK, snippet, test event
-bivrotha doctor        # token, org, property, domain, key, clock, event round trip, profile read
+bivrotha doctor        # token, org, property, domain, key, clock, event round trip, profile read, known issues
 ```
 
 `net`, the 0.1 binary name, still works for one release and prints a deprecation warning.
 
-## Config as code
+## One file for the whole account
 
 ```yaml
 # bivrotha.yaml
@@ -142,6 +142,12 @@ bivrotha doctor [--timeout 15] [--json]
 | clock      | compares the local clock with the edge's `Date` header (fails beyond 60s) |
 | round trip | sends a test event and waits for its receipt (`GET /v1/events/{id}`)      |
 | profile    | reads the test subject's profile back                                     |
+
+The last rows, `known-issues`, are the open [known issues](https://bivrotha.com/docs/known-issues)
+that affect this setup: those of the CLI and of the `@bivrotha/*` packages of the project in the
+current folder, at the versions in use, and those of the area (management API or edge) where a
+check failed. Each is a `warn` with its workaround. One `pass` row when none applies; `skip` when
+the list (`GET /api/v1/known-issues`) cannot be reached.
 
 Every failure says what to run next. The exit code is 1 when any check fails, so `doctor` works as
 a CI step.
