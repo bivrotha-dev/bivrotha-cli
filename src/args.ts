@@ -118,6 +118,7 @@ const VALUED = new Set([
   "--search",
   "--domain",
   "--sensitivity",
+  "--change",
   "--depth",
   "--label",
   "--purposes",
