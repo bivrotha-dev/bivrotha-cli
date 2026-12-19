@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { CliError, EXIT, has, need, str, usage } from "../args.ts";
@@ -47,8 +47,60 @@ const secretOf = (e: Env) => str(e.args, "--secret") ?? e.env.BIVROTHA_WEBHOOK_S
 
 export async function webhooks(e: Env): Promise<unknown> {
   const a = e.args;
-  const sub = need(a, 1, "bivrotha webhooks listen|verify|sign|trigger|relay");
+  const sub = need(a, 1, USAGE);
   const secret = secretOf(e);
+  if (sub === "event-types") {
+    const items = await eventTypes(e);
+    // the table shows what fits a line; --output json|yaml carries schemas and samples too
+    const mode = explicitMode(a);
+    if (mode && mode !== "table") return items;
+    const old = (t: EventType) =>
+      t.deprecated ? ` (deprecated: use ${t.successor})` : "";
+    return items.map((t) => ({
+      type: t.type,
+      family: t.family,
+      since: t.since,
+      summary: `${t.summary}${old(t)}`,
+    }));
+  }
+  if (sub === "sample") {
+    const type = need(a, 2, "bivrotha webhooks sample <type> [--secret s]");
+    const items = await eventTypes(e);
+    const hit = items.find((t) => t.type === type);
+    if (!hit)
+      throw new CliError(
+        `unknown webhook event type ${type}: run \`bivrotha webhooks event-types\``,
+        EXIT.NOT_FOUND,
+      );
+    return sampleRequest(hit, secret ?? SAMPLE_SECRET, now());
+  }
+  if (sub === "redeliver") {
+    const use = "bivrotha webhooks redeliver <webhookId> <deliveryId>";
+    const id = need(a, 2, use);
+    const deliveryId = need(a, 3, use);
+    return client(e.ctx(), e.fetch).mgmt(
+      "POST",
+      `webhooks/${encodeURIComponent(id)}/deliveries/${encodeURIComponent(deliveryId)}/redeliver`,
+    );
+  }
+  if (sub === "replay") {
+    const use =
+      "bivrotha webhooks replay <webhookId> --since <time> [--until <time>] [--types a,b.*] [--status dead|failed|all]";
+    const id = need(a, 2, use);
+    const since = str(a, "--since");
+    if (!since) throw usage(use);
+    const until = str(a, "--until");
+    const types = str(a, "--types");
+    const status = str(a, "--status");
+    return client(e.ctx(), e.fetch).mgmt("POST", `webhooks/${encodeURIComponent(id)}/replay`, {
+      body: {
+        since,
+        ...(until && { until }),
+        ...(types && { types: types.split(",").map((t) => t.trim()) }),
+        ...(status && { status }),
+      },
+    });
+  }
   if (sub === "verify") {
     const header = str(a, "--signature");
     const file = str(a, "--file");
@@ -101,7 +153,67 @@ export async function webhooks(e: Env): Promise<unknown> {
   }
   if (sub === "listen") return listen(e, secret);
   if (sub === "relay") return relayCmd(e);
-  throw usage("bivrotha webhooks listen|verify|sign|trigger|relay");
+  throw usage(USAGE);
+}
+
+const SUBCOMMANDS = [
+  "listen",
+  "verify",
+  "sign",
+  "trigger",
+  "relay",
+  "event-types",
+  "sample",
+  "redeliver",
+  "replay",
+];
+const USAGE = `bivrotha webhooks ${SUBCOMMANDS.join("|")}`;
+
+/** The secret `webhooks sample` signs with when none is given; printed with the sample. */
+export const SAMPLE_SECRET = "whsec_sample";
+
+interface EventType {
+  type: string;
+  family: string;
+  summary: string;
+  since: string;
+  deprecated: boolean;
+  successor?: string;
+  example: unknown;
+}
+
+/** GET /webhooks/event-types: every type the platform sends, from the one catalog. */
+async function eventTypes(e: Env): Promise<EventType[]> {
+  const r = (await client(e.ctx(), e.fetch).mgmt("GET", "webhooks/event-types")) as {
+    items?: EventType[];
+  };
+  return r.items ?? [];
+}
+
+/**
+ * A sample delivery of one type as a receiver gets it: headers, signature over the exact body,
+ * and the body. Management events carry their id as the delivery id.
+ */
+export function sampleRequest(
+  t: Pick<EventType, "type" | "family" | "example">,
+  secret: string,
+  unix: number,
+): { secret: string; headers: Record<string, string>; body: string } {
+  const body = JSON.stringify(t.example);
+  const own = (t.example as { id?: unknown } | null)?.id;
+  const id = t.family === "management" && typeof own === "string" ? own : randomUUID();
+  return {
+    secret,
+    headers: {
+      "content-type": "application/json",
+      "user-agent": "Bivrotha-Webhooks/1",
+      "x-bivrotha-event": t.type,
+      "x-bivrotha-delivery": id,
+      "x-bivrotha-attempt": "1",
+      "x-bivrotha-signature": sign(secret, body, unix),
+    },
+    body,
+  };
 }
 
 const FORWARD_HEADERS = [
@@ -327,4 +439,20 @@ async function listenRelay(e: Env, secret: string | undefined): Promise<number> 
   });
 }
 
-export const command: Command = { names: ["webhooks", "webhook"], run: webhooks };
+export const command: Command = {
+  names: ["webhooks", "webhook"],
+  run: webhooks,
+  help: {
+    webhooks: `bivrotha webhooks listen [--port 8788] [--forward-to http://localhost:3000/hook] [--secret s]
+bivrotha webhooks verify --secret s --signature 't=..,v1=..' --file body.json [--tolerance 300]
+bivrotha webhooks sign --secret s --file body.json
+bivrotha webhooks trigger <url> --secret s [--event name] [--data '{...}']
+bivrotha webhooks relay create [--hours 24] | list | delete <relayId>
+bivrotha webhooks event-types                    every event type a webhook can receive
+bivrotha webhooks sample <type> [--secret s]     a signed sample request of one type
+bivrotha webhooks redeliver <webhookId> <deliveryId>   send one delivery again (same delivery id)
+bivrotha webhooks replay <webhookId> --since <time> [--until <time>] [--types a,b.*] [--status dead|failed|all]
+  Secret may come from BIVROTHA_WEBHOOK_SECRET.`,
+  },
+  complete: { webhooks: SUBCOMMANDS },
+};

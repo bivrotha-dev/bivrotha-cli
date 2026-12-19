@@ -94,6 +94,8 @@ const VALUED = new Set([
   "--amount",
   "--currency",
   "--since",
+  "--until",
+  "--types",
   "--cursor",
   "--key",
   "--relay-id",

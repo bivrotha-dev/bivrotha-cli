@@ -6,7 +6,14 @@ import type { Secrets } from "../ctx.ts";
 import { streamLine } from "../output.ts";
 import { findResource } from "../resources.ts";
 import type { Env } from "./env.ts";
-import { bodyText, handleDelivery, sign } from "./webhooks.ts";
+import {
+  bodyText,
+  handleDelivery,
+  SAMPLE_SECRET,
+  sampleRequest,
+  sign,
+  verify,
+} from "./webhooks.ts";
 
 const mem = (): Secrets => {
   const m: Record<string, string> = {};
@@ -212,5 +219,78 @@ describe("parseArgs", () => {
       "c",
       "r",
     ]);
+  });
+});
+
+describe("webhooks event-types, sample, redeliver, replay (DX-41, DX-90)", () => {
+  const WID = "11111111-1111-4111-8111-111111111111";
+  const DID = "22222222-2222-4222-8222-222222222222";
+  const types = {
+    items: [
+      {
+        type: "key.rotate",
+        family: "management",
+        summary: "An API key was rotated.",
+        since: "2026-12-17",
+        deprecated: false,
+        example: { id: DID, type: "key.rotate" },
+      },
+      {
+        type: "segment_entered",
+        family: "data",
+        summary: "Old name.",
+        since: "2026-12-17",
+        deprecated: true,
+        successor: "audience_entered",
+        example: { audience_id: "a1" },
+      },
+    ],
+  };
+
+  it("event-types lists the catalog; json keeps the samples", async () => {
+    const { f, calls } = rec(types);
+    const t = io();
+    expect(await run(["webhooks", "event-types"], t.io, deps(f))).toBe(0);
+    expect(calls[0]?.url).toContain("/api/v1/webhooks/event-types");
+    expect(t.o.join("")).toContain("key.rotate");
+    expect(t.o.join("")).toContain("deprecated: use audience_entered");
+    const j = io();
+    expect(await run(["webhooks", "event-types", "--json"], j.io, deps(f))).toBe(0);
+    expect(JSON.parse(j.o.join(""))[0].example).toEqual({ id: DID, type: "key.rotate" });
+  });
+
+  it("sample prints a request whose signature verifies over its body", async () => {
+    const { f } = rec(types);
+    const t = io();
+    const args = ["webhooks", "sample", "key.rotate", "--secret", "s3cret", "--json"];
+    expect(await run(args, t.io, deps(f))).toBe(0);
+    const r = JSON.parse(t.o.join("")) as { headers: Record<string, string>; body: string };
+    expect(r.headers["x-bivrotha-event"]).toBe("key.rotate");
+    expect(r.headers["x-bivrotha-delivery"]).toBe(DID);
+    const sig = r.headers["x-bivrotha-signature"] ?? "";
+    expect(verify("s3cret", sig, r.body, Math.floor(Date.now() / 1000)).ok).toBe(true);
+    // without --secret the sample names the secret it signed with
+    const d = sampleRequest({ type: "x", family: "data", example: { a: 1 } }, SAMPLE_SECRET, 5);
+    expect(d.secret).toBe("whsec_sample");
+    expect(verify(SAMPLE_SECRET, d.headers["x-bivrotha-signature"] ?? "", d.body, 5).ok).toBe(true);
+    expect(d.headers["x-bivrotha-delivery"]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(await run(["webhooks", "sample", "nope"], io().io, deps(f))).toBe(4);
+  });
+
+  it("redeliver and replay call the management API", async () => {
+    const { f, calls } = rec({ queued: 2, skipped: 0, nextSince: null });
+    expect(await run(["webhooks", "redeliver", WID, DID], io().io, deps(f))).toBe(0);
+    expect(calls[0]?.method).toBe("POST");
+    expect(calls[0]?.url).toContain(`/api/v1/webhooks/${WID}/deliveries/${DID}/redeliver`);
+    const args = ["webhooks", "replay", WID, "--since", "2026-12-18T00:00:00Z"];
+    const more = ["--types", "key.*,flag.update", "--status", "all"];
+    expect(await run([...args, ...more], io().io, deps(f))).toBe(0);
+    expect(calls[1]?.url).toContain(`/api/v1/webhooks/${WID}/replay`);
+    expect(calls[1]?.body).toEqual({
+      since: "2026-12-18T00:00:00Z",
+      types: ["key.*", "flag.update"],
+      status: "all",
+    });
+    expect(await run(["webhooks", "replay", WID], io().io, deps(f))).toBe(2);
   });
 });
