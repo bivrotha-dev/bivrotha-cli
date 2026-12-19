@@ -321,11 +321,12 @@ curl -H 'origin: http://localhost:3000' 'http://127.0.0.1:8787/v1/flags?subject=
 ## Events
 
 ```
-bivrotha events send signup --data '{"plan":"free"}' [--subject anon-1] [--purpose PURPOSE_ANALYTICS] [--dry-run]
+bivrotha events send signup --data '{"plan":"free"}' [--subject anon-1] [--purpose PURPOSE_ANALYTICS] [--dry-run] [--wait [--timeout-ms 3000]]
 bivrotha events tail [--name purchase] [--subject u1] [--status quarantined] [--json]
 bivrotha events get <eventId>
 bivrotha events replay <deadLetterId...> | --all
 bivrotha events import events.ndjson [--limit 100]
+bivrotha events import batch.json   # {"events": [...], "defaults": {...}}: defaults are sent once
 bivrotha events import export.ndjson --backfill [--from mixpanel|posthog|amplitude] [--account-ids]
 ```
 
