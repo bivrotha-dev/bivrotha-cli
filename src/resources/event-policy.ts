@@ -13,6 +13,8 @@ export const resource: Resource = {
   singleton: true,
   deleteAs: (id) => ({ query: { propertyId: id }, body: {} }),
   note:
-    "list/get show the property's event policy; create/update --data '{...}' replace it; " +
+    "list/get show the property's event policy; create/update --data '{...}' replace it " +
+    "(schemaMode, piiMode, unknownEvents, unregisteredFields, sessionTimeoutSeconds, rules: event -> sampleRate, " +
+    "dailyBudget, schemaMode, piiMode); " +
     "delete <propertyId> restores the defaults (warn, flag, 1800 s session timeout, no rules)",
 };

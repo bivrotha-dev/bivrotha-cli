@@ -14,6 +14,8 @@ export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)
           piiMode: doc.piiMode,
           vocabulary: doc.vocabulary,
           sessionTimeoutSeconds: doc.sessionTimeoutSeconds,
+          unknownEvents: doc.unknownEvents ?? null,
+          unregisteredFields: doc.unregisteredFields ?? null,
           rules: doc.rules ?? {},
         },
   body: (d) => eventPolicyView(d),
@@ -59,9 +61,20 @@ export const schema = {
         minimum: 60,
         maximum: 86400,
       },
+      unknownEvents: {
+        enum: ["allow", "warn", "quarantine", "reject", null],
+        description:
+          "What to do with an event whose name no schema covers (EV-58); null follows schemaMode.",
+      },
+      unregisteredFields: {
+        enum: ["allow", "warn", "quarantine", "reject", null],
+        description:
+          "What to do with fields an event's schema does not list (EV-58); null follows schemaMode.",
+      },
       rules: {
         type: "object",
-        description: "Event name (or *) -> sampling and daily budget.",
+        description:
+          "Event name (or *) -> sampling, daily budget and the event's own schema and PII mode.",
         maxProperties: 500,
         propertyNames: {
           pattern: "^(\\*|[a-z][a-z0-9_.]{0,63})$",
@@ -79,6 +92,12 @@ export const schema = {
               type: "integer",
               minimum: 1,
               maximum: 1000000000,
+            },
+            schemaMode: {
+              enum: ["off", "warn", "quarantine", "reject"],
+            },
+            piiMode: {
+              enum: ["off", "flag", "redact", "block"],
             },
           },
         },

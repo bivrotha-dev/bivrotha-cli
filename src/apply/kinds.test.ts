@@ -29,7 +29,14 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
       },
     });
     const live = await adapters.eventPolicy.list(ctx, [{ name: P, property: "web" } as Item]);
-    const doc = { schemaMode: "warn", piiMode: "redact", vocabulary: "v1", rules: {} };
+    const doc = {
+      schemaMode: "warn",
+      piiMode: "redact",
+      vocabulary: "v1",
+      unknownEvents: null,
+      unregisteredFields: null,
+      rules: {},
+    };
     expect(live).toEqual([{ ...doc, name: P, propertyId: P }]);
     const dflt = fake({ [`GET events/policy?propertyId=${P}`]: { isDefault: true } });
     expect(await adapters.eventPolicy.list(dflt.ctx, [{ name: P } as Item])).toEqual([]);
@@ -38,7 +45,61 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
     expect(calls.at(-1)).toMatchObject({
       method: "PUT",
       path: `events/policy?propertyId=${P}`,
-      body: { schemaMode: "warn", piiMode: "block", vocabulary: "v1", rules: {} },
+      body: { ...doc, piiMode: "block" },
+    });
+    // EV-58: the unknown-event rule and a per-event mode go through
+    await adapters.eventPolicy.update(
+      ctx,
+      {
+        name: P,
+        property: "web",
+        unknownEvents: "warn",
+        rules: { purchase: { schemaMode: "reject", piiMode: "block" } },
+      },
+      live[0] as Item,
+    );
+    expect(calls.at(-1)?.body).toMatchObject({
+      unknownEvents: "warn",
+      unregisteredFields: null,
+      rules: { purchase: { schemaMode: "reject", piiMode: "block" } },
+    });
+  });
+
+  it("schemas and schemaSettings key by property and event name (EV-57)", async () => {
+    const own = { eventName: "purchase", propertyId: P, version: 1 };
+    const org = { eventName: "purchase", propertyId: null, version: 2 };
+    const { ctx, calls } = fake({
+      "GET schemas": [org],
+      [`GET schemas?propertyId=${P}`]: [org, own],
+      "GET schemas/settings": [{ eventName: "purchase", compatibility: "minor", sensitive: {} }],
+      [`GET schemas/settings?propertyId=${P}`]: [
+        { eventName: "purchase", compatibility: "minor", sensitive: {} },
+        { eventName: "purchase", propertyId: P, compatibility: "none", sensitive: {} },
+      ],
+    });
+    const want = [{ name: "purchase", property: "web", propertyId: P }, { name: "purchase" }];
+    const live = await adapters.schemas.list(ctx, want as Item[]);
+    expect(live.map((r) => adapters.schemas.key(r))).toEqual(["org/purchase", `${P}/purchase`]);
+    expect(adapters.schemas.key(want[0] as Item)).toBe(`${P}/purchase`);
+    expect(adapters.schemas.key(want[1] as Item)).toBe("org/purchase");
+    const sets = await adapters.schemaSettings.list(ctx, want as Item[]);
+    expect(sets.map((r) => adapters.schemaSettings.key(r))).toEqual([
+      "org/purchase",
+      `${P}/purchase`,
+    ]);
+    // a property name resolves through ctx.props; the body carries propertyId, the name does not
+    await adapters.schemas.create(ctx, { name: "purchase", property: "web", jsonSchema: {} });
+    expect(calls.at(-1)).toEqual({
+      method: "PUT",
+      path: "schemas",
+      body: { jsonSchema: {}, eventName: "purchase", propertyId: P },
+    });
+    await adapters.schemaSettings.create(ctx, { name: "purchase", propertyId: P });
+    expect(calls.at(-1)?.body).toMatchObject({ eventName: "purchase", propertyId: P });
+    await adapters.schemas.remove?.(ctx, { ...own, name: "purchase" });
+    expect(calls.at(-1)).toMatchObject({
+      method: "DELETE",
+      path: `schemas?event=purchase&propertyId=${P}`,
     });
   });
 
