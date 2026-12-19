@@ -5,6 +5,7 @@ import { client, envelope } from "../http.ts";
 import { fromHistory, HISTORY_SOURCES, type HistorySource } from "../import/history.ts";
 import { outputMode, streamLine } from "../output.ts";
 import { readBody } from "../resources.ts";
+import { fixFor } from "../rules.ts";
 import type { Env } from "./env.ts";
 
 const EVENT_SUBS =
@@ -60,6 +61,7 @@ export function fateRow(f: Fate): Record<string, unknown> {
     kept: list(f.purposes?.kept),
     dropped: list(f.purposes?.dropped),
     warnings: (f.warnings ?? []).map((w) => `${w.path}:${w.rule}`).join(","),
+    fix: fixFor(f.reason as string | undefined) ?? "",
     late: f.late ? "yes" : "",
     receivedAt: f.receivedAt ?? "",
     processedAt: f.processedAt ?? "",
@@ -225,8 +227,7 @@ export async function events(e: Env): Promise<unknown> {
     // EV-34: several ids, or --file, go to the bulk route in chunks of 1000
     const file = str(a, "--file");
     const ids = [...a.pos.slice(2), ...(file ? idsFromFile(readFileSync(file, "utf8")) : [])];
-    if (!ids.length)
-      throw usage("bivrotha events get <eventId> [<eventId>...] [--file ids.txt]");
+    if (!ids.length) throw usage("bivrotha events get <eventId> [<eventId>...] [--file ids.txt]");
     if (ids.length > 1) {
       const out = { events: [] as Fate[], unknown: [] as string[], clientIds: {} };
       for (const part of chunk(ids)) {

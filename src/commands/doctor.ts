@@ -68,6 +68,35 @@ export async function knownIssueChecks(
   }
 }
 
+interface IngestStatus {
+  components?: { ingest?: string };
+  ingest?: {
+    lagMsP50: number | null;
+    lagMsP95: number | null;
+    queued: number;
+    oldestQueuedMs: number;
+  };
+}
+
+const secs = (ms: number | null) => (ms === null ? "none" : `${(ms / 1000).toFixed(1)}s`);
+
+/** EV-36: the ingest line from GET /v1/status: how long events wait for the engine, and what waits now. */
+export function ingestCheck(st: IngestStatus): Check | undefined {
+  const i = st.ingest;
+  if (!i) return undefined;
+  const delayed = st.components?.ingest === "delayed";
+  return {
+    check: "ingest",
+    status: delayed ? "warn" : "pass",
+    detail:
+      `p50 ${secs(i.lagMsP50)}, p95 ${secs(i.lagMsP95)} over the last 5 minutes; ` +
+      `${i.queued} waiting${i.queued ? `, the oldest for ${secs(i.oldestQueuedMs)}` : ""}` +
+      (delayed
+        ? ": events wait more than a minute for the engine, so profiles and audiences lag"
+        : ""),
+  };
+}
+
 /**
  * CLI-8: token, org, property, domain verification, edge key, clock skew, a test event round trip,
  * then the profile read back, then the known issues that affect this setup. Every failure says
@@ -88,6 +117,12 @@ export async function runDoctor(
     out.push({ check, status, detail });
   const finish = async (): Promise<Check[]> => {
     const packages = o.packages ?? { "@bivrotha/cli": VERSION };
+    // the status route is public; an edge without the field, or none reachable, adds no row
+    try {
+      const r = await f(`${ctx.edgeUrl}/v1/status`, { method: "GET" });
+      const row = r.ok ? ingestCheck((await r.json()) as IngestStatus) : undefined;
+      if (row) out.push(row);
+    } catch {}
     out.push(...(await knownIssueChecks(ctx, f, out, packages)));
     return out;
   };
