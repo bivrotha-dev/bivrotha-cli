@@ -16,7 +16,7 @@ import { tombstone } from "./tombstone.ts";
 const enc = encodeURIComponent;
 const purpose = (e: Env) => str(e.args, "--purpose") ?? "personalization";
 
-const PROFILE_USE = `bivrotha profile get <subject> [--explain] [--purpose p] [--include a] [--keys k]
+const PROFILE_USE = `bivrotha profile get <subject> [--explain] [--purpose p] [--include a] [--keys k] [--scope merged|property]
   [--interests-limit n] [--interests-prefix p] [--min-score x] [--last-events-limit n]
 bivrotha profile changes [--after cursor] [--subject s] [--limit n] [--legacy]
 bivrotha profile alias <anonymousId> <accountId>
@@ -43,10 +43,15 @@ function intFlag(a: Env["args"], flag: string, lo: number, hi: number): string |
 /**
  * The section options of a profile read as the API's query parameters (PF-6):
  * `--interests-limit 1..500`, `--interests-prefix a/,b/` (up to 10), `--min-score 0..1` and
- * `--last-events-limit 0..50`.
+ * `--last-events-limit 0..50`, and `--scope merged|property` (PF-17).
  */
 export function sectionOptions(a: Env["args"]): Record<string, string> {
   const out: Record<string, string> = {};
+  const scope = val(a, "--scope");
+  if (scope !== undefined) {
+    if (scope !== "merged" && scope !== "property") throw usage("--scope is merged or property");
+    out.scope = scope;
+  }
   const limit = intFlag(a, "--interests-limit", 1, 500);
   if (limit) out["interests.limit"] = limit;
   const prefix = val(a, "--interests-prefix");
