@@ -4,11 +4,15 @@ import { client } from "../http.ts";
 import { findResource, listAll, listQuery, runResource } from "../resources.ts";
 import type { Env } from "./env.ts";
 
-export const ASPECTS_HELP = `bivrotha aspects list [--search q] [--domain d1,d2] [--sensitivity s] [--sort f] [--limit n] [--all]
+export const ASPECTS_HELP = `bivrotha aspects list [--search q] [--domain d1,d2] [--type t1,t2] [--sensitivity s] [--sort f] [--limit n] [--all]
 bivrotha aspects search <q> [--all]
 bivrotha aspects domains
-bivrotha aspects show <key> [--depth 1|2]   includes filledBy: sent, derived (from) or counted (event, agg)
-bivrotha aspects relations <key> [--depth 1|2]   incoming and outgoing relations
+bivrotha aspects types   the closed list of value types, each with its JSON Schema and an example
+bivrotha aspects show <key> [--depth 1|2] [--types a,b] [--min-weight 0..1]
+  the aspect with its value schema (the shape to send), range, unit, requiresConsent and the relation graph;
+  filledBy: sent, derived (from) or counted (event, agg)
+bivrotha aspects relations <key> [--depth 1|2] [--types implies,derived_from] [--min-weight 0.4]
+  incoming and outgoing relations with weight (-1..1; null for types without one), origin (hand or generated) and rule
 bivrotha aspects version   the release number of the standard map
 bivrotha aspects changes [--since n] [--change a,b] [--affected] [--limit n] [--all]
   what each release changed (added, removed, merged, retyped, reclassified, purposes_changed, ...);
@@ -16,7 +20,7 @@ bivrotha aspects changes [--since n] [--change a,b] [--affected] [--limit n] [--
 bivrotha aspects override set <key> [--disabled] [--label l] [--purposes a,b] [--explicit-consent true|false]
   [--half-life-days n] [--extra-values a,b] [--value-alias FROM=to ...] [--inferable true|false]
 bivrotha aspects override clear <key>
-  The standard aspect map with this org's overrides (docs/aspects.md). override set replaces the
+  The standard aspect map with this org's overrides (docs/concepts/aspects.md). override set replaces the
   whole override: a flag you leave out goes back to the standard. --half-life-days is 1 to 3650,
   --extra-values adds enum members (a-z, 0-9, _), --value-alias maps your spelling to a value
   (repeat it; case-insensitive), --inferable false keeps the value out of interest inference.`;
@@ -72,19 +76,30 @@ export function overrideBody(a: Args): Record<string, unknown> {
   return b;
 }
 
+type Edge = { type: string; weight?: number | null; origin?: string; rule?: string | null };
 type Rel = {
-  relations?: { out?: { type: string; to: string }[]; in?: { type: string; from: string }[] };
+  relations?: { out?: (Edge & { to: string })[]; in?: (Edge & { from: string })[] };
 };
+
+/** The relation-graph flags of `aspects show|relations` as query parameters. */
+export function graphQuery(a: Args): Record<string, string | undefined> {
+  const w = str(a, "--min-weight");
+  if (w !== undefined && !(Number(w) >= 0 && Number(w) <= 1 && w.trim() !== ""))
+    throw usage("--min-weight 0..1");
+  const d = str(a, "--depth");
+  if (d !== undefined && d !== "1" && d !== "2") throw usage("--depth 1|2");
+  return { depth: d, types: str(a, "--types"), minWeight: w };
+}
 
 export async function aspects(e: Env): Promise<unknown> {
   const a = e.args;
   const c = client(e.ctx(), e.fetch);
   const sub = a.pos[1] ?? "list";
-  const depth = str(a, "--depth");
   if (sub === "list" || sub === "ls" || sub === "search") {
     const q = {
       ...listQuery(a),
       domain: str(a, "--domain"),
+      type: str(a, "--type"),
       sensitivity: str(a, "--sensitivity"),
       ...(sub === "search" ? { search: need(a, 2, "bivrotha aspects search <q>") } : {}),
     };
@@ -93,6 +108,7 @@ export async function aspects(e: Env): Promise<unknown> {
       : c.mgmt("GET", "aspects", { query: q });
   }
   if (sub === "domains") return c.mgmt("GET", "aspects/domains");
+  if (sub === "types") return c.mgmt("GET", "aspects/types");
   if (sub === "version") {
     const j = (await c.mgmt("GET", "aspects", { query: { limit: "1" } })) as { version?: number };
     return { version: j?.version ?? 0 };
@@ -110,16 +126,24 @@ export async function aspects(e: Env): Promise<unknown> {
       : c.mgmt("GET", "aspects/changes", { query: q });
   }
   if (sub === "show" || sub === "get") {
-    const key = need(a, 2, "bivrotha aspects show <key> [--depth 1|2]");
-    return c.mgmt("GET", `aspects/${enc(key)}`, { query: { depth } });
+    const key = need(a, 2, "bivrotha aspects show <key> [--depth 1|2] [--types a,b] [--min-weight 0..1]");
+    return c.mgmt("GET", `aspects/${enc(key)}`, { query: graphQuery(a) });
   }
   if (sub === "relations") {
-    const key = need(a, 2, "bivrotha aspects relations <key>");
-    const j = (await c.mgmt("GET", `aspects/${enc(key)}`, { query: { depth } })) as Rel;
+    const key = need(a, 2, "bivrotha aspects relations <key> [--depth 1|2] [--types a,b] [--min-weight 0..1]");
+    const j = (await c.mgmt("GET", `aspects/${enc(key)}`, { query: graphQuery(a) })) as Rel;
+    const edge = (direction: string, aspect: string, r: Edge) => ({
+      direction,
+      type: r.type,
+      aspect,
+      weight: r.weight ?? null,
+      origin: r.origin ?? "hand",
+      rule: r.rule ?? null,
+    });
     return {
       items: [
-        ...(j?.relations?.out ?? []).map((r) => ({ direction: "out", type: r.type, aspect: r.to })),
-        ...(j?.relations?.in ?? []).map((r) => ({ direction: "in", type: r.type, aspect: r.from })),
+        ...(j?.relations?.out ?? []).map((r) => edge("out", r.to, r)),
+        ...(j?.relations?.in ?? []).map((r) => edge("in", r.from, r)),
       ],
     };
   }

@@ -124,9 +124,77 @@ describe("aspects", () => {
     const o = io();
     await bv(["aspects", "relations", "demographics.age_band", "--json"], f, o);
     expect(JSON.parse(o.o.join("")).items).toEqual([
-      { direction: "out", type: "implies", aspect: "x" },
-      { direction: "in", type: "derived_from", aspect: "y" },
+      { direction: "out", type: "implies", aspect: "x", weight: null, origin: "hand", rule: null },
+      {
+        direction: "in",
+        type: "derived_from",
+        aspect: "y",
+        weight: null,
+        origin: "hand",
+        rule: null,
+      },
     ]);
+  });
+
+  it("relations prints the weight, origin and rule, and sends depth, types and min-weight", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/aspects/a.b": [
+        200,
+        {
+          key: "a.b",
+          relations: {
+            out: [
+              { type: "correlates_with", to: "x", weight: -0.42, origin: "generated", rule: "R8" },
+            ],
+            in: [],
+          },
+        },
+      ],
+    });
+    const o = io();
+    const code = await bv(
+      ["aspects", "relations", "a.b", "--depth", "2", "--types", "correlates_with", "--min-weight", "0.4", "--json"],
+      f,
+      o,
+    );
+    expect(code).toBe(EXIT.OK);
+    expect(JSON.parse(o.o.join("")).items).toEqual([
+      {
+        direction: "out",
+        type: "correlates_with",
+        aspect: "x",
+        weight: -0.42,
+        origin: "generated",
+        rule: "R8",
+      },
+    ]);
+    const q = new URL(calls[0]?.url ?? "").searchParams;
+    expect([q.get("depth"), q.get("types"), q.get("minWeight")]).toEqual([
+      "2",
+      "correlates_with",
+      "0.4",
+    ]);
+  });
+
+  it("rejects a depth or min-weight the API would refuse, before any call", async () => {
+    const { f, calls } = fakeFetch({});
+    for (const bad of [["--depth", "3"], ["--depth", "abc"], ["--min-weight", "2"]]) {
+      const o = io();
+      expect(await bv(["aspects", "show", "a.b", ...bad], f, o)).toBe(EXIT.USAGE);
+    }
+    expect(calls).toHaveLength(0);
+  });
+
+  it("types reads the closed type list; list --type filters by it", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/aspects/types": [200, { items: [{ type: "ratio" }] }],
+      "GET /api/v1/aspects": [200, { items: [], nextCursor: null }],
+    });
+    const o = io();
+    expect(await bv(["aspects", "types", "--json"], f, o)).toBe(EXIT.OK);
+    expect(JSON.parse(o.o.join("")).items[0].type).toBe("ratio");
+    await bv(["aspects", "list", "--type", "map,object", "--json"], f, io());
+    expect(new URL(calls[1]?.url ?? "").searchParams.get("type")).toBe("map,object");
   });
 
   it("version reads the release number from GET /aspects", async () => {
