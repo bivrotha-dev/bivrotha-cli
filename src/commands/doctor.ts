@@ -8,6 +8,7 @@ import { outputMode, render } from "../output.ts";
 import { deprecationCheck } from "./deprecations.ts";
 import { checkPage } from "./doctor-page.ts";
 import { projectChecks } from "./doctor-project.ts";
+import { sdkVersionCheck } from "./doctor-sdk-versions.ts";
 import type { Env } from "./env.ts";
 import { fetchReadiness, isOpen } from "./readiness.ts";
 
@@ -216,6 +217,7 @@ export async function runDoctor(
   const finish = async (): Promise<Check[]> => {
     const packages = o.packages ?? { "@bivrotha/cli": VERSION };
     out.push(await deprecationCheck(ctx, f));
+    out.push(await sdkVersionCheck(ctx, f));
     // the status route is public; an edge without the field, or none reachable, adds no row
     try {
       const r = await f(`${ctx.edgeUrl}/v1/status`, { method: "GET" });

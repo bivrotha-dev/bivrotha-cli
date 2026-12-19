@@ -2114,6 +2114,32 @@
               "type": "string"
             }
           },
+          "sdkVersions": {
+            "type": "object",
+            "description": "Version guidance per SDK name (DX-56), for example bivrotha-js: minSupported and recommended versions and a message. The platform defaults apply to every name not set here.",
+            "maxProperties": 40,
+            "propertyNames": {
+              "pattern": "^[a-z][a-z0-9._-]{0,63}$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "minSupported": {
+                  "type": "string",
+                  "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$"
+                },
+                "recommended": {
+                  "type": "string",
+                  "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$"
+                },
+                "message": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              }
+            }
+          },
           "allowEvents": {
             "type": "array",
             "items": {
