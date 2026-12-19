@@ -135,8 +135,13 @@ bivrotha init [--property <id>] [--env dev] [--no-install]
 ### doctor
 
 ```
-bivrotha doctor [--timeout 15] [--json]
+bivrotha doctor [--timeout 15] [--url <pageUrl>]... [--project <dir>] [--only account|page|project] [--json]
 ```
+
+Three groups of checks. The account group always runs; `--url` adds the page group and `--project`
+the project group. `--only` limits the run to the groups it names (comma-separated or repeated).
+
+Account:
 
 | Check      | What it does                                                              |
 | ---------- | ------------------------------------------------------------------------- |
@@ -155,20 +160,160 @@ current folder, at the versions in use, and those of the area (management API or
 check failed. Each is a `warn` with its workaround. One `pass` row when none applies; `skip` when
 the list (`GET /api/v1/known-issues`) cannot be reached.
 
-Every failure says what to run next. The exit code is 1 when any check fails, so `doctor` works as
-a CI step.
+Page (`--url https://example.com`, repeatable). The page is fetched once (redirects followed, 10
+seconds, 5 MB), then:
+
+| Check       | What it does                                                                                                                                                                                         |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| page        | the page answered                                                                                                                                                                                    |
+| csp connect | `connect-src` (or `default-src`) of every policy, header or `<meta>`, allows the endpoint the page calls: the `proxy` or `endpoint` its HTML names, else your edge URL (`--edge`)                    |
+| csp script  | `script-src` allows the host of the SDK `<script>`; for the inline loader snippet, its hash or nonce is in the policy (the hash to add is printed) and the host it loads the SDK from is allowed     |
+| sdk version | the version in the script URL is an exact version and matches the `manifest.json` published next to it                                                                                               |
+| sri         | the script's `integrity` equals the manifest's hash for that file; a missing attribute is a warning, a different hash a failure                                                                      |
+| preflight   | `OPTIONS <edge>/v1/batch?k=<public key>` with the page's origin is answered with `access-control-allow-origin`; the public key is read from the page, or from the property when a token is available |
+| secret leak | no `bvk_` secret in the HTML or in its same-origin scripts (up to 30 files, 20 MB); the file and offset are printed, the key never                                                                   |
+
+A `Content-Security-Policy-Report-Only` policy blocks nothing, so what it would block is a warning.
+A page that bundles the SDK from npm has no SDK script tag: `csp script`, `sdk version` and `sri`
+are skipped and `csp connect` still applies.
+
+Project (`--project .`):
+
+| Check         | What it does                                                                                                                                                                                                                                                         |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| sdk versions  | every `package.json` of the project (not `node_modules`) declares the same range of each `@bivrotha/*` package; a failure lists each range and its workspaces                                                                                                        |
+| duplicate sdk | one installed copy of each `@bivrotha/*` package under any `node_modules` (links to one folder count once)                                                                                                                                                           |
+| env           | each workspace that uses the SDK has the variables its framework reads, in a `.env*` file there or at the root, or in the environment: the public key under the framework's prefix for browser frameworks, `BIVROTHA_PROPERTY_ID` and `BIVROTHA_API_KEY` for servers |
+| config drift  | when `bivrotha.yaml` exists and a token is available, the number of changes `bivrotha plan` would show, as a warning                                                                                                                                                 |
+
+Every failure says what to do next. The exit code is 1 when any check fails, so `doctor` works as
+a CI step. `--json` prints `{ "ok": false, "checks": [{ "check", "status", "detail" }] }` with
+`status` one of `pass`, `warn`, `fail`, `skip`.
+
+```
+bivrotha doctor --only page --url https://example.com --url https://example.com/checkout --json
+bivrotha doctor --only project --project .
+```
 
 ### dev: a local edge
 
 ```
-bivrotha dev [--port 8787] [--schemas ./schemas] [--strict] [--json]
+bivrotha dev [--port 8787] [--schemas ./schemas] [--strict] [--fixtures dev.yaml]
+             [--config bivrotha.yaml] [--record out.ndjson] [--record-fixtures dev.yaml] [--json]
 ```
 
-Serves `/v1/events`, `/v1/batch`, `/v1/identify`, `/v1/traits`, `/v1/events/{id}` and `/healthz`
-on `127.0.0.1`. It checks the envelope the way the edge does (any UUID id or none, at least one purpose, a
-subject, a time) and validates attributes against your `*.schema.json` files, naming the field in
-every error. `--strict` quarantines events that have no schema. Point an SDK's `endpoint` at it;
-any property id and secret are accepted. Schemas reload every two seconds.
+A local edge on `127.0.0.1` that answers every route the SDKs call, so a page or a service that
+reads flags, profiles and recommendations runs offline and in CI. Point an SDK's `endpoint` at it;
+any property id, secret or public key is accepted. No network, no test property.
+
+Ingest: `/v1/events`, `/v1/batch`, `/v1/import`, `/v1/identify`, `/v1/traits`, `/v1/group` and
+`/v1/pixel`. It checks the envelope the way the edge does (any UUID id or none, at least one
+purpose, a subject, a time) and validates attributes against your `*.schema.json` files, naming the
+field in every error. `--strict` quarantines events that have no schema. `GET /v1/events/{id}` and
+`GET /v1/events` return what happened to each event.
+
+Reads come from a fixtures file and from what the session received:
+
+| Route                                                                   | Answer                                                                                            |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `GET /v1/sdk-config`                                                    | `sdkConfig`; `{"enabled": true}` when there is none                                               |
+| `GET /v1/flags`, `/v1/flags/stream`                                     | `flags`, as the ruleset the SDKs evaluate                                                         |
+| `GET /v1/profiles/{subject}`, `POST /v1/profiles/lookup`                | `profiles`, merged with traits sent to `/v1/identify` and `/v1/traits`                            |
+| `GET /v1/profiles/{subject}/features`                                   | the profile's `features` (`keys` globs apply)                                                     |
+| `GET`, `PUT`, `DELETE /v1/profiles/{subject}/preferences`               | the profile's `preferences`, then what the session wrote; `/preferences/history` lists the writes |
+| `GET /v1/profiles/{subject}/messages`, `POST .../messages/read`         | `messages`                                                                                        |
+| `GET /v1/segments/{id}/membership/{subject}`                            | whether the profile's `audiences` holds the id                                                    |
+| `POST /v1/recommend`                                                    | `recommendations` by `slot`, then `catalog`, then `default`                                       |
+| `POST /v1/lookalike`, `/v1/lookalike/score`                             | `lookalike.query` and `lookalike.scores` by seed                                                  |
+| `GET`, `PUT`, `DELETE /v1/consent/{subject}`, `POST /v1/consent/revoke` | `consent`, then what the session recorded                                                         |
+| `GET /v1/groups`, `GET`, `PUT`, `DELETE /v1/groups/{group}`             | `groups`, then `/v1/group` events and writes                                                      |
+| `POST /v1/alias`, `/v1/visitor-tokens`                                  | the session's traits move to the account; an unsigned token                                       |
+| `GET /v1/profiles/changes`, `/v1/profiles/changes/stream`               | preference changes made in the session                                                            |
+| `GET /v1/limits`, `/v1/status`, `/healthz`                              | the edge's default limits, `status: ok`                                                           |
+
+Stored consent is applied as on the edge: when a subject has a consent record and an event claims
+no purpose it grants, the receipt is `{"status": "anonymous", "reason": "declined"}`; profile,
+recommendation and lookalike reads answer `no_consent`. A subject with no record is not gated.
+
+The fixtures file (`--fixtures`, default `dev.yaml` or `dev.json` in the current directory) is
+YAML or JSON. Every key is optional:
+
+```yaml
+# dev.yaml
+sdkConfig:
+  sampling:
+    default: 1
+flags:
+  new_checkout: # every visitor gets this variant
+    variant: treatment
+    value: true
+  hero:
+    bySubject: # one answer per subject, and a default
+      u1:
+        variant: b
+    default:
+      variant: a
+profiles:
+  u1:
+    traits:
+      plan: pro
+    features:
+      interest.shoes: 0.8
+    audiences:
+      - vip
+    preferences:
+      newsletter: true
+recommendations:
+  home: # a slot or a catalog name; `default` answers any other
+    - id: sku-1
+      title: Red shoe
+      price: 59
+    - sku-2
+lookalike:
+  query: # the answer of POST /v1/lookalike
+    conversion:
+      rate: 0.04
+  scores: # POST /v1/lookalike/score, by seed; `default` answers any other
+    vip:
+      score: 0.82
+      percentile: 91
+consent:
+  u2:
+    purposes:
+      - analytics
+    denied:
+      - advertising
+groups:
+  acme:
+    kind: company
+    traits:
+      tier: gold
+    members:
+      - u1
+```
+
+A flag may also be written in full, as in `bivrotha.yaml` (`default_variant`, `variants`, `rules`,
+`rollout_pct`); it is then served as written. Fixture answers are fixed values: no ranking, scoring
+or bucketing is computed, so use them to build and test the page, not to judge a model.
+
+When a `bivrotha.yaml` is in the current directory (or with `--config <file>`), its `flags`,
+`sdkConfig` and `schemas` blocks are the defaults and the fixtures file wins over them. A
+`${env:NAME}` reference that is not set reads as empty, so no secret is needed.
+
+Schemas, fixtures and the config file reload every two seconds.
+
+`--record out.ndjson` appends every received event envelope as one JSON line (dry runs excluded),
+ready for `bivrotha events import` or a test. `--record-fixtures dev.yaml` writes the fixtures plus
+the session's traits, preferences, consent and groups as a fixtures file when you press Ctrl-C.
+
+Browsers: every answer carries `access-control-allow-origin: *`, `access-control-max-age` and
+`access-control-expose-headers: x-request-id, etag, retry-after`, and echoes `x-request-id` (or
+sets one).
+
+```
+bivrotha dev --fixtures dev.yaml --record out.ndjson
+curl -H 'origin: http://localhost:3000' 'http://127.0.0.1:8787/v1/flags?subject=u1'
+```
 
 ## Events
 

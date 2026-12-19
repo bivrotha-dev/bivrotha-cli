@@ -126,6 +126,13 @@ const VALUED = new Set([
   "--audience",
   "--filter",
   "--direction",
+  "--url",
+  "--project",
+  "--only",
+  "--fixtures",
+  "--config",
+  "--record",
+  "--record-fixtures",
 ]);
 
 export interface Args {

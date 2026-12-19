@@ -170,6 +170,39 @@ export function detect(dir: string): Detected {
   return { framework: "html", envFile: ".env", publicPrefix: "" };
 }
 
+/**
+ * The variables a project of this kind reads at run time, out of those `init` writes to the env
+ * file: browser frameworks read the public key under their public prefix, servers the property id
+ * and the secret. Mobile, game and plain HTML projects take their key in code.
+ */
+export function envVars(d: Detected): { required: string[]; optional: string[] } {
+  switch (d.framework) {
+    case "next":
+      return {
+        required: [`${d.publicPrefix}BIVROTHA_PROPERTY_KEY`],
+        // only when the server side of the app calls the edge too
+        optional: ["BIVROTHA_PROPERTY_ID", "BIVROTHA_API_KEY", "BIVROTHA_EDGE_URL"],
+      };
+    case "react":
+    case "vue":
+    case "svelte":
+      return { required: [`${d.publicPrefix}BIVROTHA_PROPERTY_KEY`], optional: [] };
+    case "node":
+    case "python":
+    case "go":
+    case "ruby":
+    case "php":
+    case "java":
+    case "dotnet":
+      return {
+        required: ["BIVROTHA_PROPERTY_ID", "BIVROTHA_API_KEY"],
+        optional: ["BIVROTHA_EDGE_URL"],
+      };
+    default:
+      return { required: [], optional: [] };
+  }
+}
+
 /** The snippet to paste (or that init writes to bivrotha.ts / bivrotha.html). */
 export function snippet(d: Detected, edgeUrl: string): { file: string; code: string } {
   const pub = `${d.publicPrefix}BIVROTHA_PROPERTY_KEY`;
