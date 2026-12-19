@@ -108,6 +108,16 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
       writeFileSync(file, (a.rows as unknown[]).map((r) => JSON.stringify(r)).join("\n"));
       return { args: ["preferences", "import", file] };
     }
+    case "integration.verify":
+      return {
+        args: [
+          "integrations",
+          "verify",
+          String(a.id),
+          ...flag("org", a.orgId),
+          ...flag("source", a.sourceKey),
+        ],
+      };
   }
   throw new Error(`unmapped op ${c.op}`);
 }
