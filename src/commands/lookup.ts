@@ -6,6 +6,7 @@ import { type Client, client } from "../http.ts";
 import { explicitMode } from "../output.ts";
 import { outputMode } from "../output.ts";
 import { readBody } from "../resources.ts";
+import { stateRules } from "./profile-state-rules.ts";
 import type { Env } from "./env.ts";
 import { changeSettings } from "./profile-change-settings.ts";
 import { recommendSettings } from "./recommend-settings.ts";
@@ -26,7 +27,8 @@ bivrotha profile alias <anonymousId> <accountId>
 bivrotha profile get <subject> --panel [--include computed,preferences,groups] [--traits k1,k2] [--top n]
 bivrotha profile traits history <subject> [--key k] [--limit n] [--cursor c]
 bivrotha profile traits remove <subject> <key>
-bivrotha profile alias --file pairs.ndjson|pairs.csv [--dry-run]`;
+bivrotha profile alias --file pairs.ndjson|pairs.csv [--dry-run]
+bivrotha profile state-rules get|set|clear [--property <id>] [--data '{...}']`;
 
 /** A flag's value; a flag given with no value is a usage error, not a silently ignored option. */
 function val(a: Env["args"], flag: string): string | undefined {
@@ -124,6 +126,7 @@ export async function profile(e: Env): Promise<unknown> {
     return client(e.ctx(), e.fetch).edge("POST", "v1/alias", { body });
   }
   if (a.pos[1] === "traits") return traits(e);
+  if (a.pos[1] === "state-rules") return stateRules(e);
   if (a.pos[1] !== "get") throw usage(PROFILE_USE);
   const subject = need(a, 2, "bivrotha profile get <subject>");
   const c = client(e.ctx(), e.fetch);

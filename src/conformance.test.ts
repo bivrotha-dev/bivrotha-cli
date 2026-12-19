@@ -141,6 +141,21 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
       writeFileSync(file, (a.rows as unknown[]).map((r) => JSON.stringify(r)).join("\n"));
       return { args: ["preferences", "import", file] };
     }
+    case "profile.stateRules.get":
+      return { args: ["profile", "state-rules", "get", ...flag("property", c.property)] };
+    case "profile.stateRules.set":
+      return {
+        args: [
+          "profile",
+          "state-rules",
+          "set",
+          "--data",
+          JSON.stringify({ lifecycle: c.lifecycle, intent: c.intent }),
+          ...flag("property", c.property),
+        ],
+      };
+    case "profile.stateRules.clear":
+      return { args: ["profile", "state-rules", "clear", ...flag("property", c.property)] };
     case "integration.verify":
       return {
         args: [
