@@ -8,6 +8,7 @@ import { adapters } from "./kinds/index.generated.ts";
 
 export {
   type Adapter,
+  type ApiRequest,
   type Call,
   type Ctx,
   consentRegions,
@@ -28,3 +29,11 @@ export { adapters };
 export const KINDS = Object.keys(adapters) as Kind[];
 export type Kind = keyof typeof adapters;
 export const adapter = (k: Kind): Adapter => adapters[k];
+
+/**
+ * The order apply writes in (DX-69): creates and updates in this order, then deletes in the reverse
+ * order, so something is never written before what it refers to or deleted while something refers to
+ * it. It is the kinds in `order` (kinds/<kind>.ts); an adapter's `after` names kinds that must come
+ * earlier, which kinds.test.ts checks. Properties first, handoff and the per-property documents last.
+ */
+export const APPLY_ORDER: Kind[] = [...KINDS];

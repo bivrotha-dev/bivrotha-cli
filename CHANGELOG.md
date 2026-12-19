@@ -6,6 +6,10 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `bivrotha drift [<config.yaml>] [--env e] [--exit-code] [--json]`: the managed resources someone edited outside the file since the last apply, as the server marked them (`GET /config/drift`) and, with a file, those whose live value no longer matches what the last apply wrote. `--exit-code` exits 2 when there are any.
+- `apply` writes in a fixed order (what others refer to first; deletes in the reverse order), sends `x-config-apply` on every write so the server does not mark its own writes as drift, and, when a change fails, records what succeeded (`PUT /config/state` with `partial: true`, the approval stays open) and prints what was applied, what failed and what was not tried, with the command that continues. `--json` prints `{applied, failed: {kind, name, status, code}, pending, resume: {digest}}`. Exit 1.
+- `apply --resume <digest>`: applies the rest of a plan whose apply failed, under the approval of the whole plan. A plain re-run finds that approval too.
+- `apply --atomic`: sends every change as one all-or-nothing `POST /batch`; a kind whose write is several calls stops it before any write (`--atomic: cannot include <kinds>`).
 - Config kind `org` (`org.contacts`): the org's notice contacts (technical, billing, security, privacy; up to 10 emails each) kept as code. A category left out is declared empty and falls back to the org owners.
 - `bivrotha limits rates`: the edge's rate-limit buckets (scope, rate, burst, what each counts) from `GET /v1/limits`; no login needed.
 - Resources `webhook-endpoints` (`webhooks create|list|get|update|delete|test|deliveries|event-names`),
@@ -47,6 +51,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Changed
 
+- Without a terminal, `apply` defaults to `--on-drift fail` (a terminal still defaults to `overwrite`): a resource edited outside config stops the run and is named, with the two ways out. Pass `--on-drift overwrite` to keep the old behavior in a script.
 - A `bvk_` or `bvp_` value as the management token (`--token`, `BIVROTHA_TOKEN`) exits with `not_a_management_token` and a message that never holds the token.
 - `profile get --keys` is documented as globs over `<section>.<key>` (`interest.fashion/*,trait.plan`); the `dev edge` fixtures use `affinity:` feature keys.
 - `generate --registry <url>` accepts registry rows as well as bare schemas, and sends the login's

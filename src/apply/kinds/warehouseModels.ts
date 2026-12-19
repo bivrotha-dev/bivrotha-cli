@@ -13,6 +13,7 @@ import {
 export const order = 190;
 
 export const kind = {
+  after: ["warehouseConnections"],
   key: byName,
   property: true,
   async list(ctx) {

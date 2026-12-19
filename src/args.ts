@@ -94,6 +94,7 @@ const VALUED = new Set([
   "--call",
   "--var",
   "--on-drift",
+  "--resume",
   "--markdown",
   "--confirm-env",
   "--comment",

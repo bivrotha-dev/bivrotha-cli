@@ -373,9 +373,10 @@ describe("apply prompt", () => {
     expect(qs[0]).toMatch(/2 change\(s\), including 2 DELETION\(S\)/);
     expect(log.some((l) => l.startsWith("DELETE"))).toBe(false);
     expect(await run([...args, "--prune"], io(true, []))).toBe(0);
+    // deletes run in the reverse of the apply order (DX-69): destinations refer to sources, not the reverse
     expect(log.filter((l) => l.startsWith("DELETE"))).toEqual([
-      "DELETE sources",
       "DELETE destinations",
+      "DELETE sources",
     ]);
     vi.unstubAllGlobals();
   });

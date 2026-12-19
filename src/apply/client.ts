@@ -1,5 +1,14 @@
 import { createHash } from "node:crypto";
-import { adapter, type Ctx, type Item, KINDS, type Kind, rowsOf } from "./kinds.ts";
+import {
+  adapter,
+  APPLY_ORDER,
+  type ApiRequest,
+  type Ctx,
+  type Item,
+  KINDS,
+  type Kind,
+  rowsOf,
+} from "./kinds.ts";
 import {
   type Change,
   type Config,
@@ -27,15 +36,23 @@ export interface Api {
   confirmEnv?: string | undefined;
   /** Approved approval sent as x-config-approval: the server gates sensitive writes on it (CFG-8). */
   approvalId?: string | undefined;
+  /**
+   * Sent as `x-config-apply` on every call: the write is the apply itself, so the server does not
+   * mark the resource as edited outside config (DX-68). The plan digest, or the tool's name.
+   */
+  applyDigest?: string | undefined;
 }
 
 export class ApiError extends Error {
   readonly status: number;
   readonly code?: string;
-  constructor(message: string, status: number, code?: string) {
+  /** The error answer, for the codes whose body says more (`batch_not_atomic` lists `routes`). */
+  readonly body?: unknown;
+  constructor(message: string, status: number, code?: string, body?: unknown) {
     super(message);
     this.status = status;
     if (code !== undefined) this.code = code;
+    if (body !== undefined) this.body = body;
   }
 }
 
@@ -50,6 +67,7 @@ export async function call(
   if (api.token) headers.authorization = `Bearer ${api.token}`;
   if (api.confirmProd) headers["x-confirm-environment"] = "prod";
   if (api.approvalId) headers["x-config-approval"] = api.approvalId;
+  if (api.applyDigest) headers["x-config-apply"] = api.applyDigest;
   const o = api.org ? encodeURIComponent(api.org) : "";
   const q = api.org ? `${path.includes("?") ? "&" : "?"}org=${o}&orgId=${o}` : "";
   const r = await api.http(`${api.base.replace(/\/$/, "")}/api/v1/${path}${q}`, {
@@ -61,7 +79,7 @@ export async function call(
     const j = (await r.json().catch(() => null)) as { error?: string } | null;
     const code = typeof j?.error === "string" ? j.error : undefined;
     const msg = `${method} ${path}: HTTP ${r.status}${code ? ` ${code}` : ""}`;
-    throw new ApiError(msg, r.status, code);
+    throw new ApiError(msg, r.status, code, j ?? undefined);
   }
   return r.status === 204 ? null : r.json().catch(() => null);
 }
@@ -152,21 +170,125 @@ export async function planAgainstLive(api: Api, desired: Config, prune: boolean,
   return (await planWithState(api, desired, prune, state)).changes;
 }
 
-export async function applyChanges(api: Api, changes: Change[]): Promise<void> {
-  const ctx = ctxOf(api);
-  let propsLoaded = false;
-  for (const c of changes) {
-    const a = adapter(c.kind);
-    if (c.desired && typeof c.desired.property === "string" && !c.desired.propertyId) {
-      // Properties created earlier in this apply exist now.
-      if (!propsLoaded || !ctx.props.has(c.desired.property)) await loadProps(ctx);
-      propsLoaded = true;
-    }
-    const d = c.desired ? resolveItem(ctx, c.desired) : undefined;
-    if (c.op === "delete") await a.remove?.(ctx, c.live ?? ({ name: c.name, id: c.id } as Item));
-    else if (c.op === "create") await a.create(ctx, d as Item);
-    else await a.update(ctx, d as Item, c.live ?? ({ name: c.name, id: c.id } as Item));
+/**
+ * An apply that stopped partway (DX-Q6): what was written before the failure stays written, nothing
+ * is rolled back. `done` are the changes that succeeded, `failed` the one that threw `cause`,
+ * `pending` those after it that were not tried.
+ */
+export class ApplyError extends Error {
+  readonly done: Change[];
+  readonly failed: Change;
+  readonly pending: Change[];
+  constructor(cause: unknown, done: Change[], failed: Change, pending: Change[]) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause });
+    this.name = "ApplyError";
+    this.done = done;
+    this.failed = failed;
+    this.pending = pending;
   }
+}
+
+/** Creates and updates in APPLY_ORDER, then deletes in the reverse order; a stable sort keeps the plan's order within a kind. */
+export function inApplyOrder(changes: Change[]): Change[] {
+  const at = (c: Change) => APPLY_ORDER.indexOf(c.kind);
+  const writes = changes.filter((c) => c.op !== "delete").sort((a, b) => at(a) - at(b));
+  const deletes = changes.filter((c) => c.op === "delete").sort((a, b) => at(b) - at(a));
+  return [...writes, ...deletes];
+}
+
+const CANNOT_ATOMIC =
+  "--atomic: the API does not support atomic batches (POST /batch answers without `atomic`)";
+
+/**
+ * Applies the changes one by one in `inApplyOrder`. It is not transactional: the first error stops
+ * it and is thrown as an ApplyError that says what was applied. With `atomic` all changes go in one
+ * `POST /batch {atomic: true}`: all or nothing, and only for kinds whose write is one request
+ * (Adapter.request); anything else stops before a write with `--atomic: cannot include <kinds>`.
+ */
+export async function applyChanges(
+  api: Api,
+  changes: Change[],
+  o: { atomic?: boolean } = {},
+): Promise<void> {
+  const ordered = inApplyOrder(changes);
+  const withDigest: Api = { ...api, applyDigest: api.applyDigest ?? "cli" };
+  if (o.atomic) return applyAtomic(withDigest, ordered);
+  const ctx = ctxOf(withDigest);
+  let propsLoaded = false;
+  for (const [i, c] of ordered.entries()) {
+    try {
+      const a = adapter(c.kind);
+      if (c.desired && typeof c.desired.property === "string" && !c.desired.propertyId) {
+        // Properties created earlier in this apply exist now.
+        if (!propsLoaded || !ctx.props.has(c.desired.property)) await loadProps(ctx);
+        propsLoaded = true;
+      }
+      const d = c.desired ? resolveItem(ctx, c.desired) : undefined;
+      if (c.op === "delete") await a.remove?.(ctx, c.live ?? ({ name: c.name, id: c.id } as Item));
+      else if (c.op === "create") await a.create(ctx, d as Item);
+      else await a.update(ctx, d as Item, c.live ?? ({ name: c.name, id: c.id } as Item));
+    } catch (e) {
+      throw new ApplyError(e, ordered.slice(0, i), c, ordered.slice(i + 1));
+    }
+  }
+}
+
+async function applyAtomic(api: Api, ordered: Change[]): Promise<void> {
+  const ctx = ctxOf(api);
+  if (ordered.some((c) => typeof c.desired?.property === "string")) await loadProps(ctx);
+  const requests: (ApiRequest & { id: string })[] = [];
+  const blocked = new Set<string>();
+  for (const [i, c] of ordered.entries()) {
+    const a = adapter(c.kind);
+    const d = c.desired ? resolveItem(ctx, c.desired) : undefined;
+    const live = c.live ?? ({ name: c.name, id: c.id } as Item);
+    const r = a.request?.(ctx, c.op, d, live);
+    if (!r) blocked.add(c.kind);
+    else requests.push({ ...r, id: String(i) });
+  }
+  if (blocked.size) throw new Error(`--atomic: cannot include ${[...blocked].join(", ")}`);
+  if (!requests.length) return;
+  const org = api.org ? `${encodeURIComponent(api.org)}` : "";
+  const q = (p: string) => (org ? `${p}${p.includes("?") ? "&" : "?"}org=${org}&orgId=${org}` : p);
+  let res: {
+    atomic?: boolean;
+    ok?: boolean;
+    results?: { id?: string; status: number; body?: unknown }[];
+  };
+  try {
+    res = (await call(
+      api,
+      "POST",
+      "batch",
+      {
+        atomic: true,
+        requests: requests.map((r) => ({
+          id: r.id,
+          method: r.method,
+          path: q(`/${r.path}`),
+          ...(r.body === undefined ? {} : { body: r.body }),
+        })),
+      },
+      api.confirmEnv ? { "x-confirm-environment": api.confirmEnv } : undefined,
+    )) as typeof res;
+  } catch (e) {
+    if (e instanceof ApiError && e.code === "batch_not_atomic") {
+      const routes = (e.body as { routes?: { id?: string }[] } | undefined)?.routes ?? [];
+      const kinds = [
+        ...new Set(routes.flatMap((r) => (r.id ? [ordered[Number(r.id)]?.kind ?? ""] : []))),
+      ].filter(Boolean);
+      throw new Error(`--atomic: cannot include ${kinds.join(", ") || "some of the changes"}`);
+    }
+    throw e;
+  }
+  if (res?.atomic !== true) throw new Error(CANNOT_ATOMIC);
+  if (res.ok) return;
+  const bad = res.results?.find((r) => r.status < 200 || r.status >= 300);
+  const c = ordered[Number(bad?.id)];
+  const code = (bad?.body as { error?: string } | null | undefined)?.error;
+  throw new Error(
+    `--atomic: ${c ? `${c.kind}/${c.name}: ` : ""}HTTP ${bad?.status ?? "error"}${code ? ` ${code}` : ""}; nothing was applied`,
+  );
 }
 
 // --- state and approvals (CFG-5, CFG-8) ---
@@ -212,16 +334,38 @@ export interface Approval {
   id: string;
   status: string;
   planDigest: string;
+  summary?: { op: string; kind: string; name: string }[];
   requestedBy?: string;
   decidedBy?: string | null;
 }
 
-export async function findApproval(api: Api, digest: string): Promise<Approval | null> {
+/**
+ * The approval for a plan digest (approved before pending). When none has that digest and `cover`
+ * (the sensitive changes still to apply) is given, an approved approval whose summary lists every one
+ * of them by kind, name and op is used instead (DX-Q6): the rest of a plan whose apply failed partway
+ * has another digest, and is applied under the approval of the whole.
+ */
+export async function findApproval(
+  api: Api,
+  digest: string,
+  cover?: { op: string; kind: string; name: string }[],
+): Promise<Approval | null> {
   const rows = rowsOf(
     await optional404(call(api, "GET", `config/approvals?digest=${digest}`), []),
   ) as unknown as Approval[];
   const by = (s: string) => rows.find((r) => r.status === s);
-  return by("approved") ?? by("pending") ?? null;
+  const exact = by("approved") ?? by("pending");
+  if (exact || !cover?.length) return exact ?? null;
+  const approved = rowsOf(
+    await optional404(call(api, "GET", "config/approvals?status=approved"), []),
+  ) as unknown as Approval[];
+  return (
+    approved.find((a) =>
+      cover.every((c) =>
+        a.summary?.some((s) => s.kind === c.kind && s.name === c.name && s.op === c.op),
+      ),
+    ) ?? null
+  );
 }
 
 export const requestApproval = async (api: Api, digest: string, changes: Change[], comment = "") =>
@@ -263,6 +407,8 @@ export async function recordState(
     planDigest: string;
     approvalId?: string | undefined;
     locked: boolean;
+    /** An apply that stopped partway: `changes` and `desired` hold only what succeeded (DX-Q6). */
+    partial?: boolean | undefined;
   },
 ) {
   const ctx = ctxOf(api);
@@ -294,6 +440,7 @@ export async function recordState(
       resources,
       released,
       locked: o.locked,
+      ...(o.partial ? { partial: true } : {}),
     }),
     null,
   );
