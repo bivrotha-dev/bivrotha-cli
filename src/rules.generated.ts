@@ -1574,7 +1574,7 @@ export const RULES: RuleEntry[] = [
     ],
     "retryable": false,
     "action": "fix_sender",
-    "fix": "The notice changed since the subject consented; ask for consent again under the new notice."
+    "fix": "A material notice replaced the one the subject consented under (its grace days are over); ask for consent again."
   },
   {
     "code": "consent:consent_expired",
@@ -1716,7 +1716,7 @@ export const RULES: RuleEntry[] = [
     ],
     "retryable": false,
     "action": "fix_sender",
-    "fix": "The notice changed since the subject consented; ask for consent again under the new notice."
+    "fix": "A material notice replaced the one the subject consented under (its grace days are over); ask for consent again."
   },
   {
     "code": "consent_expired",
