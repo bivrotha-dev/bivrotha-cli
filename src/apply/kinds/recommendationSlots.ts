@@ -28,6 +28,23 @@ export const kind = {
   remove: async (ctx, l) => void (await ctx.call("DELETE", `catalogs/slots?name=${enc(l.name)}`)),
 } satisfies Adapter;
 
+/** The strategies a slot or an experiment arm may name: the app's STRATEGIES (a parity test keeps them equal). */
+const STRATEGIES = [
+  "for_you",
+  "similar",
+  "bought_together",
+  "viewed_together",
+  "trending",
+  "new_for_you",
+  "recently_viewed",
+  "popular_in_segment",
+  "back_in_stock",
+  "price_dropped",
+  "popular",
+  "newest",
+  "lookalike",
+];
+
 /** JSON Schema of the `recommendationSlots` key of the config file (schema/config.v1.json is generated from these). */
 export const schema = {
   type: "array",
@@ -48,20 +65,7 @@ export const schema = {
       },
       strategy: {
         type: "string",
-        enum: [
-          "for_you",
-          "similar",
-          "bought_together",
-          "viewed_together",
-          "trending",
-          "new_for_you",
-          "recently_viewed",
-          "popular_in_segment",
-          "back_in_stock",
-          "price_dropped",
-          "popular",
-          "newest",
-        ],
+        enum: STRATEGIES,
       },
       filters: {
         type: "object",
@@ -112,20 +116,7 @@ export const schema = {
         type: "object",
         additionalProperties: {
           type: "string",
-          enum: [
-            "for_you",
-            "similar",
-            "bought_together",
-            "viewed_together",
-            "trending",
-            "new_for_you",
-            "recently_viewed",
-            "popular_in_segment",
-            "back_in_stock",
-            "price_dropped",
-            "popular",
-            "newest",
-          ],
+          enum: STRATEGIES,
         },
       },
     },
