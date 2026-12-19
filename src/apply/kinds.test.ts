@@ -169,6 +169,35 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
     ]);
   });
 
+  it("catalog sends the sell score setting with its default horizon and compares only the setting (MK-38)", async () => {
+    const { ctx, calls } = fake({
+      "GET catalogs": [
+        {
+          name: "shop",
+          description: "",
+          sellScore: {
+            enabled: true,
+            horizonDays: 30,
+            status: "trained",
+            auc: 0.71,
+            examples: 900,
+          },
+        },
+      ],
+    });
+    const live = await adapters.catalog.list(ctx, []);
+    expect(live[0]?.sellScore).toEqual({ enabled: true, horizonDays: 30 });
+    const d = { name: "shop", sellScore: { enabled: true } } as Item;
+    // the YAML leaves the horizon out and the API reports 30: no drift
+    expect(adapters.catalog.view?.(d).sellScore).toEqual(live[0]?.sellScore);
+    await adapters.catalog.update(ctx, d, live[0] as Item);
+    expect(calls.at(-1)).toMatchObject({
+      method: "PUT",
+      path: "catalogs",
+      body: { name: "shop", description: "", sellScore: { enabled: true, horizonDays: 30 } },
+    });
+  });
+
   it("recommendation slots upsert by name; feeds key by catalog:url and update in place", async () => {
     const { ctx, calls } = fake({});
     const slot = { name: "home", catalog: "shop", strategy: "for_you" } as Item;

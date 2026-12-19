@@ -68,6 +68,8 @@ export const schema = {
       },
       rules: {
         type: "object",
+        description:
+          'Business rules: pin, boost, bury, diversity. A boost or bury entry is {field, value, weight} and may carry op: eq (default), lt or gt; lt and gt compare numerically on the fields sell_score, price and stock, e.g. bury [{field: sell_score, op: lt, value: "0.2", weight: 0.6}].',
       },
       limit: {
         type: "integer",
