@@ -20,6 +20,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
   `tokenStore` and `configDir`; `doctor` has a `storage` check that warns about a plain-file token.
 - `BIVROTHA_API_TOKEN` is read as a deprecated alias of `BIVROTHA_TOKEN` by every command and by the
   MCP server (order: `BIVROTHA_TOKEN`, `BIVROTHA_API_TOKEN`, `NET_API_TOKEN`), with a warning on stderr.
+- `bivrotha profile alias --file pairs.ndjson|pairs.csv [--dry-run]`: joins many anonymous-id/account pairs, 1000 per request, and prints the counts per status and the pairs that were refused.
 - `generate --live`: read the tracking plan from the registry with the stored login, org and
   `--property` / `--env`; the schema directory is optional with it.
 - `generate --format ts-augment` (also `--format ts --augment`): `bivrotha-events.d.ts` with the
