@@ -11,5 +11,5 @@ export const resource: Resource = {
   key: "path",
   getById: true,
   update: "PUT",
-  actions: { test: ["POST", "test"] },
+  actions: { test: ["POST", "test"], resume: ["POST", "resume"] },
 };

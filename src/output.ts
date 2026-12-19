@@ -100,7 +100,14 @@ export function render(data: unknown, mode: Mode, width = 60): string {
     return `${[cols.map(csvCell).join(","), ...rows.map((r) => cols.map((c) => csvCell(cell(r[c]))).join(","))].join("\n")}\n`;
   if (!rows.length) return "(none)\n";
   const clip = (s: string) => (s.length > width ? `${s.slice(0, width - 1)}…` : s);
-  const grid = rows.map((r) => cols.map((c) => clip(cell(r[c]))));
+  // A destination's `health` object (IN-17) shows as its state; --output json|yaml|csv carry all of it.
+  const shown = (r: Record<string, unknown>, c: string) => {
+    const h = r[c] as { state?: unknown } | null;
+    return c === "health" && h && typeof h === "object" && typeof h.state === "string"
+      ? h.state
+      : cell(r[c]);
+  };
+  const grid = rows.map((r) => cols.map((c) => clip(shown(r, c))));
   const w = cols.map((c, i) => Math.max(c.length, ...grid.map((g) => (g[i] ?? "").length)));
   const line = (xs: string[]) =>
     xs
