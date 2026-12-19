@@ -74,6 +74,7 @@ const VALUED = new Set([
   "--receipt",
   "--catalog",
   "--check",
+  "--call",
   "--var",
   "--on-drift",
   "--markdown",

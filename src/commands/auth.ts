@@ -176,10 +176,38 @@ export async function whoami(e: Env): Promise<unknown> {
   };
 }
 
+/**
+ * `auth token [--json]`: the token this invocation resolves (flags, BIVROTHA_TOKEN, then the
+ * profile's keychain entry), on stdout, so other tools reuse the login without their own store.
+ */
+export function authToken(e: Env, a: Args): number {
+  if (a.pos[1] !== "token") throw usage("bivrotha auth token [--profile p] [--json]");
+  const c = e.ctx();
+  if (!c.token)
+    throw new CliError(
+      "not logged in: run `bivrotha login`, pass --token, or set BIVROTHA_TOKEN",
+      EXIT.AUTH,
+    );
+  e.io.out(
+    has(a, "--json")
+      ? `${JSON.stringify({ apiUrl: c.apiUrl, org: c.org ?? null, token: c.token })}\n`
+      : `${c.token}\n`,
+  );
+  return EXIT.OK;
+}
+
 export const command: Command[] = [
   { names: ["login"], run: (e) => login(e, e.args) },
   { names: ["logout"], run: (e) => logout(e, e.args) },
   { names: ["whoami"], run: whoami },
   { names: ["use"], run: (e) => use(e, e.args) },
   { names: ["env"], run: (e) => envCmd(e, e.args) },
+  {
+    names: ["auth"],
+    run: (e) => authToken(e, e.args),
+    help: {
+      auth: "bivrotha auth token [--profile p] [--json]   print the stored token (--json: apiUrl, org, token), for scripts and other tools",
+    },
+    complete: { auth: ["token"] },
+  },
 ];

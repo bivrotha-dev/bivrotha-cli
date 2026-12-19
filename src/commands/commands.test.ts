@@ -10,6 +10,7 @@ import {
   emitKotlin,
   emitPython,
   emitSwift,
+  trackedCalls,
   trackedNames,
 } from "../emit-langs.ts";
 import { client, errorText, exitFor, uuidv7 } from "../http.ts";
@@ -536,6 +537,23 @@ describe("codegen (CLI-12)", () => {
       trackedNames(`track("a", {}); bv.track('b'); capture(\`c\`); trackX("d")`).sort(),
     ).toEqual(["a", "b", "c"]);
   });
+  it("--call adds wrapper functions, with receivers and optional chaining (DX-61)", () => {
+    const src = `
+      analytics.track("a");
+      trackEvent('b', { x: 1 });
+      this.track?.("c");
+      this.analytics?.report("d");
+      report ( "e" );
+      myreport("no"); retrack("no"); $track("no");
+      trackEvent(name);
+      track("a");`;
+    expect(trackedNames(src)).toEqual(["a", "c"]);
+    const calls = ["analytics.report", "trackEvent", "report"];
+    expect(trackedNames(src, calls)).toEqual(["a", "b", "c", "d", "e"]);
+    // every call site counts, so an empty scan is visible
+    expect(trackedCalls(src, calls)).toHaveLength(6);
+    expect(trackedNames(`a.b?.c("x"); b.c("y"); c("z")`, ["a.b.c"])).toEqual(["x"]);
+  });
 });
 
 describe("importers (CLI-13)", () => {
@@ -778,5 +796,181 @@ describe("run (CLI-10, CLI-16)", () => {
       accepted: 1,
       failures: [{ row: 2, error: "schema_rejected", fields: [{ path: "x" }] }],
     });
+  });
+});
+
+describe("one generator (DX-12, DX-60, DX-61)", () => {
+  it("plan and apply skip the codegen block of the config file", async () => {
+    const { configFromRaw } = await import("../apply/plan.ts");
+    expect(configFromRaw({ version: 1, codegen: { calls: ["analytics.track"] } })).toEqual({});
+  });
+
+  const io = () => {
+    const o: string[] = [];
+    const e: string[] = [];
+    return { o, e, io: { out: (s: string) => void o.push(s), err: (s: string) => void e.push(s) } };
+  };
+  const tmp = (name: string) => {
+    // no trailing slash (macOS TMPDIR has one), so paths compare equal to what the CLI prints
+    const d = `${(process.env.TMPDIR ?? "/tmp").replace(/\/+$/, "")}/bv-gen-${name}-${Date.now()}`;
+    mkdirSync(d, { recursive: true });
+    return d;
+  };
+  const deps = {
+    env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", BIVROTHA_TOKEN: "bvpat_env", CI: "1" },
+    secrets: mem(),
+    tty: false,
+  };
+  const env = { ...deps.env, BIVROTHA_ORG: "o1" };
+  const rows = [
+    { eventName: "signup", version: 1, jsonSchema: { type: "object", properties: {} } },
+    {
+      eventName: "signup",
+      version: 2,
+      jsonSchema: {
+        type: "object",
+        properties: { plan: { type: "string" } },
+        required: ["plan"],
+      },
+    },
+    { eventName: "checkout_done", version: 1, jsonSchema: { type: "object" } },
+  ];
+
+  it("auth token prints the resolved token; --json adds apiUrl and org", async () => {
+    const dir = tmp("auth");
+    const work = { apiUrl: "https://p.test", org: "o9" };
+    writeFileSync(`${dir}/config.json`, JSON.stringify({ current: "work", profiles: { work } }));
+    const d = { env: { CI: "1" }, dir, secrets: mem({ "token:work": "bvpat_kc" }), tty: false };
+    const a = io();
+    expect(await run(["auth", "token"], a.io, d)).toBe(EXIT.OK);
+    expect(a.o.join("")).toBe("bvpat_kc\n");
+    const b = io();
+    expect(await run(["auth", "token", "--json", "--profile", "work"], b.io, d)).toBe(EXIT.OK);
+    expect(JSON.parse(b.o.join(""))).toEqual({
+      apiUrl: "https://p.test",
+      org: "o9",
+      token: "bvpat_kc",
+    });
+    // the environment wins over the keychain, as on every command
+    const c = io();
+    const e2 = { ...d, env: { CI: "1", BIVROTHA_TOKEN: "bvpat_env" } };
+    expect(await run(["auth", "token"], c.io, e2)).toBe(EXIT.OK);
+    expect(c.o.join("")).toBe("bvpat_env\n");
+  });
+  it("auth token without a login exits 3 and prints no token", async () => {
+    const a = io();
+    const d = { env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" }, secrets: mem() };
+    expect(await run(["auth", "token"], a.io, { ...d, tty: false })).toBe(EXIT.AUTH);
+    expect(a.o).toEqual([]);
+    expect(a.e.join("")).toMatch(/not logged in/);
+    expect(await run(["auth"], io().io, { ...d, tty: false })).toBe(EXIT.USAGE);
+  });
+
+  it("generate --live reads the registry with the login and writes the augment file", async () => {
+    const { f, calls } = fakeFetch({ "GET /api/v1/schemas": [200, rows] });
+    const out = tmp("live");
+    const a = io();
+    const args = ["generate", "--live", "--property", "p1", "--out", out, "--format", "ts-augment"];
+    expect(await run(args, a.io, { ...deps, env, fetch: f })).toBe(EXIT.OK);
+    expect(calls[0]?.url).toBe(
+      "https://app.bivrotha.com/api/v1/schemas?org=o1&orgId=o1&propertyId=p1",
+    );
+    expect(calls[0]?.headers?.authorization).toBe("Bearer bvpat_env");
+    const file = readFileSync(`${out}/bivrotha-events.d.ts`, "utf8");
+    expect(file).toContain("export type Events = {");
+    expect(file).toContain("  signup: {\n    plan: string;\n  };");
+    expect(file).toContain("  checkout_done: Record<string, unknown>;");
+    expect(file).toContain('declare module "@bivrotha/sdk" {');
+    expect(a.o.join("")).toBe(`wrote ${out}/bivrotha-events.d.ts (2 events)\n`);
+  });
+  it("generate --out <file>, --register, --no-register, --augment and --validators", async () => {
+    const { f } = fakeFetch({ "GET /api/v1/schemas": [200, rows] });
+    const d = { ...deps, env, fetch: f };
+    const out = tmp("file");
+    const reg = "--register=@bivrotha/sdk,@bivrotha/node";
+    const one = ["generate", "--live", "--format", "ts", "--augment", reg, "--validators"];
+    const a = io();
+    expect(await run([...one, "--out", `${out}/types/events.d.ts`], a.io, d)).toBe(EXIT.OK);
+    const file = readFileSync(`${out}/types/events.d.ts`, "utf8");
+    expect(file.match(/declare module "@bivrotha\/(sdk|node)"/g)).toHaveLength(2);
+    const validators = readFileSync(`${out}/types/events.validators.ts`, "utf8");
+    expect(validators).toContain("export const schemas = {");
+    expect(validators).toContain("} as const;");
+    const two = ["generate", "--live", "--format", "ts-augment", "--no-register", "--out", out];
+    expect(await run(two, io().io, d)).toBe(EXIT.OK);
+    expect(readFileSync(`${out}/bivrotha-events.d.ts`, "utf8")).not.toContain("declare module");
+    const bad = ["generate", "--live", "--format", "go", "--validators", "--out", out];
+    expect(await run(bad, io().io, d)).toBe(EXIT.USAGE);
+  });
+  it("generate --registry sends the token only to the login's own API host", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/schemas": [200, rows],
+      "GET /plan.json": [200, [{ type: "object", title: "viewed", properties: {} }]],
+    });
+    const d = { ...deps, env, fetch: f };
+    const out = tmp("registry");
+    const own = "https://app.bivrotha.com/api/v1/schemas?orgId=o1";
+    expect(await run(["generate", "--registry", own, "--out", out], io().io, d)).toBe(EXIT.OK);
+    expect(calls[0]?.headers?.authorization).toBe("Bearer bvpat_env");
+    const other = "https://plans.example.test/plan.json";
+    expect(await run(["generate", "--registry", other, "--out", out], io().io, d)).toBe(EXIT.OK);
+    expect(calls[1]?.headers).toBeUndefined();
+    expect(readFileSync(`${out}/events.ts`, "utf8")).toContain("ViewedAttributes");
+  });
+
+  it("generate --check counts call sites and takes wrapper names from --call", async () => {
+    const { f } = fakeFetch({ "GET /api/v1/schemas": [200, rows] });
+    const d = { ...deps, env, fetch: f };
+    const src = tmp("check");
+    writeFileSync(`${src}/a.ts`, 'analytics.report("checkout_done");\nanalytics.report("nope");\n');
+    const none = io();
+    expect(await run(["generate", "--live", "--check", src], none.io, d)).toBe(EXIT.ERROR);
+    expect(none.o.join("")).toBe("checked 0 call sites in 1 files\n");
+    expect(none.e.join("")).toMatch(/--call/);
+    const some = io();
+    const args = ["generate", "--live", "--check", src, "--call", "analytics.report"];
+    expect(await run(args, some.io, d)).toBe(EXIT.ERROR);
+    expect(some.o.join("")).toBe("checked 2 call sites in 1 files\n");
+    expect(some.e.join("")).toBe(`${src}/a.ts: tracks "nope", which has no schema\n`);
+    writeFileSync(`${src}/a.ts`, 'analytics.report("checkout_done");\n');
+    const ok = io();
+    expect(await run(args, ok.io, d)).toBe(EXIT.OK);
+    expect(ok.o.join("")).toContain("ok: every tracked event has a schema (2 schemas)");
+  });
+
+  it("generate flags --live writes the key union of the property's flags", async () => {
+    const flags = [
+      {
+        key: "dark",
+        defaultVariant: "control",
+        variants: [
+          { key: "control", weight: 1, value: false },
+          { key: "on", weight: 1, value: true },
+        ],
+      },
+      { key: "banner", defaultVariant: "a", variants: [{ key: "a", weight: 1 }] },
+    ];
+    const { f, calls } = fakeFetch({ "GET /api/v1/flags": [200, flags] });
+    const d = { ...deps, env, fetch: f };
+    const out = tmp("flags");
+    const a = io();
+    const args = ["generate", "flags", "--live", "--property", "p1", "--out", out];
+    expect(await run(args, a.io, d)).toBe(EXIT.OK);
+    expect(calls[0]?.url).toContain("/api/v1/flags?org=o1&orgId=o1&propertyId=p1");
+    const file = readFileSync(`${out}/flags.ts`, "utf8");
+    expect(file).toContain('export type FlagKey = "banner" | "dark";');
+    expect(file).toContain('dark: { variant: "control" | "on"; value: boolean };');
+    expect(file).toContain("flags: Flags;");
+    expect(a.o.join("")).toBe(`wrote ${out}/flags.ts (2 flags)\n`);
+    // --live needs a property; a config file needs none
+    const noProp = ["generate", "flags", "--live", "--out", out];
+    expect(await run(noProp, io().io, d)).toBe(EXIT.USAGE);
+    const cfg = `${out}/bivrotha.yaml`;
+    writeFileSync(
+      cfg,
+      "flags:\n  - name: beta\n    property: web\n    enabled: true\n    default_variant: off\n",
+    );
+    expect(await run(["generate", "flags", cfg, "--out", `${out}/cfg`], io().io, d)).toBe(EXIT.OK);
+    expect(readFileSync(`${out}/cfg/flags.ts`, "utf8")).toContain('export type FlagKey = "beta";');
   });
 });

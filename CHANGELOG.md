@@ -4,6 +4,29 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Added
+
+- `generate --live`: read the tracking plan from the registry with the stored login, org and
+  `--property` / `--env`; the schema directory is optional with it.
+- `generate --format ts-augment` (also `--format ts --augment`): `bivrotha-events.d.ts` with the
+  `Events` type and a `declare module` block per `--register` package (default `@bivrotha/sdk`),
+  so `track()` is typed with no type parameter. `--no-register` writes only the type.
+- `generate --validators` (`events.validators.ts`, JSON Schemas for the browser SDK's
+  `validate: "warn"`) and `generate --format zod`.
+- `generate --check --call analytics.track,trackEvent` and `codegen.calls` in `./bivrotha.yaml`
+  for wrapper functions; prints `checked N call sites in M files` and exits 1 when N is 0.
+- `generate flags (--live | <config.yaml>) --out <dir>`: `flags.ts` with the `FlagKey` union and
+  each flag's variant and value types.
+- `generate --out <file>`: a path with an extension is the output file itself.
+- `auth token [--profile p] [--json]`: print the stored token (`--json`: `apiUrl`, `org`,
+  `token`) so other tools reuse the login.
+
+### Changed
+
+- `generate --registry <url>` accepts registry rows as well as bare schemas, and sends the login's
+  token when the URL is on the login's own API host.
+- `generate` prints `wrote <file> (N events)` (was `N schemas`).
+
 ## [0.4.0] - 2026-12-18
 
 ### Added
