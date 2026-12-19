@@ -40,6 +40,18 @@ export const schema = {
       enabled: {
         type: "boolean",
       },
+      maxAttempts: {
+        type: "integer",
+        minimum: 1,
+        maximum: 64,
+        description: "Failed attempts before a delivery is dead-lettered (default 33).",
+      },
+      maxAgeHours: {
+        type: "integer",
+        minimum: 1,
+        maximum: 168,
+        description: "Hours a delivery is retried after it was queued (default 24).",
+      },
     },
   },
 };
