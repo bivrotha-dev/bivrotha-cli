@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `consent-notices impact --data '{"notices":[...]}'` (CS-18): how many people each material notice version asks again, before the list is saved; `consent` apply kind: `notices` per property and `maxAgeDays` on a region.
 - Config kind `org` (`org.contacts`): the org's notice contacts (technical, billing, security, privacy; up to 10 emails each) kept as code. A category left out is declared empty and falls back to the org owners.
 - `bivrotha limits rates`: the edge's rate-limit buckets (scope, rate, burst, what each counts) from `GET /v1/limits`; no login needed.
 - Resources `webhook-endpoints` (`webhooks create|list|get|update|delete|test|deliveries|event-names`),
