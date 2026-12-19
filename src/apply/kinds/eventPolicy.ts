@@ -16,6 +16,7 @@ export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)
           sessionTimeoutSeconds: doc.sessionTimeoutSeconds,
           unknownEvents: doc.unknownEvents ?? null,
           unregisteredFields: doc.unregisteredFields ?? null,
+          oversize: doc.oversize ?? "reject",
           rules: doc.rules ?? {},
         },
   body: (d) => eventPolicyView(d),
@@ -70,6 +71,11 @@ export const schema = {
         enum: ["allow", "warn", "quarantine", "reject", null],
         description:
           "What to do with fields an event's schema does not list (EV-58); null follows schemaMode.",
+      },
+      oversize: {
+        enum: ["reject", "truncate"],
+        description:
+          "What to do with a string over 4096 characters (EV-43): reject the event (default) or cut the string and warn (receipt rule truncated).",
       },
       rules: {
         type: "object",
