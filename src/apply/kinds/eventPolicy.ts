@@ -127,7 +127,7 @@ export const schema = {
       sensitiveItems: {
         enum: ["keep", "quarantine"],
         description:
-          "A sensitive term only in a field that describes an item (title, name, category, description; brand is never scanned) (MK-51): keep (default) stores and counts the event, builds no interest and keeps it inside your org; quarantine holds it back as before. A term in any other field always quarantines.",
+          "A sensitive term only in a field that describes an item (title, name, category, description; brand is never scanned under keep) (MK-51): keep (default) stores and counts the event, builds no interest and keeps it inside your org; quarantine holds it back as before. A term in any other field always quarantines.",
       },
       sensitiveAllow: {
         type: "array",

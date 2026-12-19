@@ -9,7 +9,7 @@ export const SENSITIVITY_USE = `bivrotha events sensitivity-check (--file items.
   term. Nothing is stored. The file is a JSON array of catalog items ({id, title, category, brand,
   description}) or an object {events: [{eventName, attributes}], items: [...], texts: [...]};
   at most 1,000 entries in total. A title, name, category or description is about the item (a
-  sensitive_item keeps the event); brand is never scanned; free text still quarantines.
+  sensitive_item keeps the event); under keep brand is never scanned; free text still quarantines.
 bivrotha events sensitive-terms [--list-version <n>]
   The term list with each term's languages, strength and scope, and the descriptor-field rule.`;
 
