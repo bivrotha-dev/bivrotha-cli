@@ -362,7 +362,8 @@ export const saveBranding = async (ctx: Ctx, d: Item) => {
 };
 
 export const handoffPut = async (ctx: Ctx, d: Item, enabled = Boolean(d.enabled)) => {
-  await ctx.call("PUT", "handoff", { orgId: ctx.org, propertyId: pid(ctx, d), enabled });
+  const scope = d.scope === "org" || d.scope === "network" ? { scope: d.scope } : {};
+  await ctx.call("PUT", "handoff", { orgId: ctx.org, propertyId: pid(ctx, d), enabled, ...scope });
 };
 
 export function stable(v: unknown): string {

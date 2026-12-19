@@ -7,7 +7,7 @@ export const kind = {
   key: byProperty,
   label: (r) => String(r.property ?? r.propertyId),
   property: true,
-  compare: ["enabled"],
+  compare: ["enabled", "scope"],
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "handoff")).map((r) => ({
       ...r,
@@ -22,7 +22,7 @@ export const kind = {
 /** JSON Schema of the `handoff` key of the config file (schema/config.v1.json is generated from these). */
 export const schema = {
   type: "array",
-  description: "Network-ID handoff per property (the sharing switch). Sensitive (CFG-8).",
+  description: "Network-ID handoff per property (the sharing switch and its reach). Sensitive (CFG-8).",
   items: {
     type: "object",
     required: ["enabled"],
@@ -43,6 +43,11 @@ export const schema = {
       },
       enabled: {
         type: "boolean",
+      },
+      scope: {
+        enum: ["org", "network"],
+        description:
+          "org (default): tokens reach other properties of this org only. network: also another org's property that has scope network, both in sharing mode network or collab; such a token carries the Network ID only.",
       },
     },
   },
