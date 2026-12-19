@@ -1,3 +1,6 @@
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { EXIT } from "../args.ts";
 import { run } from "../cli.ts";
@@ -90,9 +93,9 @@ describe("aspects", () => {
       "GET /api/v1/aspects?c1": [200, { items: [{ key: "b" }], nextCursor: null }],
     });
     const o = io();
-    expect(await bv(["aspects", "search", "age", "--all", "--sort", "key", "--json"], f, o)).toBe(
-      EXIT.OK,
-    );
+    expect(
+      await bv(["aspects", "list", "--search", "age", "--all", "--sort", "key", "--json"], f, o),
+    ).toBe(EXIT.OK);
     expect(o.o.join("")).toBe('{"key":"a"}\n{"key":"b"}\n');
     expect(new URL(calls[1]?.url ?? "").searchParams.get("sort")).toBe("key");
     expect(new URL(calls[1]?.url ?? "").searchParams.get("search")).toBe("age");
@@ -299,5 +302,88 @@ describe("lookalike score", () => {
     const { f, calls } = fakeFetch({ "POST /api/v1/lookalike/query": [200, { status: "ok" }] });
     expect(await bv(["lookalike", "--scope", "site", "--json"], f)).toBe(EXIT.OK);
     expect(calls[0]?.body).toEqual({ scope: "site" });
+  });
+
+  it("search asks the ranked GET /aspects/search with q, limit and domain (PF-51)", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/aspects/search": [200, { query: { text: "reseller", terms: [] }, items: [] }],
+    });
+    const o = io();
+    expect(
+      await bv(["aspects", "search", "reseller", "--limit", "5", "--domain", "a,b", "--json"], f, o),
+    ).toBe(EXIT.OK);
+    const q = new URL(calls[0]?.url ?? "").searchParams;
+    expect([q.get("q"), q.get("limit"), q.get("domain")]).toEqual(["reseller", "5", "a,b"]);
+    expect(await bv(["aspects", "search"], f, io())).toBe(EXIT.USAGE);
+  });
+
+  it("list sends the named filters, fields and relations (PF-55, PF-Q13)", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/aspects": [200, { items: [], nextCursor: null }],
+    });
+    await bv(
+      [
+        "aspects",
+        "list",
+        "--type",
+        "enum,multi_enum",
+        "--sources",
+        "declared",
+        "--purposes",
+        "advertising",
+        "--pii",
+        "none",
+        "--explicit-consent",
+        "false",
+        "--overridden",
+        "true",
+        "--enabled",
+        "true",
+        "--fields",
+        "key,type",
+        "--relations",
+        "--json",
+      ],
+      f,
+    );
+    expect(Object.fromEntries(new URL(calls[0]?.url ?? "").searchParams)).toMatchObject({
+      type: "enum,multi_enum",
+      sources: "declared",
+      purposes: "advertising",
+      pii: "none",
+      explicitConsent: "false",
+      overridden: "true",
+      enabled: "true",
+      fields: "key,type",
+      relations: "1",
+    });
+  });
+
+  it("export reads the public map without a token and keeps its ETag (PF-53)", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "aspects-export-"));
+    const file = join(dir, "map.ndjson");
+    const seen: { url: string; inm: string | null }[] = [];
+    let status = 200;
+    const f: typeof fetch = async (u, init) => {
+      seen.push({ url: String(u), inm: new Headers(init?.headers).get("if-none-match") });
+      return status === 304
+        ? new Response(null, { status: 304 })
+        : new Response('{"_map":{"version":2}}\n{"key":"a.b"}\n', {
+            headers: { etag: '"2"' },
+          });
+    };
+    const run1 = io();
+    expect(await run(["aspects", "export", "--out", file, "--json"], run1.io, { ...deps, fetch: f })).toBe(EXIT.OK);
+    expect(seen[0]?.url).toMatch(/\/api\/v1\/aspects\.ndjson$/);
+    expect(seen[0]?.inm).toBeNull();
+    expect(readFileSync(file, "utf8")).toContain('"a.b"');
+    expect(readFileSync(`${file}.etag`, "utf8").trim()).toBe('"2"');
+    status = 304;
+    expect(await run(["aspects", "export", "--out", file, "--json"], io().io, { ...deps, fetch: f })).toBe(EXIT.OK);
+    expect(seen[1]?.inm).toBe('"2"');
+    expect(readFileSync(file, "utf8")).toContain('"a.b"');
+    status = 200;
+    await run(["aspects", "export", "--index", "--no-relations", "--json"], io().io, { ...deps, fetch: f });
+    expect(seen[2]?.url).toMatch(/\/api\/v1\/aspects\/index$/);
   });
 });

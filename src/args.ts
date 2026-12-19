@@ -173,6 +173,13 @@ const VALUED = new Set([
   "--locale",
   "--item-field",
   "--list-version",
+  // aspects list filters (PF-55) and aspects list --fields (PF-Q13)
+  "--type",
+  "--sources",
+  "--pii",
+  "--overridden",
+  "--enabled",
+  "--fields",
 ]);
 
 export interface Args {
