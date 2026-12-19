@@ -55,7 +55,7 @@ export async function webhooks(e: Env): Promise<unknown> {
     const mode = explicitMode(a);
     if (mode && mode !== "table") return items;
     const old = (t: EventType) =>
-      t.deprecated ? ` (deprecated: use ${t.deprecated.successor})` : "";
+      t.deprecated ? ` (deprecated: use ${t.successor})` : "";
     return items.map((t) => ({
       type: t.type,
       family: t.family,
@@ -177,7 +177,8 @@ interface EventType {
   family: string;
   summary: string;
   since: string;
-  deprecated: { successor: string } | null;
+  deprecated: boolean;
+  successor?: string;
   example: unknown;
 }
 

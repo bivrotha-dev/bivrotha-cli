@@ -232,7 +232,7 @@ describe("webhooks event-types, sample, redeliver, replay (DX-41, DX-90)", () =>
         family: "management",
         summary: "An API key was rotated.",
         since: "2026-12-17",
-        deprecated: null,
+        deprecated: false,
         example: { id: DID, type: "key.rotate" },
       },
       {
@@ -240,7 +240,8 @@ describe("webhooks event-types, sample, redeliver, replay (DX-41, DX-90)", () =>
         family: "data",
         summary: "Old name.",
         since: "2026-12-17",
-        deprecated: { successor: "audience_entered" },
+        deprecated: true,
+        successor: "audience_entered",
         example: { audience_id: "a1" },
       },
     ],
