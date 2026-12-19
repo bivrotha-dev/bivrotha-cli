@@ -121,7 +121,7 @@ export function detect(dir: string): Detected {
   if (has("Package.swift"))
     return native("swift", swiftPkg, [
       "swift",
-      ["package", "add-dependency", swiftPkg, "--from", "0.3.0"],
+      ["package", "add-dependency", swiftPkg, "--from", "0.4.0"],
     ]);
   if (files.some((f) => f.endsWith(".xcodeproj") || f.endsWith(".xcworkspace")))
     return native("swift", swiftPkg);
@@ -132,8 +132,8 @@ export function detect(dir: string): Detected {
     .map((f) => readFileSync(join(dir, f), "utf8"))
     .join("\n");
   if (gradle && /kotlin|com\.android/.test(gradle))
-    return native("kotlin", "com.bivrotha:bivrotha-kotlin:0.3.0");
-  if (gradle || has("pom.xml")) return native("java", "com.bivrotha:bivrotha:0.3.0");
+    return native("kotlin", "com.bivrotha:bivrotha-kotlin:0.4.0");
+  if (gradle || has("pom.xml")) return native("java", "com.bivrotha:bivrotha:0.4.0");
   if (has("requirements.txt") || has("pyproject.toml"))
     return {
       framework: "python",
