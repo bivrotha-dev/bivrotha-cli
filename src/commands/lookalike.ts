@@ -202,11 +202,11 @@ export function tuneBody(a: Args): Record<string, unknown> {
 }
 
 /** List query of `backtest ls` and `backtest series`: --auto / --no-auto, --limit. */
-function listQuery(a: Args): Record<string, string> {
+function listQuery(a: Args, max: number): Record<string, string> {
   const q: Record<string, string> = {};
   if (has(a, "--auto")) q.auto = "true";
   if (has(a, "--no-auto")) q.auto = "false";
-  const n = int(a, "--limit", 1, 500);
+  const n = int(a, "--limit", 1, max);
   if (n !== undefined) q.limit = String(n);
   return q;
 }
@@ -256,11 +256,11 @@ export async function lookalike(e: Env): Promise<unknown> {
   if (sub === "backtest" || sub === "backtests") {
     if (verb === "run") return c().mgmt("POST", "lookalike/backtests", { body: backtestBody(a) });
     if (verb === "ls" || verb === "list")
-      return c().mgmt("GET", "lookalike/backtests", { query: listQuery(a) });
+      return c().mgmt("GET", "lookalike/backtests", { query: listQuery(a, 200) });
     if (verb === "series") {
       const metric = value(a, "--metric");
       return c().mgmt("GET", "lookalike/backtests/series", {
-        query: { ...(metric ? { metric } : {}), ...listQuery(a) },
+        query: { ...(metric ? { metric } : {}), ...listQuery(a, 500) },
       });
     }
     if (verb === "show" || verb === "get") {
