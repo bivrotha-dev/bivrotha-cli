@@ -76,6 +76,9 @@ const RESOURCE_NAMES = [
   "dashboards",
   "usage",
   "data-health",
+  "sla",
+  "sla-claims",
+  "status-probes",
 ];
 const KIND_NAMES = [
   "properties",
