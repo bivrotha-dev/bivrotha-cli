@@ -378,7 +378,7 @@ export function stable(v: unknown): string {
 /** The event policy with the API's defaults, so a YAML that leaves fields out compares equal. */
 export const eventPolicyView = (d: Record<string, unknown>) => ({
   schemaMode: d.schemaMode ?? "warn",
-  piiMode: d.piiMode ?? "flag",
+  piiMode: d.piiMode ?? "redact",
   vocabulary: d.vocabulary ?? "v1",
   sessionTimeoutSeconds: d.sessionTimeoutSeconds ?? 1800,
   // EV-58: null follows schemaMode

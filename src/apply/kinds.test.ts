@@ -65,6 +65,13 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
     });
   });
 
+  it("eventPolicy compares an omitted piiMode as redact, the API default", async () => {
+    const { ctx, calls } = fake({});
+    const live = { name: P, propertyId: P, piiMode: "redact" } as Item;
+    await adapters.eventPolicy.update(ctx, { name: P, property: "web" }, live);
+    expect(calls.at(-1)?.body).toMatchObject({ piiMode: "redact" });
+  });
+
   it("schemas and schemaSettings key by property and event name (EV-57)", async () => {
     const own = { eventName: "purchase", propertyId: P, version: 1 };
     const org = { eventName: "purchase", propertyId: null, version: 2 };

@@ -26,7 +26,7 @@ export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)
 export const schema = {
   type: "array",
   description:
-    "The event policy of one property (EV-5, EV-13): PUT /events/policy?propertyId= replaces it. Omitted fields take the API defaults (warn, flag, v1, 1800 s session timeout, no rules).",
+    "The event policy of one property (EV-5, EV-13): PUT /events/policy?propertyId= replaces it. Omitted fields take the API defaults (warn, redact, v1, 1800 s session timeout, no rules).",
   items: {
     type: "object",
     anyOf: [
