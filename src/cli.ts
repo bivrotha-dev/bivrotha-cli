@@ -47,12 +47,12 @@ export const COMMAND_HELP: Record<string, string> = {
     the variables the framework reads are set, and bivrotha.yaml matches the live workspace.
   --only limits the run to the named groups. Exit 1 on any failure.
   --strict also turns open readiness steps into failures (exit 1); without it they only warn.`,
-  events: `bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--purpose analytics ...] [--actor-kind person|staff|system|automation|agent [--actor-id id] [--actor-on-behalf-of who]] [--seq n] [--dry-run]
+  events: `bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--purpose analytics ...] [--actor-kind person|staff|system|automation|agent [--actor-id id] [--actor-on-behalf-of who]] [--seq n] [--dry-run] [--wait [--timeout-ms n]]   --wait holds for the settled fate (200, or 202 when the time runs out)
 bivrotha events tail [--name e] [--subject s] [--status quarantined]   live, Ctrl-C to stop
 bivrotha events list [--status s] [--name e] [--subject s] [--reason schema:] [--source key|-] [--from iso] [--to iso] [--limit n] [--cursor c] [--all] [--ndjson]
 bivrotha events get <eventId> [<eventId>...] [--file ids.txt]   the fate: source, lane, purposes kept and dropped, warnings, times (several ids: one bulk call per 1000)
 bivrotha events replay <deadLetterId...> | --all
-bivrotha events import <file.ndjson|.json> [--limit 100] [--purpose p] [--atomic]   short form: {"event","properties","subject"}; --atomic: all or nothing per request
+bivrotha events import <file.ndjson|.json> [--limit 100] [--purpose p] [--atomic]   short form: {"event","properties","subject"}; --atomic: all or nothing per request; a file with "defaults" sends them once, its events as written
 bivrotha events import <file> --backfill [--from mixpanel|posthog|amplitude] [--account-ids]
 bivrotha events delete --event-id <id> | --subject <s> | --from <iso> --to <iso> [--name e] [--dry-run]
 bivrotha events exclude <eventId> --from popularity,reputation | --clear   keep a stored event out of aggregates (or --subject s [--since iso --until iso] for many)

@@ -329,4 +329,29 @@ describe("events send --seq (EV-26)", () => {
     for (const bad of ["-1", "1.5", "abc", "", true]) expect(() => seqOf(bad)).toThrow(/seq/);
     expect(seqOf(undefined)).toBeUndefined();
   });
+describe("events send --wait and batch files (EV-19, EV-20)", () => {
+  it("maps --wait and --timeout-ms to the query; --timeout-ms alone is a usage error", async () => {
+    const { sendQuery } = await import("./events.ts");
+    expect(sendQuery(parseArgs(["events", "send", "x"]))).toEqual({});
+    expect(sendQuery(parseArgs(["events", "send", "x", "--dry-run"]))).toEqual({ dryRun: 1 });
+    const waited = parseArgs(["events", "send", "x", "--wait", "--timeout-ms", "3000"]);
+    expect(sendQuery(waited)).toEqual({ wait: "processed", timeoutMs: "3000" });
+    expect(() => sendQuery(parseArgs(["events", "send", "x", "--timeout-ms", "3000"]))).toThrow();
+  });
+
+  it("reads defaults from a JSON batch or an NDJSON first line and passes them through", async () => {
+    const { parseBatchFile } = await import("./events.ts");
+    const defaults = { subject: { accountId: "u1" }, purposes: ["analytics"] };
+    const events = [{ eventName: "a" }, { eventName: "b" }];
+    expect(parseBatchFile(JSON.stringify({ events, defaults }, null, 2))).toEqual({
+      events,
+      defaults,
+    });
+    const nd = `${JSON.stringify({ defaults })}\n{"eventName":"a"}\n`;
+    expect(parseBatchFile(nd)).toEqual({ events: [{ eventName: "a" }], defaults });
+    expect(parseBatchFile('[{"eventName":"a"}]')).toEqual({ events: [{ eventName: "a" }] });
+    expect(parseBatchFile('{"events":[{"eventName":"a"}]}')).toEqual({
+      events: [{ eventName: "a" }],
+    });
+  });
 });

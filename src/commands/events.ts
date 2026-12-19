@@ -232,6 +232,46 @@ export function actorOf(a: Args): Record<string, string> | undefined {
   return { kind, ...(id ? { id } : {}), ...(onBehalfOf ? { onBehalfOf } : {}) };
 }
 
+/** Query of `events send` (EDGE-4, EV-19): --dry-run validates only, --wait holds for the fate. */
+export function sendQuery(a: Args): Record<string, string | number> {
+  const timeout = str(a, "--timeout-ms");
+  if (timeout && !has(a, "--wait")) throw usage("--timeout-ms goes with --wait");
+  return {
+    ...(has(a, "--dry-run") ? { dryRun: 1 } : {}),
+    ...(has(a, "--wait") ? { wait: "processed", ...(timeout ? { timeoutMs: timeout } : {}) } : {}),
+  };
+}
+
+/**
+ * Parse a batch file: `{"events": [...], "defaults": {...}}` (EV-20), NDJSON whose first line is
+ * `{"defaults": {...}}`, or anything parseEventFile reads. `defaults` is passed through untouched.
+ */
+export function parseBatchFile(text: string): {
+  events: Record<string, unknown>[];
+  defaults?: Record<string, unknown>;
+} {
+  const t = text.trim();
+  if (t.startsWith("{")) {
+    try {
+      const j = JSON.parse(t) as { events?: unknown; defaults?: unknown };
+      if (Array.isArray(j.events))
+        return {
+          events: j.events as Record<string, unknown>[],
+          ...(j.defaults && typeof j.defaults === "object"
+            ? { defaults: j.defaults as Record<string, unknown> }
+            : {}),
+        };
+    } catch {
+      // several lines: NDJSON
+    }
+  }
+  const events = parseEventFile(text);
+  const first = events[0];
+  if (first && Object.keys(first).length === 1 && typeof first.defaults === "object")
+    return { events: events.slice(1), defaults: first.defaults as Record<string, unknown> };
+  return { events };
+}
+
 /** Parse NDJSON or a JSON array (or {events:[...]}) into raw event objects. */
 export function parseEventFile(text: string): Record<string, unknown>[] {
   const t = text.trim();
@@ -347,7 +387,7 @@ export async function events(e: Env): Promise<unknown> {
     const name = need(
       a,
       2,
-      "bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--purpose p] [--event-id id] [--dedupe-key k] [--country US [--subdivision CA]] [--gpc] [--actor-kind k [--actor-id id] [--actor-on-behalf-of who]] [--seq n] [--dry-run]",
+      "bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--purpose p] [--event-id id] [--dedupe-key k] [--country US [--subdivision CA]] [--gpc] [--actor-kind k [--actor-id id] [--actor-on-behalf-of who]] [--seq n] [--dry-run] [--wait [--timeout-ms n]]",
     );
     const ev = toEnvelope(
       {
@@ -378,9 +418,9 @@ export async function events(e: Env): Promise<unknown> {
     const body = Object.keys(where).length
       ? { ...ev, context: { ...((ev as { context?: object }).context ?? {}), ...where } }
       : ev;
-    // EDGE-4 dry run: validate and report, store nothing. The summary goes to stderr (stdout is JSON).
+    // EDGE-4 dry run: validate and report, store nothing; EV-19 --wait: answer with the settled fate. The summary goes to stderr (stdout is JSON).
     const dry = has(a, "--dry-run");
-    const r = await c.edge("POST", "v1/events", { body, query: dry ? { dryRun: 1 } : {} });
+    const r = await c.edge("POST", "v1/events", { body, query: sendQuery(a) });
     if (dry) {
       const first = (r as { events?: DryReceipt[] } | undefined)?.events?.[0];
       for (const line of dryRunSummary(first)) e.io.err(`${line}\n`);
@@ -487,7 +527,8 @@ export async function events(e: Env): Promise<unknown> {
       a,
       2,
       "bivrotha events import <file.ndjson|file.json> [--limit 100] [--atomic] " +
-        "[--backfill [--effects all|profile_only|none]]",
+        "[--backfill [--effects all|profile_only|none]]\n" +
+        "  a file {\"events\": [...], \"defaults\": {...}} (or NDJSON starting with {\"defaults\": {...}}) is sent with its defaults untouched; its events are sent as written",
     );
     // --backfill sends to /v1/import: real past times up to 395 days, its own rate limit.
     const backfill = has(a, "--backfill");
@@ -501,13 +542,17 @@ export async function events(e: Env): Promise<unknown> {
       throw usage(`bivrotha events import <file> --from ${HISTORY_SOURCES.join("|")} --backfill`);
     const query = { ...(has(a, "--atomic") ? { atomic: 1 } : {}), ...(effects ? { effects } : {}) };
     const failures: unknown[] = [];
-    const raw = parseEventFile(readFileSync(file, "utf8")).flatMap((r, i) => {
+    const parsed = parseBatchFile(readFileSync(file, "utf8"));
+    const defaults = parsed.defaults;
+    const raw = parsed.events.flatMap((r, i) => {
       if (!from) return [r];
       const ev = fromHistory(from as HistorySource, r, has(a, "--account-ids"));
       if (typeof ev === "string") failures.push({ row: i + 1, error: ev });
       return typeof ev === "string" ? [] : [ev as unknown as Record<string, unknown>];
     });
-    const rows = raw.map((r) => toEnvelope(r, purposes(a)));
+    // with defaults the events go as written: the edge fills what they lack from the defaults, where
+    // toEnvelope would put its own subject and purposes on each one
+    const rows = defaults ? raw : raw.map((r) => toEnvelope(r, purposes(a)));
     const max = backfill ? 1000 : 500;
     const size = Math.min(max, Math.max(1, Number(str(a, "--limit") ?? (backfill ? 1000 : 100))));
     let accepted = 0;
@@ -515,7 +560,7 @@ export async function events(e: Env): Promise<unknown> {
       // --atomic: all or nothing per request; one rejected event is a 400 and nothing is stored.
       const r = (await c.edge("POST", backfill ? "v1/import" : "v1/batch", {
         query,
-        body: { events: rows.slice(i, i + size) },
+        body: { events: rows.slice(i, i + size), ...(defaults ? { defaults } : {}) },
       })) as {
         accepted?: number;
         events?: { index: number; status: string; reason?: string; fields?: unknown[] }[];
