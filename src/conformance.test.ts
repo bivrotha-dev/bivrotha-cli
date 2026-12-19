@@ -42,6 +42,8 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
       };
     case "aspects.all":
       return { args: ["aspects", "list", "--all", ...flag("domain", a.domain)], ndjson: true };
+    case "aspects.search":
+      return { args: ["aspects", "search", String(a.q), ...flag("limit", a.limit)] };
     case "aspects.changes":
     case "aspects.allChanges":
       return {

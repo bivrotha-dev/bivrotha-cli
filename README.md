@@ -395,7 +395,9 @@ These calls go to the edge with the property id and secret (`BIVROTHA_PROPERTY_I
 
 ```
 bivrotha aspects list [--search age] [--domain demographics,parenting] [--sensitivity special] [--all]
-bivrotha aspects search age
+  [--type enum] [--sources declared] [--purposes advertising] [--pii none] [--overridden true] [--enabled true] [--fields key,type] [--relations]
+bivrotha aspects search "how often someone sells used clothes" [--limit 10]   # ranked, with score and reason
+bivrotha aspects export [--index] [--no-relations] [--out map.ndjson]       # public copy of the map, no login
 bivrotha aspects domains
 bivrotha aspects version                            # release number of the standard map
 bivrotha aspects changes [--since 3] [--change reclassified,merged] [--affected] [--all]
