@@ -1,0 +1,75 @@
+import { type Adapter, byName, enc, rowsOf, savePrediction } from "./_lib.ts";
+
+/** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
+export const order = 100;
+
+export const kind = {
+  key: byName,
+  async list(ctx) {
+    return rowsOf(await ctx.call("GET", "predictions")).map((r) => ({
+      ...((r.spec as Record<string, unknown>) ?? {}),
+      name: String(r.name),
+    }));
+  },
+  create: (ctx, d) => savePrediction(ctx, d),
+  update: (ctx, d) => savePrediction(ctx, d),
+  remove: async (ctx, l) => void (await ctx.call("DELETE", `predictions?name=${enc(l.name)}`)),
+} satisfies Adapter;
+
+/** JSON Schema of the `predictions` key of the config file (schema/config.v1.json is generated from these). */
+export const schema = {
+  type: "array",
+  items: {
+    type: "object",
+    required: [
+      "name",
+      "features",
+      "purpose",
+      "l2",
+      "learning_rate",
+      "epochs",
+      "holdout_pct",
+      "min_examples",
+    ],
+    properties: {
+      name: {
+        type: "string",
+        maxLength: 64,
+      },
+      features: {
+        type: "array",
+        items: {
+          type: "string",
+        },
+        maxItems: 100,
+      },
+      purpose: {
+        $ref: "#/$defs/purpose",
+      },
+      l2: {
+        type: "number",
+        minimum: 0,
+        maximum: 100,
+      },
+      learning_rate: {
+        type: "number",
+        exclusiveMinimum: 0,
+        maximum: 10,
+      },
+      epochs: {
+        type: "integer",
+        minimum: 1,
+        maximum: 5000,
+      },
+      holdout_pct: {
+        type: "integer",
+        minimum: 1,
+        maximum: 50,
+      },
+      min_examples: {
+        type: "integer",
+        minimum: 1,
+      },
+    },
+  },
+};

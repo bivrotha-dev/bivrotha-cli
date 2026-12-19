@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CliError, EXIT, has, str } from "../args.ts";
+import type { Command } from "../command.ts";
 import { readConfig, writeConfig } from "../ctx.ts";
 import { client, envelope } from "../http.ts";
 import { explicitMode, render } from "../output.ts";
@@ -443,3 +444,5 @@ export async function init(e: Env): Promise<number> {
   );
   return EXIT.OK;
 }
+
+export const command: Command = { names: ["init"], run: init };

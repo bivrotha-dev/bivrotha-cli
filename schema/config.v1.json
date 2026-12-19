@@ -756,45 +756,6 @@
         }
       }
     },
-    "preferenceCentre": {
-      "type": "object",
-      "description": "Branding of the hosted preference centre (/preferences?org=<id>) and the https origins allowed to frame it (one per org).",
-      "properties": {
-        "title": { "type": ["string", "null"], "maxLength": 120 },
-        "logoUrl": { "type": ["string", "null"], "pattern": "^https://" },
-        "accent": { "type": ["string", "null"], "pattern": "^#[0-9a-fA-F]{6}$" },
-        "background": { "type": ["string", "null"], "pattern": "^#[0-9a-fA-F]{6}$" },
-        "text": { "type": ["string", "null"], "pattern": "^#[0-9a-fA-F]{6}$" },
-        "theme": { "enum": ["light", "dark", "auto"] },
-        "frameAncestors": {
-          "type": "array",
-          "items": { "type": "string", "pattern": "^https://" },
-          "maxItems": 20,
-          "uniqueItems": true
-        }
-      },
-      "additionalProperties": false
-    },
-    "memberPolicy": {
-      "type": "object",
-      "description": "The org's member policy (one per org): purposes it may process at all; events whose purposes fall outside it are dropped. Network sharing follows the properties' sharing modes.",
-      "required": [
-        "allowedPurposes"
-      ],
-      "properties": {
-        "allowedPurposes": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/purpose"
-          },
-          "uniqueItems": true
-        },
-        "licensing": {
-          "type": "boolean"
-        }
-      },
-      "additionalProperties": false
-    },
     "identityRules": {
       "type": "object",
       "description": "Identity resolution rules (one per org). A change saves a new version for future observations.",
@@ -830,6 +791,84 @@
           }
         }
       }
+    },
+    "memberPolicy": {
+      "type": "object",
+      "description": "The org's member policy (one per org): purposes it may process at all; events whose purposes fall outside it are dropped. Network sharing follows the properties' sharing modes.",
+      "required": [
+        "allowedPurposes"
+      ],
+      "properties": {
+        "allowedPurposes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/purpose"
+          },
+          "uniqueItems": true
+        },
+        "licensing": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "preferenceCentre": {
+      "type": "object",
+      "description": "Branding of the hosted preference centre (/preferences?org=<id>) and the https origins allowed to frame it (one per org).",
+      "properties": {
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 120
+        },
+        "logoUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^https://"
+        },
+        "accent": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "background": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "theme": {
+          "enum": [
+            "light",
+            "dark",
+            "auto"
+          ]
+        },
+        "frameAncestors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^https://"
+          },
+          "maxItems": 20,
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
     },
     "warehouseConnections": {
       "type": "array",
@@ -997,64 +1036,6 @@
         }
       }
     },
-    "warehouseExports": {
-      "type": "array",
-      "description": "Scheduled warehouse exports (PRO-13, WH-2): profiles, events, audience membership or consent receipts to a warehouse connection. Only `active` changes in place; any other change replaces the export.",
-      "items": {
-        "type": "object",
-        "required": [
-          "name",
-          "connection",
-          "dataset"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "connection": {
-            "type": "string",
-            "description": "Name or id of a warehouseConnections item."
-          },
-          "dataset": {
-            "enum": [
-              "events",
-              "profiles",
-              "audience_membership",
-              "consent_receipts"
-            ]
-          },
-          "format": {
-            "enum": [
-              "ndjson.gz",
-              "csv"
-            ],
-            "default": "ndjson.gz"
-          },
-          "prefix": {
-            "type": "string",
-            "maxLength": 200,
-            "pattern": "^[A-Za-z0-9._\\-/]*$"
-          },
-          "purpose": {
-            "$ref": "#/$defs/purpose",
-            "default": "analytics"
-          },
-          "intervalSeconds": {
-            "type": "integer",
-            "minimum": 300,
-            "maximum": 604800,
-            "default": 3600
-          },
-          "active": {
-            "type": "boolean",
-            "default": true
-          }
-        }
-      }
-    },
     "computedTraits": {
       "type": "array",
       "description": "Computed traits (PRO-11): counters and aggregates over events, returned in the profile's `computed` section.",
@@ -1132,6 +1113,64 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 366
+          }
+        }
+      }
+    },
+    "warehouseExports": {
+      "type": "array",
+      "description": "Scheduled warehouse exports (PRO-13, WH-2): profiles, events, audience membership or consent receipts to a warehouse connection. Only `active` changes in place; any other change replaces the export.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "connection",
+          "dataset"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "connection": {
+            "type": "string",
+            "description": "Name or id of a warehouseConnections item."
+          },
+          "dataset": {
+            "enum": [
+              "events",
+              "profiles",
+              "audience_membership",
+              "consent_receipts"
+            ]
+          },
+          "format": {
+            "enum": [
+              "ndjson.gz",
+              "csv"
+            ],
+            "default": "ndjson.gz"
+          },
+          "prefix": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[A-Za-z0-9._\\-/]*$"
+          },
+          "purpose": {
+            "$ref": "#/$defs/purpose",
+            "default": "analytics"
+          },
+          "intervalSeconds": {
+            "type": "integer",
+            "minimum": 300,
+            "maximum": 604800,
+            "default": 3600
+          },
+          "active": {
+            "type": "boolean",
+            "default": true
           }
         }
       }

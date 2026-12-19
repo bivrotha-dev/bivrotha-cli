@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { str } from "../args.ts";
+import type { Command } from "../command.ts";
 import type { Schema } from "../schema.ts";
 import type { Env } from "./env.ts";
 
@@ -224,3 +225,5 @@ function safeExists(p: string): boolean {
     return false;
   }
 }
+
+export const command: Command = { names: ["dev"], run: dev };

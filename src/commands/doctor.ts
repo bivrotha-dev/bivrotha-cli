@@ -1,4 +1,5 @@
 import { EXIT, str } from "../args.ts";
+import type { Command } from "../command.ts";
 import type { Ctx } from "../ctx.ts";
 import { type Client, client, envelope, type Fetch } from "../http.ts";
 import { outputMode, render } from "../output.ts";
@@ -199,3 +200,5 @@ export async function doctor(e: Env): Promise<unknown> {
   e.io.out(failed ? `\n${failed} check(s) failed.\n` : "\nAll checks passed.\n");
   return failed ? EXIT.ERROR : EXIT.OK;
 }
+
+export const command: Command = { names: ["doctor"], run: doctor };

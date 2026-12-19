@@ -1,0 +1,371 @@
+import { createHash } from "node:crypto";
+
+/**
+ * One adapter per resource kind of the config file (CFG-1): how to list it, what identifies an item,
+ * how to write it. The management API is not uniform (PUT-upserts, per-property collections, singletons,
+ * replace-only resources), so the differences live in the adapters and plan/apply stay generic.
+ * This file holds the types and what the kind files share; each kind is one file next to it that
+ * exports `kind`, `order` and `schema` (files starting with "_" are not kinds).
+ */
+
+export type Item = Record<string, unknown> & { name: string };
+
+/** Sends one management API call; path is relative to /api/v1/ and may carry its own query. */
+export type Call = (
+  method: string,
+  path: string,
+  body?: unknown,
+  headers?: Record<string, string>,
+) => Promise<unknown>;
+
+export interface Ctx {
+  call: Call;
+  org?: string | undefined;
+  /** property name -> id, refreshed after properties are created */
+  props: Map<string, string>;
+  /** Sent as x-confirm-environment on flag writes (the API requires `prod` for prod properties). */
+  confirmEnv?: string | undefined;
+}
+
+export interface Adapter {
+  /** Identity within the kind (desired after ref resolution, and live). */
+  key(i: Item): string;
+  /** Display name when the YAML item has no `name` (keyed by property, email...). */
+  label?(raw: Record<string, unknown>): string;
+  /** Throws on a YAML item this kind cannot take (runs before the name is resolved). */
+  check?(raw: Record<string, unknown>): void;
+  /** A single map in the YAML instead of a list. */
+  singleton?: boolean;
+  /** Items reference a property by `property: <name|uuid>` or `propertyId`. */
+  property?: boolean;
+  list(ctx: Ctx, desired: Item[]): Promise<Item[]>;
+  create(ctx: Ctx, d: Item): Promise<void>;
+  update(ctx: Ctx, d: Item, live: Item): Promise<void>;
+  /** Absent: the API has no delete, so --prune leaves these alone. */
+  remove?(ctx: Ctx, live: Item): Promise<void>;
+  /** Only these fields are compared (the API stores no others). Default: every field in the YAML. */
+  compare?: string[];
+  /** Desired fields never compared (write-only secrets). */
+  writeOnly?: string[];
+  /** Desired value in the live representation (destinations list config values as sha256 digests). */
+  view?(d: Item): Item;
+  /** Writes need the endpoint another workstream ships; a 404 on list says so instead of failing obscurely. */
+  pending?: string;
+}
+
+export const enc = encodeURIComponent;
+export const sha = (v: unknown) => createHash("sha256").update(String(v)).digest("hex");
+
+export function rowsOf(j: unknown): Record<string, unknown>[] {
+  if (Array.isArray(j)) return j as Record<string, unknown>[];
+  const o = j as { items?: unknown[] } | null;
+  return (o?.items ?? []) as Record<string, unknown>[];
+}
+
+export const without = (i: Item, ...ks: string[]) => {
+  const o: Record<string, unknown> = { ...i };
+  for (const k of ks) delete o[k];
+  return o;
+};
+
+/** Property id of an item: a uuid or a property name known to ctx.props. */
+export function pid(ctx: Ctx, i: Record<string, unknown>): string {
+  const ref = (i.propertyId ?? i.property) as string | undefined;
+  if (!ref) throw new Error(`"${String(i.name)}": property is required`);
+  if (/^[0-9a-f-]{36}$/i.test(ref)) return ref;
+  const id = ctx.props.get(ref);
+  if (!id) throw new Error(`"${String(i.name)}": unknown property "${ref}"`);
+  return id;
+}
+
+export const propIds = (ctx: Ctx, desired: Item[]) => [
+  ...new Set(
+    desired.flatMap((d) => {
+      try {
+        return [pid(ctx, d)];
+      } catch {
+        return []; // property created by this same apply: nothing live yet
+      }
+    }),
+  ),
+];
+
+export const byName = (i: Item) => i.name;
+export const feedKey = (i: Record<string, unknown>) => `${String(i.catalog)}:${String(i.url)}`;
+export const scoped = (i: Item) => `${String(i.propertyId ?? i.property)}/${i.name}`;
+export const byProperty = (i: Item) => String(i.propertyId ?? i.property);
+
+/** Plain collection: GET path, POST path, PUT path/{id}, DELETE path/{id}. */
+export function rest(path: string, extra: Partial<Adapter> = {}): Adapter {
+  return {
+    key: byName,
+    async list(ctx) {
+      return rowsOf(await ctx.call("GET", path)).map((r) => ({
+        ...r,
+        name: String(r.name ?? r.id),
+      }));
+    },
+    create: async (ctx, d) => void (await ctx.call("POST", path, without(d, "property"))),
+    update: async (ctx, d, l) =>
+      void (await ctx.call("PUT", `${path}/${enc(String(l.id))}`, without(d, "property"))),
+    remove: async (ctx, l) => void (await ctx.call("DELETE", `${path}/${enc(String(l.id))}`)),
+    ...extra,
+  };
+}
+
+/** One document per property at `path?propertyId=` (GET reads it, PUT replaces it). */
+export function perProperty(
+  path: string,
+  pending: string,
+  o: {
+    /** GET answer -> the document's fields (sdk-config wraps them in `config`). */
+    read?(doc: Record<string, unknown>, propertyId: string): Record<string, unknown> | null;
+    /** PUT body from the YAML item (default: the item without name/property). */
+    body?(d: Item, propertyId: string): unknown;
+    /** PUT path (default: `path?propertyId=`). */
+    putPath?: string;
+    view?(d: Item): Item;
+  } = {},
+): Adapter {
+  return {
+    key: byProperty,
+    label: (r) => String(r.property ?? r.propertyId),
+    property: true,
+    pending,
+    async list(ctx, desired) {
+      const out: Item[] = [];
+      for (const p of propIds(ctx, desired)) {
+        const doc = (await ctx.call("GET", `${path}?propertyId=${enc(p)}`)) as Record<
+          string,
+          unknown
+        > | null;
+        if (!doc || typeof doc !== "object" || Array.isArray(doc)) continue;
+        const fields = o.read ? o.read(doc, p) : doc;
+        if (fields) out.push({ ...fields, name: p, propertyId: p });
+      }
+      return out;
+    },
+    ...(o.view ? { view: o.view } : {}),
+    create: (ctx, d) => putDoc(ctx, path, d, o),
+    update: async (ctx, d) => putDoc(ctx, path, d, o),
+  };
+}
+export async function putDoc(
+  ctx: Ctx,
+  path: string,
+  d: Item,
+  o: { body?(d: Item, propertyId: string): unknown; putPath?: string },
+) {
+  const p = pid(ctx, d);
+  const body = o.body ? o.body(d, p) : without(d, "name", "property", "propertyId");
+  // sdk-config, like flags, needs the environment confirmed for prod properties.
+  const h = ctx.confirmEnv ? { "x-confirm-environment": ctx.confirmEnv } : undefined;
+  await ctx.call("PUT", o.putPath ?? `${path}?propertyId=${enc(p)}`, body, h);
+}
+
+/** Consent region policy with the API's defaults filled in and a stable order, so YAML and live compare equal. */
+export function consentRegions(v: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(v)) return [];
+  return (v as Record<string, unknown>[])
+    .map((r) => ({
+      region: String(r.region ?? "")
+        .trim()
+        .toUpperCase(),
+      mode: r.mode,
+      defaultPurposes: r.defaultPurposes ?? [],
+      honorGpc: r.honorGpc ?? true,
+      honorDnt: r.honorDnt ?? false,
+      verifyConsentRef: r.verifyConsentRef ?? false,
+    }))
+    .sort((a, b) => (a.region < b.region ? -1 : a.region > b.region ? 1 : 0));
+}
+
+/** FLG-7 rollout guardrails ride on the flag itself (same checks as the API); null when fine. */
+export function flagGuardrailError(r: Record<string, unknown>): string | null {
+  const gs = r.guardrails;
+  if (gs !== undefined) {
+    if (!Array.isArray(gs) || gs.length > 10) return "guardrails: a list of at most 10";
+    const seen = new Set<string>();
+    for (const g of gs as Item[]) {
+      const p = Number(g?.max_drop_pct);
+      if (typeof g?.event !== "string" || !g.event) return "guardrails: each needs an event";
+      if (seen.has(g.event)) return `guardrails: duplicate event "${g.event}"`;
+      seen.add(g.event);
+      if (!(typeof g.max_drop_pct === "number" && p > 0 && p <= 100))
+        return `guardrails: ${g.event}: max_drop_pct must be above 0 and at most 100`;
+    }
+  }
+  const d = r.guardrail_baseline_days;
+  if (d !== undefined && !(Number.isInteger(d) && (d as number) >= 1 && (d as number) <= 28))
+    return "guardrail_baseline_days must be a whole number from 1 to 28";
+  return null;
+}
+
+export const FLAG_DEFAULTS = { variants: [], audience: null, rollout_pct: 100 };
+/** Server-managed flag fields; listed back but never written. */
+export const FLAG_READ_ONLY = ["killed_at", "kill_reason", "guardrails_since", "guardrail_result"];
+export const flagBody = (d: Item) => ({
+  ...FLAG_DEFAULTS,
+  ...without(d, "name", "property", "propertyId", ...FLAG_READ_ONLY),
+  key: d.name,
+});
+export const flagWrite = async (ctx: Ctx, d: Item) => {
+  const h = ctx.confirmEnv ? { "x-confirm-environment": ctx.confirmEnv } : undefined;
+  await ctx.call("PUT", `flags?propertyId=${enc(pid(ctx, d))}`, flagBody(d), h);
+};
+
+export const journeyWrite = async (ctx: Ctx, id: string, d: Item, l?: Item) => {
+  const eq = (a: unknown, b: unknown) => stable(a) === stable(b);
+  if (d.definition !== undefined && !eq(d.definition, l?.definition))
+    await ctx.call("POST", `journeys/${enc(id)}`, { orgId: ctx.org, definition: d.definition });
+  if (d.status !== undefined && d.status !== l?.status)
+    await ctx.call("POST", `journeys/${enc(id)}`, { orgId: ctx.org, status: d.status });
+};
+
+export const connectorKey = (i: Record<string, unknown>) =>
+  `${String(i.connector)}/${String(i.sourceKey)}`;
+export const connectorCreate = async (ctx: Ctx, d: Item) => {
+  await ctx.call("POST", "connectors", {
+    ...without(d, "name", "property"),
+    orgId: ctx.org,
+    propertyId: pid(ctx, d),
+  });
+};
+export const connectorRemove = async (ctx: Ctx, l: Item) => {
+  await ctx.call("DELETE", `connectors/${enc(String(l.connector))}/${enc(String(l.sourceKey))}`);
+};
+
+export const modelCreate = async (ctx: Ctx, d: Item) => {
+  await ctx.call("POST", "warehouse/models", {
+    ...without(d, "property"),
+    propertyId: pid(ctx, d),
+  });
+};
+export const modelRemove = async (ctx: Ctx, l: Item) =>
+  void (await ctx.call("DELETE", `warehouse/models/${enc(String(l.id))}`));
+
+export const userBody = (ctx: Ctx, d: Item) => {
+  const b: Record<string, unknown> = { orgId: ctx.org, email: d.email, role: d.role };
+  if (d.property || d.propertyId) b.propertyId = pid(ctx, d);
+  if (d.environment) b.environment = d.environment;
+  return b;
+};
+
+// PRO-11: computed traits are upserted by name (PUT). The YAML calls the aggregated event field
+// `field` (the API's `property`), since `property:` in the file always names a Bivrotha property.
+export const traitBody = (d: Item) => {
+  const b: Record<string, unknown> = { where: [], ...without(d, "field", "property") };
+  if (d.field !== undefined) b.property = d.field;
+  return b;
+};
+export const traitPut = async (ctx: Ctx, d: Item) =>
+  void (await ctx.call("PUT", "computed-traits", traitBody(d)));
+
+/** Warehouse connection name -> id (exports name their sink by connection name or id). */
+export async function connectionIds(ctx: Ctx): Promise<Map<string, string>> {
+  const m = new Map<string, string>();
+  for (const r of rowsOf(await ctx.call("GET", "warehouse/connections")))
+    m.set(String(r.name), String(r.id));
+  return m;
+}
+export const EXPORT_DESIGN = [
+  "connection",
+  "dataset",
+  "format",
+  "prefix",
+  "purpose",
+  "intervalSeconds",
+] as const;
+export const exportCreate = async (ctx: Ctx, d: Item) => {
+  const ref = String(d.connection ?? "");
+  const id = /^[0-9a-f-]{36}$/i.test(ref) ? ref : (await connectionIds(ctx)).get(ref);
+  if (!id) throw new Error(`warehouseExports "${d.name}": unknown connection "${ref}"`);
+  const r = (await ctx.call("POST", "warehouse/exports", {
+    ...without(d, "connection", "active"),
+    connectionId: id,
+  })) as { id?: string } | null;
+  if (d.active === false && r?.id)
+    await ctx.call("PATCH", `warehouse/exports/${enc(r.id)}`, { active: false });
+};
+
+export const savePrediction = async (ctx: Ctx, d: Item) => {
+  await ctx.call("POST", "predictions", { orgId: ctx.org, spec: d });
+};
+export const saveRules = async (ctx: Ctx, d: Item) => {
+  await ctx.call("POST", "identity/rules", { priority: d.priority, limits: d.limits ?? {} });
+};
+
+export const saveMemberPolicy = async (ctx: Ctx, d: Item) => {
+  await ctx.call("PUT", "consent/member-policy", {
+    orgId: ctx.org,
+    allowedPurposes: d.allowedPurposes ?? [],
+    licensing: d.licensing ?? false,
+  });
+};
+
+export const BRANDING = [
+  "title",
+  "logoUrl",
+  "accent",
+  "background",
+  "text",
+  "theme",
+  "frameAncestors",
+];
+export const BRANDING_DEFAULTS: Record<string, unknown> = {
+  title: null,
+  logoUrl: null,
+  accent: null,
+  background: null,
+  text: null,
+  theme: "auto",
+  frameAncestors: [],
+};
+export const saveBranding = async (ctx: Ctx, d: Item) => {
+  const body: Record<string, unknown> = { orgId: ctx.org };
+  for (const k of BRANDING) body[k] = d[k] ?? BRANDING_DEFAULTS[k];
+  await ctx.call("PUT", "consent/preference-centre", body);
+};
+
+export const handoffPut = async (ctx: Ctx, d: Item, enabled = Boolean(d.enabled)) => {
+  await ctx.call("PUT", "handoff", { orgId: ctx.org, propertyId: pid(ctx, d), enabled });
+};
+
+export function stable(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;
+  if (v && typeof v === "object")
+    return `{${Object.keys(v)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`)
+      .join(",")}}`;
+  return JSON.stringify(v ?? null);
+}
+
+/** The event policy with the API's defaults, so a YAML that leaves fields out compares equal. */
+export const eventPolicyView = (d: Record<string, unknown>) => ({
+  schemaMode: d.schemaMode ?? "warn",
+  piiMode: d.piiMode ?? "flag",
+  vocabulary: d.vocabulary ?? "v1",
+  rules: d.rules ?? {},
+});
+
+/** Schema settings with the API's defaults; purposes are stored lower case without PURPOSE_. */
+export function schemaSettingsView(d: Record<string, unknown>) {
+  const sensitive: Record<string, string[]> = {};
+  for (const [k, v] of Object.entries((d.sensitive ?? {}) as Record<string, string[]>))
+    sensitive[k] = (v ?? []).map((p) => p.replace(/^PURPOSE_/i, "").toLowerCase());
+  return { compatibility: d.compatibility ?? "major", sensitive };
+}
+
+export async function schemaSettingsPut(ctx: Ctx, d: Item) {
+  await ctx.call("PUT", "schemas/settings", { eventName: d.name, ...schemaSettingsView(d) });
+}
+
+export async function prefPut(ctx: Ctx, d: Item) {
+  await ctx.call("PUT", "preferences/definitions", {
+    key: d.name,
+    type: d.type,
+    allowed: d.allowed ?? [],
+    description: d.description ?? "",
+  });
+}

@@ -1,4 +1,5 @@
 import { type Args, CliError, EXIT, has, need, str, usage } from "../args.ts";
+import type { Command } from "../command.ts";
 import { client } from "../http.ts";
 import { findResource, listAll, listQuery, runResource } from "../resources.ts";
 import type { Env } from "./env.ts";
@@ -86,3 +87,5 @@ export async function aspects(e: Env): Promise<unknown> {
   if (!r) throw new CliError("aspects resource missing", EXIT.ERROR);
   return runResource(c, r, a, e.io.out);
 }
+
+export const command: Command = { names: ["aspects", "aspect"], run: aspects };

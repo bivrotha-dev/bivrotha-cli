@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { platform } from "node:os";
 import { type Args, CliError, EXIT, has, need, str, usage } from "../args.ts";
+import type { Command } from "../command.ts";
 import { type ConfigFile, DEFAULT_API, type Profile, readConfig, writeConfig } from "../ctx.ts";
 import { client } from "../http.ts";
 import type { Env } from "./env.ts";
@@ -174,3 +175,11 @@ export async function whoami(e: Env): Promise<unknown> {
     orgs,
   };
 }
+
+export const command: Command[] = [
+  { names: ["login"], run: (e) => login(e, e.args) },
+  { names: ["logout"], run: (e) => logout(e, e.args) },
+  { names: ["whoami"], run: whoami },
+  { names: ["use"], run: (e) => use(e, e.args) },
+  { names: ["env"], run: (e) => envCmd(e, e.args) },
+];

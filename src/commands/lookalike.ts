@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { type Args, CliError, EXIT, has, need, str, usage } from "../args.ts";
+import type { Command } from "../command.ts";
 import { client } from "../http.ts";
 import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
@@ -158,3 +159,5 @@ export async function lookalike(e: Env): Promise<unknown> {
   }
   throw usage("bivrotha lookalike query|score|config|seeds|backtest");
 }
+
+export const command: Command = { names: ["lookalike", "lookalikes"], run: lookalike };

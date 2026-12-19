@@ -1,50 +1,31 @@
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { kindsHelp, runConfig } from "./apply/command.ts";
-import { type Args, CliError, EXIT, has, need, parseArgs, str, usage } from "./args.ts";
-import { api } from "./commands/api.ts";
-import { ASPECTS_HELP, aspects } from "./commands/aspects.ts";
-import { envCmd, login, logout, use, whoami } from "./commands/auth.ts";
-import { exportCmd, promote } from "./commands/config.ts";
-import { dev } from "./commands/dev.ts";
-import { doctor } from "./commands/doctor.ts";
+import { kindsHelp } from "./apply/command.ts";
+import { type Args, CliError, EXIT, has, parseArgs } from "./args.ts";
+import type { Command } from "./command.ts";
+import { ASPECTS_HELP } from "./commands/aspects.ts";
 import type { Env, IO } from "./commands/env.ts";
-import { events } from "./commands/events.ts";
-import { init } from "./commands/init.ts";
-import { LOOKALIKE_HELP, lookalike } from "./commands/lookalike.ts";
-import {
-  audienceMembers,
-  consent,
-  flagsEval,
-  group,
-  preferences,
-  profile,
-  query,
-  recommend,
-} from "./commands/lookup.ts";
-import { webhooks } from "./commands/webhooks.ts";
+import { COMMAND_LIST } from "./commands/index.generated.ts";
+import { LOOKALIKE_HELP } from "./commands/lookalike.ts";
 import { type Ctx, configDir, osSecrets, readConfig, resolveCtx, type Secrets } from "./ctx.ts";
-import { emitJsonSchema, emitProto, emitTypeScript } from "./emit.ts";
-import { emitDart, emitGo, emitKotlin, emitPython, emitSwift, trackedNames } from "./emit-langs.ts";
-import { FLAGS_HELP, runFlags } from "./flags.ts";
+import { FLAGS_HELP } from "./flags.ts";
 import { client, type Fetch } from "./http.ts";
-import { DEFAULT_CATALOG_MAP, formatReport, importSegment } from "./import/segment.ts";
-import { importVendor, VENDORS, type Vendor } from "./import/vendors.ts";
-import { COMMANDS, completion, updateNotice, VERSION } from "./meta.ts";
+import { COMMANDS, updateNotice, VERSION } from "./meta.ts";
 import { outputMode, render } from "./output.ts";
 import { findResource, RESOURCES, runResource } from "./resources.ts";
-import {
-  bumpSatisfies,
-  diffSchemas,
-  importPlan,
-  type Schema,
-  validateEventSchema,
-} from "./schema.ts";
 
 export type { IO };
 
+/**
+ * Commands by the word that selects them. Each is one file in commands/ exporting `command`
+ * (commands/index.generated.ts, written by scripts/gen-index.mjs); nothing is registered here.
+ */
+const BY_NAME = new Map<string, Command>(
+  COMMAND_LIST.flatMap((c) => c.names.map((n) => [n, c] as const)),
+);
+
 /** Per-command help, printed by `bivrotha <command> --help` (CLI-16). The README reference is generated from this. */
 export const COMMAND_HELP: Record<string, string> = {
+  // help a command file declares itself; the built-in texts below win on the same topic
+  ...Object.assign({}, ...COMMAND_LIST.map((c) => c.help ?? {})),
   login: `bivrotha login [--profile p] [--api url] [--org id] [--token t | --with-token] [--no-device]
   Device-code login when the server offers it, else paste a personal access token.
   The token goes to the OS keychain (macOS keychain, libsecret) or ~/.config/bivrotha/credentials.json (0600).
@@ -138,6 +119,14 @@ bivrotha webhooks trigger <url> --secret s [--event name] [--data '{...}']
   Any management API call (the dashboard's "Copy as CLI" uses this). Org comes from your profile.`,
 };
 
+/** Commands that describe themselves with `summary` (those not in the hand-written groups of HELP). */
+function moreCommands(): string {
+  const rows = COMMAND_LIST.filter((c) => c.summary).map(
+    (c) => `  ${(c.names[0] ?? "").padEnd(14)} ${c.summary}`,
+  );
+  return rows.length ? `More commands\n${rows.join("\n")}\n\n` : "";
+}
+
 export const HELP = `bivrotha ${VERSION} - Bivrotha developer CLI (alias: bv; \`net\` is deprecated)
 
 Auth and context
@@ -172,182 +161,7 @@ Exit codes
   0 ok, 1 error, 2 usage (or changes with plan --detailed-exitcode), 3 auth, 4 not found,
   5 invalid request, 6 service unavailable, 7 approval needed
 
-Run \`bivrotha <command> --help\` for details.`;
-
-function loadDir(dir: string): Schema[] {
-  return readdirSync(dir)
-    .filter((f) => f.endsWith(".schema.json"))
-    .sort()
-    .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")) as Schema);
-}
-
-async function fetchRegistry(url: string, f: Fetch): Promise<Schema[]> {
-  const r = await f(url);
-  if (!r.ok) throw new Error(`registry ${url}: HTTP ${r.status}`);
-  const j = (await r.json()) as unknown;
-  if (!Array.isArray(j)) throw new Error("registry response must be an array of schemas");
-  return j as Schema[];
-}
-
-const EMITTERS: Record<string, [string, (s: Schema[]) => string]> = {
-  ts: ["events.ts", emitTypeScript],
-  swift: ["BivrothaEvents.swift", emitSwift],
-  kotlin: ["BivrothaEvents.kt", (s) => emitKotlin(s)],
-  python: ["bivrotha_events.py", emitPython],
-  go: ["events.go", (s) => emitGo(s)],
-  dart: ["bivrotha_events.dart", emitDart],
-  "json-schema": ["events.schema.json", emitJsonSchema],
-  proto: ["events.proto", (s) => emitProto(s)],
-};
-
-const SRC_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|swift|kt|py|go|dart|vue|svelte)$/;
-const SKIP_DIR = new Set(["node_modules", ".git", "dist", "build", ".next", "vendor", "Pods"]);
-function walk(dir: string, out: string[] = []): string[] {
-  for (const f of readdirSync(dir)) {
-    if (SKIP_DIR.has(f)) continue;
-    const p = join(dir, f);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else if (SRC_EXT.test(f)) out.push(p);
-  }
-  return out;
-}
-
-async function generate(a: Args, e: Env): Promise<number> {
-  const dir = a.pos[1];
-  const registry = str(a, "--registry");
-  const check = str(a, "--check");
-  if (!dir && !registry)
-    throw usage("bivrotha generate <schema-dir> --out <dir> | --check <src-dir>");
-  const load = async () => {
-    const schemas = registry ? await fetchRegistry(registry, e.fetch) : loadDir(dir ?? "");
-    const bad = schemas.flatMap((s) => validateEventSchema(s).map((x) => `${s.title}: ${x}`));
-    if (bad.length) throw new CliError(`invalid schemas:\n${bad.join("\n")}`, EXIT.INVALID);
-    return schemas;
-  };
-  if (check) {
-    const known = new Set((await load()).map((s) => s.title));
-    const missing: string[] = [];
-    for (const f of walk(check))
-      for (const n of trackedNames(readFileSync(f, "utf8")))
-        if (!known.has(n)) missing.push(`${f}: tracks "${n}", which has no schema`);
-    if (missing.length) {
-      e.io.err(`${missing.join("\n")}\n`);
-      return EXIT.ERROR;
-    }
-    e.io.out(`ok: every tracked event has a schema (${known.size} schemas)\n`);
-    return EXIT.OK;
-  }
-  const out = str(a, "--out");
-  if (!out) throw usage("bivrotha generate <schema-dir> --out <dir>");
-  const format = str(a, "--format") ?? "ts";
-  const em = EMITTERS[format];
-  if (!em) throw usage(`--format: one of ${Object.keys(EMITTERS).join(", ")}`);
-  const once = async () => {
-    const schemas = await load();
-    mkdirSync(out, { recursive: true });
-    writeFileSync(join(out, em[0]), em[1](schemas));
-    e.io.out(`wrote ${join(out, em[0])} (${schemas.length} schemas)\n`);
-  };
-  await once();
-  if (!has(a, "--watch") || !dir) return EXIT.OK;
-  e.io.err(`watching ${dir}; Ctrl-C to stop\n`);
-  // Poll mtimes: fs.watch misses edits on some editors and network filesystems.
-  let last = "";
-  const stamp = () =>
-    readdirSync(dir)
-      .filter((f) => f.endsWith(".schema.json"))
-      .map((f) => `${f}:${statSync(join(dir, f)).mtimeMs}`)
-      .join("|");
-  last = stamp();
-  return new Promise((resolve) => {
-    const timer = setInterval(() => {
-      const s = stamp();
-      if (s === last) return;
-      last = s;
-      once().catch((err) => e.io.err(`${err instanceof Error ? err.message : err}\n`));
-    }, 500);
-    process.on("SIGINT", () => {
-      clearInterval(timer);
-      resolve(EXIT.OK);
-    });
-  });
-}
-
-function schemaCmd(a: Args, e: Env): number {
-  const sub = a.pos[1];
-  if (sub === "validate") {
-    const d = need(a, 2, "bivrotha schema validate <schema-dir>");
-    const errs = loadDir(d).flatMap((s) => validateEventSchema(s).map((x) => `${s.title}: ${x}`));
-    if (errs.length) {
-      e.io.err(`${errs.join("\n")}\n`);
-      return EXIT.ERROR;
-    }
-    e.io.out("ok\n");
-    return EXIT.OK;
-  }
-  if (sub === "import") {
-    const f = need(a, 2, "bivrotha schema import <plan.json> --out <dir>");
-    const out = str(a, "--out");
-    if (!out) throw usage("bivrotha schema import <plan.json> --out <dir>");
-    return writeSchemas(e, importPlan(JSON.parse(readFileSync(f, "utf8"))), out);
-  }
-  if (sub === "compat") {
-    const oldDir = need(a, 2, "bivrotha schema compat <old-dir> <new-dir>");
-    const newDir = need(a, 3, "bivrotha schema compat <old-dir> <new-dir>");
-    const oldS = new Map(loadDir(oldDir).map((s) => [s.title, s]));
-    const next = loadDir(newDir);
-    let fail = 0;
-    for (const n of next) {
-      const o = oldS.get(n.title);
-      if (!o) continue;
-      const { level, reasons } = diffSchemas(o, n);
-      const ok = bumpSatisfies(o["x-version"] ?? "1.0.0", n["x-version"] ?? "1.0.0", level);
-      e.io.out(`${n.title}: ${level}${ok ? "" : " (version bump insufficient)"}\n`);
-      for (const r of reasons) e.io.out(`  ${r}\n`);
-      if (!ok) fail = 1;
-    }
-    for (const t of oldS.keys())
-      if (!next.some((n) => n.title === t)) {
-        e.io.err(`${t}: removed (old versions must stay readable)\n`);
-        fail = 1;
-      }
-    return fail;
-  }
-  throw usage("bivrotha schema validate|import|compat");
-}
-
-function writeSchemas(e: Env, r: { schemas: Schema[]; unmapped: string[] }, out: string): number {
-  mkdirSync(out, { recursive: true });
-  for (const s of r.schemas)
-    writeFileSync(join(out, `${s.title}.schema.json`), `${JSON.stringify(s, null, 2)}\n`);
-  e.io.out(`imported ${r.schemas.length} schemas\n`);
-  for (const u of r.unmapped) e.io.out(`unmapped ${u}\n`);
-  return EXIT.OK;
-}
-
-function importCmd(a: Args, e: Env): number {
-  const vendor = need(a, 1, `bivrotha import ${VENDORS.join("|")} <file>`);
-  const file = need(a, 2, `bivrotha import ${vendor} <file>`);
-  const text = readFileSync(file, "utf8");
-  // A Segment workspace export (sources, destinations) becomes config as code; Segment tracking plans go through `schema import`.
-  if (vendor === "segment") {
-    const map = { ...DEFAULT_CATALOG_MAP };
-    for (const m of a.all.get("--map") ?? []) {
-      const [k, v] = m.split("=");
-      if (k && v) map[k] = v;
-    }
-    const r = importSegment(JSON.parse(text), map);
-    e.io.out(formatReport(r));
-    const out = str(a, "--out");
-    if (out) writeFileSync(out, `${JSON.stringify(r.config, null, 2)}\n`);
-    return EXIT.OK;
-  }
-  if (!(VENDORS as readonly string[]).includes(vendor))
-    throw usage(`bivrotha import ${VENDORS.join("|")} <file>`);
-  const out = str(a, "--out");
-  if (!out) throw usage(`bivrotha import ${vendor} <file> --out <schema-dir>`);
-  return writeSchemas(e, importVendor(vendor as Vendor, text), out);
-}
+${moreCommands()}Run \`bivrotha <command> --help\` for details.`;
 
 export interface Deps {
   env?: Record<string, string | undefined>;
@@ -361,135 +175,8 @@ export interface Deps {
 async function dispatch(e: Env): Promise<unknown> {
   const a = e.args;
   const cmd = a.pos[0] ?? "";
-  switch (cmd) {
-    case "api":
-      return api(e);
-    case "login":
-      return login(e, a);
-    case "logout":
-      return logout(e, a);
-    case "whoami":
-      return whoami(e);
-    case "use":
-      return use(e, a);
-    case "env":
-      return envCmd(e, a);
-    case "init":
-      return init(e);
-    case "doctor":
-      return doctor(e);
-    case "dev":
-      return dev(e);
-    case "events":
-      return events(e);
-    case "profile":
-    case "profiles":
-      return profile(e);
-    case "recommend":
-      return recommend(e);
-    case "lookalike":
-    case "lookalikes":
-      return lookalike(e);
-    case "aspects":
-    case "aspect":
-      return aspects(e);
-    case "group":
-    case "groups":
-      return group(e);
-    case "consent":
-      return consent(e);
-    case "preferences":
-    case "prefs":
-      // get|history|set|clear <subject>; list|update|delete stay on preference-definitions
-      if (["get", "history", "set", "clear"].includes(a.pos[1] ?? "")) return preferences(e);
-      break;
-    case "audience":
-      if (a.pos[1] === "members") return audienceMembers(e);
-      break;
-    case "audiences":
-      if (a.pos[1] === "members") return audienceMembers(e);
-      break;
-    case "flags":
-    case "flag":
-    case "experiments": {
-      if (cmd !== "experiments" && a.pos[1] === "eval") return flagsEval(e);
-      // Plain CRUD (and the experiment design verbs) go through the resource table.
-      const fancy =
-        cmd === "experiments" ? ["list", "results", "start", "stop"] : ["list", "get", "kill"];
-      if (!fancy.includes(a.pos[1] ?? "")) {
-        const res = findResource(cmd === "experiments" ? "experiments" : "flags");
-        if (res) return runResource(client(e.ctx(), e.fetch), res, a, e.io.out);
-      }
-      // flag CRUD, kill switch and experiments (flags.ts) take the raw argument list
-      const ctx = e.ctx();
-      const argv = [
-        ...a.pos.slice(1),
-        ...[...a.flags].flatMap(([k, v]) => (v === true ? [k] : [k, v])),
-      ];
-      return runFlags(cmd === "experiments" ? "experiments" : "flags", argv, e.io, {
-        base: ctx.apiUrl,
-        token: ctx.token,
-        org: ctx.org,
-        http: e.fetch,
-      });
-    }
-    case "query":
-      return query(e);
-    case "plan":
-    case "apply":
-    case "approval": {
-      // config as code (apply/command.ts); the CLI profile supplies api, token and org unless flags or env do
-      // --env here names a config environment overlay, which the profile may not know: fall back to env/flags
-      let ctx: Partial<Ctx> = {};
-      try {
-        ctx = e.ctx();
-      } catch {}
-      const argv = [
-        ...a.pos.slice(1),
-        ...[...a.all].flatMap(([k, vs]) => vs.flatMap((v) => [k, v])),
-      ];
-      for (const [k, v] of a.flags) if (v === true) argv.push(k);
-      return runConfig(cmd, argv, e.io, {
-        ...(ctx.apiUrl ? { base: ctx.apiUrl } : {}),
-        token: ctx.token,
-        org: ctx.org,
-      });
-    }
-    case "export":
-    case "pull":
-      return exportCmd(e);
-    case "promote":
-      return promote(e);
-    case "generate":
-      return generate(a, e);
-    case "schemas":
-      // POST /schemas/vocabulary installs the standard event vocabulary into the org
-      if (a.pos[1] === "vocabulary" && a.pos[2] === "install")
-        return client(e.ctx(), e.fetch).mgmt("POST", "schemas/vocabulary", {
-          query: { version: a.pos[3], merge: has(a, "--merge") ? "true" : undefined },
-        });
-      break;
-    case "schema":
-      if (a.pos[1] === "validate" || a.pos[1] === "import" || a.pos[1] === "compat")
-        return schemaCmd(a, e);
-      break;
-    case "import":
-      return importCmd(a, e);
-    case "webhooks":
-    case "webhook":
-      return webhooks(e);
-    case "completion":
-      e.io.out(
-        completion(
-          need(a, 1, "bivrotha completion bash|zsh|fish"),
-          RESOURCES.map((r) => r.name),
-        ),
-      );
-      return EXIT.OK;
-    case "version":
-      e.io.out(`${VERSION}\n`);
-      return EXIT.OK;
-  }
+  const c = BY_NAME.get(cmd);
+  if (c && (c.when?.(a) ?? true)) return c.run(e, COMMAND_LIST);
   const r = findResource(cmd);
   if (r) return runResource(client(e.ctx(), e.fetch), r, a, e.io.out);
   throw new CliError(`unknown command: ${a.pos.join(" ")}\n\n${HELP}`, EXIT.USAGE);

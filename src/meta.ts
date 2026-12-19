@@ -55,10 +55,15 @@ const GLOBAL_FLAGS = [
   "--version",
 ];
 
-export function completion(shell: string, resources: string[]): string {
-  const top = [...new Set([...Object.keys(COMMANDS), ...resources])].sort();
+export function completion(
+  shell: string,
+  resources: string[],
+  /** The command tree; command files may add to it (Command.complete). */
+  commands: Record<string, string[]> = COMMANDS,
+): string {
+  const top = [...new Set([...Object.keys(commands), ...resources])].sort();
   const subs = (c: string) =>
-    COMMANDS[c] ?? (resources.includes(c) ? ["list", "get", "create", "update", "delete"] : []);
+    commands[c] ?? (resources.includes(c) ? ["list", "get", "create", "update", "delete"] : []);
   if (shell === "bash")
     return `# bivrotha bash completion. Add to ~/.bashrc: source <(bivrotha completion bash)
 _bivrotha() {

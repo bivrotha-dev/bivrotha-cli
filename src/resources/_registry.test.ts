@@ -1,0 +1,246 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import {
+  entries,
+  ident,
+  isEntry,
+  orderOf,
+  renderCommands,
+  renderKinds,
+  renderResources,
+  renderSchema,
+} from "../../scripts/gen-index.mjs";
+import { base } from "../apply/kinds/_schema.ts";
+import { KINDS } from "../apply/kinds.ts";
+import { HELP, run } from "../cli.ts";
+import { COMMAND_LIST } from "../commands/index.generated.ts";
+import { RESOURCES } from "../resources.ts";
+
+/** The lists before the one-file-per-entry split, in their order; later entries are added here. */
+const RESOURCE_NAMES = [
+  "orgs",
+  "properties",
+  "keys",
+  "tokens",
+  "sources",
+  "schemas",
+  "audiences",
+  "flags",
+  "journeys",
+  "predictions",
+  "destinations",
+  "connectors",
+  "transformations",
+  "models",
+  "warehouse-connections",
+  "preference-definitions",
+  "experiments",
+  "audience-catalog",
+  "catalogs",
+  "catalog-items",
+  "recommendation-slots",
+  "catalog-feeds",
+  "computed-traits",
+  "warehouse-exports",
+  "sdk-config",
+  "event-policy",
+  "schema-settings",
+  "handoff",
+  "rules",
+  "invitations",
+  "users",
+  "consent-settings",
+  "consent-purposes",
+  "consent-subject",
+  "member-policy",
+  "preference-centre",
+  "billing",
+  "aspects",
+  "labels",
+  "billing-identity",
+  "invoices",
+];
+const KIND_NAMES = [
+  "properties",
+  "sources",
+  "destinations",
+  "audiences",
+  "schemas",
+  "transformations",
+  "flags",
+  "experiments",
+  "journeys",
+  "predictions",
+  "connectors",
+  "catalog",
+  "recommendationSlots",
+  "catalogFeeds",
+  "identityRules",
+  "memberPolicy",
+  "preferenceCentre",
+  "warehouseConnections",
+  "warehouseModels",
+  "computedTraits",
+  "warehouseExports",
+  "consent",
+  "sdkConfig",
+  "eventPolicy",
+  "schemaSettings",
+  "users",
+  "preferenceDefinitions",
+  "handoff",
+];
+/** Every first word the hand-written dispatch switch handled. */
+const COMMAND_WORDS = [
+  "api",
+  "login",
+  "logout",
+  "whoami",
+  "use",
+  "env",
+  "init",
+  "doctor",
+  "dev",
+  "events",
+  "profile",
+  "profiles",
+  "recommend",
+  "lookalike",
+  "lookalikes",
+  "aspects",
+  "aspect",
+  "group",
+  "groups",
+  "consent",
+  "preferences",
+  "prefs",
+  "audience",
+  "audiences",
+  "flags",
+  "flag",
+  "experiments",
+  "query",
+  "plan",
+  "apply",
+  "approval",
+  "export",
+  "pull",
+  "promote",
+  "generate",
+  "schemas",
+  "schema",
+  "import",
+  "webhooks",
+  "webhook",
+  "completion",
+  "version",
+];
+
+const sources = (dir: string) =>
+  Object.fromEntries(
+    readdirSync(dir)
+      .filter((f) => f.endsWith(".ts"))
+      .map((f) => [f, readFileSync(`${dir}/${f}`, "utf8")]),
+  );
+const cli = async (...argv: string[]) => {
+  const said: string[] = [];
+  const io = { out: (s: string) => void said.push(s), err: (s: string) => void said.push(s) };
+  const code = await run(argv, io, { env: {}, dir: "/nonexistent", tty: false });
+  return { code, text: said.join("") };
+};
+
+describe("generated registries (one file per resource, kind and command)", () => {
+  it("lists the same resources, kinds and command words as before the split, in the same order", () => {
+    expect(RESOURCES.map((r) => r.name)).toEqual(RESOURCE_NAMES);
+    expect(KINDS).toEqual(KIND_NAMES);
+    const words = COMMAND_LIST.flatMap((c) => c.names);
+    expect([...words].sort()).toEqual([...COMMAND_WORDS].sort());
+    // one command per word: a second file claiming a word would shadow the first
+    expect(new Set(words).size).toBe(words.length);
+    expect(HELP).toContain(`\n  ${RESOURCE_NAMES.join(", ")}\n`);
+    expect(HELP).not.toContain("More commands");
+  });
+
+  it("the checked-in indexes and config schema are what the generator writes", () => {
+    const resources = entries(sources("src/resources"), "resource", true);
+    const kinds = entries(sources("src/apply/kinds"), "kind", true);
+    const commands = entries(sources("src/commands"), "command", false);
+    expect(readFileSync("src/resources/index.generated.ts", "utf8")).toBe(
+      renderResources(resources),
+    );
+    expect(readFileSync("src/apply/kinds/index.generated.ts", "utf8")).toBe(renderKinds(kinds));
+    expect(readFileSync("src/commands/index.generated.ts", "utf8")).toBe(renderCommands(commands));
+    const schema = JSON.parse(readFileSync("schema/config.v1.json", "utf8"));
+    expect(Object.keys(schema.properties)).toEqual([...Object.keys(base.properties), ...KINDS]);
+    expect(schema.$defs).toEqual(base.$defs);
+  });
+
+  it("orders entries by `order`, then file name; files without one come last", () => {
+    const src = (order?: number) =>
+      `${order === undefined ? "" : `export const order = ${order};\n`}export const resource = {};\n`;
+    expect(orderOf(src(30))).toBe(30);
+    expect(orderOf(src())).toBe(Number.POSITIVE_INFINITY);
+    expect(
+      entries(
+        {
+          "zeta.ts": src(10),
+          "alpha.ts": src(20),
+          "beta.ts": src(20),
+          "new-b.ts": src(),
+          "new-a.ts": src(),
+          "_shared.ts": src(1),
+          "x.test.ts": src(1),
+          "index.generated.ts": src(1),
+          "helper.ts": "export const other = 1;\n",
+        },
+        "resource",
+        true,
+      ),
+    ).toEqual(["zeta", "alpha", "beta", "new-a", "new-b"]);
+    // commands ignore order
+    expect(entries({ "b.ts": src(1), "a.ts": src(2) }, "resource", false)).toEqual(["a", "b"]);
+    expect(isEntry("a.ts", "export const kind = {};", "resource")).toBe(false);
+  });
+
+  it("a new file is listed with no edit to a shared file", () => {
+    expect(ident("catalog-items", "resource")).toBe("catalogItemsResource");
+    // a file named after a reserved word still gets a valid import name
+    expect(ident("import", "command")).toBe("importCommand");
+    expect(renderResources(["a", "x-y"])).toContain(
+      'import { resource as xYResource } from "./x-y.ts";',
+    );
+    expect(renderResources(["a", "x-y"])).toContain("  aResource,\n  xYResource,\n];");
+    expect(renderKinds(["flags", "newKind"])).toContain("  newKind: newKindKind,\n} satisfies");
+    expect(renderCommands(["hello"])).toContain("  helloCommand,\n].flat();");
+    // the kind's file name is its key in the config file
+    expect(() => renderKinds(["not-a-key"])).toThrow(/named after its config key/);
+  });
+
+  it("the config schema is the base plus each kind's schema; a kind without one fails", () => {
+    const doc = JSON.parse(
+      renderSchema({ title: "t", properties: { version: { const: 1 } } }, [
+        ["flags", { type: "array" }],
+      ]),
+    );
+    expect(doc).toEqual({
+      title: "t",
+      properties: { version: { const: 1 }, flags: { type: "array" } },
+    });
+    expect(() => renderSchema({ properties: {} }, [["flags", undefined]])).toThrow(
+      /flags\.ts: export `schema`/,
+    );
+  });
+
+  it("a command that does not take the arguments leaves the word to the resource table", async () => {
+    // `audience` is a command only for `members`; any other verb is the audiences resource (its
+    // alias), which gets as far as needing a login
+    const r = await cli("audience", "list");
+    expect(r.code).toBe(3);
+    expect(r.text).not.toContain("unknown command");
+    // a word that is neither a command nor a resource
+    const none = await cli("nope", "list");
+    expect(none.code).toBe(2);
+    expect(none.text).toContain("unknown command: nope list");
+    expect((await cli("version")).code).toBe(0);
+  });
+});

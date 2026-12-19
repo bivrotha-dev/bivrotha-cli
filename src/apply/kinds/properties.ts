@@ -1,0 +1,48 @@
+import { type Adapter, rest } from "./_lib.ts";
+
+/** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
+export const order = 10;
+
+export const kind = rest("properties", {
+  create: async (ctx, d) =>
+    void (await ctx.call("POST", "properties", ctx.org ? { orgId: ctx.org, ...d } : d)),
+}) satisfies Adapter;
+
+/** JSON Schema of the `properties` key of the config file (schema/config.v1.json is generated from these). */
+export const schema = {
+  type: "array",
+  items: {
+    type: "object",
+    required: ["name"],
+    properties: {
+      name: {
+        $ref: "#/$defs/name",
+      },
+      nicheNode: {
+        type: ["string", "null"],
+        maxLength: 200,
+      },
+      sharingMode: {
+        enum: ["private", "network", "collab"],
+        description: "Sensitive: may need a second approver (CFG-8).",
+      },
+      dataRegion: {
+        enum: ["us", "eu", "uk", "apac", null],
+        description:
+          "CON-9: pins the property's data to one region; only that region's edge accepts its traffic. null follows the org. Sensitive (CFG-8).",
+      },
+      environment: {
+        enum: ["dev", "staging", "prod"],
+      },
+      trustedProxies: {
+        type: "array",
+        items: {
+          type: "string",
+        },
+        maxItems: 20,
+        description:
+          "ID-8: egress IPs or CIDRs of your own first-party proxy; the edge reads the visitor's address from its X-Forwarded-For.",
+      },
+    },
+  },
+};

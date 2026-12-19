@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { type Args, CliError, EXIT, has, need, str, usage } from "../args.ts";
+import type { Command } from "../command.ts";
 import { client, envelope } from "../http.ts";
 import { fromHistory, HISTORY_SOURCES, type HistorySource } from "../import/history.ts";
 import { outputMode, streamLine } from "../output.ts";
@@ -318,3 +319,5 @@ async function tail(e: Env): Promise<number> {
     }
   }
 }
+
+export const command: Command = { names: ["events"], run: events };

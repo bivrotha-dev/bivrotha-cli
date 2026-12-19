@@ -1,4 +1,5 @@
 import { CliError, EXIT, need, str } from "../args.ts";
+import type { Command } from "../command.ts";
 import { client } from "../http.ts";
 import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
@@ -29,3 +30,5 @@ export async function api(e: Env): Promise<unknown> {
     ...(hasBody ? { body: readBody(a) } : {}),
   });
 }
+
+export const command: Command = { names: ["api"], run: api };

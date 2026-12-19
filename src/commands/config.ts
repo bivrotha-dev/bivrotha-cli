@@ -9,6 +9,7 @@ import {
   parseConfig,
 } from "../apply/plan.ts";
 import { type Args, CliError, EXIT, has, need, str, usage } from "../args.ts";
+import type { Command } from "../command.ts";
 import { client } from "../http.ts";
 import { yamlDoc } from "../output.ts";
 import type { Env } from "./env.ts";
@@ -309,3 +310,8 @@ export async function promote(e: Env): Promise<number> {
   }
   return EXIT.OK;
 }
+
+export const command: Command[] = [
+  { names: ["export", "pull"], run: exportCmd },
+  { names: ["promote"], run: promote },
+];

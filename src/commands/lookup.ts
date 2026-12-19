@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { CliError, EXIT, has, need, str, usage } from "../args.ts";
+import type { Command } from "../command.ts";
 import { type Client, client } from "../http.ts";
 import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
@@ -291,3 +292,18 @@ export async function preferences(e: Env): Promise<unknown> {
   }
   throw usage(PREF_USE);
 }
+
+export const command: Command[] = [
+  { names: ["profile", "profiles"], run: profile },
+  { names: ["recommend"], run: recommend },
+  { names: ["group", "groups"], run: group },
+  { names: ["consent"], run: consent },
+  {
+    names: ["preferences", "prefs"],
+    // get|history|set|clear <subject>; list|update|delete stay on preference-definitions
+    when: (a) => ["get", "history", "set", "clear"].includes(a.pos[1] ?? ""),
+    run: preferences,
+  },
+  { names: ["audience", "audiences"], when: (a) => a.pos[1] === "members", run: audienceMembers },
+  { names: ["query"], run: query },
+];

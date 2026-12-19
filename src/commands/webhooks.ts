@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { CliError, EXIT, has, need, str, usage } from "../args.ts";
+import type { Command } from "../command.ts";
 import { client } from "../http.ts";
 import { explicitMode, type Mode, streamLine } from "../output.ts";
 import type { Env } from "./env.ts";
@@ -325,3 +326,5 @@ async function listenRelay(e: Env, secret: string | undefined): Promise<number> 
     void loop();
   });
 }
+
+export const command: Command = { names: ["webhooks", "webhook"], run: webhooks };
