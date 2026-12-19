@@ -1,10 +1,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { problemAnnotations } from "../apply/annotations.ts";
 import { KINDS } from "../apply/kinds.ts";
 import { formatProblem, validateConfig } from "../apply/validate.ts";
 import { FILE_KEYS, formatYaml, ParseError } from "../apply/yaml.ts";
 import { CliError, EXIT, has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
-import { explicitMode, render } from "../output.ts";
+import { annotate, explicitMode, githubFormat, render } from "../output.ts";
 import type { Env } from "./env.ts";
 
 /** `--var k=v` pairs of the command line. */
@@ -33,7 +34,14 @@ async function validate(e: Env): Promise<number> {
     onWarning: (m) => e.io.err(`warning: ${m}\n`),
   });
   const mode = explicitMode(a);
-  if (mode && mode !== "table") e.io.out(render(problems, mode));
+  if (githubFormat(str(a, "--format"))) e.io.out(annotate(problemAnnotations(problems, file)));
+  else if (mode && mode !== "table")
+    e.io.out(
+      render(
+        mode === "csv" ? problems : { schemaVersion: 1, ok: !problems.length, problems },
+        mode,
+      ),
+    );
   else {
     for (const p of problems) e.io.err(`${formatProblem(p)}\n`);
     if (!problems.length) e.io.out("ok\n");
@@ -86,10 +94,11 @@ function fmt(e: Env): number {
 export const command: Command = {
   names: ["config"],
   help: {
-    config: `bivrotha config validate <file> [--env e] [--var k=v]... [--allow-outside] [--json]
+    config: `bivrotha config validate <file> [--env e] [--var k=v]... [--allow-outside] [--json] [--format github]
   Check a config file (and its includes) without the network: syntax, the JSON Schema, each kind's
   own rules, secret references, and names that point at other items of the file. One line per problem:
-  file:line:col path message. Exit 5 on problems. --json gives [{file,path,line,col,message,rule}].
+  file:line:col path message. Exit 5 on problems. --json gives {schemaVersion, ok, problems: [{file,path,line,col,message,rule}]}
+  (csv stays one row per problem). --format github prints one ::error annotation per problem.
 bivrotha config fmt <file> [--check] [--write]
   Canonical form: top-level keys in apply order, 2-space indent, one blank line between keys.
   Comments, anchors and quoting are kept. Prints the result; --write rewrites the file, --check

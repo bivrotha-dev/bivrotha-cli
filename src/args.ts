@@ -173,6 +173,11 @@ const VALUED = new Set([
   "--locale",
   "--item-field",
   "--list-version",
+  "--id-token-file",
+  "--issuer",
+  "--subject-pattern",
+  "--claim",
+  "--max-ttl-seconds",
 ]);
 
 export interface Args {

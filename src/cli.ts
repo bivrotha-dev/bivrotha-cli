@@ -9,6 +9,7 @@ import { type Ctx, configDir, osSecrets, readConfig, resolveCtx, type Secrets } 
 import { FLAGS_HELP } from "./flags.ts";
 import { client, type Fetch } from "./http.ts";
 import { COMMANDS, updateNotice, VERSION } from "./meta.ts";
+import { withOidcToken } from "./oidc.ts";
 import { isDryRun, outputMode, render, renderDryRun } from "./output.ts";
 import { findResource, RESOURCES, runResource } from "./resources.ts";
 
@@ -30,7 +31,13 @@ export const COMMAND_HELP: Record<string, string> = {
   Device-code login when the server offers it, else paste a personal access token.
   The token goes to the OS keychain (macOS keychain, libsecret) or, on Windows, to %APPDATA%\\bivrotha\\credentials.dpapi.json
   encrypted with DPAPI for your user. Without any of them: ~/.config/bivrotha/credentials.json (0600), unencrypted.
-  CI: skip login and set BIVROTHA_TOKEN, or pass --token.`,
+  CI: skip login and set BIVROTHA_TOKEN, or pass --token.
+bivrotha login --oidc --org <id> [--audience bivrotha] [--id-token-file f] [--print-token]
+  Tokenless CI: exchange the job's OpenID identity token for a short-lived token of the service account
+  the org trusts it as (bivrotha service-accounts federations). The token is read from --id-token-file,
+  BIVROTHA_OIDC_TOKEN or, in a job that may request one, the runner (GitHub Actions: permissions:
+  id-token: write). It is kept like a login (it expires within the hour); --print-token prints it
+  instead of saving it. BIVROTHA_OIDC=1 does the same for any command, in memory for that run only.`,
   logout:
     "bivrotha logout [--profile p] [--forget]   remove the stored token (--forget also drops the profile)",
   whoami:
@@ -38,14 +45,16 @@ export const COMMAND_HELP: Record<string, string> = {
   use: "bivrotha use org|property|profile <id>   set the context of the current profile\nbivrotha use key <bvk_secret> [--property id]   store the edge secret for a property in the keychain",
   env: "bivrotha env list | set <name> <propertyId> | rm <name>   name environments, then use --env <name> on any command",
   init: "bivrotha init [--property id] [--env dev] [--no-install]\n  Detect the framework, create a property and a key, write the env file, install the SDK, write a snippet, send a test event.",
-  doctor: `bivrotha doctor [--timeout 15] [--url <pageUrl>]... [--project <dir>] [--only account|page|project] [--json]
+  doctor: `bivrotha doctor [--timeout 15] [--url <pageUrl>]... [--project <dir>] [--only account|page|project] [--json] [--format github]
   Account: token, org, property, domain verification, edge key, clock skew, a test event round trip and the profile read back.
   --url (repeatable) fetches a live page: its Content-Security-Policy against the edge (or the proxy the page names)
     and the SDK script host, the SDK version and SRI hash against that version's manifest, a preflight
     from the page's origin, and a scan of the HTML and same-origin scripts for a bvk_ secret key.
   --project checks a repository: @bivrotha/* versions agree across workspaces, one installed copy of each,
     the variables the framework reads are set, and bivrotha.yaml matches the live workspace.
-  --only limits the run to the named groups. Exit 1 on any failure.`,
+  --only limits the run to the named groups. Exit 1 on any failure.
+  --json: {schemaVersion, ok, checks} (bivrotha schema-of doctor). --format github: one ::error or
+  ::warning annotation per failed or warned check.`,
   events: `bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--purpose analytics ...] [--actor-kind person|staff|system|automation|agent [--actor-id id] [--actor-on-behalf-of who]] [--dry-run]
 bivrotha events tail [--name e] [--subject s] [--status quarantined]   live, Ctrl-C to stop
 bivrotha events list [--status s] [--name e] [--subject s] [--reason schema:] [--source key|-] [--from iso] [--to iso] [--limit n] [--cursor c] [--all] [--ndjson]
@@ -101,11 +110,13 @@ bivrotha query json '{"kind":"funnel","steps":["signup","purchase"],"by":"utm_so
   Output: --output table|json|csv|yaml. Times: ISO 8601 or relative (90m, 24h, 7d).
   Prints "data up to <time>" on stderr: how fresh the answer is.`,
   plan: `bivrotha plan <config.yaml> [--env <name>] [--var k=v]... [--prune] [--on-drift overwrite|adopt|fail]
-           [--detailed-exitcode] [--json] [--markdown <file>] [--target kind[/name]]...
+           [--detailed-exitcode] [--json] [--format github] [--markdown <file>] [--target kind[/name]]...
            [--target-file <path>] [--allow-outside] [--out plan.json]
            [--on-drift adopt --write]
   Diff the config against the live workspace; exit 2 on changes with --detailed-exitcode.
   Checks the file first like \`bivrotha config validate\` (exit 5 on problems).
+  --json carries schemaVersion (bivrotha schema-of plan); --format github prints one annotation per change
+  on the line where the item is written, and one error per problem of an invalid file.
   --target limits the plan to one kind or resource; --target-file to the items of one included file;
   --out saves it for \`apply --plan\`. \`include:\` splits the config over files.
   --on-drift adopt --write puts the live value of every field edited outside config into the file it
@@ -141,13 +152,15 @@ bivrotha export --split <dir> [--out bivrotha.yaml] [--kinds ...]   one <kind>.y
   with an event name that is not in the plan (@bivrotha/eslint-plugin has the other rules); --call
   adds wrapper names.
 bivrotha generate (<schema-dir> | --live) --check <src-dir> [--call analytics.track,trackEvent]
-  Exit 1 when code tracks an event that has no schema. --call (or codegen.calls in ./bivrotha.yaml)
+  Exit 1 when code tracks an event that has no schema (--format github: an ::error annotation on the line). --call (or codegen.calls in ./bivrotha.yaml)
   names your wrapper functions; prints how many call sites were checked and fails when there are none.
 bivrotha generate flags (--live | <config.yaml>) --out <dir> [--register[=pkgs] | --no-register]
   flags.ts: the FlagKey union and each flag's variant and value types, typing flag() and flagValue().`,
-  schema: `bivrotha schema validate <schema-dir>
+  schema: `bivrotha schema validate <schema-dir> [--format github]
 bivrotha schema import <plan.json> --out <dir>   Segment/RudderStack tracking plan -> *.schema.json + unmapped report
-bivrotha schema compat <old-dir> <new-dir>       exit 1 if a change needs a bigger version bump than declared`,
+bivrotha schema compat <old-dir> <new-dir> [--format github]   exit 1 if a change needs a bigger version bump than declared
+  --format github prints GitHub Actions annotations (::error file=..,line=..::message) instead of text.
+bivrotha schema-of plan|doctor|validate           the JSON Schema of the --json output of plan, doctor and config validate`,
   import: `bivrotha import segment <export.json> [--out config.json] [--map slug=catalogId]   Segment or RudderStack workspace -> config (dry-run report)
 bivrotha import rudderstack|amplitude|mixpanel|posthog|ga4 <file> --out <schema-dir>   event lists -> schemas`,
   dev: `bivrotha dev [--port 8787] [--schemas dir] [--strict] [--fixtures dev.yaml] [--config bivrotha.yaml]
@@ -271,10 +284,19 @@ export async function run(argv: string[], io: IO, deps: Deps = {}): Promise<numb
     io.out(`${[COMMAND_HELP[cmd], extra].filter(Boolean).join("\n")}\n`);
     return EXIT.OK;
   }
-  const env = deps.env ?? process.env;
-  const dir = deps.dir ?? configDir(env);
+  const baseEnv = deps.env ?? process.env;
+  const dir = deps.dir ?? configDir(baseEnv);
   const quiet = has(a, "--quiet", "-q");
   const out: IO = { ...io, err: (s) => (quiet && !s.startsWith("error") ? undefined : io.err(s)) };
+  const fetcher: Fetch = deps.fetch ?? ((...x: Parameters<Fetch>) => fetch(...x));
+  // BIVROTHA_OIDC=1: sign in with the CI job's identity token for this run (DX-64)
+  let env = baseEnv;
+  try {
+    env = await withOidcToken(a, baseEnv, () => readConfig(dir), fetcher, out);
+  } catch (err) {
+    io.err(`error: ${err instanceof Error ? err.message : String(err)}\n`);
+    return err instanceof CliError ? err.code : EXIT.ERROR;
+  }
   let cached: Ctx | undefined;
   let secrets: Secrets | undefined;
   const sec = () => (secrets ??= deps.secrets ?? osSecrets(dir));
@@ -292,7 +314,7 @@ export async function run(argv: string[], io: IO, deps: Deps = {}): Promise<numb
     args: a,
     env,
     dir,
-    fetch: deps.fetch ?? ((...x: Parameters<Fetch>) => fetch(...x)),
+    fetch: fetcher,
     secrets: lazy,
     tty: deps.tty ?? !!process.stdout.isTTY,
     stdin: deps.stdin,

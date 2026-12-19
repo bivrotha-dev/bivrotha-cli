@@ -4,7 +4,8 @@
 //   src/apply/kinds/index.generated.ts    <- src/apply/kinds/<kind>.ts   (exports `kind`, `order`, `schema`)
 //   src/commands/index.generated.ts       <- src/commands/<name>.ts      (exports `command`)
 //   schema/config.v1.json                 <- src/apply/kinds/_schema.ts `base` + every kind's `schema`
-//   ../../app/public/schemas/config.v1.json  the copy the app serves (monorepo only)
+//   ../../app/public/schemas/config.v1.json  the copy the app serves (monorepo only), and the copies of
+//                                             schema/{plan,doctor,validate}.v1.json
 //   node scripts/gen-index.mjs           write them
 //   node scripts/gen-index.mjs --check   exit 1 when any is stale
 // Resources and kinds are listed by `order`, then file name (a file without `order` comes last);
@@ -142,8 +143,15 @@ async function main() {
     ["schema/config.v1.json", schema],
   ];
   // the app serves the same file at /schemas/config.v1.json; absent in the published CLI mirror
-  if (existsSync(join(root, "../../app/public/schemas")))
+  if (existsSync(join(root, "../../app/public/schemas"))) {
     out.push(["../../app/public/schemas/config.v1.json", schema]);
+    // the JSON Schemas of the machine output (plan, doctor, validate) are written by hand and served as they are
+    const names = readdirSync(join(root, "schema")).filter(
+      (f) => /\.v1\.json$/.test(f) && f !== "config.v1.json",
+    );
+    for (const f of names)
+      out.push([`../../app/public/schemas/${f}`, readFileSync(join(root, "schema", f), "utf8")]);
+  }
   const stale = out.filter(([f, text]) => {
     try {
       return readFileSync(join(root, f), "utf8") !== text;

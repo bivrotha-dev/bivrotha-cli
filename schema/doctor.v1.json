@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bivrotha.com/schemas/doctor.v1.json",
+  "title": "bivrotha doctor --json",
+  "description": "The answer of `bivrotha doctor --json`, schemaVersion 1 (`--output csv` stays one row per check). Fields are only added within version 1; a removed or renamed field, or a changed meaning, bumps schemaVersion and the file name (plan.v2.json). Read the fields you need and ignore the rest.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "ok",
+    "checks"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "ok": {
+      "type": "boolean",
+      "description": "No check failed (warnings and skips do not fail)."
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "check",
+          "status",
+          "detail"
+        ],
+        "properties": {
+          "check": {
+            "type": "string",
+            "description": "token, storage, org, property, domain, clock, edge key, edge write, consent, round trip, profile, known-issues and the page and project checks."
+          },
+          "status": {
+            "enum": [
+              "pass",
+              "warn",
+              "fail",
+              "skip"
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "description": "What was found and what to do next."
+          }
+        }
+      }
+    }
+  }
+}

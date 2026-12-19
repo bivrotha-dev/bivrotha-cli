@@ -1,21 +1,54 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Args, EXIT, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
+import { type Annotation, annotate, githubFormat } from "../output.ts";
 import {
   bumpSatisfies,
   diffSchemas,
   importPlan,
   loadDir,
+  readSchemaFile,
   type Schema,
   validateEventSchema,
 } from "../schema.ts";
 import type { Env } from "./env.ts";
 
+/** The `*.schema.json` files of a directory with their paths, in the order loadDir reads them. */
+const filesOf = (dir: string) =>
+  readdirSync(dir)
+    .filter((f) => f.endsWith(".schema.json"))
+    .sort()
+    .map((f) => ({
+      file: join(dir, f).split("\\").join("/"),
+      schema: readSchemaFile(join(dir, f)),
+    }));
+
+/** The line a schema file names itself on (its `title`), for an annotation; 1 when it has none. */
+function titleLine(file: string): number {
+  const i = readFileSync(file, "utf8")
+    .split("\n")
+    .findIndex((l) => l.includes('"title"'));
+  return i < 0 ? 1 : i + 1;
+}
+
 function schemaCmd(a: Args, e: Env): number {
   const sub = a.pos[1];
   if (sub === "validate") {
-    const d = need(a, 2, "bivrotha schema validate <schema-dir>");
+    const d = need(a, 2, "bivrotha schema validate <schema-dir> [--format github]");
+    if (githubFormat(str(a, "--format"))) {
+      const rows: Annotation[] = filesOf(d).flatMap(({ file, schema }) =>
+        validateEventSchema(schema).map((x) => ({
+          level: "error" as const,
+          message: `${schema.title}: ${x}`,
+          file,
+          line: titleLine(file),
+          title: "schema validate",
+        })),
+      );
+      e.io.out(annotate(rows));
+      return rows.length ? EXIT.ERROR : EXIT.OK;
+    }
     const errs = loadDir(d).flatMap((s) => validateEventSchema(s).map((x) => `${s.title}: ${x}`));
     if (errs.length) {
       e.io.err(`${errs.join("\n")}\n`);
@@ -31,8 +64,9 @@ function schemaCmd(a: Args, e: Env): number {
     return writeSchemas(e, importPlan(JSON.parse(readFileSync(f, "utf8"))), out);
   }
   if (sub === "compat") {
-    const oldDir = need(a, 2, "bivrotha schema compat <old-dir> <new-dir>");
-    const newDir = need(a, 3, "bivrotha schema compat <old-dir> <new-dir>");
+    const oldDir = need(a, 2, "bivrotha schema compat <old-dir> <new-dir> [--format github]");
+    const newDir = need(a, 3, "bivrotha schema compat <old-dir> <new-dir> [--format github]");
+    if (githubFormat(str(a, "--format"))) return compatAnnotations(e, oldDir, newDir);
     const oldS = new Map(loadDir(oldDir).map((s) => [s.title, s]));
     const next = loadDir(newDir);
     let fail = 0;
@@ -53,6 +87,45 @@ function schemaCmd(a: Args, e: Env): number {
     return fail;
   }
   throw usage("bivrotha schema validate|import|compat");
+}
+
+/**
+ * `schema compat --format github`: a change that needs a bigger version bump than it got, and a
+ * removed schema, are errors on the schema's file; a compatible change is a notice.
+ */
+function compatAnnotations(e: Env, oldDir: string, newDir: string): number {
+  const oldS = new Map(filesOf(oldDir).map((x) => [x.schema.title, x]));
+  const rows: Annotation[] = [];
+  let fail = 0;
+  const next = filesOf(newDir);
+  for (const { file, schema: n } of next) {
+    const o = oldS.get(n.title)?.schema;
+    if (!o) continue;
+    const { level, reasons } = diffSchemas(o, n);
+    const ok = bumpSatisfies(o["x-version"] ?? "1.0.0", n["x-version"] ?? "1.0.0", level);
+    if (ok && level === "none") continue;
+    if (!ok) fail = 1;
+    rows.push({
+      level: ok ? "notice" : "error",
+      message: `${n.title}: ${level} change${ok ? "" : " (version bump insufficient)"}\n${reasons.join("\n")}`,
+      file,
+      line: titleLine(file),
+      title: "schema compat",
+    });
+  }
+  for (const [title, { file }] of oldS)
+    if (!next.some((x) => x.schema.title === title)) {
+      fail = 1;
+      rows.push({
+        level: "error",
+        message: `${title}: removed (old versions must stay readable)`,
+        file,
+        line: 1,
+        title: "schema compat",
+      });
+    }
+  e.io.out(annotate(rows));
+  return fail;
 }
 
 export function writeSchemas(

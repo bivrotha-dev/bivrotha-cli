@@ -26,6 +26,7 @@ import {
   trackedCalls,
 } from "../emit-langs.ts";
 import { client } from "../http.ts";
+import { type Annotation, annotate } from "../output.ts";
 import {
   loadDir,
   registryToSchemas,
@@ -120,6 +121,8 @@ async function generate(a: Args, e: Env): Promise<number> {
   const registry = str(a, "--registry");
   const live = has(a, "--live");
   const check = str(a, "--check");
+  // `--format github` (annotations) is for --check; for the code generators --format is the language
+  const github = check !== undefined && str(a, "--format") === "github";
   if (!dir && !registry && !live)
     throw usage(
       "bivrotha generate (<schema-dir> | --live) --out <dir> | --biome <file.grit> | --check <src-dir>",
@@ -145,12 +148,34 @@ async function generate(a: Args, e: Env): Promise<number> {
     const calls = [...(str(a, "--call")?.split(",") ?? []), ...configCalls()];
     const files = walk(check);
     const missing = new Set<string>();
+    const rows: Annotation[] = [];
     let sites = 0;
-    for (const f of files)
-      for (const n of trackedCalls(readFileSync(f, "utf8"), calls)) {
+    for (const f of files) {
+      const text = readFileSync(f, "utf8");
+      for (const n of trackedCalls(text, calls)) {
         sites++;
-        if (!known.has(n)) missing.add(`${f}: tracks "${n}", which has no schema`);
+        if (known.has(n)) continue;
+        missing.add(`${f}: tracks "${n}", which has no schema`);
+        const at = text.split("\n").findIndex((l) => l.includes(n));
+        rows.push({
+          level: "error",
+          message: `tracks "${n}", which has no schema`,
+          file: f.split("\\").join("/"),
+          line: at < 0 ? 1 : at + 1,
+          title: "generate check",
+        });
       }
+    }
+    if (github) {
+      if (sites === 0)
+        rows.push({
+          level: "error",
+          message: "no call sites found: name your wrapper functions with --call",
+          title: "generate check",
+        });
+      e.io.out(annotate(rows));
+      return rows.length ? EXIT.ERROR : EXIT.OK;
+    }
     e.io.out(`checked ${sites} call sites in ${files.length} files\n`);
     if (sites === 0) {
       e.io.err(

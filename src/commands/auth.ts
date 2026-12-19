@@ -5,6 +5,7 @@ import type { Command } from "../command.ts";
 import { type ConfigFile, DEFAULT_API, type Profile, readConfig, writeConfig } from "../ctx.ts";
 import { client } from "../http.ts";
 import type { Env } from "./env.ts";
+import { loginOidc } from "./login-oidc.ts";
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -60,8 +61,9 @@ export async function deviceLogin(e: Env, apiUrl: string): Promise<string | unde
   throw new CliError("device login timed out", EXIT.AUTH);
 }
 
-/** `login [--token t] [--device] [--profile p] [--api url] [--org id]` */
+/** `login [--token t] [--device] [--oidc] [--profile p] [--api url] [--org id]` */
 export async function login(e: Env, a: Args): Promise<number> {
+  if (has(a, "--oidc")) return loginOidc(e, a);
   const cfg = readConfig(e.dir);
   const name = str(a, "--profile") ?? cfg.current ?? "default";
   const prev = cfg.profiles[name] ?? {};
