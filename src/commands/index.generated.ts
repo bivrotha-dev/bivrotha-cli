@@ -45,6 +45,7 @@ import { command as sdksCommand } from "./sdks.ts";
 import { command as securityCommand } from "./security.ts";
 import { command as sourcesCommand } from "./sources.ts";
 import { command as tokensCreateAgentCommand } from "./tokens-create-agent.ts";
+import { command as traitsCommand } from "./traits.ts";
 import { command as versionCommand } from "./version.ts";
 import { command as visitorTokensCommand } from "./visitor-tokens.ts";
 import { command as vocabularyCommand } from "./vocabulary.ts";
@@ -95,6 +96,7 @@ export const COMMAND_LIST: Command[] = [
   securityCommand,
   sourcesCommand,
   tokensCreateAgentCommand,
+  traitsCommand,
   versionCommand,
   visitorTokensCommand,
   vocabularyCommand,

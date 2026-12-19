@@ -339,6 +339,7 @@ curl -H 'origin: http://localhost:3000' 'http://127.0.0.1:8787/v1/flags?subject=
 
 ```
 bivrotha events send signup --data '{"plan":"free"}' [--subject anon-1] [--purpose PURPOSE_ANALYTICS] [--seq 7] [--dry-run] [--wait [--timeout-ms 3000]]
+bivrotha traits set account:u1 --data '{"plan":"pro","trial":null}' --inc listings_count=1 --set-once first_connected=alpha --append channels=alpha --remove channels=old --unset legacy   # trait operators (EV-74)
 bivrotha events tail [--name purchase] [--subject u1] [--status quarantined] [--json]
 bivrotha events get <eventId>
 bivrotha events held [--state quarantined|failed] [--reason r] [--name e] [--source s] [--from t] [--to t] [--all] [--counts]
