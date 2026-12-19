@@ -58,7 +58,7 @@ export const kind = {
     const h = ctx.confirmEnv ? { "x-confirm-environment": ctx.confirmEnv } : undefined;
     await ctx.call(
       "DELETE",
-      `flags?propertyId=${enc(String(l.propertyId))}&key=${enc(l.name)}`,
+      `flags/${enc(l.name)}?propertyId=${enc(String(l.propertyId))}`,
       undefined,
       h,
     );

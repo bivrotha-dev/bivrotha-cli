@@ -19,21 +19,27 @@ function fake(flags: Record<string, unknown>[] = []) {
     log.push({ method, path, headers: init?.headers ?? {}, body });
     let out: unknown = { ok: true };
     if (method === "GET" && path.startsWith("flags?")) out = flags;
+    const one = method === "GET" && /^flags\/([^/?]+)\?/.exec(path);
+    if (one) {
+      const hit = flags.find((f) => f.key === decodeURIComponent(one[1] ?? ""));
+      if (!hit) return { ok: false, status: 404, json: async () => ({ error: "not_found" }) };
+      out = hit;
+    }
     if (method === "GET" && path.startsWith("experiments/e1/results"))
       out = {
         decision: "ship_winner",
         winner: "b",
         progress: 1,
-        sample_size_per_variant: 100,
+        sampleSizePerVariant: 100,
         variants: [
-          { variant: "control", exposed: 100, converted: 10, rate: 0.1, lift: null, p_value: null },
+          { variant: "control", exposed: 100, converted: 10, rate: 0.1, lift: null, pValue: null },
           {
             variant: "b",
             exposed: 100,
             converted: 20,
             rate: 0.2,
             lift: 1,
-            p_value: 0.01,
+            pValue: 0.01,
             significant: true,
           },
         ],
@@ -117,7 +123,7 @@ describe("bivrotha flags / experiments", () => {
         type: "boolean",
         purpose: "necessary",
         rules: [{}],
-        rollout_pct: 50,
+        rolloutPct: 50,
         variants: [{ key: "on", weight: 1 }],
       },
     ]);
@@ -127,11 +133,12 @@ describe("bivrotha flags / experiments", () => {
       "new_nav\ton\tnecessary\tboolean\t1 rules\t50%\tunguarded\ton:1",
     );
     await runFlags("flags", ["get", "new_nav", "--property", P], o.io, f.api);
+    expect(f.log.at(-1)?.path).toBe(`flags/new_nav?propertyId=${P}`);
     const y = io();
     await runFlags("flags", ["list", "--property", P, "-o", "yaml"], y.io, f.api);
     expect(y.out.join("")).toContain("key: new_nav");
     await expect(runFlags("flags", ["get", "zzz", "--property", P], o.io, f.api)).rejects.toThrow(
-      /not found/,
+      /not_found|404/,
     );
     await runFlags(
       "flags",
@@ -140,7 +147,7 @@ describe("bivrotha flags / experiments", () => {
       f.api,
     );
     const kill = f.log.at(-1);
-    expect(kill?.path).toMatch(/^flags\/kill\?propertyId=.*&key=new_nav/);
+    expect(kill?.path).toMatch(/^flags\/new_nav\/kill\?propertyId=/);
     expect(kill?.body).toEqual({ reason: "errors spiking" });
     expect(kill?.headers["x-confirm-environment"]).toBe("prod");
     await expect(runFlags("flags", ["kill", "new_nav"], o.io, f.api)).rejects.toThrow(/usage/);

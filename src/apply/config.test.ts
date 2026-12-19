@@ -74,7 +74,7 @@ function fakeApi(init: { policy?: { requireApproval: boolean; sensitiveKinds: st
     const p = q.get("propertyId") ?? "";
     if (path === "properties") return ok(st.properties);
     if (path === "flags" && m === "GET") return ok(st.flags[p] ?? []);
-    if (path === "flags" && m === "PUT") {
+    if (path.startsWith("flags/") && m === "PUT") {
       if (i?.headers?.["x-confirm-environment"] !== "prod")
         return { ok: false, status: 409, json: async () => ({ error: "confirm_environment" }) };
       st.flags[p] = [...(st.flags[p] ?? []).filter((f) => f.key !== b.key), b];

@@ -264,6 +264,30 @@ describe("webhooks event-types, sample, redeliver, replay (DX-41, DX-90)", () =>
     expect(JSON.parse(j.o.join(""))[0].example).toEqual({ id: DID, type: "key.rotate" });
   });
 
+  it("events lists the management events a subscription can name (AJ-76)", async () => {
+    const { f, calls } = rec({
+      items: [
+        {
+          type: "flag.kill",
+          summary: "A feature flag's kill switch was used.",
+          description: "when",
+          detail: ["propertyId", "reason", "automatic"],
+          since: "2026-12-17",
+          automatic: true,
+          deprecated: false,
+        },
+      ],
+    });
+    const t = io();
+    expect(await run(["webhooks", "events"], t.io, deps(f))).toBe(0);
+    expect(calls[0]?.url).toContain("/api/v1/webhooks/events");
+    expect(t.o.join("")).toContain("flag.kill");
+    expect(t.o.join("")).toContain("propertyId, reason, automatic");
+    const j = io();
+    expect(await run(["webhooks", "events", "--json"], j.io, deps(f))).toBe(0);
+    expect(JSON.parse(j.o.join(""))[0].automatic).toBe(true);
+  });
+
   it("sample prints a request whose signature verifies over its body", async () => {
     const { f } = rec(types);
     const t = io();
