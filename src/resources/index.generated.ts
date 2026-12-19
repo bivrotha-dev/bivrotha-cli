@@ -36,6 +36,7 @@ import { resource as invitationsResource } from "./invitations.ts";
 import { resource as usersResource } from "./users.ts";
 import { resource as consentSettingsResource } from "./consent-settings.ts";
 import { resource as consentKeysResource } from "./consent-keys.ts";
+import { resource as consentRegionGroupsResource } from "./consent-region-groups.ts";
 import { resource as retentionResource } from "./retention.ts";
 import { resource as storeRetentionResource } from "./store-retention.ts";
 import { resource as consentPurposesResource } from "./consent-purposes.ts";
@@ -48,6 +49,21 @@ import { resource as aspectsResource } from "./aspects.ts";
 import { resource as labelsResource } from "./labels.ts";
 import { resource as billingIdentityResource } from "./billing-identity.ts";
 import { resource as invoicesResource } from "./invoices.ts";
+import { resource as slaResource } from "./sla.ts";
+import { resource as slaClaimsResource } from "./sla-claims.ts";
+import { resource as statusProbesResource } from "./status-probes.ts";
+import { resource as modelPreviewResource } from "./model-preview.ts";
+import { resource as webhookEndpointsResource } from "./webhook-endpoints.ts";
+import { resource as serviceAccountsResource } from "./service-accounts.ts";
+import { resource as rolesResource } from "./roles.ts";
+import { resource as hostnamesResource } from "./hostnames.ts";
+import { resource as alertChannelsResource } from "./alert-channels.ts";
+import { resource as monitorsResource } from "./monitors.ts";
+import { resource as reportsResource } from "./reports.ts";
+import { resource as dashboardsResource } from "./dashboards.ts";
+import { resource as usageResource } from "./usage.ts";
+import { resource as dataHealthResource } from "./data-health.ts";
+import { resource as identityKindsResource } from "./identity-kinds.ts";
 import { resource as securityPolicyResource } from "./security-policy.ts";
 import { resource as securityPolicyReportResource } from "./security-policy-report.ts";
 
@@ -87,6 +103,7 @@ export const RESOURCES: Resource[] = [
   usersResource,
   consentSettingsResource,
   consentKeysResource,
+  consentRegionGroupsResource,
   retentionResource,
   storeRetentionResource,
   consentPurposesResource,
@@ -99,6 +116,21 @@ export const RESOURCES: Resource[] = [
   labelsResource,
   billingIdentityResource,
   invoicesResource,
+  slaResource,
+  slaClaimsResource,
+  statusProbesResource,
+  modelPreviewResource,
+  webhookEndpointsResource,
+  serviceAccountsResource,
+  rolesResource,
+  hostnamesResource,
+  alertChannelsResource,
+  monitorsResource,
+  reportsResource,
+  dashboardsResource,
+  usageResource,
+  dataHealthResource,
+  identityKindsResource,
   securityPolicyResource,
   securityPolicyReportResource,
 ];

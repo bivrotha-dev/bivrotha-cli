@@ -7,6 +7,7 @@ import type { Env } from "./env.ts";
 import { recommendSettings } from "./recommend-settings.ts";
 import { preferencesImport } from "./preferences-import.ts";
 import { signedFields, snippet, testWebhook } from "./consent-tools.ts";
+import { consentPolicy } from "./consent-policy.ts";
 import { sensitiveTerms } from "./sensitive-terms.ts";
 import { tombstone } from "./tombstone.ts";
 
@@ -212,7 +213,8 @@ export async function audienceMembers(e: Env): Promise<unknown> {
 /**
  * `consent get|set|revoke <subject> [--purpose p ...] [--source s] [--receipt r]` (CON-4, CON-6)
  * `consent tombstone get|lift <subject>` (tombstone.ts), `consent test-webhook` and `consent snippet`
- * (consent-tools.ts), and `consent sensitive-terms [check]` (sensitive-terms.ts).
+ * (consent-tools.ts), `consent sensitive-terms [check]` (sensitive-terms.ts), and `consent resolve`,
+ * `consent groups list` and `consent settings history|show|activate` (consent-policy.ts).
  */
 export async function consent(e: Env): Promise<unknown> {
   const a = e.args;
@@ -220,10 +222,11 @@ export async function consent(e: Env): Promise<unknown> {
   if (a.pos[1] === "test-webhook") return testWebhook(e);
   if (a.pos[1] === "snippet") return snippet(e);
   if (a.pos[1] === "sensitive-terms") return sensitiveTerms(e);
+  if (["resolve", "groups", "settings"].includes(a.pos[1] ?? "")) return consentPolicy(e);
   const sub = need(
     a,
     1,
-    "bivrotha consent get|set|revoke <subject> | test-webhook | snippet | sensitive-terms",
+    "bivrotha consent get|set|revoke <subject> | test-webhook | snippet | sensitive-terms | resolve | groups | settings",
   );
   const subject = need(a, 2, `bivrotha consent ${sub} <subject>`);
   const c: Client = client(e.ctx(), e.fetch);

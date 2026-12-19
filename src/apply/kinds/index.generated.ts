@@ -3,6 +3,7 @@
 // biome-ignore-all assist/source/organizeImports: generated, in registry order
 import type { Adapter } from "./_lib.ts";
 import { kind as propertiesKind } from "./properties.ts";
+import { kind as propertyOriginsKind } from "./propertyOrigins.ts";
 import { kind as orgKind } from "./org.ts";
 import { kind as sourcesKind } from "./sources.ts";
 import { kind as destinationsKind } from "./destinations.ts";
@@ -24,6 +25,7 @@ import { kind as warehouseConnectionsKind } from "./warehouseConnections.ts";
 import { kind as warehouseModelsKind } from "./warehouseModels.ts";
 import { kind as computedTraitsKind } from "./computedTraits.ts";
 import { kind as warehouseExportsKind } from "./warehouseExports.ts";
+import { kind as consentGroupsKind } from "./consentGroups.ts";
 import { kind as consentKind } from "./consent.ts";
 import { kind as consentKeysKind } from "./consentKeys.ts";
 import { kind as consentCategoryMapKind } from "./consentCategoryMap.ts";
@@ -37,11 +39,13 @@ import { kind as usersKind } from "./users.ts";
 import { kind as preferenceDefinitionsKind } from "./preferenceDefinitions.ts";
 import { kind as preferenceTopicsKind } from "./preferenceTopics.ts";
 import { kind as handoffKind } from "./handoff.ts";
+import { kind as identityKindsKind } from "./identityKinds.ts";
 import { kind as networkControlsKind } from "./networkControls.ts";
 
 /** Every config kind, in apply order (`order`, then file name). */
 export const adapters = {
   properties: propertiesKind,
+  propertyOrigins: propertyOriginsKind,
   org: orgKind,
   sources: sourcesKind,
   destinations: destinationsKind,
@@ -63,6 +67,7 @@ export const adapters = {
   warehouseModels: warehouseModelsKind,
   computedTraits: computedTraitsKind,
   warehouseExports: warehouseExportsKind,
+  consentGroups: consentGroupsKind,
   consent: consentKind,
   consentKeys: consentKeysKind,
   consentCategoryMap: consentCategoryMapKind,
@@ -76,5 +81,6 @@ export const adapters = {
   preferenceDefinitions: preferenceDefinitionsKind,
   preferenceTopics: preferenceTopicsKind,
   handoff: handoffKind,
+  identityKinds: identityKindsKind,
   networkControls: networkControlsKind,
 } satisfies Record<string, Adapter>;
