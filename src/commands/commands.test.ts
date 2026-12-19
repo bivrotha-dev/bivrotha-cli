@@ -752,6 +752,28 @@ describe("run (CLI-10, CLI-16)", () => {
     });
     expect(JSON.parse(o.o.join(""))).toMatchObject({ accepted: 1, failures: [{ row: 2 }] });
   });
+  it("events import --backfill --effects puts the run's effects on the URL", async () => {
+    const calls: string[] = [];
+    const f = (async (u: string) => {
+      calls.push(String(u));
+      return new Response(JSON.stringify({ accepted: 1, events: [] }), { status: 202 });
+    }) as unknown as typeof fetch;
+    const env = { ...deps.env, BIVROTHA_PROPERTY_ID: "p1", BIVROTHA_API_KEY: "bvk_x" };
+    const dir = `${process.env.TMPDIR ?? "/tmp"}/bv-effects-${Date.now()}`;
+    mkdirSync(dir, { recursive: true });
+    const file = `${dir}/e.ndjson`;
+    const row = { eventName: "login", subject: { accountId: "a" } };
+    writeFileSync(file, `${JSON.stringify(row)}\n`);
+    const base = ["events", "import", file, "--backfill", "--json"];
+    const run1 = (extra: string[]) =>
+      run([...base, ...extra], io().io, { ...deps, env, fetch: f });
+    expect(await run1(["--effects", "all"])).toBe(0);
+    expect(calls[0]).toMatch(/\/v1\/import\?effects=all$/);
+    expect(await run1([])).toBe(0);
+    expect(calls[1]).toMatch(/\/v1\/import$/); // the edge's own default is profile_only
+    expect(await run1(["--effects", "loud"])).not.toBe(0);
+    expect(calls).toHaveLength(2);
+  });
   it("events import reports rejected receipts as failures; --atomic is a query flag", async () => {
     const env = { ...deps.env, BIVROTHA_PROPERTY_ID: "p1", BIVROTHA_API_KEY: "bvk_x" };
     const receipts = {
