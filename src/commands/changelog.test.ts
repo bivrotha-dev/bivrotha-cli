@@ -62,6 +62,17 @@ describe("changelog", () => {
     expect(c.calls[0]?.url).toBe(url);
   });
 
+  it("sends --kind, a --since time and --unreleased as the API filters", async () => {
+    const c = cli();
+    const argv = ["changelog", "--kind", "pricing,limits", "--since", "2026-12-18T09:00:00Z"];
+    expect(await c.bv([...argv, "--unreleased", "--api", "http://api.test", "-o", "json"])).toBe(
+      EXIT.OK,
+    );
+    const url =
+      "http://api.test/api/v1/changelog?since=2026-12-18T09%3A00%3A00Z&kind=pricing%2Climits&released=false";
+    expect(c.calls[0]?.url).toBe(url);
+  });
+
   it("reports an API error with its exit code", async () => {
     const c = cli(400, { error: "invalid_request", message: "Use a date as YYYY-MM-DD." });
     expect(await c.bv(["changelog", "--since", "soon"])).toBe(EXIT.INVALID);
@@ -69,10 +80,10 @@ describe("changelog", () => {
   });
 
   it("is listed in the help and has its own help text", async () => {
-    expect(HELP).toMatch(/\n {2}changelog +what changed and in which versions/);
+    expect(HELP).toMatch(/\n {2}changelog +what changed and when it went live/);
     const c = cli();
     expect(await c.bv(["changelog", "--help"])).toBe(EXIT.OK);
-    expect(c.out.join("")).toContain("bivrotha changelog [--breaking] [--since YYYY-MM-DD]");
+    expect(c.out.join("")).toContain("bivrotha changelog [--breaking] [--since DAY|TIME]");
     expect(c.calls).toHaveLength(0);
   });
 });
