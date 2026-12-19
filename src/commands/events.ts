@@ -6,6 +6,7 @@ import { client, envelope } from "../http.ts";
 import { fromHistory, HISTORY_SOURCES, type HistorySource } from "../import/history.ts";
 import { outputMode, streamLine } from "../output.ts";
 import { readBody } from "../resources.ts";
+import { fixFor } from "../rules.ts";
 import type { Env } from "./env.ts";
 import { excludeEvents } from "./events-exclude.ts";
 
@@ -140,6 +141,7 @@ export function fateRow(f: Fate): Record<string, unknown> {
     dropped: list(f.purposes?.dropped),
     warnings: (f.warnings ?? []).map((w) => `${w.path}:${w.rule}`).join(","),
     traceId: f.traceId ?? "",
+    fix: fixFor(f.reason as string | undefined) ?? "",
     late: f.late ? "yes" : "",
     receivedAt: f.receivedAt ?? "",
     processedAt: f.processedAt ?? "",
