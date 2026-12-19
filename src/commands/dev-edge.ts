@@ -200,7 +200,7 @@ const CORS = {
   "access-control-max-age": "600",
   // a page on a public origin may call this loopback address
   "access-control-allow-private-network": "true",
-  "access-control-expose-headers": "x-request-id, etag, retry-after",
+  "access-control-expose-headers": "x-request-id, etag, retry-after, bivrotha-test",
 };
 
 // 1x1 transparent GIF, as GET /v1/pixel answers.
@@ -993,7 +993,10 @@ export function createDevEdge(o: DevOptions) {
       return (Array.isArray(v) ? v[0] : v) ?? "";
     };
     const rid = header("x-request-id") || `dev-req-${++requests}`;
-    const headers = { ...CORS, "x-request-id": rid };
+    const url = new URL(req.url, "http://localhost");
+    // test mode (DX-94): ?test=1 or X-Bivrotha-Test: 1 is echoed as the edge does, `Bivrotha-Test: 1`
+    const isTest = /^(1|true)$/i.test(header("x-bivrotha-test") || url.searchParams.get("test") || "");
+    const headers = { ...CORS, "x-request-id": rid, ...(isTest ? { "bivrotha-test": "1" } : {}) };
     const send = (out: Out): DevResponse => {
       if (out.sse)
         return {
@@ -1017,7 +1020,6 @@ export function createDevEdge(o: DevOptions) {
         body: JSON.stringify(out.body ?? {}),
       };
     };
-    const url = new URL(req.url, "http://localhost");
     const m = req.method.toUpperCase();
     if (m === "OPTIONS") return { status: 204, headers, body: "" };
     for (const [methods, re, fn] of routes) {

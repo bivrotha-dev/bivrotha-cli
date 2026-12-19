@@ -127,8 +127,19 @@ export interface Ctx {
   envName?: string | undefined;
   /** `--dry-run`: every management write runs rolled back and answers what it would do (DX-86). */
   dryRun?: boolean | undefined;
+  /** Test mode (`--test` or BIVROTHA_TEST=1): every edge call carries `X-Bivrotha-Test: 1`. */
+  test?: boolean | undefined;
   /** Notes for stderr, e.g. deprecated NET_* variables. */
   warnings: string[];
+}
+
+const on = (s: string | undefined) => s === "1" || s?.toLowerCase() === "true";
+
+/** `--test` (or `--test=0` to switch it off) beats BIVROTHA_TEST. */
+function testSwitch(a: Args, fromEnv: string | undefined): boolean {
+  if (!has(a, "--test")) return on(fromEnv);
+  const v = a.flags.get("--test");
+  return v === true || on(v);
 }
 
 /**
@@ -187,6 +198,7 @@ export function resolveCtx(
     apiKey,
     envName,
     dryRun: has(a, "--dry-run"),
+    test: testSwitch(a, env.BIVROTHA_TEST),
     warnings,
   };
 }

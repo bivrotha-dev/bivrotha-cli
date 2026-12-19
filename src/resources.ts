@@ -94,6 +94,21 @@ export function readBody(a: Args): Record<string, unknown> {
   return name ? { ...(body as Record<string, unknown>), name } : (body as Record<string, unknown>);
 }
 
+/** The body fields set by a resource's `--flag on|off` switches (`--test-mode on` -> testMode: true). */
+export function onOffBody(a: Args, r: Resource): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  for (const [flag, field] of Object.entries(r.onOffFlags ?? {})) {
+    const v = str(a, flag);
+    if (v === undefined) {
+      if (has(a, flag)) throw usage(`${flag} on|off`);
+      continue;
+    }
+    if (v !== "on" && v !== "off") throw usage(`${flag} on|off`);
+    out[field] = v === "on";
+  }
+  return out;
+}
+
 /** Encode each segment, so composite ids like `<connector>/<sourceKey>` keep their slash. */
 const idPath = (id: string) => id.split("/").map(encodeURIComponent).join("/");
 
@@ -233,7 +248,11 @@ export async function runResource(
         }),
       });
     case "update": {
-      const body = { ...(r.orgBody && c.ctx.org ? { orgId: c.ctx.org } : {}), ...readBody(a) };
+      const body = {
+        ...(r.orgBody && c.ctx.org ? { orgId: c.ctx.org } : {}),
+        ...readBody(a),
+        ...onOffBody(a, r),
+      };
       if (r.update === "PUT-collection") {
         const id = a.pos[2];
         return c.mgmt("PUT", r.path, {

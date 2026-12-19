@@ -24,6 +24,7 @@ export const usage = (m: string) => new CliError(`usage: ${m}`, EXIT.USAGE);
 /** Flags that take a value. Everything else starting with "-" is a boolean switch. */
 const VALUED = new Set([
   "--api",
+  "--test-mode",
   "--edge",
   "--org",
   "--property",

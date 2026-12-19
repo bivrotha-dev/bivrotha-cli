@@ -34,6 +34,11 @@ export const schema = {
       environment: {
         enum: ["dev", "staging", "prod"],
       },
+      testMode: {
+        type: "boolean",
+        description:
+          "Test mode: every call to the property, its public key included, is a test call; the edge keeps test events out of profiles, audiences, destinations, billing and the network.",
+      },
       trustedProxies: {
         type: "array",
         items: {
