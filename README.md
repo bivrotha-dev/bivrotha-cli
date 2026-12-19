@@ -369,6 +369,7 @@ bivrotha events schema-settings set --data '{"eventName":"purchase","compatibili
 bivrotha events policy [set --data '{"piiMode":"redact"}'] # PII mode, sampling, budgets
 bivrotha events traces [--subject u1]                      # live debugger rows
 bivrotha recommend <subject> --slot home [--limit 10] [--catalog items.json]
+bivrotha recommend evaluate --slot home [--config boost.json] [--days 30] [--k 10] --wait   # offline: this change vs current
 bivrotha flags eval <subject> [--name checkout_v2]
 bivrotha audience members <audienceId> [--subject u1] [--purpose advertising] [--cursor c]
 bivrotha consent get <subject>
