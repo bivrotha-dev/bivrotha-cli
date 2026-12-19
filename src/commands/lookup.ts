@@ -15,6 +15,7 @@ const purpose = (e: Env) => str(e.args, "--purpose") ?? "personalization";
 
 const PROFILE_USE = `bivrotha profile get <subject> [--explain] [--purpose p] [--include a] [--keys k]
   [--interests-limit n] [--interests-prefix p] [--min-score x] [--last-events-limit n]
+  [--after-event id [--wait-ms 0..2000]]
 bivrotha profile changes [--after cursor] [--subject s] [--limit n] [--legacy]
 bivrotha profile alias <anonymousId> <accountId>`;
 
@@ -56,6 +57,12 @@ export function sectionOptions(a: Env["args"]): Record<string, string> {
   }
   const last = intFlag(a, "--last-events-limit", 0, 50);
   if (last) out["lastEvents.limit"] = last;
+  // PF-7: read your own write: wait for the event id a track call answered with
+  const after = val(a, "--after-event");
+  const wait = intFlag(a, "--wait-ms", 0, 2000);
+  if (wait && !after) throw usage("--wait-ms needs --after-event");
+  if (after) out.afterEvent = after;
+  if (after && wait) out.waitMs = wait;
   return out;
 }
 

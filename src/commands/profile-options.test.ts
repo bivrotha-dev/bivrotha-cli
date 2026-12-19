@@ -117,3 +117,23 @@ describe("group list filters (PF-27)", () => {
     expect(groupFilters(parseArgs(["group", "list"]))).toEqual({});
   });
 });
+
+describe("read your own write flags (PF-7)", () => {
+  it("--after-event and --wait-ms become afterEvent and waitMs", () => {
+    expect(
+      sectionOptions(parseArgs(["profile", "get", "u1", "--after-event", "e1", "--wait-ms", "800"])),
+    ).toEqual({ afterEvent: "e1", waitMs: "800" });
+    expect(sectionOptions(parseArgs(["profile", "get", "u1", "--after-event", "e1"]))).toEqual({
+      afterEvent: "e1",
+    });
+  });
+
+  it("refuses a wait without an event and a wait past 2000", () => {
+    expect(() => sectionOptions(parseArgs(["profile", "get", "u1", "--wait-ms", "5"]))).toThrow(
+      /--after-event/,
+    );
+    expect(() =>
+      sectionOptions(parseArgs(["profile", "get", "u1", "--after-event", "e", "--wait-ms", "2001"])),
+    ).toThrow(/0..2000/);
+  });
+});
