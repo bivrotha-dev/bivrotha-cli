@@ -31,7 +31,8 @@ export const schema = {
     "Inbound connector sources; identity is connector/sourceKey. A change re-registers the source.",
   items: {
     type: "object",
-    required: ["connector", "sourceKey", "secret"],
+    // A polled community source reads with its apiToken; its secret (the interactions public key) is optional.
+    required: ["connector", "sourceKey"],
     anyOf: [
       {
         required: ["property"],
@@ -40,6 +41,13 @@ export const schema = {
         required: ["propertyId"],
       },
     ],
+    if: {
+      required: ["connector"],
+      properties: { connector: { const: "discord" } },
+    },
+    else: {
+      required: ["secret"],
+    },
     properties: {
       connector: {
         enum: [
@@ -63,6 +71,7 @@ export const schema = {
           "vercel",
           "netlify",
           "cloudflare",
+          "discord",
         ],
       },
       sourceKey: {

@@ -947,8 +947,7 @@
         "type": "object",
         "required": [
           "connector",
-          "sourceKey",
-          "secret"
+          "sourceKey"
         ],
         "anyOf": [
           {
@@ -962,6 +961,21 @@
             ]
           }
         ],
+        "if": {
+          "required": [
+            "connector"
+          ],
+          "properties": {
+            "connector": {
+              "const": "discord"
+            }
+          }
+        },
+        "else": {
+          "required": [
+            "secret"
+          ]
+        },
         "properties": {
           "connector": {
             "enum": [
@@ -984,7 +998,8 @@
               "typeform",
               "vercel",
               "netlify",
-              "cloudflare"
+              "cloudflare",
+              "discord"
             ]
           },
           "sourceKey": {
