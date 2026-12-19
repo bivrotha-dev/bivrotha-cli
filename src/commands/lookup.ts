@@ -147,15 +147,17 @@ export async function consent(e: Env): Promise<unknown> {
   if (sub === "get") return c.edge("GET", path);
   if (sub === "set") {
     const deny = a.all.get("--deny") ?? [];
-    if (!ps.length && !deny.length)
+    // CS-4: --gpc stores the person's Global Privacy Control signal, --no-gpc clears it
+    const gpc = a.flags.has("--gpc") ? true : a.flags.has("--no-gpc") ? false : undefined;
+    if (!ps.length && !deny.length && gpc === undefined)
       throw usage(
-        "bivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny advertising]",
+        "bivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny advertising] [--gpc|--no-gpc] [--region CA-QC]",
       );
     // The edge takes grant/deny lists (or a purposes map); a purposes array is rejected.
     return c.edge("PUT", path, {
       body: {
-        grant: ps,
-        deny,
+        ...(ps.length || deny.length ? { grant: ps, deny } : {}),
+        ...(gpc === undefined ? {} : { gpc }),
         ...(str(a, "--notice") ? { noticeVersion: str(a, "--notice") } : {}),
         ...(str(a, "--region") ? { region: str(a, "--region") } : {}),
       },

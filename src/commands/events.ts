@@ -180,7 +180,7 @@ export async function events(e: Env): Promise<unknown> {
     const name = need(
       a,
       2,
-      "bivrotha events send <name> [--data '{...}'] [--subject s] [--purpose p] [--dry-run]",
+      "bivrotha events send <name> [--data '{...}'] [--subject s] [--purpose p] [--country US [--subdivision CA]] [--gpc] [--dry-run]",
     );
     const ev = toEnvelope(
       {
@@ -190,9 +190,22 @@ export async function events(e: Env): Promise<unknown> {
       },
       purposes(a),
     );
+    // CS-3, CS-4: where the person is and their GPC signal, for the region's consent default
+    const where = {
+      ...(str(a, "--country") ? { country: str(a, "--country") } : {}),
+      ...(str(a, "--country") && str(a, "--subdivision")
+        ? { subdivision: str(a, "--subdivision") }
+        : {}),
+      ...(has(a, "--gpc") ? { gpc: true } : {}),
+    };
+    if (str(a, "--subdivision") && !str(a, "--country"))
+      throw usage("--subdivision needs --country");
+    const body = Object.keys(where).length
+      ? { ...ev, context: { ...((ev as { context?: object }).context ?? {}), ...where } }
+      : ev;
     // EDGE-4 dry run: validate and report, store nothing.
     return c.edge("POST", "v1/events", {
-      body: ev,
+      body,
       query: has(a, "--dry-run") ? { dryRun: 1 } : {},
     });
   }
