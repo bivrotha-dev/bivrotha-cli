@@ -290,7 +290,7 @@ export async function events(e: Env): Promise<unknown> {
     const name = need(
       a,
       2,
-      "bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--purpose p] [--country US [--subdivision CA]] [--gpc] [--actor-kind k [--actor-id id] [--actor-on-behalf-of who]] [--dry-run]",
+      "bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--purpose p] [--country US [--subdivision CA]] [--gpc] [--actor-kind k [--actor-id id] [--actor-on-behalf-of who]] [--non-interactive] [--dry-run]",
     );
     const ev = toEnvelope(
       {
@@ -303,6 +303,8 @@ export async function events(e: Env): Promise<unknown> {
     );
     const actor = actorOf(a);
     if (actor) (ev as Record<string, unknown>).actor = actor;
+    // MK-22: not the customer acting (a script, a sync); a server key only
+    if (has(a, "--non-interactive")) (ev as Record<string, unknown>).interactive = false;
     // CS-3, CS-4: where the person is and their GPC signal, for the region's consent default
     const where = {
       ...(str(a, "--country") ? { country: str(a, "--country") } : {}),
