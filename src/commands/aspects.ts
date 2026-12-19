@@ -8,6 +8,9 @@ export const ASPECTS_HELP = `bivrotha aspects list [--search q] [--domain d1,d2]
 bivrotha aspects search <q> [--all]
 bivrotha aspects domains
 bivrotha aspects types   the closed list of value types, each with its JSON Schema and an example
+bivrotha aspects sizes [--domain footwear|tops|bottoms|dresses|outerwear|vintage_offsets] [--scale mens|womens|kids]
+  the size conversion table behind the size type, one size in every system per row; without --domain every domain
+  (--scale needs --domain)
 bivrotha aspects show <key> [--depth 1|2] [--types a,b] [--min-weight 0..1]
   the aspect with its value schema (the shape to send), range, unit, requiresConsent and the relation graph;
   filledBy: sent, derived (from) or counted (event, agg)
@@ -26,6 +29,8 @@ bivrotha aspects override clear <key>
   (repeat it; case-insensitive), --inferable false keeps the value out of interest inference.`;
 
 const enc = encodeURIComponent;
+const SIZE_SCALES = ["mens", "womens", "kids"];
+const SIZE_DOMAINS = ["footwear", "tops", "bottoms", "dresses", "outerwear", "vintage_offsets"];
 
 /** PUT /aspects/{key}/override body from flags. */
 export function overrideBody(a: Args): Record<string, unknown> {
@@ -109,6 +114,20 @@ export async function aspects(e: Env): Promise<unknown> {
   }
   if (sub === "domains") return c.mgmt("GET", "aspects/domains");
   if (sub === "types") return c.mgmt("GET", "aspects/types");
+  if (sub === "sizes") {
+    const scale = str(a, "--scale");
+    if (scale !== undefined && !SIZE_SCALES.includes(scale))
+      throw usage(`--scale ${SIZE_SCALES.join("|")}`);
+    const domain = str(a, "--domain");
+    if (domain !== undefined)
+      return c.mgmt("GET", "aspects/size-conversions", { query: { domain, scale } });
+    // no domain: the whole table, one answer per domain
+    if (scale !== undefined) throw usage("--scale needs --domain");
+    const out: Record<string, unknown> = {};
+    for (const d of SIZE_DOMAINS)
+      out[d] = await c.mgmt("GET", "aspects/size-conversions", { query: { domain: d } });
+    return out;
+  }
   if (sub === "version") {
     const j = (await c.mgmt("GET", "aspects", { query: { limit: "1" } })) as { version?: number };
     return { version: j?.version ?? 0 };
