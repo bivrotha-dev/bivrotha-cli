@@ -17,24 +17,6 @@ bivrotha support report --severity S1|S2|S3|S4 --subject <text> [--description <
 bivrotha support list [--limit n]     your org's tickets, newest first
 bivrotha support get <SUP-n>          one ticket`;
 
-// shortcut: the shared parser (args.ts VALUED) does not know these flags yet, so `--severity S2`
-// reaches us as a switch plus a positional. Their values are read back from the positionals in flag
-// order; `--severity=S2` already parses. Inert once the flags are added to VALUED.
-const OWN = ["--severity", "--description", "--request-id", "--contact"];
-
-/** Values of this command's flags, however they were written. `rest` is what remains positional. */
-export function supportFlags(a: Args, from: number): { v: Map<string, string>; rest: string[] } {
-  const rest = a.pos.slice(from);
-  const v = new Map<string, string>();
-  for (const [k, val] of a.flags) {
-    if (!OWN.includes(k)) continue;
-    const s = typeof val === "string" ? val : rest.shift();
-    if (s === undefined) throw usage(`${k} needs a value`);
-    v.set(k, s);
-  }
-  return { v, rest };
-}
-
 /** The body of POST /support/tickets from the flags (the request ids are added by the caller). */
 export function reportBody(a: Args): {
   subject: string;
@@ -43,20 +25,19 @@ export function reportBody(a: Args): {
   requestIds: string[];
   contactEmail?: string;
 } {
-  const { v, rest } = supportFlags(a, 2);
-  if (rest.length) throw usage(`unexpected argument: ${rest[0]}\n${USAGE}`);
+  if (a.pos[2] !== undefined) throw usage(`unexpected argument: ${a.pos[2]}\n${USAGE}`);
   const subject = str(a, "--subject");
-  const severity = v.get("--severity");
+  const severity = str(a, "--severity");
   if (!subject || !severity)
     throw usage("bivrotha support report --severity S1|S2|S3|S4 --subject <text>");
   if (!(SEVERITIES as readonly string[]).includes(severity))
     throw usage("--severity is one of S1, S2, S3, S4");
-  const contact = v.get("--contact");
+  const contact = str(a, "--contact");
   return {
     subject,
-    description: v.get("--description") ?? `${subject}\n\nReported with the bivrotha CLI.`,
+    description: str(a, "--description") ?? `${subject}\n\nReported with the bivrotha CLI.`,
     severity: severity as (typeof SEVERITIES)[number],
-    requestIds: (v.get("--request-id") ?? "")
+    requestIds: (str(a, "--request-id") ?? "")
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean),
