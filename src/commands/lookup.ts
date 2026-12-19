@@ -4,6 +4,7 @@ import type { Command } from "../command.ts";
 import { type Client, client } from "../http.ts";
 import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
+import { signedFields, snippet, testWebhook } from "./consent-tools.ts";
 import { tombstone } from "./tombstone.ts";
 
 const enc = encodeURIComponent;
@@ -134,12 +135,15 @@ export async function audienceMembers(e: Env): Promise<unknown> {
 
 /**
  * `consent get|set|revoke <subject> [--purpose p ...] [--source s] [--receipt r]` (CON-4, CON-6)
- * and `consent tombstone get|lift <subject>` (tombstone.ts).
+ * `consent tombstone get|lift <subject>` (tombstone.ts), `consent test-webhook` and `consent snippet`
+ * (consent-tools.ts).
  */
 export async function consent(e: Env): Promise<unknown> {
   const a = e.args;
   if (a.pos[1] === "tombstone") return tombstone(e);
-  const sub = need(a, 1, "bivrotha consent get|set|revoke <subject>");
+  if (a.pos[1] === "test-webhook") return testWebhook(e);
+  if (a.pos[1] === "snippet") return snippet(e);
+  const sub = need(a, 1, "bivrotha consent get|set|revoke <subject> | test-webhook | snippet");
   const subject = need(a, 2, `bivrotha consent ${sub} <subject>`);
   const c: Client = client(e.ctx(), e.fetch);
   const path = `v1/consent/${enc(subject)}`;
@@ -152,12 +156,14 @@ export async function consent(e: Env): Promise<unknown> {
         "bivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny advertising]",
       );
     // The edge takes grant/deny lists (or a purposes map); a purposes array is rejected.
+    // --sign-key <pem> --kid <kid> signs the write (CS-23): it answers verified "pending".
     return c.edge("PUT", path, {
       body: {
         grant: ps,
         deny,
         ...(str(a, "--notice") ? { noticeVersion: str(a, "--notice") } : {}),
         ...(str(a, "--region") ? { region: str(a, "--region") } : {}),
+        ...signedFields(e, subject, ps, deny, str(a, "--notice") ?? "api"),
       },
     });
   }

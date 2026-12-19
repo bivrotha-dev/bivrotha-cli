@@ -411,7 +411,7 @@ describe("dev fixtures and config files (DX-59)", () => {
     expect(fixtureFlag("f", { value: 3 })).toMatchObject({ default_variant: "3", type: "number" });
     const full = { enabled: false, default_variant: "x", variants: [{ key: "x", weight: 1 }] };
     expect(fixtureFlag("f", full)).toEqual({ ...full, key: "f" });
-    expect(["PURPOSE_ANALYTICS", "ads", "clean-room", "functional"].map(purposeName)).toEqual([
+    expect(["PURPOSE_ANALYTICS", "ads", "clean-room", "necessary"].map(purposeName)).toEqual([
       "analytics",
       "advertising",
       "clean_room",
