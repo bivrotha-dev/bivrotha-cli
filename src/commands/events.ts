@@ -10,9 +10,10 @@ import { fixFor } from "../rules.ts";
 import type { Env } from "./env.ts";
 import { excludeEvents } from "./events-exclude.ts";
 import { replaceEvent } from "./events-replace.ts";
+import { heldAction, heldEvents } from "./events-held.ts";
 
 const EVENT_SUBS =
-  "send|id|tail|list|counts|get|replay|import|delete|exclude|replace|refund|refunds|revenue|policy|schema-settings|violations|traces";
+  "send|id|tail|list|counts|get|held|replay|discard|import|delete|exclude|replace|refund|refunds|revenue|policy|schema-settings|violations|traces";
 
 /** Query of `events list` (EV-31): flags -> GET /v1/events on the edge. */
 export function listQuery(a: Args): Record<string, string> {
@@ -513,18 +514,9 @@ export async function events(e: Env): Promise<unknown> {
       return hit;
     }
   }
-  if (sub === "replay") {
-    const ids = a.pos.slice(2);
-    if (!ids.length && !has(a, "--all"))
-      throw usage("bivrotha events replay <deadLetterId...> | --all");
-    let list = ids;
-    if (has(a, "--all")) {
-      const j = (await c.mgmt("GET", "events")) as { dlq?: { id: string }[] };
-      list = (j.dlq ?? []).map((x) => x.id);
-    }
-    if (!list.length) return { replayed: 0 };
-    return c.mgmt("POST", "events", { body: { ids: list } });
-  }
+  if (sub === "held") return heldEvents(e); // EV-37: GET /events (typed list)
+  if (sub === "replay") return heldAction(e, "replay"); // EV-37: POST /events/replay
+  if (sub === "discard") return heldAction(e, "discard"); // EV-37: POST /events/discard
   if (sub === "import") {
     const file = need(
       a,
