@@ -29,7 +29,7 @@ import { findResource, runResource } from "../resources.ts";
 import type { Schema } from "../schema.ts";
 import { interpolate, samePlan, splitFiles, targetFilter, toConfig } from "./config.ts";
 import { checkEvent, validateValue } from "./dev.ts";
-import { runDoctor, skewFrom } from "./doctor.ts";
+import { runDoctor, skewFrom, whoamiRow } from "./doctor.ts";
 import { parseEventFile, parseSse, tailMatch, toEnvelope } from "./events.ts";
 import { detect, mergeEnv } from "./init.ts";
 import { instant } from "./lookup.ts";
@@ -321,6 +321,73 @@ describe("doctor (CLI-8)", () => {
       "edge key": "fail",
       "round trip": "skip",
       profile: "skip",
+    });
+  });
+  it("reads the key from the edge's whoami: id, scopes, environment, blocked meters, skew", async () => {
+    const serverTime = new Date(Date.now() - 2000).toISOString();
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/orgs": [200, [{ id: "o1" }]],
+      "GET /api/v1/properties/p1": [200, { id: "p1", verified: true }],
+      "GET /healthz": [200, {}],
+      "GET /v1/whoami": [
+        200,
+        {
+          keyType: "secret",
+          keyId: "k1",
+          scopes: ["ingest"],
+          environment: "staging",
+          testMode: true,
+          plan: "free",
+          quota: {
+            accepted_events: { blocked: true, since: "2026-12-18T08:00:00Z" },
+            activation_calls: { blocked: false, since: null },
+          },
+          serverTime,
+        },
+      ],
+      "POST /v1/events": [429, { error: "quota_exceeded" }],
+    });
+    const ctx = {
+      ...resolveCtx(parseArgs([]), {}, { profiles: {} }),
+      token: "t",
+      org: "o1",
+      property: "p1",
+      apiKey: "bvk",
+    };
+    const checks = await runDoctor(ctx, f, { roundTripMs: 10 });
+    const key = checks.find((c) => c.check === "edge key");
+    expect(key?.status).toBe("warn");
+    expect(key?.detail).toContain("key k1 (secret), scopes ingest, staging (test mode), plan free");
+    expect(key?.detail).toContain("blocked: accepted_events since 2026-12-18T08:00:00Z");
+    expect(key?.detail).toMatch(/clock \d+s from the edge/);
+    expect(checks.find((c) => c.check === "edge write")?.status).toBe("fail");
+    expect(calls.findIndex((c) => c.url.endsWith("/v1/whoami"))).toBeLessThan(
+      calls.findIndex((c) => c.url.includes("/v1/events")),
+    );
+  });
+  it("stops at a revoked key: whoami answers 401", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/orgs": [200, [{ id: "o1" }]],
+      "GET /api/v1/properties/p1": [200, { id: "p1", verified: true }],
+      "GET /healthz": [200, {}],
+      "GET /v1/whoami": [401, { error: "bad_secret" }],
+    });
+    const ctx = {
+      ...resolveCtx(parseArgs([]), {}, { profiles: {} }),
+      token: "t",
+      org: "o1",
+      property: "p1",
+      apiKey: "bvk_revoked",
+    };
+    const checks = await runDoctor(ctx, f, { roundTripMs: 10 });
+    expect(checks.find((c) => c.check === "edge key")?.status).toBe("fail");
+    expect(checks.some((c) => c.check === "edge write")).toBe(false);
+    expect(calls.some((c) => c.url.includes("/v1/events"))).toBe(false);
+  });
+  it("whoamiRow says when nothing is blocked", () => {
+    expect(whoamiRow({ keyType: "source", scopes: [], environment: "prod" }, 0)).toMatchObject({
+      status: "pass",
+      detail: "source without a key id, scopes none listed, prod; no meter blocked",
     });
   });
   it("passes the round trip when the receipt arrives", async () => {

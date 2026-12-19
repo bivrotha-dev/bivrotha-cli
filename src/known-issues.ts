@@ -20,6 +20,7 @@ export const CHECK_AREA: Record<string, string> = {
   property: "management",
   domain: "management",
   "edge key": "edge",
+  "edge write": "edge",
   clock: "edge",
   "round trip": "edge",
   profile: "edge",

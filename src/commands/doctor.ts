@@ -28,6 +28,45 @@ export function skewFrom(dateHeader: string | null, localMs: number): number | u
   return Number.isNaN(t) ? undefined : localMs - t;
 }
 
+/** The self-check of the edge's GET /v1/whoami (OP-71) as one `edge key` row. */
+interface Whoami {
+  keyId?: string | null;
+  keyType?: string;
+  scopes?: string[];
+  environment?: string;
+  testMode?: boolean;
+  plan?: string;
+  quota?: Record<string, { blocked?: boolean; since?: string | null }>;
+  serverTime?: string;
+}
+
+/** Key id, scopes, environment, test mode, blocked meters and clock skew from the edge's own answer. */
+export function whoamiRow(w: Whoami, localMs: number): { status: Status; detail: string } {
+  const blocked = Object.entries(w.quota ?? {}).filter(([, q]) => q.blocked);
+  const server = w.serverTime ? Date.parse(w.serverTime) : Number.NaN;
+  const skew = Number.isNaN(server)
+    ? ""
+    : `, clock ${Math.round((localMs - server) / 1000)}s from the edge`;
+  const who = w.keyId
+    ? `key ${w.keyId} (${w.keyType})`
+    : `${w.keyType ?? "key"} without a key id`;
+  const detail = [
+    `${who}, scopes ${w.scopes?.length ? w.scopes.join(" ") : "none listed"}`,
+    `${w.environment ?? "env ?"}${w.testMode ? " (test mode)" : ""}`,
+    w.plan ? `plan ${w.plan}` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  if (blocked.length)
+    return {
+      status: "warn",
+      detail: `${detail}; blocked: ${blocked
+        .map(([m, q]) => `${m}${q.since ? ` since ${q.since}` : ""}`)
+        .join(", ")} (429 quota_exceeded; see \`bivrotha billing\`)${skew}`,
+    };
+  return { status: "pass", detail: `${detail}; no meter blocked${skew}` };
+}
+
 /**
  * DX-102: the last check. Open known issues (GET /api/v1/known-issues, public) of the CLI and SDK
  * versions in use and of the areas where a check failed, each as a `warn` with its workaround.
@@ -179,17 +218,30 @@ export async function runDoctor(
     } catch (e) {
       add("clock", "fail", `edge unreachable at ${ctx.edgeUrl}: ${msg(e)}`);
     }
-    // A dry run proves the key without storing anything; edges without dry run store one test event.
+    // OP-71: the edge says what it knows about the key (GET /v1/whoami); a revoked key is a 401 here.
+    // An edge from before whoami answers 404: the dry run below then is the key check.
+    let whoamiRoute = true;
     try {
-      await c.edge("POST", "v1/events", {
-        query: { dryRun: 1 },
-        body: envelope("bivrotha_doctor", { check: "key" }, { test: true }),
-      });
-      add("edge key", "pass", `property ${ctx.property} accepted`);
-      edgeOk = true;
+      const w = (await c.edge("GET", "v1/whoami")) as Whoami;
+      const row = whoamiRow(w, now());
+      add("edge key", row.status, row.detail);
     } catch (e) {
-      add("edge key", "fail", msg(e));
+      if (/\bHTTP 404\b/.test(msg(e))) whoamiRoute = false;
+      else add("edge key", "fail", msg(e));
     }
+    const keyOk = !out.some((x) => x.check === "edge key" && x.status === "fail");
+    // A dry run proves the key can write without storing anything; edges without dry run store one test event.
+    if (keyOk)
+      try {
+        await c.edge("POST", "v1/events", {
+          query: { dryRun: 1 },
+          body: envelope("bivrotha_doctor", { check: "key" }, { test: true }),
+        });
+        add(whoamiRoute ? "edge write" : "edge key", "pass", `property ${ctx.property} accepted`);
+        edgeOk = true;
+      } catch (e) {
+        add(whoamiRoute ? "edge write" : "edge key", "fail", msg(e));
+      }
   }
 
   // 7+8. round trip: send, wait for a receipt, read the profile back
