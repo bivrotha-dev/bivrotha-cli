@@ -198,7 +198,7 @@ describe("import segment", () => {
   it("lists unmapped items", async () => {
     const r = importSegment(ws);
     expect(r.config.destinations).toEqual([
-      { name: "hooks", catalogId: "klaviyo", config: { url: "u" } },
+      { name: "hooks", catalogId: "crm.klaviyo", config: { url: "u" } },
     ]);
     expect(r.config.schemas?.[0]?.name).toBe("order_done");
     expect(r.unmapped.join("\n")).toMatch(/mixpanel/);
@@ -224,7 +224,7 @@ describe("import segment", () => {
     });
     expect(r.config.sources).toEqual([{ name: "web", kind: "javascript" }]);
     expect(r.config.destinations).toEqual([
-      { name: "ga", catalogId: "ga4_mp", config: { measurementId: "G-1" } },
+      { name: "ga", catalogId: "ads.ga4_mp", config: { measurementId: "G-1" } },
     ]);
   });
   it("cli plan against missing --api errors", async () => {
@@ -273,15 +273,21 @@ d:
 });
 
 describe("catalog map", () => {
-  it("only references drivers that exist in the Go catalog", () => {
-    const ids = new Set<string>();
-    for (const f of ["ads", "crm"])
-      for (const m of readFileSync(
-        `../../network/internal/destinations/catalog/${f}/vendors.go`,
-        "utf8",
-      ).matchAll(/\bID: "([a-z0-9_]+)",/g))
-        ids.add(m[1] as string);
+  it("only references drivers that exist in the Go catalog, by their canonical id", () => {
+    const live = JSON.parse(
+      readFileSync("../../network/internal/destinations/testdata/catalog-ids.json", "utf8"),
+    ) as { id: string }[];
+    const ids = new Set(live.map((e) => e.id));
     for (const id of Object.values(DEFAULT_CATALOG_MAP)) expect(ids.has(id), id).toBe(true);
+  });
+  it("writes the canonical id for an alias given with --map", () => {
+    const ws = { destinations: [{ name: "Meta", type: "my-meta", config: {} }] };
+    const r = importSegment(ws, { "my-meta": "meta_capi" });
+    expect(r.config.destinations).toEqual([
+      { name: "meta", catalogId: "ads.meta_capi", config: {} },
+    ]);
+    const old = importSegment(ws, { "my-meta": "suite.lucida" });
+    expect(old.config.destinations?.[0]?.catalogId).toBe("envelope.lucida");
   });
 });
 
