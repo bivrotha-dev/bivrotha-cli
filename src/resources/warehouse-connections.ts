@@ -11,5 +11,11 @@ export const resource: Resource = {
   key: "path",
   getById: true,
   update: "PUT",
-  note: "update replaces the secrets only; secret values are never listed back",
+  actions: { test: ["POST", "test"] },
+  flagQuery: { "--test": "test" },
+  note:
+    "update replaces the secrets only; secret values are never listed back; " +
+    "test <id> has the warehouse worker connect and reports each step (resolve, tls, auth, " +
+    "pull_select, export_write, export_delete) and the grant a failing step lacks; " +
+    "create --test true (?test=true in the API) refuses the save unless the test passes",
 };
