@@ -74,4 +74,13 @@ describe("catalog-imports (RC-27)", () => {
     const { calls } = await run(["catalog-imports", "rejects", "j1"]);
     expect(calls[0]).toEqual(["GET", "catalogs/items/import/rejects", { query: { id: "j1" } }]);
   });
+
+  it("rejects prints a one-line file as the same NDJSON line", async () => {
+    const { out } = await run(["catalog-imports", "rejects", "j1"], {
+      line: 3,
+      reason: "x",
+      raw: "",
+    });
+    expect(out).toBe('{"line":3,"reason":"x","raw":""}');
+  });
 });

@@ -32,10 +32,12 @@ export const resource: Resource = {
       return c.mgmt("POST", "catalogs/items/import", { body });
     },
     // the rejected lines (NDJSON), for `> rejects.ndjson`
-    rejects: (c, a) => {
+    rejects: async (c, a) => {
       const id = a.pos[2];
       if (!id) throw usage("bivrotha catalog-imports rejects <id>");
-      return c.mgmt("GET", "catalogs/items/import/rejects", { query: { id } });
+      const r = await c.mgmt("GET", "catalogs/items/import/rejects", { query: { id } });
+      // mgmt parses a one-line file as an object; print it as the one NDJSON line it was
+      return r !== null && typeof r === "object" ? JSON.stringify(r) : r;
     },
   },
   why: { update: "an import cannot be changed; cancel it (delete <id>) and start another" },
