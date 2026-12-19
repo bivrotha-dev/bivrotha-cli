@@ -264,6 +264,7 @@ export async function doctor(e: Env): Promise<unknown> {
         ...(str(e.args, "--timeout")
           ? { roundTripMs: Number(str(e.args, "--timeout")) * 1000 }
           : {}),
+        packages: detectSdks(process.cwd()),
       })),
     );
   if (want("page"))
