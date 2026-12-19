@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { parseArgs } from "../args.ts";
 import { run } from "../cli.ts";
-import { chunk, deleteQuery, fateRow, idsFromFile, listQuery, revenueQuery } from "./events.ts";
+import {
+  chunk,
+  deleteQuery,
+  fateRow,
+  idsFromFile,
+  listQuery,
+  revenueQuery,
+  seqOf,
+  toEnvelope,
+} from "./events.ts";
 
 describe("events delete query", () => {
   it("maps flags to the DELETE /events selector", () => {
@@ -148,5 +157,20 @@ describe("events list and get against a fake edge", () => {
     expect(calls[0]?.method).toBe("POST");
     expect(JSON.parse(calls[0]?.body ?? "{}")).toEqual({ ids: ["a", "b"] });
     expect(JSON.parse(out.o.join("")).unknown).toEqual(["b"]);
+  });
+});
+
+describe("events send --seq (EV-26)", () => {
+  it("carries the sender's sequence number into the envelope; nothing sets it by default", () => {
+    expect(toEnvelope({ name: "traits", seq: "7" })).toMatchObject({ seq: 7 });
+    expect(toEnvelope({ name: "traits", seq: 3 })).toMatchObject({ seq: 3 });
+    expect(toEnvelope({ name: "traits", seq: "9007199254740993" })).toMatchObject({
+      seq: "9007199254740993",
+    });
+    expect(toEnvelope({ name: "traits" })).not.toHaveProperty("seq");
+  });
+  it("refuses a negative, fractional or non-numeric seq", () => {
+    for (const bad of ["-1", "1.5", "abc", "", true]) expect(() => seqOf(bad)).toThrow(/seq/);
+    expect(seqOf(undefined)).toBeUndefined();
   });
 });

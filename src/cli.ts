@@ -45,7 +45,7 @@ export const COMMAND_HELP: Record<string, string> = {
   --project checks a repository: @bivrotha/* versions agree across workspaces, one installed copy of each,
     the variables the framework reads are set, and bivrotha.yaml matches the live workspace.
   --only limits the run to the named groups. Exit 1 on any failure.`,
-  events: `bivrotha events send <name> [--data '{...}'] [--subject s] [--purpose analytics ...] [--dry-run]
+  events: `bivrotha events send <name> [--data '{...}'] [--subject s] [--purpose analytics ...] [--seq n] [--dry-run]
 bivrotha events tail [--name e] [--subject s] [--status quarantined]   live, Ctrl-C to stop
 bivrotha events list [--status s] [--name e] [--subject s] [--reason schema:] [--source key|-] [--from iso] [--to iso] [--limit n] [--cursor c] [--all] [--ndjson]
 bivrotha events get <eventId> [<eventId>...] [--file ids.txt]   the fate: source, lane, purposes kept and dropped, warnings, times (several ids: one bulk call per 1000)

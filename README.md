@@ -321,7 +321,7 @@ curl -H 'origin: http://localhost:3000' 'http://127.0.0.1:8787/v1/flags?subject=
 ## Events
 
 ```
-bivrotha events send signup --data '{"plan":"free"}' [--subject anon-1] [--purpose PURPOSE_ANALYTICS] [--dry-run]
+bivrotha events send signup --data '{"plan":"free"}' [--subject anon-1] [--purpose PURPOSE_ANALYTICS] [--seq 7] [--dry-run]
 bivrotha events tail [--name purchase] [--subject u1] [--status quarantined] [--json]
 bivrotha events get <eventId>
 bivrotha events replay <deadLetterId...> | --all

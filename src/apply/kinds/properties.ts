@@ -34,6 +34,12 @@ export const schema = {
       environment: {
         enum: ["dev", "staging", "prod"],
       },
+      timezone: {
+        type: "string",
+        maxLength: 64,
+        description:
+          "EV-30: IANA time zone (for example America/Los_Angeles) that defines the property's day: daily event budgets reset at its local midnight and analytics days start there. Default UTC.",
+      },
       trustedProxies: {
         type: "array",
         items: {

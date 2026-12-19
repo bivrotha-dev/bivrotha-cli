@@ -41,6 +41,7 @@ const VALUED = new Set([
   "--plan",
   "--slot",
   "--purpose",
+  "--seq",
   "--limit",
   "--name",
   "--subject",
