@@ -394,7 +394,11 @@ async function tail(e: Env): Promise<number> {
   if (!ctx.token) throw new CliError("not logged in", EXIT.AUTH);
   const mode = outputMode(e.args);
   let first = true;
-  const q = `orgId=${encodeURIComponent(ctx.org ?? "")}${ctx.property ? `&propertyId=${encodeURIComponent(ctx.property)}` : ""}${str(e.args, "--source") ? `&source=${encodeURIComponent(str(e.args, "--source") ?? "")}` : ""}`;
+  const source = str(e.args, "--source");
+  const q =
+    `orgId=${encodeURIComponent(ctx.org ?? "")}` +
+    (ctx.property ? `&propertyId=${encodeURIComponent(ctx.property)}` : "") +
+    (source ? `&source=${encodeURIComponent(source)}` : "");
   const headers = { authorization: `Bearer ${ctx.token}`, accept: "text/event-stream" };
   let r = await c.fetch(`${ctx.apiUrl}/api/v1/events/tail?${q}`, { headers });
   if (r.status === 404 || r.status === 405)

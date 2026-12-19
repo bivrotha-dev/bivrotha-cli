@@ -12,7 +12,10 @@ export const resource: Resource = {
   getById: true,
   update: "PUT",
   actions: { rotate: ["POST", "rotate"], stats: ["GET", "stats"] },
-  actionFlags: { rotate: { "--overlap-hours": "overlapHours" }, stats: { "--days": "days", "--grain": "grain", "--group-by": "groupBy" } },
+  actionFlags: {
+    rotate: { "--overlap-hours": "overlapHours" },
+    stats: { "--days": "days", "--grain": "grain", "--group-by": "groupBy" },
+  },
   note:
     "create --kind public --property <id> [--origins a.com,b.com] [--app-ids com.example.app] " +
     "[--tags a,b] makes a public source (a bvp_ key of its own for one shipped client); " +
