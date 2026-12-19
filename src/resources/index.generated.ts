@@ -45,6 +45,8 @@ import { resource as aspectsResource } from "./aspects.ts";
 import { resource as labelsResource } from "./labels.ts";
 import { resource as billingIdentityResource } from "./billing-identity.ts";
 import { resource as invoicesResource } from "./invoices.ts";
+import { resource as securityPolicyResource } from "./security-policy.ts";
+import { resource as securityPolicyReportResource } from "./security-policy-report.ts";
 
 /** Every management resource, by `order` then file name. */
 export const RESOURCES: Resource[] = [
@@ -91,4 +93,6 @@ export const RESOURCES: Resource[] = [
   labelsResource,
   billingIdentityResource,
   invoicesResource,
+  securityPolicyResource,
+  securityPolicyReportResource,
 ];
