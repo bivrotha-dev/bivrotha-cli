@@ -142,6 +142,7 @@ const VALUED = new Set([
   "--seed",
   "--audience",
   "--group",
+  "--group-match",
   "--filter",
   "--direction",
   "--url",

@@ -32,6 +32,35 @@ describe("destinations data-flow and connect", () => {
     expect(command.when?.(parseArgs(["destinations", "data-flow"]))).toBe(true);
     expect(command.when?.(parseArgs(["destinations", "connect"]))).toBe(true);
     expect(command.when?.(parseArgs(["destinations", "list"]))).toBe(false);
+    expect(command.when?.(parseArgs(["destinations", "create"]))).toBe(false);
+    expect(command.when?.(parseArgs(["destinations", "create", "--group", "g"]))).toBe(true);
+  });
+
+  it("create --group merges the group into the --data body", async () => {
+    calls.length = 0;
+    await destinationFlow(
+      env([
+        "destinations",
+        "create",
+        "--group",
+        "store_1",
+        "--group-match",
+        "member",
+        "--data",
+        '{"catalogId":"webhook","name":"d"}',
+      ]),
+    );
+    expect(calls[0]?.method).toBe("POST");
+    expect(new URL(calls[0]?.url ?? "").pathname).toBe("/api/v1/destinations");
+    expect(calls[0]?.body).toEqual({
+      catalogId: "webhook",
+      name: "d",
+      groupId: "store_1",
+      groupMatch: "member",
+    });
+    expect(() =>
+      destinationFlow(env(["destinations", "create", "--group", "g", "--group-match", "x"])),
+    ).toThrow(/group-match/);
   });
 
   it("reads one destination's record with a window and prints a csv as text", async () => {
