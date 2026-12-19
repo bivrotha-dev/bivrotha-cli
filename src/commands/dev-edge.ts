@@ -467,7 +467,8 @@ export function createDevEdge(o: DevOptions) {
     };
   };
 
-  function revoke(subject: string, purposes: string[], erase: boolean): Out {
+  function revoke(subject: string, purposes: string[], erase: boolean, scope?: string): Out {
+    const one = erase && scope === "property"; // CS-38: this property only; the local profile stays
     if (!subject) return fail(400, "invalid_request", "subject is required");
     const cur = consentOf([subject]) ?? { purposes: [], denied: [], receipts: [] };
     const gone = purposes.length ? purposes.map(purposeName) : [...cur.purposes];
@@ -476,7 +477,7 @@ export function createDevEdge(o: DevOptions) {
       denied: [...new Set([...cur.denied, ...gone])],
       receipts: cur.receipts.map((r) => ({ revokedAt: now(), ...r })),
     });
-    if (erase) {
+    if (erase && !one) {
       erased.add(subject);
       traits.delete(subject);
       prefs.delete(subject);
@@ -489,7 +490,16 @@ export function createDevEdge(o: DevOptions) {
         subject,
         revoked: gone,
         erase,
-        effects: ["collection_stopped", ...(erase ? ["profile_erased"] : [])],
+        ...(erase ? { scope: one ? "property" : "org" } : {}),
+        effects: one
+          ? [
+              "subject_tombstoned_for_property",
+              "property_events_deleted",
+              "property_identifiers_erased",
+              "property_consent_revoked",
+              "profile_kept_for_other_properties",
+            ]
+          : ["collection_stopped", ...(erase ? ["profile_erased"] : [])],
         docs: "https://bivrotha.com/docs/consent",
         changeId: `dev-consent-${++consentChanges}`,
       },
@@ -752,6 +762,7 @@ export function createDevEdge(o: DevOptions) {
           typeof body.subject === "string" ? body.subject : "",
           strs(body.purposes),
           !!body.erase,
+          typeof body.scope === "string" ? body.scope : undefined,
         ),
     ],
     [
@@ -764,6 +775,7 @@ export function createDevEdge(o: DevOptions) {
             s,
             (q.get("purposes") ?? "").split(",").filter(Boolean),
             ["1", "true"].includes(q.get("erase") ?? ""),
+            q.get("scope") ?? undefined,
           );
         if (m === "GET") {
           const c = consentOf([s]);
