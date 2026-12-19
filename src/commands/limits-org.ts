@@ -45,7 +45,8 @@ export async function orgLimits(e: Env): Promise<unknown> {
     if (!Number.isInteger(to) || to < 1) throw usage("limits request --to <whole number above 0>");
     if (!reason) throw usage('limits request --reason "why you need it"');
     const orgId = e.ctx().org;
-    if (!orgId) throw new CliError("limits request needs --org <id> or `bivrotha use org <id>`", EXIT.USAGE);
+    if (!orgId)
+      throw new CliError("limits request needs --org <id> or `bivrotha use org <id>`", EXIT.USAGE);
     return c.mgmt("POST", "limits/increase-requests", {
       body: { orgId, scope, requested: to, reason },
     });

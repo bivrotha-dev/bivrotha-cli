@@ -48,7 +48,8 @@ export const routesCell = (routes: Route[] = []): string =>
 /** `limits`: the public limits document, so it works before `login`. */
 export const command: Command = {
   names: ["limits"],
-  summary: "what each meter counts, with the routes and units (`limits rates`: the edge's rate-limit buckets)",
+  summary:
+    "what each meter counts, with the routes and units (`limits rates`: the edge's rate-limit buckets)",
   help: { limits: `${USAGE}\n\n${ORG_LIMITS_HELP}` },
   async run(e) {
     if (isOrgLimits(e)) return orgLimits(e);
