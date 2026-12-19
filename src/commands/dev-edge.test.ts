@@ -208,9 +208,27 @@ describe("dev edge reads (DX-59)", () => {
       "size",
     ]);
     expect(call("GET", "/v1/profiles/changes").json.changes).toMatchObject([
-      { subject: "u1", kind: "preference_changed" },
+      {
+        subject: "u1",
+        kind: "preference_changed",
+        detail: { key: "size", before: null, after: "M", source: "stated", value: "M" },
+      },
+      {
+        subject: "u1",
+        kind: "preference_changed",
+        detail: { key: "newsletter", before: null, after: null, source: "stated", value: null },
+      },
     ]);
-    expect(call("DELETE", url).json).toEqual({ subject: "u1", cleared: 1 });
+    expect(call("DELETE", `${url}?source=inferred`).json).toEqual({
+      subject: "u1",
+      cleared: 0,
+      bySource: { stated: 0, inferred: 0, network: 0 },
+    });
+    expect(call("DELETE", url).json).toEqual({
+      subject: "u1",
+      cleared: 1,
+      bySource: { stated: 1, inferred: 0, network: 0 },
+    });
     expect(call("PUT", url, {}).status).toBe(400);
   });
 

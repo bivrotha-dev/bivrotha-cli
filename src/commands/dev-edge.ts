@@ -590,26 +590,41 @@ export function createDevEdge(o: DevOptions) {
         const s = p[0] ?? "";
         if (m === "GET") return { body: prefDoc(s) };
         const cur = { ...prefsOf(s) };
-        const at = now();
+        const stamp = typeof body.setAt === "string" ? Date.parse(body.setAt) : Number.NaN;
+        if (body.setAt !== undefined && Number.isNaN(stamp))
+          return fail(400, "invalid_request", "setAt: an RFC 3339 time is required");
+        const at = Number.isNaN(stamp) ? now() : new Date(stamp).toISOString();
         const source = typeof body.source === "string" ? body.source : "stated";
         const actor = q.get("actor") ?? "dev";
+        // one preference_changed per changed key, the edge's {key, before, after, source, actor, value}
+        const record = (key: string, before: unknown, after: unknown, src: string) => {
+          prefLog.push({ subject: s, key, value: after, source: src, actor, at });
+          change(s, "preference_changed", { key, before, after, source: src, actor, value: after });
+        };
         if (m === "DELETE") {
-          prefs.set(s, {});
-          for (const key of Object.keys(cur))
-            prefLog.push({ subject: s, key, value: null, source, actor, at });
-          change(s, "preference_changed", { keys: Object.keys(cur) });
-          return { body: { subject: s, cleared: Object.keys(cur).length } };
+          const want = (q.get("source") || "stated").split(",");
+          const all = want.includes("all");
+          const bySource = { stated: 0, inferred: 0, network: 0 } as Record<string, number>;
+          for (const [key, pref] of Object.entries(cur)) {
+            if (!all && !want.includes(pref.source)) continue;
+            bySource[pref.source] = (bySource[pref.source] ?? 0) + 1;
+            delete cur[key];
+            record(key, pref.value, null, pref.source);
+          }
+          prefs.set(s, cur);
+          const cleared = Object.values(bySource).reduce((n, c) => n + c, 0);
+          return { body: { subject: s, cleared, bySource } };
         }
         if (!isObj(body.values))
           return fail(400, "invalid_request", "values: an object is required");
         for (const [key, value] of Object.entries(body.values)) {
+          const before = cur[key]?.value ?? null;
           // null clears one key
           if (value === null) delete cur[key];
           else cur[key] = { value, source, updatedAt: at };
-          prefLog.push({ subject: s, key, value, source, actor, at });
+          record(key, before, value, source);
         }
         prefs.set(s, cur);
-        change(s, "preference_changed", { keys: Object.keys(body.values) });
         return { body: prefDoc(s) };
       },
     ],
