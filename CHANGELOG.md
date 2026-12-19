@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `bivrotha profile alias --file pairs.ndjson|pairs.csv [--dry-run]`: joins many anonymous-id/account pairs, 1000 per request, and prints the counts per status and the pairs that were refused.
 - `generate --live`: read the tracking plan from the registry with the stored login, org and
   `--property` / `--env`; the schema directory is optional with it.
 - `generate --format ts-augment` (also `--format ts --augment`): `bivrotha-events.d.ts` with the

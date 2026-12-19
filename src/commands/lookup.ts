@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { aliasFile } from "../alias-pairs.ts";
 import { CliError, EXIT, has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { type Client, client } from "../http.ts";
@@ -11,11 +12,13 @@ const purpose = (e: Env) => str(e.args, "--purpose") ?? "personalization";
 
 const PROFILE_USE = `bivrotha profile get <subject> [--explain] [--purpose p] [--include a] [--keys k]
 bivrotha profile changes [--after cursor] [--subject s] [--limit n] [--legacy]
-bivrotha profile alias <anonymousId> <accountId>`;
+bivrotha profile alias <anonymousId> <accountId>
+bivrotha profile alias --file pairs.ndjson|pairs.csv [--dry-run]`;
 
 /**
  * `profile get <subject> [--explain] [--purpose p] [--include a,b] [--keys k]` (CLI-6, PRO-1,
- * PRO-4), `profile changes` (the change feed, PRO-10) and `profile alias` (merge result, ID-2).
+ * PRO-4), `profile changes` (the change feed, PRO-10) and `profile alias` (merge result, ID-2;
+ * `--file` joins many pairs, EV-89).
  */
 export async function profile(e: Env): Promise<unknown> {
   const a = e.args;
@@ -29,6 +32,9 @@ export async function profile(e: Env): Promise<unknown> {
     return client(e.ctx(), e.fetch).edge("GET", "v1/profiles/changes", { query });
   }
   if (a.pos[1] === "alias") {
+    const file = str(a, "--file");
+    // Many pairs: 1000 per request, one line of counts and the pairs that were refused.
+    if (file) return aliasFile(client(e.ctx(), e.fetch), file, has(a, "--dry-run"));
     const body = { anonymousId: need(a, 2, PROFILE_USE), accountId: need(a, 3, PROFILE_USE) };
     return client(e.ctx(), e.fetch).edge("POST", "v1/alias", { body });
   }

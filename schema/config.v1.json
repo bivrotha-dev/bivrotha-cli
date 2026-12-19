@@ -851,13 +851,22 @@
         },
         "limits": {
           "type": "object",
+          "description": "Per-method link limits (keys per profile), and account_id_per_property_id: how many different accounts one anonymous id may be seen with (1 to 20) before it is a shared device; set it to the SDK's maxAccountsPerDevice.",
           "propertyNames": {
             "enum": [
               "network_handoff",
               "contact_token",
               "account_id",
-              "property_id"
+              "property_id",
+              "account_id_per_property_id"
             ]
+          },
+          "properties": {
+            "account_id_per_property_id": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            }
           },
           "additionalProperties": {
             "type": "integer",
