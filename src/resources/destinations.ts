@@ -12,4 +12,10 @@ export const resource: Resource = {
   getById: true,
   update: "PUT",
   actions: { test: ["POST", "test"] },
+  // CS-65: `test <id> [--subject s] [--data '{"event":{"name":"purchase","attributes":{...}}}']`
+  actionBody: ["test"],
+  actionFlags: { test: { "--subject": "subject" } },
+  note:
+    "test <id> sends one event: synthetic by default (personal data in a --data sample is redacted); " +
+    "--subject <subject> sends that person's latest event (--data '{\"event\":{\"name\":...}}' picks the name) only if they consent to the destination's purpose (409 consent_required otherwise)",
 };

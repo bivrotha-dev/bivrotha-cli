@@ -26,7 +26,7 @@ export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)
 export const schema = {
   type: "array",
   description:
-    "The event policy of one property (EV-5, EV-13): PUT /events/policy?propertyId= replaces it. Omitted fields take the API defaults (warn, flag, v1, 1800 s session timeout, no rules).",
+    "The event policy of one property (EV-5, EV-13): PUT /events/policy?propertyId= replaces it. Omitted fields take the API defaults (warn, redact, v1, 1800 s session timeout, no rules).",
   items: {
     type: "object",
     anyOf: [
@@ -51,6 +51,8 @@ export const schema = {
       },
       piiMode: {
         enum: ["off", "flag", "redact", "block"],
+        description:
+          "Whether personal data in attributes is flagged, redacted or refused. New properties start on redact (email, phone, card, IP address, IBAN, national id, API key or token, address and name fields); a property that existed before keeps flag (CS-60).",
       },
       vocabulary: {
         const: "v1",
