@@ -6,7 +6,8 @@ import type { Env } from "./env.ts";
 
 const USE = `bivrotha search <subject> --query <text> [--catalog <name> | --slot <slot>] [--search-id id]
   [--offset n] [--limit n] [--weight 0..1] [--purpose p] [--body file.json]
-  Recommends for a search (POST /v1/recommend with query): the catalog rows whose title, brand or
+  The CLI form of recommend --query; the catalog defaults to "default". --limit is 1..100 (up to
+  1000 with candidateIds or candidates in --body). Recommends for a search (POST /v1/recommend with query): the catalog rows whose title, brand or
   category match the text, ordered by text relevance blended with the person's taste. --weight is
   personalWeight (default 0.5). With candidateIds in --body it re-ranks your own hits instead and
   damps taste that does not fit the query. --offset pages (0..900). Token matching only: no typo
@@ -32,7 +33,8 @@ export function searchBody(e: Env): Record<string, unknown> {
   if (w !== undefined && !(Number(w) >= 0 && Number(w) <= 1)) throw usage("--weight is 0..1");
   const opt = (k: string, v: unknown) => (v === undefined ? {} : { [k]: v });
   const offset = intFlag(e, "--offset", 0, 900);
-  const limit = intFlag(e, "--limit", 1, 1000);
+  const hasCandidates = Boolean(extra.candidateIds || extra.candidates);
+  const limit = intFlag(e, "--limit", 1, hasCandidates ? 1000 : 100);
   return {
     ...extra,
     subject: need(a, 1, USE),
@@ -55,9 +57,6 @@ export const command: Command = {
   run(e) {
     if (has(e.args, "--help")) return USE;
     const body = searchBody(e);
-    if (!body.slot && !body.catalog && !body.candidateIds && !body.candidates) {
-      throw usage(USE);
-    }
     return client(e.ctx(), e.fetch).edge("POST", "v1/recommend", { body });
   },
 };
