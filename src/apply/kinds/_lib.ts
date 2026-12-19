@@ -229,7 +229,13 @@ export function flagGuardrailError(r: Record<string, unknown>): string | null {
   return null;
 }
 
-export const FLAG_DEFAULTS = { variants: [], audience: null, rollout_pct: 100 };
+export const FLAG_DEFAULTS = {
+  variants: [],
+  audience: null,
+  rollout_pct: 100,
+  purpose: "personalization",
+  bucket_by: "subject",
+};
 /** Server-managed flag fields; listed back but never written. */
 export const FLAG_READ_ONLY = ["killed_at", "kill_reason", "guardrails_since", "guardrail_result"];
 export const flagBody = (d: Item) => ({

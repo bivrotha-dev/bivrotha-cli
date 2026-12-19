@@ -54,7 +54,8 @@ function flagLine(f: Row): string {
   const guard = g ? `${g} guardrails${res?.breached ? " BREACHED" : ""}` : "unguarded";
   const type = String(f.type ?? "string");
   const share = `${String(f.rollout_pct)}%`;
-  return `${String(f.key)}\t${state}\t${type}\t${rules} rules\t${share}\t${guard}\t${variants}`;
+  const purpose = String(f.purpose ?? "personalization");
+  return `${String(f.key)}\t${state}\t${purpose}\t${type}\t${rules} rules\t${share}\t${guard}\t${variants}`;
 }
 
 function resultText(r: Row): string {

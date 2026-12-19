@@ -6,7 +6,7 @@ import { run } from "../cli.ts";
 import { splitFiles } from "../commands/config.ts";
 import { applyChanges, planAgainstLive, sensitive } from "./client.ts";
 import { adoptYaml, checkSavedPlan, formatMarkdown, savedPlanArgs, targeted } from "./command.ts";
-import { flagBody, flagGuardrailError, KINDS } from "./kinds.ts";
+import { adapter, flagBody, flagGuardrailError, KINDS } from "./kinds.ts";
 import {
   checkSecrets,
   expandGlob,
@@ -568,6 +568,31 @@ describe("flag rollout guardrails in config (FLG-7)", () => {
     expect(b).toMatchObject({ key: "f", guardrails: ok.guardrails, guardrail_baseline_days: 7 });
     expect(b).not.toHaveProperty("guardrail_result");
     expect(b).not.toHaveProperty("killed_at");
+  });
+
+  it("writes purpose and bucket_by, defaulting them, and refuses a necessary flag that targets (AJ-67, AJ-68)", () => {
+    expect(flagBody({ name: "f" } as never)).toMatchObject({
+      purpose: "personalization",
+      bucket_by: "subject",
+    });
+    expect(
+      flagBody({ name: "f", purpose: "necessary", bucket_by: "first_seen_id" } as never),
+    ).toMatchObject({ purpose: "necessary", bucket_by: "first_seen_id" });
+    const check = adapter("flags").check as (r: never) => void;
+    const base = { name: "f", propertyId: "p", enabled: true, default_variant: "a" };
+    expect(() => check({ ...base, purpose: "necessary" } as never)).not.toThrow();
+    expect(() => check({ ...base, purpose: "operational" } as never)).toThrow(/purpose/);
+    expect(() => check({ ...base, purpose: "necessary", audience: "a1" } as never)).toThrow(
+      /necessary flag cannot target/,
+    );
+    const rule = (attr: string) => [{ conditions: [{ attr, op: "eq", value: 1 }], variant: "a" }];
+    for (const attr of ["audience", "trait.predicted.churn", "preference.tier"])
+      expect(() => check({ ...base, purpose: "necessary", rules: rule(attr) } as never)).toThrow(
+        /necessary flag cannot target/,
+      );
+    expect(() =>
+      check({ ...base, purpose: "necessary", rules: rule("trait.plan") } as never),
+    ).not.toThrow();
   });
 });
 
