@@ -12,9 +12,12 @@ export const resource: Resource = {
   getById: true,
   update: "PATCH",
   orgBody: true,
+  actionBody: ["share"],
   actions: { run: ["GET", "run"], share: ["POST", "share"], unshare: ["DELETE", "share"] },
   actionFlags: { run: { "--format": "format" } },
   note:
     "saved analytics reports. run <id> [--format csv] runs one now and delivers nothing; " +
-    "share <id> makes a read-only link (the token is shown once); unshare <id> revokes it",
+    "share <id> [--data '{\"expiresInDays\":7,\"passcode\":\"...\"}'] makes a read-only link " +
+    "that expires (90 days by default; the token is shown once; needs data.export); " +
+    "unshare <id> revokes it; `shares list` shows every link of the org",
 };
