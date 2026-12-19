@@ -17,13 +17,38 @@ export function findResource(name: string): Resource | undefined {
 
 /** --data '<json>' | --data @file | --file file(.json|.yaml), plus --name shortcut. */
 /** REC-3: open a replace session, PUT the items in chunks of 1000, commit; abort on any failure. */
+/** Items of --file: a JSON array, or one JSON object per line for .ndjson/.jsonl. */
+function readItems(f: string): unknown[] {
+  const t = readFileSync(f, "utf8");
+  const items: unknown = /\.(ndjson|jsonl)$/.test(f)
+    ? t
+        .split("\n")
+        .filter((l) => l.trim())
+        .map((l) => JSON.parse(l))
+    : JSON.parse(t);
+  if (!Array.isArray(items) || items.length === 0)
+    throw new CliError("--file must hold a non-empty JSON array or ndjson file", EXIT.USAGE);
+  return items;
+}
+
+/** `catalog-items create|update --file items.ndjson`: upserts the file's items, 1000 a call. */
+async function upsertFile(c: Client, f: string, catalog: string): Promise<unknown> {
+  const items = readItems(f);
+  let upserted = 0;
+  for (let i = 0; i < items.length; i += 1000) {
+    const r = (await c.mgmt("PUT", "catalogs/items", {
+      body: { catalog, mode: "upsert", items: items.slice(i, i + 1000) },
+    })) as { upserted?: number };
+    upserted += r?.upserted ?? 0;
+  }
+  return { catalog, upserted };
+}
+
 async function replaceCatalog(c: Client, a: Args, catalog: string): Promise<unknown> {
   const f = str(a, "--file");
   if (!f)
     throw usage("bivrotha catalog-items replace --catalog <name> --file items.json (a JSON array)");
-  const items = JSON.parse(readFileSync(f, "utf8")) as unknown;
-  if (!Array.isArray(items) || items.length === 0)
-    throw new CliError("--file must hold a non-empty JSON array", EXIT.USAGE);
+  const items = readItems(f);
   const { replaceId } = (await c.mgmt("POST", "catalogs/items/replace", { body: { catalog } })) as {
     replaceId: string;
   };
@@ -142,6 +167,14 @@ export async function runResource(
   const wrap = (body: Record<string, unknown>) => (r.bulk ? { ...fq, [r.bulk]: [body] } : body);
   if (r.path === "catalogs/items" && verb === "replace")
     return replaceCatalog(c, a, fq.catalog ?? "default");
+  const file = str(a, "--file");
+  if (
+    r.path === "catalogs/items" &&
+    (verb === "create" || verb === "update") &&
+    file &&
+    /\.(ndjson|jsonl)$/.test(file)
+  )
+    return upsertFile(c, file, fq.catalog ?? "default");
   const action = r.actions?.[verb];
   if (action) {
     const id = need(a, 2, `bivrotha ${r.name} ${verb} <id>`);

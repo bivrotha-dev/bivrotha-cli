@@ -12,10 +12,11 @@ export const resource: Resource = {
   getQuery: true,
   create: "PUT",
   update: "PUT-collection",
-  flagQuery: { "--catalog": "catalog", "--cursor": "cursor", "--limit": "limit" },
+  flagQuery: { "--catalog": "catalog", "--cursor": "cursor", "--limit": "limit", "--fields": "fields" },
   bulk: "items",
   note:
     "--catalog <name> (default `default`); create/update upsert one item " +
     '(--data \'{"id":..,"title":..}\'); list pages with --cursor; ' +
+    "--fields vector also returns each item's vector; create/update --file items.ndjson upserts a file of items (one JSON object per line, 1000 a call); " +
     "replace --file items.json swaps the whole catalog (replace session: nothing is deleted until commit)",
 };

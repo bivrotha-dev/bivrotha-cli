@@ -21,12 +21,16 @@ export const kind = {
       description: d.description ?? "",
       ...(d.vector ? { vector: d.vector } : {}),
     })),
-  update: async (ctx, d) =>
-    void (await ctx.call("PUT", "catalogs", {
+  // PUT without `vector` keeps the declaration, so a vector removed from config is a DELETE of
+  // the declaration and its vectors (the items stay); dropping it from config is the same as asking.
+  update: async (ctx, d, live) => {
+    await ctx.call("PUT", "catalogs", {
       name: d.name,
       description: d.description ?? "",
       ...(d.vector ? { vector: d.vector } : {}),
-    })),
+    });
+    if (!d.vector && live.vector) await ctx.call("DELETE", `catalogs/vectors?name=${enc(d.name)}`);
+  },
   remove: async (ctx, l) => void (await ctx.call("DELETE", `catalogs?name=${enc(l.name)}`)),
 } satisfies Adapter;
 
