@@ -85,10 +85,17 @@ export async function webhooks(e: Env): Promise<unknown> {
   }
   if (sub === "replay") {
     const use =
-      "bivrotha webhooks replay <webhookId> --since <time> [--until <time>] [--types a,b.*] [--status dead|failed|all]";
+      "bivrotha webhooks replay <webhookId> (--since <time> [--until <time>] [--types a,b.*] [--status dead|failed|all] | --after-seq <n> [--limit <n>])";
     const id = need(a, 2, use);
     const since = str(a, "--since");
-    if (!since) throw usage(use);
+    const afterSeq = str(a, "--after-seq");
+    if (!since === !afterSeq) throw usage(use);
+    if (afterSeq) {
+      const limit = str(a, "--limit");
+      return client(e.ctx(), e.fetch).mgmt("POST", `webhooks/${encodeURIComponent(id)}/replay`, {
+        body: { afterSeq: Number(afterSeq), ...(limit && { limit: Number(limit) }) },
+      });
+    }
     const until = str(a, "--until");
     const types = str(a, "--types");
     const status = str(a, "--status");
@@ -466,7 +473,7 @@ bivrotha webhooks relay create [--hours 24] | list | delete <relayId>
 bivrotha webhooks event-types                    every event type a webhook can receive
 bivrotha webhooks sample <type> [--secret s]     a signed sample request of one type
 bivrotha webhooks redeliver <webhookId> <deliveryId>   send one delivery again (same delivery id)
-bivrotha webhooks replay <webhookId> --since <time> [--until <time>] [--types a,b.*] [--status dead|failed|all]
+bivrotha webhooks replay <webhookId> (--since <time> [--until <time>] [--types a,b.*] [--status dead|failed|all] | --after-seq <n> [--limit <n>])
   Secret may come from BIVROTHA_WEBHOOK_SECRET.`,
   },
   complete: {

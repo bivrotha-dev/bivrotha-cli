@@ -9,12 +9,15 @@ import { instant } from "./lookup.ts";
 const REQUESTS_USE = `bivrotha requests get <requestId>
 bivrotha requests list [--status error|ok] [--source api|edge] [--since 1h] [--limit 50]`;
 
-const AUDIT_USE = `bivrotha audit list [--actor a] [--action x] [--target t] [--since 24h] [--until iso] [--limit n] [--cursor seq] [--all]
+const AUDIT_USE = `bivrotha audit list [--log admin|data] [--actor a] [--actor-type t] [--token-id id] [--request-id id] [--subject id] [--action x] [--target t] [--since 24h] [--until iso] [--limit n] [--cursor seq] [--all]
 bivrotha audit tail [--actor a] [--action x] [--interval 2]
 bivrotha audit export [--from 30d] [--to iso] [--out audit.ndjson]`;
 
 const AUDIT_HELP = `${AUDIT_USE}
   list: the org's audit log, oldest first; --action takes an exact action or a prefix ending in "." (key.).
+    --log data lists reads and decisions by the engine (who read which profile); --subject takes any
+    subject id (email:a@b.co, account:42) and is hashed for you, the log never keeps it. --actor-type is
+    user, service_account, agent, key, visitor, operator or system.
   tail: polls every 2 s and prints new rows; Ctrl-C to stop.
   export: tamper-evident NDJSON (one entry per line, then a chain_proof line) of the entries from --from
     up to (not including) --to. Without --out it goes to stdout.`;
@@ -90,7 +93,20 @@ const when = (a: Env["args"], flag: string): string | undefined => {
 };
 
 const auditFilters = (a: Env["args"]) => ({
+  log: oneOf(a, "--log", ["admin", "data"]),
   actor: str(a, "--actor"),
+  actorType: oneOf(a, "--actor-type", [
+    "user",
+    "service_account",
+    "agent",
+    "key",
+    "visitor",
+    "operator",
+    "system",
+  ]),
+  tokenId: str(a, "--token-id"),
+  requestId: str(a, "--request-id"),
+  subject: str(a, "--subject"),
   action: str(a, "--action"),
   target: str(a, "--target"),
 });
