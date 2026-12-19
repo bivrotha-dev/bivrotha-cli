@@ -15,7 +15,8 @@
   "files": [
     "dist",
     "action",
-    "schema"
+    "schema",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
