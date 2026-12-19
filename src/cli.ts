@@ -9,7 +9,7 @@ import { type Ctx, configDir, osSecrets, readConfig, resolveCtx, type Secrets } 
 import { FLAGS_HELP } from "./flags.ts";
 import { client, type Fetch } from "./http.ts";
 import { COMMANDS, updateNotice, VERSION } from "./meta.ts";
-import { outputMode, render } from "./output.ts";
+import { isDryRun, outputMode, render, renderDryRun } from "./output.ts";
 import { findResource, RESOURCES, runResource } from "./resources.ts";
 
 export type { IO };
@@ -190,7 +190,7 @@ Tools
   api <METHOD> /path, webhooks listen|verify|sign|trigger, completion bash|zsh|fish, version
 
 Global flags
-  --json, --output table|json|yaml|csv, --quiet, --no-color, --profile p, --env name,
+  --json, --output table|json|yaml|csv, --quiet, --no-color, --dry-run, --profile p, --env name,
   --org id, --property id, --token t, --api url, --edge url, --help, --version
   Lists: --all (every page, following nextCursor), --sort, --limit, --cursor, --search
 
@@ -300,7 +300,10 @@ export async function run(argv: string[], io: IO, deps: Deps = {}): Promise<numb
     const res = await dispatch(e);
     if (typeof res === "number") code = res;
     else {
-      if (res !== undefined && !quiet) io.out(render(res, outputMode(a)));
+      if (res !== undefined && !quiet) {
+        const mode = outputMode(a);
+        io.out(mode === "table" && isDryRun(res) ? renderDryRun(res) : render(res, mode));
+      }
       code = EXIT.OK;
     }
   } catch (err) {

@@ -116,3 +116,56 @@ export function painter(a: Args, env: Record<string, string | undefined>, tty: b
   const c = (code: number) => (s: string) => (on ? `\u001b[${code}m${s}\u001b[0m` : s);
   return { red: c(31), green: c(32), yellow: c(33), dim: c(2), bold: c(1) };
 }
+
+/** The answer of a write sent with `--dry-run` (DryRunResult, DX-86). */
+export interface DryRunBody {
+  dryRun: true;
+  status: number;
+  resource: unknown;
+  diff: { path: string; before: unknown; after: unknown }[] | null;
+  requires: {
+    permission?: string | null;
+    feature?: string | null;
+    requiredPlan?: string | null;
+    planOk?: boolean;
+    approval?: { kind: string; name: string; satisfied: boolean } | null;
+    confirmEnvironment?: string | null;
+  };
+  events: string[];
+}
+
+export const isDryRun = (v: unknown): v is DryRunBody => {
+  const o = v as Partial<DryRunBody> | null;
+  return (
+    !!o && typeof o === "object" && o.dryRun === true && !!o.requires && Array.isArray(o.events)
+  );
+};
+
+const show = (v: unknown): string => JSON.stringify(v ?? null);
+
+/** What a dry run would do, for a person: the field diff, what the call needs, the audit events. */
+export function renderDryRun(r: DryRunBody): string {
+  const out = [`dry run: nothing was changed (the real call answers ${r.status})`];
+  if (r.diff === null) out.push("diff: this route cannot show one");
+  else if (!r.diff.length) out.push("diff: no field changes");
+  else {
+    out.push("diff:");
+    for (const d of r.diff)
+      out.push(`  ${d.path || "(value)"}: ${show(d.before)} -> ${show(d.after)}`);
+  }
+  const q = r.requires;
+  if (q.permission) out.push(`requires permission: ${q.permission}`);
+  if (q.feature) {
+    const lacks = q.planOk ? "" : " (the org's plan lacks it)";
+    out.push(`requires plan: ${q.requiredPlan} for ${q.feature}${lacks}`);
+  }
+  if (q.approval)
+    out.push(
+      `requires approval of ${q.approval.kind} "${q.approval.name}": ` +
+        (q.approval.satisfied ? "met" : "NOT met (send x-config-approval)"),
+    );
+  if (q.confirmEnvironment)
+    out.push(`requires x-confirm-environment: ${q.confirmEnvironment} (a prod property)`);
+  if (r.events.length) out.push(`audit events: ${r.events.join(", ")}`);
+  return `${out.join("\n")}\n`;
+}

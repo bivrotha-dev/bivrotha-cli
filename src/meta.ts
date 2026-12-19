@@ -44,6 +44,7 @@ const GLOBAL_FLAGS = [
   "--output",
   "--quiet",
   "--no-color",
+  "--dry-run",
   "--token",
   "--profile",
   "--env",
