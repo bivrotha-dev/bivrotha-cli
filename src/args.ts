@@ -71,6 +71,7 @@ const VALUED = new Set([
   "--timeout",
   "--include",
   "--source",
+  "--trace-id",
   "--receipt",
   "--catalog",
   "--check",
