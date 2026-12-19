@@ -8,6 +8,7 @@ analytics, manage every resource, and keep configuration in git (`plan`, `apply`
 npm install -g @bivrotha/cli
 bivrotha login
 bivrotha init          # in your app's directory: property, key, env file, SDK, snippet, test event
+bivrotha sdks          # which SDKs are published, and the install command that works today (no login)
 bivrotha doctor        # token, org, property, domain, key, clock, event round trip, profile read, known issues
 ```
 
