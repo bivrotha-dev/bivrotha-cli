@@ -45,15 +45,15 @@ const pct = (v: unknown) => (typeof v === "number" ? `${(v * 100).toFixed(2)}%` 
 
 function flagLine(f: Row): string {
   const rules = Array.isArray(f.rules) ? f.rules.length : 0;
-  const state = f.killed_at ? "KILLED" : f.enabled ? "on" : "off";
+  const state = f.killedAt ? "KILLED" : f.enabled ? "on" : "off";
   const variants = Array.isArray(f.variants)
     ? (f.variants as Row[]).map((v) => `${String(v.key)}:${String(v.weight)}`).join(" ")
     : "";
   const g = Array.isArray(f.guardrails) ? f.guardrails.length : 0;
-  const res = f.guardrail_result as Row | null | undefined;
+  const res = f.guardrailResult as Row | null | undefined;
   const guard = g ? `${g} guardrails${res?.breached ? " BREACHED" : ""}` : "unguarded";
   const type = String(f.type ?? "string");
-  const share = `${String(f.rollout_pct)}%`;
+  const share = `${String(f.rolloutPct)}%`;
   const purpose = String(f.purpose ?? "personalization");
   return `${String(f.key)}\t${state}\t${purpose}\t${type}\t${rules} rules\t${share}\t${guard}\t${variants}`;
 }
@@ -61,19 +61,19 @@ function flagLine(f: Row): string {
 function resultText(r: Row): string {
   const lines = [
     `decision: ${String(r.decision)}${r.winner ? ` (winner ${String(r.winner)})` : ""}`,
-    `progress: ${pct(r.progress)} of ${String(r.sample_size_per_variant ?? "-")} per variant`,
+    `progress: ${pct(r.progress)} of ${String(r.sampleSizePerVariant ?? "-")} per variant`,
     "variant\texposed\tconverted\trate\tlift\tp-value\tsignificant",
     ...((r.variants as Row[] | undefined) ?? []).map(
       (v) =>
         `${String(v.variant)}\t${String(v.exposed)}\t${String(v.converted)}\t${pct(v.rate)}\t${pct(v.lift)}\t${
-          typeof v.p_value === "number" ? v.p_value.toFixed(4) : "-"
+          typeof v.pValue === "number" ? v.pValue.toFixed(4) : "-"
         }\t${v.significant ? "yes" : "no"}`,
     ),
     ...((r.variants as Row[] | undefined) ?? []).flatMap((v) =>
-      ((v.revenue_by_currency as Row[] | undefined) ?? []).map(
+      ((v.revenueByCurrency as Row[] | undefined) ?? []).map(
         (m) =>
           `revenue ${String(v.variant)} ${String(m.currency)}: ${String(m.total)} total, ${Number(
-            m.per_exposed,
+            m.perExposed,
           ).toFixed(2)} per exposed, lift ${pct(m.lift)}`,
       ),
     ),
@@ -112,16 +112,15 @@ export async function runFlags(
     }
     if (sub === "get") {
       const key = need(pos[0], "bivrotha flags get <key> --property <id>");
-      const f = (((await call(a, "GET", p())) as Row[] | null) ?? []).find((x) => x.key === key);
-      if (!f) throw new Error(`flag ${key} not found`);
-      print(f);
+      const id = enc(need(prop, "bivrotha flags get <key> --property <id>"));
+      print(await call(a, "GET", `flags/${enc(key)}?propertyId=${id}`));
       return 0;
     }
     if (sub === "kill") {
       const key = need(pos[0], "bivrotha flags kill <key> --property <id> --reason <text>");
       const reason = need(opt(args, "--reason"), "bivrotha flags kill <key> --reason <text>");
       const id = enc(need(prop, "bivrotha flags kill <key> --property <id>"));
-      print(await call(a, "POST", `flags/kill?propertyId=${id}&key=${enc(key)}`, { reason }));
+      print(await call(a, "POST", `flags/${enc(key)}/kill?propertyId=${id}`, { reason }));
       return 0;
     }
   } else {

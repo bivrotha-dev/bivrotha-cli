@@ -62,6 +62,21 @@ export async function webhooks(e: Env): Promise<unknown> {
       summary: `${t.summary}${old(t)}`,
     }));
   }
+  if (sub === "events") {
+    // the management events a subscription can name (AJ-76); --output json|yaml adds the descriptions
+    const r = (await client(e.ctx(), e.fetch).mgmt("GET", "webhooks/events")) as {
+      items?: MgmtEvent[];
+    };
+    const items = r.items ?? [];
+    const mode = explicitMode(a);
+    if (mode && mode !== "table") return items;
+    return items.map((t) => ({
+      type: t.type,
+      automatic: t.automatic ? "yes" : "",
+      detail: t.detail.join(", "),
+      summary: t.summary,
+    }));
+  }
   if (sub === "sample") {
     const type = need(a, 2, "bivrotha webhooks sample <type> [--secret s]");
     const items = await eventTypes(e);
@@ -170,6 +185,7 @@ const SUBCOMMANDS = [
   "trigger",
   "relay",
   "event-types",
+  "events",
   "sample",
   "redeliver",
   "rotate-secret",
@@ -179,6 +195,13 @@ const USAGE = `bivrotha webhooks ${SUBCOMMANDS.join("|")}`;
 
 /** The secret `webhooks sample` signs with when none is given; printed with the sample. */
 export const SAMPLE_SECRET = "whsec_sample";
+
+interface MgmtEvent {
+  type: string;
+  summary: string;
+  detail: string[];
+  automatic: boolean;
+}
 
 interface EventType {
   type: string;

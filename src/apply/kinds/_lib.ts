@@ -245,7 +245,7 @@ export const flagBody = (d: Item) => ({
 });
 export const flagWrite = async (ctx: Ctx, d: Item) => {
   const h = ctx.confirmEnv ? { "x-confirm-environment": ctx.confirmEnv } : undefined;
-  await ctx.call("PUT", `flags?propertyId=${enc(pid(ctx, d))}`, flagBody(d), h);
+  await ctx.call("PUT", `flags/${enc(String(d.name))}?propertyId=${enc(pid(ctx, d))}`, flagBody(d), h);
 };
 
 export const journeyWrite = async (ctx: Ctx, id: string, d: Item, l?: Item) => {

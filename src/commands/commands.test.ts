@@ -1203,7 +1203,7 @@ describe("promote over the kind adapters (DX-66)", () => {
       if (path === "config/policy")
         return ok({ requireApproval: st.requireApproval, sensitiveKinds: ["consent"] });
       if (path === "flags" && m === "GET") return ok(st.flags[p] ?? []);
-      if (path === "flags") {
+      if (path.startsWith("flags/")) {
         st.flags[p] = [...(st.flags[p] ?? []).filter((f) => f.key !== b.key), b];
         return ok(b);
       }
@@ -1284,7 +1284,7 @@ describe("promote over the kind adapters (DX-66)", () => {
     expect(f.st.flags[PROD]?.some((x) => x.key === "only_prod")).toBe(true);
     expect(f.log.some((l) => l.startsWith("DELETE"))).toBe(false);
     expect(f.st.consent[PROD]?.[0]).toMatchObject({ region: "EU", mode: "opt_in" });
-    expect(f.headers["PUT flags"]?.["x-confirm-environment"]).toBe("prod");
+    expect(f.headers["PUT flags/checkout_v2"]?.["x-confirm-environment"]).toBe("prod");
     const again = await promote(f, "--dry-run");
     expect(again.text).toMatch(/Promote dev -> prod: 0 change\(s\)/);
   });
