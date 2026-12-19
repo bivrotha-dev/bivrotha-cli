@@ -1,4 +1,7 @@
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { EXIT } from "./args.ts";
+import { COMMAND_HELP, HELP } from "./cli.ts";
 import {
   emitAugment,
   emitFlags,
@@ -254,5 +257,51 @@ declare module "@bivrotha/sdk" {
       { key: "beta", variants: [], defaultVariant: "off" },
     ]);
     expect(emitFlags([], [])).toContain("export type FlagKey = never;");
+  });
+});
+
+describe("exit codes are one table everywhere (DX-8)", () => {
+  const codes = Object.values(EXIT);
+  type Change = { page: string; find: string; replace: string };
+
+  /** The docs page after this package's edit list, which tools/docs-apply.mjs folds in at wave close. */
+  const page = async (): Promise<string> => {
+    let text = readFileSync("../../docs/config-as-code.md", "utf8");
+    const list = "../../docs/_changes/dx-p21.md";
+    if (existsSync(list)) {
+      // @ts-expect-error a plain .mjs of the monorepo, outside this package
+      const { parseChanges } = await import("../../../tools/docs-apply.mjs");
+      const changes = parseChanges(readFileSync(list, "utf8"), list) as Change[];
+      for (const c of changes)
+        if (c.page === "config-as-code.md") text = text.replace(c.find, c.replace);
+    }
+    return text;
+  };
+
+  /** Every number written right before "approval needed". */
+  const approvalNumbers = (t: string) =>
+    [...t.matchAll(/(\d)\s*[|:,]?\s*\|?\s*approval needed/gi)].map((m) => Number(m[1]));
+  const onlySeven = (t: string) => {
+    const n = approvalNumbers(t);
+    expect(n.length).toBeGreaterThan(0);
+    expect(n.every((x) => x === EXIT.APPROVAL)).toBe(true);
+  };
+
+  it("names approval next to 7, and no other number, in the help texts", () => {
+    onlySeven(HELP);
+    onlySeven(COMMAND_HELP.apply ?? "");
+    expect(COMMAND_HELP.apply).toContain("Exit 7: approval needed");
+  });
+
+  it("the top-level help lists every code", () => {
+    const from = HELP.slice(HELP.indexOf("Exit codes"));
+    for (const c of codes) expect(from, `code ${c}`).toMatch(new RegExp(`\\b${c} `));
+  });
+
+  it("README and the config-as-code page have the table with every code, approval at 7", async () => {
+    for (const t of [readFileSync("README.md", "utf8"), await page()]) {
+      for (const c of codes) expect(t, `code ${c}`).toMatch(new RegExp(`\\|\\s*${c}\\s*\\|`));
+      onlySeven(t);
+    }
   });
 });

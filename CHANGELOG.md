@@ -6,6 +6,18 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Resources `webhook-endpoints` (`webhooks create|list|get|update|delete|test|deliveries|event-names`),
+  `service-accounts` (`token <id> --name ci --expires-days 30`), `roles`, `hostnames` (`verify`),
+  `alert-channels` (`deliveries`), `monitors` (`alerts`), `reports` (`run`, `share`, `unshare`),
+  `dashboards` (`share`, `unshare`), and the read-only `usage` and `data-health`.
+- `requests get <requestId>` (exit 4 when unknown) and `requests list [--status] [--source] [--since]
+  [--limit]`; `audit list`, `audit tail` (polls every 2 s) and `audit export --from --to --out`
+  (NDJSON with a chain proof).
+- Windows: tokens are encrypted with DPAPI in `%APPDATA%\bivrotha\credentials.dpapi.json`; a plain
+  `credentials.json` and `~/.config/bivrotha` are migrated on the first run. `whoami` shows
+  `tokenStore` and `configDir`; `doctor` has a `storage` check that warns about a plain-file token.
+- `BIVROTHA_API_TOKEN` is read as a deprecated alias of `BIVROTHA_TOKEN` by every command and by the
+  MCP server (order: `BIVROTHA_TOKEN`, `BIVROTHA_API_TOKEN`, `NET_API_TOKEN`), with a warning on stderr.
 - `generate --live`: read the tracking plan from the registry with the stored login, org and
   `--property` / `--env`; the schema directory is optional with it.
 - `generate --format ts-augment` (also `--format ts --augment`): `bivrotha-events.d.ts` with the
@@ -38,6 +50,15 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 - `promote` copies the property-scoped kinds (eventPolicy, sdkConfig, consent, flags); the org-wide kinds it listed
   before are shared by every property, so they are reported and not copied.
 - `catalog-feeds update <id>` now sends PATCH: the feed keeps its id and hook token. `catalogFeeds` in a config file updates in place (a changed `url` is still a new feed) and takes `fieldMap` and delta urls (`{lastRunAt}`).
+
+### Fixed
+
+- `apply --help` said "Exit 3: approval needed"; the code is 7. A test builds the exit-code table from
+  `EXIT` and checks the help, the README and the config-as-code page against it.
+- `action/action.yml` (schema check) pasted its inputs into the shell; they now go through `env:`.
+  The action is deprecated: use `bivrotha-dev/bivrotha-action` with `mode: schema-check`. The `action`
+  folder leaves the package in the next minor.
+- `catalog-feeds run <id> --full true` ignored the value of `--full`.
 
 ## [0.4.0] - 2026-12-18
 

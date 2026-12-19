@@ -439,11 +439,26 @@ async function listenRelay(e: Env, secret: string | undefined): Promise<number> 
   });
 }
 
+/** Subcommands that manage the org's webhook endpoints: the `webhook-endpoints` resource handles them. */
+const ENDPOINT_VERBS = new Set([
+  "create",
+  "list",
+  "get",
+  "update",
+  "delete",
+  "deliveries",
+  "test",
+  "event-names",
+]);
+
 export const command: Command = {
   names: ["webhooks", "webhook"],
+  when: (a) => !ENDPOINT_VERBS.has(a.pos[1] ?? ""),
   run: webhooks,
   help: {
-    webhooks: `bivrotha webhooks listen [--port 8788] [--forward-to http://localhost:3000/hook] [--secret s]
+    webhooks: `bivrotha webhooks list|get|create|update|delete|test|deliveries ...   the org's endpoints (webhook-endpoints)
+bivrotha webhooks event-names --names current|legacy   switch the audience event names of every endpoint
+bivrotha webhooks listen [--port 8788] [--forward-to http://localhost:3000/hook] [--secret s]
 bivrotha webhooks verify --secret s --signature 't=..,v1=..' --file body.json [--tolerance 300]
 bivrotha webhooks sign --secret s --file body.json
 bivrotha webhooks trigger <url> --secret s [--event name] [--data '{...}']
@@ -454,5 +469,7 @@ bivrotha webhooks redeliver <webhookId> <deliveryId>   send one delivery again (
 bivrotha webhooks replay <webhookId> --since <time> [--until <time>] [--types a,b.*] [--status dead|failed|all]
   Secret may come from BIVROTHA_WEBHOOK_SECRET.`,
   },
-  complete: { webhooks: SUBCOMMANDS },
+  complete: {
+    webhooks: [...SUBCOMMANDS, "list", "get", "create", "update", "delete", "test", "deliveries"],
+  },
 };

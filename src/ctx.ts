@@ -1,5 +1,13 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir, platform } from "node:os";
 import { join } from "node:path";
 import { type Args, CliError, EXIT, str } from "./args.ts";
@@ -31,10 +39,27 @@ export interface Secrets {
 
 const SERVICE = "bivrotha-cli";
 
-export function configDir(env: Record<string, string | undefined>): string {
+/**
+ * Windows keeps its config under %APPDATA%\\bivrotha; a profile saved by an older CLI in
+ * ~/.config/bivrotha is moved there once, so existing logins survive.
+ */
+export function configDir(
+  env: Record<string, string | undefined>,
+  plat: string = platform(),
+): string {
   if (env.BIVROTHA_CONFIG_DIR) return env.BIVROTHA_CONFIG_DIR;
-  const base = env.XDG_CONFIG_HOME || join(env.HOME || homedir(), ".config");
-  return join(base, "bivrotha");
+  const legacy = join(env.XDG_CONFIG_HOME || join(env.HOME || homedir(), ".config"), "bivrotha");
+  if (plat !== "win32" || env.XDG_CONFIG_HOME || !env.APPDATA) return legacy;
+  const dir = join(env.APPDATA, "bivrotha");
+  if (!existsSync(dir) && existsSync(legacy)) {
+    mkdirSync(env.APPDATA, { recursive: true });
+    try {
+      renameSync(legacy, dir);
+    } catch {
+      return legacy; // locked or on another drive: keep using it, the next run tries again
+    }
+  }
+  return dir;
 }
 
 export function readConfig(dir: string): ConfigFile {
@@ -49,8 +74,8 @@ export function writeConfig(dir: string, c: ConfigFile): void {
 }
 
 /** File fallback: one JSON map, mode 0600. Used when no keychain tool is on PATH (CI, containers). */
-export function fileSecrets(dir: string): Secrets {
-  const f = join(dir, "credentials.json");
+export function fileSecrets(dir: string, name = "credentials.json"): Secrets {
+  const f = join(dir, name);
   const load = (): Record<string, string> =>
     existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as Record<string, string>) : {};
   const save = (m: Record<string, string>) => {
@@ -76,10 +101,68 @@ const ok = (cmd: string, args: string[], input?: string) => {
   return r.error || r.status !== 0 ? undefined : r.stdout;
 };
 
-/** macOS `security` or libsecret `secret-tool`; falls back to the file store. */
-export function osSecrets(dir: string): Secrets {
+/** Encrypts and decrypts one secret for the current user; undefined when it could not. */
+export interface Dpapi {
+  protect(secret: string): string | undefined;
+  unprotect(blob: string): string | undefined;
+}
+
+// The secret arrives on stdin, so it never appears in the process list.
+const PS = ["-NoProfile", "-NonInteractive", "-Command"];
+const PS_PROTECT =
+  "Add-Type -AssemblyName System.Security; $b=[Text.Encoding]::UTF8.GetBytes([Console]::In.ReadToEnd()); " +
+  "[Console]::Out.Write([Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Protect($b,$null,'CurrentUser')))";
+const PS_UNPROTECT =
+  "Add-Type -AssemblyName System.Security; $b=[Convert]::FromBase64String([Console]::In.ReadToEnd().Trim()); " +
+  "[Console]::Out.Write([Text.Encoding]::UTF8.GetString([Security.Cryptography.ProtectedData]::Unprotect($b,$null,'CurrentUser')))";
+
+/** Windows DPAPI (CurrentUser scope) through powershell.exe; no npm dependency. */
+export const powershellDpapi: Dpapi = {
+  protect: (s) => ok("powershell.exe", [...PS, PS_PROTECT], s)?.trim() || undefined,
+  unprotect: (b) => ok("powershell.exe", [...PS, PS_UNPROTECT], b),
+};
+
+/** The file store with every value encrypted: credentials.dpapi.json holds base64 DPAPI blobs. */
+export function dpapiSecrets(dir: string, p: Dpapi): Secrets {
+  const inner = fileSecrets(dir, "credentials.dpapi.json");
+  const plain = join(dir, "credentials.json");
+  // One-time migration: encrypt each entry of a plain credentials.json, then delete it.
+  if (existsSync(plain)) {
+    try {
+      const old = JSON.parse(readFileSync(plain, "utf8")) as Record<string, string>;
+      const blobs = Object.entries(old).map(([a, v]) => [a, p.protect(v)] as const);
+      if (blobs.every(([, b]) => b !== undefined)) {
+        for (const [a, b] of blobs) inner.set(a, b as string);
+        rmSync(plain, { force: true });
+      }
+    } catch {
+      // unreadable plain file: leave it, `bivrotha login` writes the encrypted store
+    }
+  }
+  return {
+    kind: `Windows DPAPI (${join(dir, "credentials.dpapi.json")})`,
+    get: (a) => {
+      const b = inner.get(a);
+      return b === undefined ? undefined : p.unprotect(b);
+    },
+    set: (a, v) => {
+      const b = p.protect(v);
+      if (b === undefined) throw new CliError("could not encrypt the token with Windows DPAPI");
+      inner.set(a, b);
+    },
+    delete: (a) => inner.delete(a),
+  };
+}
+
+/** macOS `security`, libsecret `secret-tool` or Windows DPAPI; falls back to the file store. */
+export function osSecrets(dir: string, plat: string = platform()): Secrets {
   const fallback = fileSecrets(dir);
-  if (platform() === "darwin" && ok("security", ["help"]) !== undefined)
+  if (plat === "win32") {
+    if (ok("powershell.exe", [...PS, "exit 0"]) !== undefined)
+      return dpapiSecrets(dir, powershellDpapi);
+    return { ...fallback, kind: `${fallback.kind} (not encrypted)` };
+  }
+  if (plat === "darwin" && ok("security", ["help"]) !== undefined)
     return {
       kind: "macOS keychain",
       get: (a) => ok("security", ["find-generic-password", "-s", SERVICE, "-a", a, "-w"])?.trim(),
@@ -94,7 +177,7 @@ export function osSecrets(dir: string): Secrets {
       },
       delete: (a) => void ok("security", ["delete-generic-password", "-s", SERVICE, "-a", a]),
     };
-  if (platform() === "linux" && ok("secret-tool", ["--version"]) !== undefined)
+  if (plat === "linux" && ok("secret-tool", ["--version"]) !== undefined)
     return {
       kind: "libsecret",
       get: (a) =>
@@ -120,6 +203,8 @@ export interface Ctx {
   apiUrl: string;
   edgeUrl: string;
   token?: string | undefined;
+  /** Where the token came from: "flag (--token)", "environment (NAME)" or "store" (keychain or file). */
+  tokenSource?: string | undefined;
   org?: string | undefined;
   property?: string | undefined;
   /** Edge property secret (bvk_...), for edge calls. */
@@ -143,10 +228,16 @@ export function resolveCtx(
   const v = (name: string): string | undefined => {
     const b = env[`BIVROTHA_${name}`];
     if (b) return b;
-    const legacy = name === "TOKEN" ? "NET_API_TOKEN" : `NET_${name}`;
-    const n = env[legacy];
-    if (n) warnings.push(`${legacy} is deprecated; use BIVROTHA_${name}`);
-    return n || undefined;
+    // order for the token: BIVROTHA_TOKEN, BIVROTHA_API_TOKEN, NET_API_TOKEN
+    const old = name === "TOKEN" ? ["BIVROTHA_API_TOKEN", "NET_API_TOKEN"] : [`NET_${name}`];
+    for (const legacy of old) {
+      const n = env[legacy];
+      if (n) {
+        warnings.push(`${legacy} is deprecated; use BIVROTHA_${name}`);
+        return n;
+      }
+    }
+    return undefined;
   };
   const profileName = str(a, "--profile") ?? v("PROFILE") ?? file.current ?? "default";
   const profile = file.profiles[profileName] ?? {};
@@ -169,7 +260,16 @@ export function resolveCtx(
   property ??= profile.property;
   // Only touch the keychain for a saved profile, so CI and tests never spawn keychain tools.
   const vault = file.profiles[profileName] ? secrets : undefined;
-  const token = str(a, "--token") ?? v("TOKEN") ?? vault?.get(`token:${profileName}`);
+  const given = str(a, "--token") ?? v("TOKEN");
+  const token = given ?? vault?.get(`token:${profileName}`);
+  const tokenName = ["BIVROTHA_TOKEN", "BIVROTHA_API_TOKEN", "NET_API_TOKEN"].find((n) => env[n]);
+  const tokenSource = !token
+    ? undefined
+    : str(a, "--token")
+      ? "flag (--token)"
+      : given
+        ? `environment (${tokenName})`
+        : "store";
   const apiKey = v("API_KEY") ?? (property ? vault?.get(`key:${property}`) : undefined);
   return {
     profileName,
@@ -180,6 +280,7 @@ export function resolveCtx(
       "",
     ),
     token,
+    tokenSource,
     org: str(a, "--org") ?? v("ORG") ?? profile.org,
     property,
     apiKey,

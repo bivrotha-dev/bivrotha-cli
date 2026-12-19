@@ -44,6 +44,16 @@ import { resource as aspectsResource } from "./aspects.ts";
 import { resource as labelsResource } from "./labels.ts";
 import { resource as billingIdentityResource } from "./billing-identity.ts";
 import { resource as invoicesResource } from "./invoices.ts";
+import { resource as webhookEndpointsResource } from "./webhook-endpoints.ts";
+import { resource as serviceAccountsResource } from "./service-accounts.ts";
+import { resource as rolesResource } from "./roles.ts";
+import { resource as hostnamesResource } from "./hostnames.ts";
+import { resource as alertChannelsResource } from "./alert-channels.ts";
+import { resource as monitorsResource } from "./monitors.ts";
+import { resource as reportsResource } from "./reports.ts";
+import { resource as dashboardsResource } from "./dashboards.ts";
+import { resource as usageResource } from "./usage.ts";
+import { resource as dataHealthResource } from "./data-health.ts";
 
 /** Every management resource, by `order` then file name. */
 export const RESOURCES: Resource[] = [
@@ -89,4 +99,14 @@ export const RESOURCES: Resource[] = [
   labelsResource,
   billingIdentityResource,
   invoicesResource,
+  webhookEndpointsResource,
+  serviceAccountsResource,
+  rolesResource,
+  hostnamesResource,
+  alertChannelsResource,
+  monitorsResource,
+  reportsResource,
+  dashboardsResource,
+  usageResource,
+  dataHealthResource,
 ];

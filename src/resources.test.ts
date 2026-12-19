@@ -1,5 +1,7 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseArgs } from "./args.ts";
+import { run } from "./cli.ts";
 import type { Client } from "./http.ts";
 import { RESOURCES, runResource } from "./resources.ts";
 
@@ -108,5 +110,183 @@ describe("verb coverage (CLI-4)", () => {
       query: {},
       body: { orgId: "o1", propertyId: "p1", enabled: false },
     });
+  });
+});
+
+describe("resources for webhooks, service accounts, roles, hostnames, monitors and reports (DX-63)", () => {
+  const call = async (argv: string[]) => {
+    const calls: unknown[][] = [];
+    const c = { ctx: { org: "o1" }, mgmt: async (...a: unknown[]) => calls.push(a) };
+    const r = RESOURCES.find((x) => x.name === argv[0] || x.aliases?.includes(argv[0] ?? ""));
+    await runResource(c as unknown as Client, r!, parseArgs(argv));
+    return calls[0];
+  };
+
+  it("webhook-endpoints: crud, test, deliveries and the event-name switch", async () => {
+    const url = '{"url":"https://x.io/h"}';
+    expect(await call(["webhook-endpoints", "create", "--data", url])).toEqual([
+      "POST",
+      "webhooks",
+      { query: {}, body: { orgId: "o1", url: "https://x.io/h" } },
+    ]);
+    const upd = await call(["webhooks", "update", "w1", "--data", '{"enabled":false}']);
+    expect(upd?.slice(0, 2)).toEqual(["PATCH", "webhooks/w1"]);
+    expect(await call(["webhook-endpoints", "test", "w1"])).toEqual([
+      "POST",
+      "webhooks/w1/test",
+      { query: {} },
+    ]);
+    expect(await call(["webhook-endpoints", "deliveries", "w1"])).toEqual([
+      "GET",
+      "webhooks/w1/deliveries",
+      { query: {} },
+    ]);
+    // PUT /webhooks/event-names, not a list of types
+    expect(await call(["webhook-endpoints", "event-names", "--names", "legacy"])).toEqual([
+      "PUT",
+      "webhooks/event-names",
+      { body: { orgId: "o1", names: "legacy" } },
+    ]);
+    const bad = call(["webhook-endpoints", "event-names", "--names", "old"]);
+    await expect(bad).rejects.toThrow(/usage/);
+  });
+
+  it("service-accounts token sends name and a numeric lifetime", async () => {
+    expect(
+      await call(["service-accounts", "token", "s1", "--name", "ci", "--expires-days", "30"]),
+    ).toEqual(["POST", "service-accounts/s1/tokens", { body: { name: "ci", expiresInDays: 30 } }]);
+    expect((await call(["service-accounts", "token", "s1", "--name", "ci"]))?.[2]).toEqual({
+      body: { name: "ci" },
+    });
+    await expect(call(["service-accounts", "token", "s1"])).rejects.toThrow(/usage/);
+    await expect(
+      call(["service-accounts", "token", "s1", "--name", "ci", "--expires-days", "x"]),
+    ).rejects.toThrow(/usage/);
+  });
+
+  it("routes roles, hostnames, alert channels, monitors, reports, dashboards, usage and data-health", async () => {
+    expect((await call(["roles", "delete", "custom:analyst"]))?.slice(0, 2)).toEqual([
+      "DELETE",
+      "roles/custom%3Aanalyst",
+    ]);
+    expect((await call(["hostnames", "verify", "data.example.com"]))?.slice(0, 2)).toEqual([
+      "GET",
+      "hostnames/data.example.com",
+    ]);
+    expect((await call(["alert-channels", "delete", "c1"]))?.slice(0, 3)).toEqual([
+      "DELETE",
+      "observability/channels",
+      { query: { id: "c1" } },
+    ]);
+    expect(await call(["alert-channels", "deliveries", "c1", "--outcome", "failed"])).toEqual([
+      "GET",
+      "observability/deliveries",
+      { query: { endpointId: "c1", outcome: "failed", limit: undefined } },
+    ]);
+    expect((await call(["monitors", "alerts", "m1"]))?.slice(0, 2)).toEqual([
+      "GET",
+      "analytics/monitors/m1/alerts",
+    ]);
+    expect(await call(["reports", "run", "r1", "--format", "csv"])).toEqual([
+      "GET",
+      "analytics/reports/r1/run",
+      { query: { format: "csv" } },
+    ]);
+    expect((await call(["reports", "share", "r1"]))?.slice(0, 2)).toEqual([
+      "POST",
+      "analytics/reports/r1/share",
+    ]);
+    expect((await call(["dashboards", "unshare", "d1"]))?.slice(0, 2)).toEqual([
+      "DELETE",
+      "analytics/dashboards/d1/share",
+    ]);
+    expect(await call(["usage", "--days", "7"])).toEqual([
+      "GET",
+      "usage",
+      { query: { days: "7" } },
+    ]);
+    expect((await call(["data-health", "get"]))?.slice(0, 2)).toEqual(["GET", "data-health"]);
+  });
+
+  // The CLI only calls routes the app serves: each resource path has a route file next to the CLI.
+  const ROUTES = "../../app/src/app/api/v1";
+  it.skipIf(!existsSync(ROUTES))("every new resource path and action has a route in the app", () => {
+    for (const name of [
+      "webhook-endpoints",
+      "service-accounts",
+      "roles",
+      "hostnames",
+      "alert-channels",
+      "monitors",
+      "reports",
+      "dashboards",
+      "usage",
+      "data-health",
+    ]) {
+      const r = RESOURCES.find((x) => x.name === name);
+      expect(r, name).toBeDefined();
+      const dir = `${ROUTES}/${r?.path}`;
+      expect(existsSync(`${dir}/route.ts`), `${name}: ${dir}`).toBe(true);
+      const item = ["[id]", "[name]", "[hostname]"].some((p) => existsSync(`${dir}/${p}/route.ts`));
+      if (r?.getById) expect(item, `${name} item route`).toBe(true);
+      for (const [verb, [, sub]] of Object.entries(r?.actions ?? {}))
+        if (sub) expect(existsSync(`${dir}/[id]/${sub}/route.ts`), `${name} ${verb}`).toBe(true);
+    }
+    expect(existsSync(`${ROUTES}/webhooks/event-names/route.ts`)).toBe(true);
+    expect(existsSync(`${ROUTES}/webhooks/[id]/deliveries/route.ts`)).toBe(true);
+    expect(existsSync(`${ROUTES}/service-accounts/[id]/tokens/route.ts`)).toBe(true);
+    expect(existsSync(`${ROUTES}/observability/deliveries/route.ts`)).toBe(true);
+  });
+});
+
+describe("requests get (DX-63)", () => {
+  const fake = (body: unknown) => {
+    const urls: string[] = [];
+    const f = async (url: string) => {
+      urls.push(url);
+      const text = JSON.stringify(body);
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => "application/json" },
+        text: async () => text,
+      };
+    };
+    return { f: f as unknown as typeof fetch, urls };
+  };
+  const go = async (argv: string[], body: unknown) => {
+    const { f, urls } = fake(body);
+    const out: string[] = [];
+    const err: string[] = [];
+    const code = await run(
+      argv,
+      { out: (s) => void out.push(s), err: (s) => void err.push(s) },
+      { env: { BIVROTHA_TOKEN: "t", BIVROTHA_ORG: "o1" }, dir: "/nonexistent", fetch: f },
+    );
+    return { code, out: out.join(""), err: err.join(""), urls };
+  };
+
+  it("asks for the request id and prints the request", async () => {
+    const row = { requestId: "req_1", status: "error", code: "invalid_request" };
+    const r = await go(["requests", "get", "req_1", "--json"], { requests: [row] });
+    expect(r.code).toBe(0);
+    expect(r.urls[0]).toContain("/api/v1/requests?");
+    expect(r.urls[0]).toContain("requestId=req_1");
+    expect(r.urls[0]).toContain("orgId=o1");
+    expect(JSON.parse(r.out)).toEqual({ requests: [row] });
+  });
+
+  it("exits 4 when no request has that id", async () => {
+    const r = await go(["requests", "get", "req_none"], { requests: [] });
+    expect(r.code).toBe(4);
+    expect(r.err).toContain("req_none");
+  });
+
+  it("lists with status, source, a relative since and a limit", async () => {
+    const argv = ["requests", "list", "--status", "error", "--source", "edge"];
+    const r = await go([...argv, "--since", "1h", "--limit", "5"], { requests: [] });
+    expect(r.code).toBe(0);
+    expect(r.urls[0]).toMatch(/status=error&source=edge&since=[^&]+&limit=5/);
+    expect((await go(["requests", "list", "--status", "bad"], {})).code).toBe(2);
   });
 });

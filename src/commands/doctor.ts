@@ -16,6 +16,13 @@ export interface Check {
   detail: string;
 }
 
+/** What to install so `bivrotha login` can keep the token encrypted. */
+const KEYCHAIN_HINT: Record<string, string> = {
+  darwin: "the macOS `security` tool is missing",
+  linux: "install secret-tool (package libsecret-tools) for an encrypted store",
+  win32: "powershell.exe was not found, which the encrypted Windows store needs",
+};
+
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -81,6 +88,8 @@ export async function runDoctor(
     now?: () => number;
     /** Package name -> version in use (default: the CLI alone); see detectSdks. */
     packages?: Record<string, string>;
+    /** Where the saved token lives (Secrets.kind); only given when the token came from the store. */
+    storage?: string;
   } = {},
 ): Promise<Check[]> {
   const out: Check[] = [];
@@ -106,6 +115,16 @@ export async function runDoctor(
     } catch (e) {
       add("token", "fail", msg(e));
     }
+
+  // DX-57: a token in a plain file on a machine that has an encrypted store
+  if (o.storage !== undefined)
+    add(
+      "storage",
+      o.storage.startsWith("file") ? "warn" : "pass",
+      o.storage.startsWith("file")
+        ? `token kept in ${o.storage.slice(5)}; ${KEYCHAIN_HINT[process.platform] ?? "use BIVROTHA_TOKEN in CI instead"}, then run \`bivrotha login\` again`
+        : `token kept in ${o.storage}`,
+    );
 
   // 2. org
   if (!ctx.org)
@@ -265,6 +284,7 @@ export async function doctor(e: Env): Promise<unknown> {
           ? { roundTripMs: Number(str(e.args, "--timeout")) * 1000 }
           : {}),
         packages: detectSdks(process.cwd()),
+        ...(ctx.tokenSource === "store" ? { storage: e.secrets.kind } : {}),
       })),
     );
   if (want("page"))
