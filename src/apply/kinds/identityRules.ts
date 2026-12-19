@@ -39,5 +39,12 @@ export const schema = {
         minimum: 1,
       },
     },
+    sharedDeviceWeight: {
+      type: "number",
+      minimum: 0,
+      maximum: 1,
+      description:
+        "PF-22: how much an anonymous event from a device that carried more than one account counts (0 to 1, default 0.5; 1 turns the discount off). Left out, the active value stays.",
+    },
   },
 };

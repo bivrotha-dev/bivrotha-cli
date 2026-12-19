@@ -326,7 +326,12 @@ export const savePrediction = async (ctx: Ctx, d: Item) => {
   await ctx.call("POST", "predictions", { orgId: ctx.org, spec: d });
 };
 export const saveRules = async (ctx: Ctx, d: Item) => {
-  await ctx.call("POST", "identity/rules", { priority: d.priority, limits: d.limits ?? {} });
+  await ctx.call("POST", "identity/rules", {
+    priority: d.priority,
+    limits: d.limits ?? {},
+    // left out, the server keeps the active version's weight
+    ...(d.sharedDeviceWeight !== undefined ? { sharedDeviceWeight: d.sharedDeviceWeight } : {}),
+  });
 };
 
 export const saveMemberPolicy = async (ctx: Ctx, d: Item) => {

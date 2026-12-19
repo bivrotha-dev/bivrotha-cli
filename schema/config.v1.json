@@ -143,6 +143,15 @@
             "type": "boolean",
             "description": "Test mode: every call to the property, its public key included, is a test call; the edge keeps test events out of profiles, audiences, destinations, billing and the network."
           },
+          "guestRetentionDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 395,
+            "description": "PF-21: days an anonymous (guest) profile of the property is kept after its last event (default 30). Above 30 only while the visitor's consent receipt is live; cannot exceed the org's event retention. null follows the org default."
+          },
           "trustedProxies": {
             "type": "array",
             "items": {
@@ -987,6 +996,12 @@
             "type": "integer",
             "minimum": 1
           }
+        },
+        "sharedDeviceWeight": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "PF-22: how much an anonymous event from a device that carried more than one account counts (0 to 1, default 0.5; 1 turns the discount off). Left out, the active value stays."
         }
       }
     },
