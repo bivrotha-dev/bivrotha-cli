@@ -101,6 +101,27 @@ export const byName = (i: Item) => i.name;
 export const feedKey = (i: Record<string, unknown>) => `${String(i.catalog)}:${String(i.url)}`;
 export const scoped = (i: Item) => `${String(i.propertyId ?? i.property)}/${i.name}`;
 export const byProperty = (i: Item) => String(i.propertyId ?? i.property);
+/** EV-57: `<property|org>/<event name>`; an item without a property is org-wide. */
+export const orgOrProperty = (i: Item) =>
+  `${String(i.propertyId ?? i.property ?? "org")}/${i.name}`;
+
+/**
+ * Live rows of an event-scoped kind: the org-wide ones, then each wanted property's own (the API
+ * lists a property's rows beside the org's when asked with ?propertyId).
+ */
+export async function listScoped(
+  ctx: Ctx,
+  path: string,
+  desired: Item[] = [],
+  nameOf: (r: Record<string, unknown>) => string,
+) {
+  const out: Item[] = rowsOf(await ctx.call("GET", path)).map((r) => ({ ...r, name: nameOf(r) }));
+  for (const p of propIds(ctx, desired)) {
+    const rows = rowsOf(await ctx.call("GET", `${path}?propertyId=${enc(p)}`));
+    for (const r of rows) if (r.propertyId === p) out.push({ ...r, name: nameOf(r) });
+  }
+  return out;
+}
 
 /** Plain collection: GET path, POST path, PUT path/{id}, DELETE path/{id}. */
 export function rest(path: string, extra: Partial<Adapter> = {}): Adapter {
@@ -353,6 +374,9 @@ export const eventPolicyView = (d: Record<string, unknown>) => ({
   schemaMode: d.schemaMode ?? "warn",
   piiMode: d.piiMode ?? "flag",
   vocabulary: d.vocabulary ?? "v1",
+  // EV-58: null follows schemaMode
+  unknownEvents: d.unknownEvents ?? null,
+  unregisteredFields: d.unregisteredFields ?? null,
   rules: d.rules ?? {},
 });
 
@@ -365,7 +389,12 @@ export function schemaSettingsView(d: Record<string, unknown>) {
 }
 
 export async function schemaSettingsPut(ctx: Ctx, d: Item) {
-  await ctx.call("PUT", "schemas/settings", { eventName: d.name, ...schemaSettingsView(d) });
+  const propertyId = d.propertyId ?? (d.property ? pid(ctx, d) : undefined);
+  await ctx.call("PUT", "schemas/settings", {
+    eventName: d.name,
+    ...(propertyId ? { propertyId } : {}),
+    ...schemaSettingsView(d),
+  });
 }
 
 export async function prefPut(ctx: Ctx, d: Item) {

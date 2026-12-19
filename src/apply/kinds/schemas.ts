@@ -1,20 +1,38 @@
-import { type Adapter, byName, enc, rowsOf } from "./_lib.ts";
+import {
+  type Adapter,
+  type Ctx,
+  enc,
+  type Item,
+  listScoped,
+  orgOrProperty,
+  pid,
+  without,
+} from "./_lib.ts";
 
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 50;
 
-// Schemas are keyed by event name and upserted with PUT.
+// Schemas are keyed by `<property|org>/<event name>` (EV-57) and upserted with PUT: the same event
+// can have an org-wide schema and one of its own per property.
+const body = (ctx: Ctx, d: Item) => {
+  const propertyId = d.propertyId ?? (d.property ? pid(ctx, d) : undefined);
+  return {
+    ...without(d, "property", "name"),
+    eventName: d.name,
+    ...(propertyId ? { propertyId } : {}),
+  };
+};
 export const kind = {
-  key: byName,
-  async list(ctx) {
-    return rowsOf(await ctx.call("GET", "schemas")).map((r) => ({
-      ...r,
-      name: String(r.name ?? r.eventName ?? r.id),
-    }));
-  },
-  create: async (ctx, d) => void (await ctx.call("PUT", "schemas", { ...d, eventName: d.name })),
-  update: async (ctx, d) => void (await ctx.call("PUT", "schemas", { ...d, eventName: d.name })),
-  remove: async (ctx, l) => void (await ctx.call("DELETE", `schemas?event=${enc(l.name)}`)),
+  key: orgOrProperty,
+  list: (ctx, desired) =>
+    listScoped(ctx, "schemas", desired, (r) => String(r.name ?? r.eventName ?? r.id)),
+  create: async (ctx, d) => void (await ctx.call("PUT", "schemas", body(ctx, d))),
+  update: async (ctx, d) => void (await ctx.call("PUT", "schemas", body(ctx, d))),
+  remove: async (ctx, l) =>
+    void (await ctx.call(
+      "DELETE",
+      `schemas?event=${enc(l.name)}${l.propertyId ? `&propertyId=${enc(String(l.propertyId))}` : ""}`,
+    )),
 } satisfies Adapter;
 
 /** JSON Schema of the `schemas` key of the config file (schema/config.v1.json is generated from these). */
@@ -27,6 +45,15 @@ export const schema = {
     properties: {
       name: {
         $ref: "#/$defs/name",
+      },
+      property: {
+        $ref: "#/$defs/propertyRef",
+        description:
+          "The property this schema is for (EV-57); without it the schema is org-wide. A property's own schema of an event replaces the org's for that property.",
+      },
+      propertyId: {
+        type: "string",
+        format: "uuid",
       },
       jsonSchema: {
         $ref: "#/$defs/json",

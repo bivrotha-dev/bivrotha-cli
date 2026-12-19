@@ -266,6 +266,14 @@
           "name": {
             "$ref": "#/$defs/name"
           },
+          "property": {
+            "$ref": "#/$defs/propertyRef",
+            "description": "The property this schema is for (EV-57); without it the schema is org-wide. A property's own schema of an event replaces the org's for that property."
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
           "jsonSchema": {
             "$ref": "#/$defs/json"
           },
@@ -1597,9 +1605,29 @@
           "vocabulary": {
             "const": "v1"
           },
+          "unknownEvents": {
+            "enum": [
+              "allow",
+              "warn",
+              "quarantine",
+              "reject",
+              null
+            ],
+            "description": "What to do with an event whose name no schema covers (EV-58); null follows schemaMode."
+          },
+          "unregisteredFields": {
+            "enum": [
+              "allow",
+              "warn",
+              "quarantine",
+              "reject",
+              null
+            ],
+            "description": "What to do with fields an event's schema does not list (EV-58); null follows schemaMode."
+          },
           "rules": {
             "type": "object",
-            "description": "Event name (or *) -> sampling and daily budget.",
+            "description": "Event name (or *) -> sampling, daily budget and the event's own schema and PII mode.",
             "maxProperties": 500,
             "propertyNames": {
               "pattern": "^(\\*|[a-z][a-z0-9_.]{0,63})$"
@@ -1617,6 +1645,22 @@
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 1000000000
+                },
+                "schemaMode": {
+                  "enum": [
+                    "off",
+                    "warn",
+                    "quarantine",
+                    "reject"
+                  ]
+                },
+                "piiMode": {
+                  "enum": [
+                    "off",
+                    "flag",
+                    "redact",
+                    "block"
+                  ]
                 }
               }
             }
@@ -1638,6 +1682,14 @@
             "type": "string",
             "pattern": "^[a-z][a-z0-9_.]{0,63}$",
             "description": "The event name."
+          },
+          "property": {
+            "$ref": "#/$defs/propertyRef",
+            "description": "The property these settings are for (EV-57); without it they are org-wide. A property's own row of an event replaces the org's for that property."
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
           },
           "compatibility": {
             "enum": [

@@ -1,18 +1,20 @@
-import { type Adapter, byName, rowsOf, schemaSettingsPut, schemaSettingsView } from "./_lib.ts";
+import {
+  type Adapter,
+  listScoped,
+  orgOrProperty,
+  schemaSettingsPut,
+  schemaSettingsView,
+} from "./_lib.ts";
 
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 250;
 
-// EV-4 / EV-5: per event name, allowed schema changes and sensitive fields. No delete route.
+// EV-4 / EV-5 / EV-57: per event name (and optionally property), allowed schema changes and
+// sensitive fields. No delete route.
 export const kind = {
-  key: byName,
+  key: orgOrProperty,
   compare: ["compatibility", "sensitive"],
-  async list(ctx) {
-    return rowsOf(await ctx.call("GET", "schemas/settings")).map((r) => ({
-      ...r,
-      name: String(r.eventName),
-    }));
-  },
+  list: (ctx, desired) => listScoped(ctx, "schemas/settings", desired, (r) => String(r.eventName)),
   view: (d) => ({ ...d, ...schemaSettingsView(d) }),
   create: (ctx, d) => schemaSettingsPut(ctx, d),
   update: (ctx, d) => schemaSettingsPut(ctx, d),
@@ -32,6 +34,15 @@ export const schema = {
         type: "string",
         pattern: "^[a-z][a-z0-9_.]{0,63}$",
         description: "The event name.",
+      },
+      property: {
+        $ref: "#/$defs/propertyRef",
+        description:
+          "The property these settings are for (EV-57); without it they are org-wide. A property's own row of an event replaces the org's for that property.",
+      },
+      propertyId: {
+        type: "string",
+        format: "uuid",
       },
       compatibility: {
         enum: ["none", "minor", "major"],
