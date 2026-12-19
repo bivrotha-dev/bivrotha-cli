@@ -30,6 +30,26 @@ export const schema = {
       active: {
         type: "boolean",
       },
+      propertyIds: {
+        type: "array",
+        items: { type: "string" },
+        maxItems: 50,
+      },
+      sources: {
+        type: "array",
+        items: { type: "string" },
+        maxItems: 50,
+      },
+      connectors: {
+        type: "array",
+        items: { type: "string" },
+        maxItems: 50,
+      },
+      order: {
+        type: "integer",
+        minimum: 0,
+        maximum: 10000,
+      },
     },
   },
 };
