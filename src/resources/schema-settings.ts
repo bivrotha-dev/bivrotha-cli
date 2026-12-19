@@ -11,10 +11,20 @@ export const resource: Resource = {
   // EV-57: --property reads and writes the settings of that property (its row over the org's)
   property: true,
   create: "PUT",
-  deleteAs: (id) => ({ body: { eventName: id, compatibility: "major", sensitive: {} } }),
+  deleteAs: (id) => ({
+    body: {
+      eventName: id,
+      compatibility: "major",
+      sensitive: {},
+      interestSignal: "normal",
+      interestSignalByRole: {},
+    },
+  }),
   update: "PUT-collection",
   note:
     'update <event> --data \'{"compatibility":"minor"}\' sets an event\'s schema settings; ' +
+    'update <event> --data \'{"interestSignal":"none","interestSignalByRole":{"buyer":"normal"}}\' ' +
+    "sets how much the event builds interest, overall and per context.role (PF-18); " +
     "delete <event> restores the defaults; list also shows the fields the vocabulary restricts " +
     "by default (source vocabulary, such as a seller's cost) and what is restricted now (effective); " +
     "--property <id> scopes to one property",

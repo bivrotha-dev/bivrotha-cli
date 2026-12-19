@@ -13,7 +13,7 @@ export const order = 250;
 // sensitive fields and the fields that describe an item. No delete route.
 export const kind = {
   key: orgOrProperty,
-  compare: ["compatibility", "sensitive", "subjectMatter"],
+  compare: ["compatibility", "sensitive", "subjectMatter", "interestSignal", "interestSignalByRole"],
   list: (ctx, desired) => listScoped(ctx, "schemas/settings", desired, (r) => String(r.eventName)),
   view: (d) => ({ ...d, ...schemaSettingsView(d) }),
   create: (ctx, d) => schemaSettingsPut(ctx, d),
@@ -69,6 +69,24 @@ export const schema = {
         },
         additionalProperties: {
           enum: ["item"],
+        },
+      },
+      interestSignal: {
+        enum: ["none", "weak", "normal", "strong"],
+        default: "normal",
+        description:
+          "How much events of this name build interest (PF-18). none keeps the event and builds no interest, session or action (a listing created by a seller, a crosspost sent); weak is a quarter of the weight, strong double.",
+      },
+      interestSignalByRole: {
+        type: "object",
+        maxProperties: 20,
+        description:
+          "interestSignal per context.role. Roles staff and support build no interest unless set here.",
+        propertyNames: {
+          pattern: "^[a-z][a-z0-9_]{0,31}$",
+        },
+        additionalProperties: {
+          enum: ["none", "weak", "normal", "strong"],
         },
       },
     },
