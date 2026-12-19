@@ -28,12 +28,13 @@ export const COMMAND_HELP: Record<string, string> = {
   ...Object.assign({}, ...COMMAND_LIST.map((c) => c.help ?? {})),
   login: `bivrotha login [--profile p] [--api url] [--org id] [--token t | --with-token] [--no-device]
   Device-code login when the server offers it, else paste a personal access token.
-  The token goes to the OS keychain (macOS keychain, libsecret) or ~/.config/bivrotha/credentials.json (0600).
+  The token goes to the OS keychain (macOS keychain, libsecret) or, on Windows, to %APPDATA%\\bivrotha\\credentials.dpapi.json
+  encrypted with DPAPI for your user. Without any of them: ~/.config/bivrotha/credentials.json (0600), unencrypted.
   CI: skip login and set BIVROTHA_TOKEN, or pass --token.`,
   logout:
     "bivrotha logout [--profile p] [--forget]   remove the stored token (--forget also drops the profile)",
   whoami:
-    "bivrotha whoami   profile, API and edge URLs, org, property, environment, and the orgs the token can see",
+    "bivrotha whoami   profile, API and edge URLs, org, property, environment, where the token is stored (tokenStore), the config directory, and the orgs the token can see",
   use: "bivrotha use org|property|profile <id>   set the context of the current profile\nbivrotha use key <bvk_secret> [--property id]   store the edge secret for a property in the keychain",
   env: "bivrotha env list | set <name> <propertyId> | rm <name>   name environments, then use --env <name> on any command",
   init: "bivrotha init [--property id] [--env dev] [--no-install]\n  Detect the framework, create a property and a key, write the env file, install the SDK, write a snippet, send a test event.",
@@ -111,7 +112,7 @@ bivrotha query json '{"kind":"funnel","steps":["signup","purchase"],"by":"utm_so
 Resource kinds:
 ${kindsHelp()}`,
   apply: `bivrotha apply <config.yaml> (plan flags) [--plan plan.json] [--yes] [--no-lock] [--confirm-env prod] [--source <label>]
-  Apply the diff (idempotent); asks first unless --yes; records state for drift. Exit 3: approval needed.`,
+  Apply the diff (idempotent); asks first unless --yes; records state for drift. Exit 7: approval needed.`,
   approval: `bivrotha approval request <config.yaml> (plan flags) [--comment <text>]   ask a second person to approve this plan
 bivrotha approval approve|reject <id> [--comment <text>]`,
   experiments: FLAGS_HELP.replaceAll("net ", "bivrotha "),
@@ -152,7 +153,9 @@ bivrotha import rudderstack|amplitude|mixpanel|posthog|ga4 <file> --out <schema-
   --config (default: bivrotha.yaml here) supplies its flags, sdkConfig and schemas under the fixtures.
   --record appends every received event as one JSON line; --record-fixtures writes the session's
     traits, preferences, consent and groups as a fixtures file on Ctrl-C.`,
-  webhooks: `bivrotha webhooks listen [--port 8788] [--forward-to http://localhost:3000/hook] [--secret s]
+  webhooks: `bivrotha webhooks list|get|create|update|delete|test|deliveries ...   the org's endpoints (resource webhook-endpoints)
+bivrotha webhooks event-names --names current|legacy   switch the audience event names of every endpoint
+bivrotha webhooks listen [--port 8788] [--forward-to http://localhost:3000/hook] [--secret s]
 bivrotha webhooks verify --secret s --signature 't=..,v1=..' --file body.json [--tolerance 300]
 bivrotha webhooks sign --secret s --file body.json
 bivrotha webhooks trigger <url> --secret s [--event name] [--data '{...}']
@@ -181,6 +184,7 @@ Start
 Data
   events send|tail|get|replay|import|delete|exclude|refund|refunds|revenue|policy|schema-settings|traces,
   profile get|changes|alias, group list|get|set|delete, recommend [settings get|set], flags eval, audience members,
+  requests get|list, audit list|tail|export,
   lookalike query|score|config|seeds|backtest, aspects list|search|show|relations|override,
   consent get|set|revoke, preferences get|history|set|clear,
   query series|funnel|retention|paths|breakdown|content|json
@@ -252,7 +256,7 @@ export async function run(argv: string[], io: IO, deps: Deps = {}): Promise<numb
   if (has(a, "--help", "-h")) {
     const r = findResource(cmd);
     const extra = r
-      ? `bivrotha ${r.name} ${[...r.verbs, ...Object.keys(r.actions ?? {})].join("|")} [id] [--data '{...}' | --file f.json|yaml]${r.property ? "  (property-scoped: --property or --env)" : ""}${r.note ? `\n  ${r.note}` : ""}${Object.entries(
+      ? `bivrotha ${r.name} ${[...r.verbs, ...Object.keys(r.actions ?? {}), ...Object.keys(r.custom ?? {})].join("|")} [id] [--data '{...}' | --file f.json|yaml]${r.property ? "  (property-scoped: --property or --env)" : ""}${r.note ? `\n  ${r.note}` : ""}${Object.entries(
           r.why ?? {},
         )
           .map(([v, w]) => `\n  no ${v}: ${w}`)

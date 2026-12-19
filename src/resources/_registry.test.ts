@@ -65,6 +65,16 @@ const RESOURCE_NAMES = [
   "security-policy",
   "security-policy-report",
   "identity-kinds",
+  "webhook-endpoints",
+  "service-accounts",
+  "roles",
+  "hostnames",
+  "alert-channels",
+  "monitors",
+  "reports",
+  "dashboards",
+  "usage",
+  "data-health",
 ];
 const KIND_NAMES = [
   "properties",
@@ -151,6 +161,16 @@ const COMMAND_WORDS = [
   "source",
   // MK-56: `identity kinds ...`; every other `identity ...` is the rules resource
   "identity",
+  // later commands
+  "auth",
+  "changelog",
+  "dsr",
+  "job",
+  "jobs",
+  // DX-63
+  "requests",
+  "request",
+  "audit",
 ];
 
 const sources = (dir: string) =>
@@ -175,7 +195,7 @@ describe("generated registries (one file per resource, kind and command)", () =>
     // one command per word: a second file claiming a word would shadow the first
     expect(new Set(words).size).toBe(words.length);
     expect(HELP).toContain(`\n  ${RESOURCE_NAMES.join(", ")}\n`);
-    expect(HELP).not.toContain("More commands");
+    expect(HELP).toContain("requests get|list, audit list|tail|export");
   });
 
   it("the checked-in indexes and config schema are what the generator writes", () => {

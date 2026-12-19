@@ -172,6 +172,9 @@ export async function whoami(e: Env): Promise<unknown> {
     property: c.ctx.property ?? null,
     environment: c.ctx.envName ?? null,
     edgeKey: c.ctx.apiKey ? "set" : "missing",
+    // the store is only asked for its kind when the token came from it: CI never spawns keychain tools
+    tokenStore: c.ctx.tokenSource === "store" ? e.secrets.kind : c.ctx.tokenSource,
+    configDir: e.dir,
     orgs,
   };
 }

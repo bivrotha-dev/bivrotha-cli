@@ -1,8 +1,11 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { KINDS } from "../apply/kinds.ts";
 import { parseArgs } from "../args.ts";
 import { run } from "../cli.ts";
-import type { Secrets } from "../ctx.ts";
+import { configDir, type Dpapi, dpapiSecrets, type Secrets } from "../ctx.ts";
 import { streamLine } from "../output.ts";
 import { findResource } from "../resources.ts";
 import type { Env } from "./env.ts";
@@ -292,5 +295,88 @@ describe("webhooks event-types, sample, redeliver, replay (DX-41, DX-90)", () =>
       status: "all",
     });
     expect(await run(["webhooks", "replay", WID], io().io, deps(f))).toBe(2);
+  });
+});
+
+/** A reversible stand-in for DPAPI: the blob is the secret reversed, never the secret itself. */
+const fakeDpapi: Dpapi = {
+  protect: (v) => [...v].reverse().join(""),
+  unprotect: (b) => [...b].reverse().join(""),
+};
+
+describe("Windows token store and config dir (DX-57)", () => {
+  it("keeps the config under %APPDATA%\\bivrotha on win32 unless a variable says otherwise", () => {
+    const env = { APPDATA: "/nonexistent/AppData/Roaming", HOME: "/nonexistent/h" };
+    expect(configDir(env, "win32")).toBe("/nonexistent/AppData/Roaming/bivrotha");
+    expect(configDir({ ...env, XDG_CONFIG_HOME: "/x" }, "win32")).toBe("/x/bivrotha");
+    expect(configDir({ ...env, BIVROTHA_CONFIG_DIR: "/c" }, "win32")).toBe("/c");
+    expect(configDir(env, "linux")).toBe("/nonexistent/h/.config/bivrotha");
+    expect(configDir({ HOME: "/nonexistent/h" }, "win32")).toBe("/nonexistent/h/.config/bivrotha");
+  });
+
+  it("moves an existing ~/.config/bivrotha to %APPDATA% once, so profiles survive", () => {
+    const root = mkdtempSync(join(tmpdir(), "bv-win-"));
+    const legacy = join(root, "home", ".config", "bivrotha");
+    mkdirSync(legacy, { recursive: true });
+    writeFileSync(join(legacy, "config.json"), '{"profiles":{"default":{}}}');
+    const env = { APPDATA: join(root, "AppData", "Roaming"), HOME: join(root, "home") };
+    const dir = configDir(env, "win32");
+    expect(dir).toBe(join(env.APPDATA, "bivrotha"));
+    expect(existsSync(join(dir, "config.json"))).toBe(true);
+    expect(existsSync(legacy)).toBe(false);
+    expect(configDir(env, "win32")).toBe(dir); // second run: nothing left to move
+  });
+
+  it("encrypts every token and never writes the secret to disk", () => {
+    const dir = mkdtempSync(join(tmpdir(), "bv-dpapi-"));
+    const store = dpapiSecrets(dir, fakeDpapi);
+    expect(store.kind).toBe(`Windows DPAPI (${join(dir, "credentials.dpapi.json")})`);
+    store.set("token:default", "bvr_pat_secret123");
+    expect(store.get("token:default")).toBe("bvr_pat_secret123");
+    const onDisk = readFileSync(join(dir, "credentials.dpapi.json"), "utf8");
+    expect(onDisk).not.toContain("bvr_pat_");
+    expect(onDisk).not.toContain("secret123");
+    store.delete("token:default");
+    expect(store.get("token:default")).toBeUndefined();
+  });
+
+  it("migrates a plain credentials.json into the encrypted file and deletes it", () => {
+    const dir = mkdtempSync(join(tmpdir(), "bv-mig-"));
+    writeFileSync(
+      join(dir, "credentials.json"),
+      JSON.stringify({ "token:default": "bvr_pat_old", "key:p1": "bvk_old" }),
+    );
+    const store = dpapiSecrets(dir, fakeDpapi);
+    expect(existsSync(join(dir, "credentials.json"))).toBe(false);
+    expect(store.get("token:default")).toBe("bvr_pat_old");
+    expect(store.get("key:p1")).toBe("bvk_old");
+    expect(readFileSync(join(dir, "credentials.dpapi.json"), "utf8")).not.toContain("bvk_old");
+  });
+
+  it("keeps the plain file when encryption fails", () => {
+    const dir = mkdtempSync(join(tmpdir(), "bv-mig-fail-"));
+    writeFileSync(join(dir, "credentials.json"), JSON.stringify({ "token:default": "t" }));
+    dpapiSecrets(dir, { protect: () => undefined, unprotect: () => undefined });
+    expect(existsSync(join(dir, "credentials.json"))).toBe(true);
+  });
+
+  it("whoami says where the token is stored and which directory holds the config", async () => {
+    const { f } = rec([]);
+    const out = io();
+    // a token from the environment: the secret store is never asked for its kind
+    let asked = false;
+    const secrets = {
+      ...mem(),
+      get kind() {
+        asked = true;
+        return "memory";
+      },
+    } as Secrets;
+    const code = await run(["whoami", "--json"], out.io, { ...deps(f), secrets, dir: "/d" });
+    expect(code).toBe(0);
+    const j = JSON.parse(out.o.join("")) as { tokenStore: string; configDir: string };
+    expect(j.tokenStore).toBe("environment (BIVROTHA_TOKEN)");
+    expect(j.configDir).toBe("/d");
+    expect(asked).toBe(false);
   });
 });

@@ -32,7 +32,7 @@ connectors:
 ```
 
 ```
-export BIVROTHA_API_URL=https://app.bivrotha.com BIVROTHA_API_TOKEN=... BIVROTHA_ORG=...
+export BIVROTHA_API_URL=https://app.bivrotha.com BIVROTHA_TOKEN=... BIVROTHA_ORG=...
 bivrotha plan bivrotha.yaml [--env prod] [--var k=v] [--detailed-exitcode] [--target kind/name] [--out plan.json]
 bivrotha apply bivrotha.yaml --yes [--prune] [--on-drift overwrite|adopt|fail]
 bivrotha approval request bivrotha.yaml        # when the org requires a second approver
@@ -84,9 +84,16 @@ Other tools reuse the login this way without a token store of their own (`bivrot
 `@bivrotha/sdk` does). It exits 3 when there is no login.
 
 Tokens are stored in the OS keychain: the macOS keychain (`security`) or the Secret Service on
-Linux (`secret-tool`). Without either, they go to `~/.config/bivrotha/credentials.json`, mode 0600.
+Linux (`secret-tool`). On Windows they are encrypted with DPAPI for your user (through
+`powershell.exe`, no extra install) in `%APPDATA%\bivrotha\credentials.dpapi.json`; a plain
+`credentials.json` left by an older version is encrypted and deleted on the first run. Without any of
+these, they go to `~/.config/bivrotha/credentials.json`, mode 0600, unencrypted.
 Profiles (API URL, edge URL, org, property, environments) live in `~/.config/bivrotha/config.json`
-and never contain a secret.
+(`%APPDATA%\bivrotha\config.json` on Windows) and never contain a secret. An existing
+`~/.config/bivrotha` is moved to `%APPDATA%\bivrotha` once on Windows, so profiles survive.
+`bivrotha whoami` shows where the token is kept (`tokenStore`: `macOS keychain`, `libsecret`,
+`Windows DPAPI (...)`, `file ...` or `environment (BIVROTHA_TOKEN)`) and the `configDir`;
+`bivrotha doctor` warns when the token sits in a plain file.
 
 Contexts and profiles:
 
@@ -453,6 +460,28 @@ immutable, billing is computed from usage, and an empty member policy would drop
 | member-policy          | member-policies                      |                             | singleton; no delete (would drop every event)                        |
 | preference-centre      | preference-center                    |                             | singleton; delete restores default branding                          |
 | billing-identity       |                                      |                             | singleton; delete unlinks                                            |
+| webhook-endpoints      | webhooks, webhook                    | test, deliveries, event-names | `webhooks create\|list\|get\|update\|delete`; `event-names --names current\|legacy` switches audience event names |
+| service-accounts       | service-account                      | token                       | no update; `token <id> --name ci --expires-days 30` prints the token once |
+| roles                  | role                                 |                             | custom roles; `create` replaces one of the same name; assign as `custom:<name>` |
+| hostnames              | hostname                             | verify                      | `create --data '{"hostname":"data.example.com"}'`; `verify <hostname>` re-checks DNS and the certificate |
+| alert-channels         | alert-channel                        | deliveries                  | where alerts go; no update                                           |
+| monitors               | monitor                              | alerts                      | event volume monitors; `update <id> --data '{"paused":true}'`        |
+| reports                | report                               | run, share, unshare         | saved analytics reports; `run <id> [--format csv]`                   |
+| dashboards             | dashboard                            | share, unshare              | groups of saved reports with one read-only link                      |
+| usage                  |                                      |                             | read-only: events per property and name; `--days n` or `--hours n`   |
+| data-health            |                                      |                             | read-only: rates and levels over the last 30 days                    |
+
+Requests and the audit log are commands, not resources:
+
+```
+bivrotha requests get <requestId>          # an x-request-id or the id in an error: status, error code; exit 4 if unknown
+bivrotha requests list [--status error|ok] [--source api|edge] [--since 1h] [--limit 50]
+bivrotha audit list [--actor a] [--action key.] [--target t] [--since 24h] [--until iso] [--all]
+bivrotha audit tail [--actor a] [--action x]   # polls every 2 s and prints new rows; Ctrl-C to stop
+bivrotha audit export --from 30d [--to iso] --out audit.ndjson   # tamper-evident NDJSON with a chain_proof line
+```
+
+Data-subject requests are the `dsr` command (`dsr create|ls|get`), not a resource.
 
 ```
 bivrotha properties list
@@ -629,7 +658,22 @@ types and optional fields where the schema does not require them. `--check` scan
 Compatibility levels for `schema compat` are `none`, `minor` (an optional field added) and `major`
 (a field removed, a new required field, a type change).
 
-The GitHub Action in `action/` runs `schema validate` and `schema compat` on pull requests.
+The GitHub Action in `action/` runs `schema validate` and `schema compat` on pull requests. It is
+deprecated: use `bivrotha-dev/bivrotha-action` with `mode: schema-check`, which runs the same two
+commands. Both pass their inputs to the shell through environment variables, never as pasted text.
+Pin the action by commit and give the job the permissions it needs:
+
+```yaml
+permissions:
+  contents: read
+  pull-requests: write # only for the plan comment; add id-token: write when the token is OIDC
+steps:
+  - uses: actions/checkout@v4
+  - uses: bivrotha-dev/bivrotha-action@<40-character commit sha> # v1.x.y
+    with:
+      mode: schema-check
+      base: base/schemas
+```
 
 ## Importing tracking plans
 
@@ -658,6 +702,19 @@ bivrotha api POST /orgs/ORG_ID/verification
 ```
 
 ## Webhooks
+
+Manage the org's endpoints with the `webhook-endpoints` resource (also reachable as `webhooks`):
+
+```
+bivrotha webhooks create --data '{"url":"https://example.com/h","events":["audience.entered"]}'
+bivrotha webhooks list | get <id> | update <id> --data '{"enabled":false}' | delete <id>
+bivrotha webhooks test <id>                  # a signed webhook.test now
+bivrotha webhooks deliveries <id>            # recent deliveries
+bivrotha webhooks event-names --names current|legacy   # audience event names of every endpoint
+bivrotha webhooks event-types                # the types an endpoint can subscribe to
+```
+
+Work with a receiving server:
 
 ```
 bivrotha webhooks listen --port 8788 --forward-to http://localhost:3000/hook --secret $SECRET
@@ -716,12 +773,15 @@ These names are shared with the MCP server and the SDKs.
 | `BIVROTHA_API_KEY`            | property secret (`bvk_...`) for edge calls                |
 | `BIVROTHA_PROFILE`            | profile name                                              |
 | `BIVROTHA_ENV`                | environment name (same as `--env`)                        |
-| `BIVROTHA_CONFIG_DIR`         | config directory, default `~/.config/bivrotha`            |
+| `BIVROTHA_CONFIG_DIR`         | config directory, default `~/.config/bivrotha` (`%APPDATA%\bivrotha` on Windows) |
+| `BIVROTHA_API_TOKEN`, `NET_API_TOKEN` | deprecated aliases of `BIVROTHA_TOKEN`, removed in 1.0 |
 | `BIVROTHA_WEBHOOK_SECRET`     | secret for `webhooks` commands                            |
 | `BIVROTHA_NO_UPDATE_NOTIFIER` | turns off the update notice                               |
 
 Precedence: flags, then `BIVROTHA_*`, then the deprecated `NET_API_URL`, `NET_API_TOKEN` and
-`NET_ORG` (with a warning), then the profile.
+`NET_ORG` (with a warning), then the profile. For the token the order is `--token`, `BIVROTHA_TOKEN`,
+`BIVROTHA_API_TOKEN`, `NET_API_TOKEN`, then the stored login; the two deprecated names print a
+warning on stderr.
 
 ## Test mode
 

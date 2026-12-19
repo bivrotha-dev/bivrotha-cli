@@ -190,6 +190,8 @@ export async function runResource(
     /\.(ndjson|jsonl)$/.test(file)
   )
     return upsertFile(c, file, fq.catalog ?? "default");
+  const custom = r.custom?.[verb];
+  if (custom) return custom(c, a);
   const action = r.actions?.[verb];
   if (action) {
     const id = need(a, 2, `bivrotha ${r.name} ${verb} <id>`);
@@ -213,7 +215,11 @@ export async function runResource(
     return c.mgmt(m, [r.path, sub].filter(Boolean).join("/"), { query: { ...q, [r.key]: id } });
   }
   if (!(r.verbs as string[]).includes(verb)) {
-    const all = [...r.verbs, ...Object.keys(r.actions ?? {})].join(", ");
+    const all = [
+      ...r.verbs,
+      ...Object.keys(r.actions ?? {}),
+      ...Object.keys(r.custom ?? {}),
+    ].join(", ");
     const why = r.why?.[verb as Verb];
     throw usage(
       `bivrotha ${r.name} ${all.replace(/, /g, "|")} (no "${verb}" for ${r.name}${why ? `: ${why}` : ""})`,
