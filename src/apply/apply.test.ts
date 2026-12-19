@@ -380,3 +380,38 @@ describe("apply prompt", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("apply preference definitions (PF-79)", () => {
+  const cfgPath = "/tmp/__net_apply_pref_test.yaml";
+  const args = ["apply", cfgPath, "--api", "http://x", "--org", "o1", "--prune", "--yes"];
+  const stub = () => {
+    const deletes: string[] = [];
+    vi.stubGlobal("fetch", async (url: string, init?: { method?: string }) => {
+      if (init?.method === "DELETE") {
+        deletes.push(url);
+        return url.includes("purge=1")
+          ? { ok: true, status: 200, json: async () => ({ deleted: "fit", purged: 3 }) }
+          : { ok: false, status: 409, json: async () => ({ error: "preference_in_use" }) };
+      }
+      const live = { custom: [{ key: "fit", type: "enum", allowed: ["slim"] }], standard: {} };
+      return { ok: true, status: 200, json: async () => live };
+    });
+    return deletes;
+  };
+  const io = (errs: string[]) => ({ out: () => {}, err: (m: string) => void errs.push(m) });
+
+  it("fails on 409 preference_in_use and sends purge=1 only with --purge-preferences", async () => {
+    const { writeFileSync } = await import("node:fs");
+    writeFileSync(cfgPath, "preferenceDefinitions: []\n");
+    const deletes = stub();
+    const errs: string[] = [];
+    expect(await run(args, io(errs))).toBe(1);
+    expect(errs.join("\n")).toContain("preference_in_use");
+    expect(deletes).toHaveLength(1);
+    expect(deletes[0]).toContain("preferences/definitions?key=fit");
+    expect(deletes[0]).not.toContain("purge=1");
+    expect(await run([...args, "--purge-preferences"], io([]))).toBe(0);
+    expect(deletes[1]).toContain("key=fit&purge=1");
+    vi.unstubAllGlobals();
+  });
+});

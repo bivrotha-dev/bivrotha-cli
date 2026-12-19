@@ -11,5 +11,7 @@ export const resource: Resource = {
   key: "key",
   create: "PUT",
   update: "PUT-collection",
-  note: "update <key> --data '{\"type\":...}' upserts; list shows standard and custom keys",
+  switchQuery: { "--purge": "purge" },
+  note:
+    "update <key> --data '{\"type\":...}' upserts (a standard key takes label, labels, displayGroup, order, maxItems, infer, minScore only: update category --data '{\"infer\":\"off\"}'); list shows standard and custom keys; delete and a change that leaves stored values no longer fitting answer 409 unless --purge (sends purge=1)",
 };

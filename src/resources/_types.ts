@@ -34,6 +34,8 @@ export interface Resource {
   create?: "PUT";
   /** --flag -> query parameter sent on every verb (and into the body of bulk writes). */
   flagQuery?: Record<string, string>;
+  /** --switch (no value) -> query parameter sent as 1 on every verb, like flagQuery. */
+  switchQuery?: Record<string, string>;
   /** Bulk route: writes send {...flagQuery, [bulk]: [body]}, delete sends {..., ids: [id]}. */
   bulk?: string;
   /** One object per org/property: `get` reads it (same as list) and `create` writes it (same as update). */

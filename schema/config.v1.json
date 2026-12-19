@@ -2968,8 +2968,7 @@
       "items": {
         "type": "object",
         "required": [
-          "name",
-          "type"
+          "name"
         ],
         "additionalProperties": false,
         "properties": {
@@ -2985,8 +2984,119 @@
               "string_list",
               "enum",
               "enum_list",
-              "price_band"
-            ]
+              "price_band",
+              "topic_matrix",
+              "timestamp",
+              "number_range",
+              "object_list",
+              "price_band_list"
+            ],
+            "description": "Required for a custom key. A standard key (size, brand, category, ...) may omit it or repeat its built-in type; it then holds presentation, maxItems and inference settings only."
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "What the preference centre calls the key."
+          },
+          "labels": {
+            "type": "object",
+            "description": "BCP 47 language tag -> label (at most 50 languages).",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          "displayGroup": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Heading the preference centre lists the key under."
+          },
+          "order": {
+            "type": "integer",
+            "minimum": -1000000,
+            "maximum": 1000000
+          },
+          "maxItems": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 100,
+            "description": "List types only: most entries a value may hold (default 100)."
+          },
+          "fields": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "minItems": 1,
+            "maxItems": 20,
+            "description": "object_list only: the declared fields of one entry.",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "type"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                },
+                "type": {
+                  "enum": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "enum"
+                  ]
+                },
+                "allowed": {
+                  "type": "array",
+                  "maxItems": 200,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "label": {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                "labels": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "maxLength": 120
+                  }
+                }
+              }
+            }
+          },
+          "infer": {
+            "enum": [
+              "off",
+              "from_interest",
+              null
+            ],
+            "description": "category, brand and size only: read the value from the person's interests when nothing is stored. Unset: category from_interest, brand and size off."
+          },
+          "minScore": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "With infer: the lowest interest score that is used (default 0)."
           },
           "allowed": {
             "type": "array",
