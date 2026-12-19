@@ -130,6 +130,12 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
           ...flag("limit", a.limit),
         ],
       };
+    case "operatorAccess.list":
+      return { args: ["operator-access", "list", ...flag("status", a.status)] };
+    case "operatorAccess.approve":
+    case "operatorAccess.deny":
+    case "operatorAccess.revoke":
+      return { args: ["operator-access", c.op.split(".")[1] ?? "", String(a.id)] };
     case "tombstone.get":
       return { args: ["consent", "tombstone", "get", String(a.subject)] };
     case "tombstone.lift":

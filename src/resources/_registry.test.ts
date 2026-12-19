@@ -81,6 +81,7 @@ const RESOURCE_NAMES = [
   "sla-claims",
   "status-probes",
   "profile-panel",
+  "operator-access",
 ];
 const KIND_NAMES = [
   "properties",
