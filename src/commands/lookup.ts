@@ -199,12 +199,13 @@ function filterOf(v: string): Record<string, unknown> {
   return { dim, op, value };
 }
 
-/** The scope flags every `query` subcommand takes: `--property id[,id]` (repeatable), `--audience id`, `--filter`. */
+/** The scope flags every `query` subcommand takes: `--property id[,id]` (repeatable), `--group id`, `--audience id`, `--filter`. */
 function scopeFlags(a: Env["args"]) {
   const property = (a.all.get("--property") ?? []).join(",");
   const filters = (a.all.get("--filter") ?? []).map(filterOf);
   return {
     ...(property ? { propertyId: property } : {}),
+    ...(str(a, "--group") ? { group: str(a, "--group") } : {}),
     ...(str(a, "--audience") ? { audienceId: str(a, "--audience") } : {}),
     ...(filters.length ? { filters } : {}),
   };
@@ -327,6 +328,7 @@ export async function query(e: Env): Promise<unknown> {
       from: str(a, "--from") ? from : instant(undefined, 30 * DAY),
       to,
       propertyId: scope.propertyId,
+      group: scope.group,
     });
   if (kind === "json" || kind === "sql") {
     // `sql` is the old name; there is no SQL endpoint, the JSON query (POST /analytics/query) replaces it.
@@ -346,9 +348,10 @@ export async function query(e: Env): Promise<unknown> {
         EXIT.USAGE,
       );
     }
-    const { propertyId, ...rest } = scope;
+    const { propertyId, group, ...rest } = scope;
     const flags = {
       ...rest,
+      ...(group ? { groupId: group } : {}),
       ...(propertyId ? { propertyId: propertyId.split(",") } : {}),
       ...(str(a, "--by") ? { by: str(a, "--by") } : {}),
     };

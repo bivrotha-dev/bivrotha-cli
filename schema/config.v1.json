@@ -1776,6 +1776,112 @@
           }
         }
       }
+    },
+    "networkControls": {
+      "type": "array",
+      "description": "What one property shares with the network (NET-4): PUT /properties/{id}/network replaces the controls. Empty allow lists mean everything.",
+      "items": {
+        "type": "object",
+        "anyOf": [
+          {
+            "required": [
+              "property"
+            ]
+          },
+          {
+            "required": [
+              "propertyId"
+            ]
+          }
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "property": {
+            "$ref": "#/$defs/propertyRef"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sharedBranches": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Taxonomy branches that may cross; empty = every branch."
+          },
+          "blockedBranches": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Taxonomy branches that never cross; beats an allowed one."
+          },
+          "sharedEvents": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Event names that may cross; empty = every event."
+          },
+          "blockedEvents": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Event names that never cross."
+          },
+          "allowedSites": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Other members (org ids or domains) this property works with."
+          },
+          "blockedSites": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Other members (org ids or domains) it never works with."
+          },
+          "allowedNiches": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Other members by category (taxonomy branches)."
+          },
+          "blockedNiches": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Other members by category it never works with."
+          },
+          "requireGroup": {
+            "type": "boolean",
+            "default": false,
+            "description": "MK-14: an event that names no group (groupId) is never shared, so a call site that forgot the group fails closed."
+          }
+        }
+      }
     }
   }
 }

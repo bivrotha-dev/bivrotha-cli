@@ -124,6 +124,7 @@ const VALUED = new Set([
   "--explicit-consent",
   "--seed",
   "--audience",
+  "--group",
   "--filter",
   "--direction",
   "--url",

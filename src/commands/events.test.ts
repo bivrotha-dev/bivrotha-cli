@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { parseArgs } from "../args.ts";
 import { run } from "../cli.ts";
-import { chunk, deleteQuery, fateRow, idsFromFile, listQuery, revenueQuery } from "./events.ts";
+import {
+  chunk,
+  deleteQuery,
+  fateRow,
+  idsFromFile,
+  listQuery,
+  revenueQuery,
+  toEnvelope,
+} from "./events.ts";
 
 describe("events delete query", () => {
   it("maps flags to the DELETE /events selector", () => {
@@ -148,5 +156,17 @@ describe("events list and get against a fake edge", () => {
     expect(calls[0]?.method).toBe("POST");
     expect(JSON.parse(calls[0]?.body ?? "{}")).toEqual({ ids: ["a", "b"] });
     expect(JSON.parse(out.o.join("")).unknown).toEqual(["b"]);
+  });
+});
+
+describe("events send --group", () => {
+  it("--group takes its value, and the short form carries it as the envelope's groupId", () => {
+    const a = parseArgs(["events", "send", "item_viewed", "--group", "store-a"]);
+    expect(a.pos).toEqual(["events", "send", "item_viewed"]);
+    expect(toEnvelope({ name: "item_viewed", groupId: "store-a" })).toMatchObject({
+      eventName: "item_viewed",
+      groupId: "store-a",
+    });
+    expect(toEnvelope({ name: "item_viewed" })).not.toHaveProperty("groupId");
   });
 });
