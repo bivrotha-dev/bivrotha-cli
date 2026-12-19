@@ -154,6 +154,56 @@
         }
       }
     },
+    "org": {
+      "type": "object",
+      "description": "The org's settings kept as code: its notice contacts. A category left out is declared empty, so its notices go to the org owners.",
+      "properties": {
+        "contacts": {
+          "type": "object",
+          "description": "Who Bivrotha emails: technical (deprecations, incidents, key expiry), billing (quota and invoices), security (incidents and breaches), privacy (breaches, sub-processors, DPA updates). Up to 10 addresses each.",
+          "properties": {
+            "technical": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "email"
+              },
+              "maxItems": 10,
+              "uniqueItems": true
+            },
+            "billing": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "email"
+              },
+              "maxItems": 10,
+              "uniqueItems": true
+            },
+            "security": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "email"
+              },
+              "maxItems": 10,
+              "uniqueItems": true
+            },
+            "privacy": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "email"
+              },
+              "maxItems": 10,
+              "uniqueItems": true
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
     "sources": {
       "type": "array",
       "items": {

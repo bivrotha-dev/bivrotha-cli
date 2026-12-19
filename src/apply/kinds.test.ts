@@ -313,6 +313,43 @@ describe("org singletons (K1, PREF-4)", () => {
     });
   });
 
+  it("org reads the notice contacts from GET /orgs/{id} and PATCHes all four categories (F-P37)", async () => {
+    const O = "22222222-2222-2222-2222-222222222222";
+    const { ctx, calls } = fake({
+      [`GET orgs/${O}`]: {
+        id: O,
+        contacts: {
+          technical: ["oncall@example.com"],
+          billing: [],
+          security: ["sec@example.com", "a@example.com"],
+          privacy: [],
+        },
+      },
+    });
+    ctx.org = O;
+    const live = await adapters.org.list(ctx, []);
+    // spelling, order and a category left out do not drift
+    const d = {
+      name: "default",
+      contacts: {
+        security: ["A@example.com", "sec@example.com"],
+        technical: ["oncall@example.com"],
+      },
+    } as Item;
+    expect(plan({ org: [d] }, { org: live })).toEqual([]);
+    const next = { name: "default", contacts: { billing: ["b@example.com"] } } as Item;
+    await adapters.org.update(ctx, next, live[0] as Item);
+    expect(calls.at(-1)).toMatchObject({
+      method: "PATCH",
+      path: `orgs/${O}`,
+      body: {
+        contacts: { technical: [], billing: ["b@example.com"], security: [], privacy: [] },
+      },
+    });
+    // without an org the kind says what is missing instead of calling the API
+    await expect(adapters.org.list({ ...ctx, org: undefined }, [])).rejects.toThrow(/needs an org/);
+  });
+
   it("preferenceCentre fills defaults so a partial YAML map is in sync", async () => {
     const { ctx, calls } = fake({
       "GET consent/preference-centre": {
