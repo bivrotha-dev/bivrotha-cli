@@ -13,5 +13,6 @@ export const resource: Resource = {
   update: "PUT-collection",
   note:
     'update <event> --data \'{"compatibility":"minor"}\' sets an event\'s schema settings; ' +
-    "delete <event> restores the defaults",
+    "delete <event> restores the defaults; list also shows the fields the vocabulary restricts " +
+    "by default (source vocabulary, such as a seller's cost) and what is restricted now (effective)",
 };
