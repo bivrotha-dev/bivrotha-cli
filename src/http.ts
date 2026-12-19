@@ -61,6 +61,10 @@ export interface Client {
   fetch: Fetch;
 }
 
+/** The API-Version pin of --api-version / BIVROTHA_API_VERSION, as request headers. */
+export const pin = (ctx: Ctx): Record<string, string> =>
+  ctx.apiVersion ? { "api-version": ctx.apiVersion } : {};
+
 export function client(ctx: Ctx, f: Fetch = fetch): Client {
   async function go(url: string, method: string, headers: Record<string, string>, body?: unknown) {
     let r: Awaited<ReturnType<Fetch>>;
@@ -116,7 +120,7 @@ export function client(ctx: Ctx, f: Fetch = fetch): Client {
       return go(
         `${ctx.apiUrl}/api/v1/${path.replace(/^\//, "")}${qs(q)}`,
         method,
-        { authorization: `Bearer ${ctx.token}`, ...o.headers },
+        { authorization: `Bearer ${ctx.token}`, ...pin(ctx), ...o.headers },
         o.body,
       );
     },
@@ -132,6 +136,7 @@ export function client(ctx: Ctx, f: Fetch = fetch): Client {
         {
           "x-bivrotha-property": ctx.property,
           "x-bivrotha-secret": ctx.apiKey,
+          ...pin(ctx),
           ...(ctx.test ? { "x-bivrotha-test": "1" } : {}),
         },
         o.body,
