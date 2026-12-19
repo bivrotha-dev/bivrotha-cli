@@ -60,6 +60,18 @@ export const schema = {
         description:
           'A condition over the event (at most 4096 bytes): {path, eq|ne|exists|absent|gt|lt|in|contains}, {not}, {all: []}, {any: []} or {audience: "<audience id or name>"}. Paths read name, property_id, subject, attributes, context and traits. An event that fails it is logged as filtered.',
       },
+      maxAttempts: {
+        type: "integer",
+        minimum: 1,
+        maximum: 64,
+        description: "Failed attempts before a delivery is dead-lettered (default 33).",
+      },
+      maxAgeHours: {
+        type: "integer",
+        minimum: 1,
+        maximum: 168,
+        description: "Hours a delivery is retried after it was queued (default 24).",
+      },
     },
   },
 };
