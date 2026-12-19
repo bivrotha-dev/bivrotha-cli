@@ -22,6 +22,7 @@ import { resource as experimentsResource } from "./experiments.ts";
 import { resource as audienceCatalogResource } from "./audience-catalog.ts";
 import { resource as catalogsResource } from "./catalogs.ts";
 import { resource as catalogItemsResource } from "./catalog-items.ts";
+import { resource as catalogImportsResource } from "./catalog-imports.ts";
 import { resource as catalogVectorsResource } from "./catalog-vectors.ts";
 import { resource as recommendationSlotsResource } from "./recommendation-slots.ts";
 import { resource as catalogFeedsResource } from "./catalog-feeds.ts";
@@ -36,10 +37,12 @@ import { resource as invitationsResource } from "./invitations.ts";
 import { resource as usersResource } from "./users.ts";
 import { resource as consentSettingsResource } from "./consent-settings.ts";
 import { resource as consentKeysResource } from "./consent-keys.ts";
+import { resource as consentRegionGroupsResource } from "./consent-region-groups.ts";
 import { resource as retentionResource } from "./retention.ts";
 import { resource as storeRetentionResource } from "./store-retention.ts";
 import { resource as consentPurposesResource } from "./consent-purposes.ts";
 import { resource as consentSubjectResource } from "./consent-subject.ts";
+import { resource as consentSubjectsResource } from "./consent-subjects.ts";
 import { resource as memberPolicyResource } from "./member-policy.ts";
 import { resource as recommendSettingsResource } from "./recommend-settings.ts";
 import { resource as preferenceCentreResource } from "./preference-centre.ts";
@@ -66,6 +69,10 @@ import { resource as dataHealthResource } from "./data-health.ts";
 import { resource as identityKindsResource } from "./identity-kinds.ts";
 import { resource as securityPolicyResource } from "./security-policy.ts";
 import { resource as securityPolicyReportResource } from "./security-policy-report.ts";
+import { resource as audienceDestinationsResource } from "./audience-destinations.ts";
+import { resource as ssoResource } from "./sso.ts";
+import { resource as scimTokensResource } from "./scim-tokens.ts";
+import { resource as scimGroupMappingsResource } from "./scim-group-mappings.ts";
 
 /** Every management resource, by `order` then file name. */
 export const RESOURCES: Resource[] = [
@@ -89,6 +96,7 @@ export const RESOURCES: Resource[] = [
   audienceCatalogResource,
   catalogsResource,
   catalogItemsResource,
+  catalogImportsResource,
   catalogVectorsResource,
   recommendationSlotsResource,
   catalogFeedsResource,
@@ -103,10 +111,12 @@ export const RESOURCES: Resource[] = [
   usersResource,
   consentSettingsResource,
   consentKeysResource,
+  consentRegionGroupsResource,
   retentionResource,
   storeRetentionResource,
   consentPurposesResource,
   consentSubjectResource,
+  consentSubjectsResource,
   memberPolicyResource,
   recommendSettingsResource,
   preferenceCentreResource,
@@ -133,4 +143,8 @@ export const RESOURCES: Resource[] = [
   identityKindsResource,
   securityPolicyResource,
   securityPolicyReportResource,
+  audienceDestinationsResource,
+  ssoResource,
+  scimTokensResource,
+  scimGroupMappingsResource,
 ];

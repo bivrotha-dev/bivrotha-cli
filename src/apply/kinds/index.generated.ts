@@ -30,6 +30,7 @@ import { kind as consentGroupsKind } from "./consentGroups.ts";
 import { kind as consentKind } from "./consent.ts";
 import { kind as consentKeysKind } from "./consentKeys.ts";
 import { kind as consentCategoryMapKind } from "./consentCategoryMap.ts";
+import { kind as consentScopeKind } from "./consentScope.ts";
 import { kind as retentionKind } from "./retention.ts";
 import { kind as storeRetentionKind } from "./storeRetention.ts";
 import { kind as sdkConfigKind } from "./sdkConfig.ts";
@@ -43,6 +44,7 @@ import { kind as handoffKind } from "./handoff.ts";
 import { kind as identityKindsKind } from "./identityKinds.ts";
 import { kind as networkControlsKind } from "./networkControls.ts";
 import { kind as profilePanelKind } from "./profilePanel.ts";
+import { kind as profileChangesKind } from "./profileChanges.ts";
 
 /** Every config kind, in apply order (`order`, then file name). */
 export const adapters = {
@@ -74,6 +76,7 @@ export const adapters = {
   consent: consentKind,
   consentKeys: consentKeysKind,
   consentCategoryMap: consentCategoryMapKind,
+  consentScope: consentScopeKind,
   retention: retentionKind,
   storeRetention: storeRetentionKind,
   sdkConfig: sdkConfigKind,
@@ -87,4 +90,5 @@ export const adapters = {
   identityKinds: identityKindsKind,
   networkControls: networkControlsKind,
   profilePanel: profilePanelKind,
+  profileChanges: profileChangesKind,
 } satisfies Record<string, Adapter>;

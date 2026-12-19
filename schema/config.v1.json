@@ -396,6 +396,62 @@
             },
             "maxItems": 50,
             "description": "Public sources: bundle ids, package names or extension ids accepted in X-Bivrotha-App."
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "true: the edge refuses every write of the source (403 source_paused)."
+          },
+          "allowedEvents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "description": "Event names the source may send: exact names or a prefix ending in * (invoice_*). identify, traits and group count as names. Empty: every event."
+          },
+          "schemaMode": {
+            "enum": [
+              "off",
+              "warn",
+              "quarantine",
+              "reject",
+              null
+            ],
+            "description": "Schema mode of the property's event policy for this source's events. null: the property's."
+          },
+          "ratePerSecond": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 100000,
+            "description": "Requests per second the source may send (429 rate_limited, scope source). null: only the property's limits."
+          },
+          "dailyBudget": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Events per UTC day over all event names. null: no budget."
+          },
+          "allowedIps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "description": "Server sources: addresses or CIDRs the key may be used from. Empty: any."
+          },
+          "testMode": {
+            "type": "boolean",
+            "description": "true: the source's events go to the test lane."
+          },
+          "skewCorrection": {
+            "type": "boolean",
+            "default": true,
+            "description": "false: the edge ignores sentAt for this source."
           }
         }
       }
@@ -1457,7 +1513,8 @@
               "back_in_stock",
               "price_dropped",
               "popular",
-              "newest"
+              "newest",
+              "lookalike"
             ]
           },
           "filters": {
@@ -1534,7 +1591,8 @@
                 "back_in_stock",
                 "price_dropped",
                 "popular",
-                "newest"
+                "newest",
+                "lookalike"
               ]
             }
           }
@@ -2008,7 +2066,8 @@
               "events",
               "profiles",
               "audience_membership",
-              "consent_receipts"
+              "consent_receipts",
+              "event_changes"
             ]
           },
           "format": {
@@ -2307,6 +2366,22 @@
         }
       }
     },
+    "consentScope": {
+      "type": "object",
+      "description": "Where an answer holds when a consent write names no scope (CS-13): `property` (the property it was written on) or `org` (every property of the org). One per org; PUT /consent/settings. New orgs start on property. Sensitive (CFG-8).",
+      "required": [
+        "defaultScope"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "defaultScope": {
+          "enum": [
+            "property",
+            "org"
+          ]
+        }
+      }
+    },
     "retention": {
       "type": "array",
       "description": "Event retention policies (CON-8, CS-54): PUT /retention per item. An event is deleted once older than the shortest policy that matches it; a policy can only shorten the event window (GET /retention `maxDays`, 395 by default), so more days are refused at plan time. An item is identified by its scope (eventName, purpose, property, region); `days` is the only field compared.",
@@ -2599,7 +2674,7 @@
     },
     "eventPolicy": {
       "type": "array",
-      "description": "The event policy of one property (EV-5, EV-13): PUT /events/policy?propertyId= replaces it. Omitted fields take the API defaults (warn, redact, v1, 1800 s session timeout, no rules).",
+      "description": "The event policy of one property (EV-5, EV-13): PUT /events/policy?propertyId= replaces it. Omitted fields take the API defaults (warn, redact, v1, 1800 s session timeout, no rules, no PII rules, the default URL parameter list).",
       "items": {
         "type": "object",
         "anyOf": [
@@ -2649,6 +2724,40 @@
             "minimum": 60,
             "maximum": 86400
           },
+          "lateEvents": {
+            "type": "object",
+            "description": "What an old event may trigger (EV-25). lateAfterSeconds (60 to 86400, default 3600) and action (mark or profile_only) say when an event is late; journeysMaxAgeSeconds (60 to 34128000) replaces lateAfterSeconds for the property; destinationsMaxAgeSeconds (60 to 34128000) keeps events older than that out of ads, CRM, chat and automation destinations (null: no limit).",
+            "additionalProperties": false,
+            "properties": {
+              "lateAfterSeconds": {
+                "type": "integer",
+                "minimum": 60,
+                "maximum": 86400
+              },
+              "action": {
+                "enum": [
+                  "mark",
+                  "profile_only"
+                ]
+              },
+              "journeysMaxAgeSeconds": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 60,
+                "maximum": 34128000
+              },
+              "destinationsMaxAgeSeconds": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 60,
+                "maximum": 34128000
+              }
+            }
+          },
           "unknownEvents": {
             "enum": [
               "allow",
@@ -2668,6 +2777,136 @@
               null
             ],
             "description": "What to do with fields an event's schema does not list (EV-58); null follows schemaMode."
+          },
+          "clockSkew": {
+            "type": "object",
+            "description": "How sentAt corrects occurredAt (EV-28): correct false accepts sentAt and ignores it; maxSeconds is the largest clock difference corrected (default 86400), past which occurredAt is kept as sent and the receipt says skewIgnored.",
+            "additionalProperties": false,
+            "properties": {
+              "correct": {
+                "type": "boolean"
+              },
+              "maxSeconds": {
+                "type": "integer",
+                "minimum": 60,
+                "maximum": 2592000
+              }
+            }
+          },
+          "oversize": {
+            "enum": [
+              "reject",
+              "truncate"
+            ],
+            "description": "What to do with a string over 4096 characters (EV-43): reject the event (default) or cut the string and warn (receipt rule truncated)."
+          },
+          "piiRules": {
+            "type": "array",
+            "description": "Your own PII patterns (EV-65), at most 20: a match reports as pii:<name> and acts by the rule's own action. RE2 syntax: no lookaround, no backreferences.",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "pattern",
+                "action"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,31}$"
+                },
+                "pattern": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "action": {
+                  "enum": [
+                    "off",
+                    "flag",
+                    "redact",
+                    "block"
+                  ]
+                }
+              }
+            }
+          },
+          "piiAllow": {
+            "type": "array",
+            "description": "Field paths the PII guard skips (EV-65), at most 200: attributes.support_email, attributes.items[].contact, context.pageUrl, eventName. * matches one segment.",
+            "maxItems": 200,
+            "items": {
+              "type": "string"
+            }
+          },
+          "piiKinds": {
+            "type": "object",
+            "description": "Per-kind action that overrides piiMode (EV-65): redact secrets while only flagging emails.",
+            "additionalProperties": false,
+            "properties": {
+              "email": {
+                "enum": [
+                  "off",
+                  "flag",
+                  "redact",
+                  "block"
+                ]
+              },
+              "phone": {
+                "enum": [
+                  "off",
+                  "flag",
+                  "redact",
+                  "block"
+                ]
+              },
+              "card": {
+                "enum": [
+                  "off",
+                  "flag",
+                  "redact",
+                  "block"
+                ]
+              },
+              "secret": {
+                "enum": [
+                  "off",
+                  "flag",
+                  "redact",
+                  "block"
+                ]
+              },
+              "ip": {
+                "enum": [
+                  "off",
+                  "flag",
+                  "redact",
+                  "block"
+                ]
+              }
+            }
+          },
+          "urlStripParams": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Query and fragment parameters removed from context.pageUrl and context.referrer (EV-66), at most 50, case-insensitive. null = the default list (email, e-mail, token, code, key, password, auth, access_token, id_token, session); [] turns it off.",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "piiSubjectIds": {
+            "enum": [
+              "warn",
+              "block"
+            ],
+            "description": "What a PII-shaped subject.accountId or propertyIdScoped does (EV-66): warn (default) or refuse the event."
           },
           "rules": {
             "type": "object",
@@ -3197,7 +3436,7 @@
     },
     "handoff": {
       "type": "array",
-      "description": "Network-ID handoff per property (the sharing switch). Sensitive (CFG-8).",
+      "description": "Network-ID handoff per property (the sharing switch and its reach). Sensitive (CFG-8).",
       "items": {
         "type": "object",
         "required": [
@@ -3224,6 +3463,13 @@
           },
           "enabled": {
             "type": "boolean"
+          },
+          "scope": {
+            "enum": [
+              "org",
+              "network"
+            ],
+            "description": "org (default): tokens reach other properties of this org only. network: also another org's property that has scope network, both in sharing mode network or collab; such a token carries the Network ID only."
           }
         }
       }

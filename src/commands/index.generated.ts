@@ -2,23 +2,30 @@
 // biome-ignore-all format: generated
 // biome-ignore-all assist/source/organizeImports: generated, in registry order
 import type { Command } from "../command.ts";
+import { command as accountImportCommand } from "./account-import.ts";
 import { command as accountCommand } from "./account.ts";
 import { command as analyticsMrrCommand } from "./analytics-mrr.ts";
 import { command as apiCommand } from "./api.ts";
 import { command as appClientsCommand } from "./appClients.ts";
 import { command as aspectsCommand } from "./aspects.ts";
 import { command as authCommand } from "./auth.ts";
+import { command as billingCommand } from "./billing.ts";
 import { command as catalogMaturityCommand } from "./catalog-maturity.ts";
 import { command as changelogCommand } from "./changelog.ts";
 import { command as completionCommand } from "./completion.ts";
 import { command as configCommand } from "./config.ts";
 import { command as configfileCommand } from "./configfile.ts";
+import { command as connectorsBackfillCommand } from "./connectors-backfill.ts";
 import { command as deprecationsCommand } from "./deprecations.ts";
 import { command as destinationLogCommand } from "./destination-log.ts";
+import { command as destinationPreviewCommand } from "./destination-preview.ts";
 import { command as devCommand } from "./dev.ts";
+import { command as docsCommand } from "./docs.ts";
 import { command as doctorCommand } from "./doctor.ts";
 import { command as dsrCommand } from "./dsr.ts";
+import { command as edgeLimitsCommand } from "./edge-limits.ts";
 import { command as eventsCommand } from "./events.ts";
+import { command as feedbackCommand } from "./feedback.ts";
 import { command as flagsCommand } from "./flags.ts";
 import { command as generateCommand } from "./generate.ts";
 import { command as historyCommand } from "./history.ts";
@@ -32,18 +39,27 @@ import { command as jobsCommand } from "./jobs.ts";
 import { command as limitsCommand } from "./limits.ts";
 import { command as lookalikeCommand } from "./lookalike.ts";
 import { command as lookupCommand } from "./lookup.ts";
+import { command as mappingsCommand } from "./mappings.ts";
 import { command as networkCommand } from "./network.ts";
 import { command as openCommand } from "./open.ts";
 import { command as opsCommand } from "./ops.ts";
 import { command as originsCommand } from "./origins.ts";
 import { command as planCommand } from "./plan.ts";
+import { command as predictionsScoresCommand } from "./predictions-scores.ts";
 import { command as preferencesCommand } from "./preferences.ts";
 import { command as readinessCommand } from "./readiness.ts";
+import { command as recommendSearchCommand } from "./recommend-search.ts";
 import { command as rulesCommand } from "./rules.ts";
+import { command as sandboxCommand } from "./sandbox.ts";
+import { command as schemaOfCommand } from "./schema-of.ts";
 import { command as schemaCommand } from "./schema.ts";
 import { command as sdksCommand } from "./sdks.ts";
 import { command as securityCommand } from "./security.ts";
+import { command as serviceAccountFederationsCommand } from "./service-account-federations.ts";
 import { command as sourcesCommand } from "./sources.ts";
+import { command as supportCommand } from "./support.ts";
+import { command as taxonomyCommand } from "./taxonomy.ts";
+import { command as testDataCommand } from "./test-data.ts";
 import { command as tokensCreateAgentCommand } from "./tokens-create-agent.ts";
 import { command as traitsCommand } from "./traits.ts";
 import { command as versionCommand } from "./version.ts";
@@ -53,23 +69,30 @@ import { command as webhooksCommand } from "./webhooks.ts";
 
 /** Every command file's `command` (one or several), by file name. */
 export const COMMAND_LIST: Command[] = [
+  accountImportCommand,
   accountCommand,
   analyticsMrrCommand,
   apiCommand,
   appClientsCommand,
   aspectsCommand,
   authCommand,
+  billingCommand,
   catalogMaturityCommand,
   changelogCommand,
   completionCommand,
   configCommand,
   configfileCommand,
+  connectorsBackfillCommand,
   deprecationsCommand,
   destinationLogCommand,
+  destinationPreviewCommand,
   devCommand,
+  docsCommand,
   doctorCommand,
   dsrCommand,
+  edgeLimitsCommand,
   eventsCommand,
+  feedbackCommand,
   flagsCommand,
   generateCommand,
   historyCommand,
@@ -83,18 +106,27 @@ export const COMMAND_LIST: Command[] = [
   limitsCommand,
   lookalikeCommand,
   lookupCommand,
+  mappingsCommand,
   networkCommand,
   openCommand,
   opsCommand,
   originsCommand,
   planCommand,
+  predictionsScoresCommand,
   preferencesCommand,
   readinessCommand,
+  recommendSearchCommand,
   rulesCommand,
+  sandboxCommand,
+  schemaOfCommand,
   schemaCommand,
   sdksCommand,
   securityCommand,
+  serviceAccountFederationsCommand,
   sourcesCommand,
+  supportCommand,
+  taxonomyCommand,
+  testDataCommand,
   tokensCreateAgentCommand,
   traitsCommand,
   versionCommand,
