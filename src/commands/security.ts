@@ -12,7 +12,7 @@ bivrotha security vault-key revoke [--release]
   credential is a bearer token, or a PEM bundle (certificate and private key) for mutual TLS.
   set wraps and unwraps a test key first and saves nothing when that fails. The credential is
   stored sealed and never printed.
-  revoke: the vault stops using the key and new contact identifiers answer 503 vault_key_unavailable.
+  revoke: the vault stops using the key and what it seals for the org answers 503 vault_key_unavailable.
   --release also returns the org to the platform keyring; refused while identifiers are still
   sealed under your key.`;
 
