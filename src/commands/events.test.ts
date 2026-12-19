@@ -1,7 +1,41 @@
 import { describe, expect, it } from "vitest";
 import { parseArgs } from "../args.ts";
 import { run } from "../cli.ts";
-import { chunk, deleteQuery, fateRow, idsFromFile, listQuery, revenueQuery } from "./events.ts";
+import {
+  chunk,
+  deleteQuery,
+  fateRow,
+  idsFromFile,
+  listQuery,
+  revenueQuery,
+  violationsQuery,
+} from "./events.ts";
+
+describe("events violations query (EV-62)", () => {
+  it("maps flags to GET /schemas/violations and takes the property from the profile", () => {
+    const group = "--group-by event,path,rule,source,sdkVersion";
+    const range = "--from 2026-12-19T10:00:00Z --to 2026-12-19T11:00:00Z";
+    const filters = "--event purchase --source shop-ios --rule type:money";
+    const more = "--outcome rejected --limit 20";
+    const flags = [group, range, filters, more].join(" ").split(" ");
+    const a = parseArgs(["events", "violations", ...flags]);
+    expect(violationsQuery(a, "p1")).toEqual({
+      propertyId: "p1",
+      groupBy: "event,path,rule,source,sdkVersion",
+      from: "2026-12-19T10:00:00Z",
+      to: "2026-12-19T11:00:00Z",
+      event: "purchase",
+      rule: "type:money",
+      source: "shop-ios",
+      outcome: "rejected",
+      limit: "20",
+    });
+    expect(violationsQuery(parseArgs(["events", "violations", "--property", "p2"]), "p1")).toEqual({
+      propertyId: "p2",
+    });
+    expect(violationsQuery(parseArgs(["events", "violations"]))).toEqual({});
+  });
+});
 
 describe("events delete query", () => {
   it("maps flags to the DELETE /events selector", () => {
