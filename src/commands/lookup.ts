@@ -4,6 +4,7 @@ import type { Command } from "../command.ts";
 import { type Client, client } from "../http.ts";
 import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
+import { recommendReport } from "./recommend-report.ts";
 import { recommendSettings } from "./recommend-settings.ts";
 import { preferencesImport } from "./preferences-import.ts";
 import { signedFields, snippet, testWebhook } from "./consent-tools.ts";
@@ -161,6 +162,7 @@ export async function group(e: Env): Promise<unknown> {
 export async function recommend(e: Env): Promise<unknown> {
   const a = e.args;
   if (a.pos[1] === "settings") return recommendSettings(e); // MK-45: signal weights, not a subject
+  if (a.pos[1] === "report") return recommendReport(e); // RC-84: the performance report, not a subject
   const use =
     "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--body file.json]";
   const subject = need(a, 1, use);

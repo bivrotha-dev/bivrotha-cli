@@ -14,6 +14,7 @@ export const resource: Resource = {
   orgBody: true,
   actions: { alerts: ["GET", "alerts"] },
   note:
-    "event volume monitors (drop to zero, or a spike). update <id> --data '{\"paused\":true}' pauses one; " +
-    "alerts <id> lists the alerts it fired, newest first",
+    "monitors: event volume (drop to zero, or a spike) or, with metric rec_fallback_share, rec_ctr_drop, " +
+    "catalog_stale or rec_fold_late and params, recommendation quality. update <id> --data '{\"paused\":true}' " +
+    "pauses one; alerts <id> lists the alerts it fired, newest first",
 };
