@@ -4,6 +4,7 @@ import type { Command } from "../command.ts";
 import { type Client, client } from "../http.ts";
 import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
+import { preferencesImport } from "./preferences-import.ts";
 import { tombstone } from "./tombstone.ts";
 
 const enc = encodeURIComponent;
@@ -362,7 +363,9 @@ export async function query(e: Env): Promise<unknown> {
 
 const PREF_USE =
   "bivrotha preferences get|history|set|clear <subject> [--data '{\"key\":value}'] " +
-  "[--source stated|inferred|network] [--limit n]";
+  "[--source stated|inferred|network|all] [--limit n]\n" +
+  "bivrotha preferences import <file.ndjson|file.csv> [--source stated] [--actor a] " +
+  "[--set-at-column set_at]";
 
 /**
  * PREF-1/PREF-5: a subject's stored preferences. `history` lists who or what set each value.
@@ -371,6 +374,7 @@ const PREF_USE =
 export async function preferences(e: Env): Promise<unknown> {
   const a = e.args;
   const sub = a.pos[1];
+  if (sub === "import") return preferencesImport(e);
   const subject = need(a, 2, PREF_USE);
   const c = client(e.ctx(), e.fetch);
   const query = {
@@ -381,7 +385,13 @@ export async function preferences(e: Env): Promise<unknown> {
   if (sub === "get") return c.mgmt("GET", path, { query });
   if (sub === "history")
     return c.mgmt("GET", path, { query: { ...query, history: 1, limit: str(a, "--limit") } });
-  if (sub === "clear") return c.mgmt("DELETE", path, { query });
+  if (sub === "clear") {
+    // PF-80: stated by default; inferred, network or all (or a list) clear those sources
+    const source = str(a, "--source");
+    if (source && !/^(all|(stated|inferred|network)(,(stated|inferred|network))*)$/.test(source))
+      throw usage("--source stated|inferred|network|all");
+    return c.mgmt("DELETE", path, { query: { ...query, ...(source ? { source } : {}) } });
+  }
   if (sub === "set") {
     const source = str(a, "--source");
     if (source && !["stated", "inferred", "network"].includes(source))
@@ -404,8 +414,8 @@ export const command: Command[] = [
   { names: ["consent"], run: consent },
   {
     names: ["preferences", "prefs"],
-    // get|history|set|clear <subject>; list|update|delete stay on preference-definitions
-    when: (a) => ["get", "history", "set", "clear"].includes(a.pos[1] ?? ""),
+    // get|history|set|clear <subject> and import <file>; list|update|delete stay on preference-definitions
+    when: (a) => ["get", "history", "set", "clear", "import"].includes(a.pos[1] ?? ""),
     run: preferences,
   },
   { names: ["audience", "audiences"], when: (a) => a.pos[1] === "members", run: audienceMembers },

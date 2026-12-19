@@ -1,3 +1,6 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import whole from "../../conformance.json" with { type: "json" };
 import { EXIT } from "./args.ts";
@@ -84,8 +87,28 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
       return {
         args: ["consent", "tombstone", "lift", String(a.subject), ...flag("reason", a.reason)],
       };
+    case "preferences.setBatch": {
+      const file = join(mkdtempSync(join(tmpdir(), "bv-prefs-")), "rows.ndjson");
+      writeFileSync(file, (a.rows as unknown[]).map((r) => JSON.stringify(r)).join("\n"));
+      return { args: ["preferences", "import", file] };
+    }
   }
   throw new Error(`unmapped op ${c.op}`);
+}
+
+/** The CLI prints its own summary of an import, not the response of the call. */
+function importSummary(r: {
+  results: { changed: number; skipped: unknown[] }[];
+  written: number;
+  failed: number;
+}) {
+  return {
+    rows: r.results.length,
+    written: r.written,
+    failed: r.failed,
+    changed: r.results.reduce((n, x) => n + x.changed, 0),
+    skipped: r.results.reduce((n, x) => n + x.skipped.length, 0),
+  };
 }
 
 describe("shared conformance suite: management (CLI)", () => {
@@ -132,7 +155,9 @@ describe("shared conformance suite: management (CLI)", () => {
         for (const v of [c.error.requiredPlan, c.error.feature]) if (v) expect(msg).toContain(v);
         return;
       }
-      expect(code).toBe(EXIT.OK);
+      const isImport = c.call.op === "preferences.setBatch";
+      const failed = isImport && (c.result as { failed: number }).failed > 0;
+      expect(code).toBe(failed ? EXIT.ERROR : EXIT.OK); // an import with a failed row exits 1
       const text = out.join("").trim();
       const got = ndjson
         ? text
@@ -142,7 +167,10 @@ describe("shared conformance suite: management (CLI)", () => {
         : text
           ? JSON.parse(text)
           : null;
-      expect(got).toEqual(c.result ?? null);
+      const want = isImport
+        ? importSummary(c.result as Parameters<typeof importSummary>[0])
+        : c.result;
+      expect(isImport ? { ...got, failedFile: undefined } : got).toEqual(want ?? null);
     });
   }
 });
