@@ -40,7 +40,7 @@ bivrotha approval approve <id>
 ```
 
 <!-- facts:config-kinds:start -->
-33 config kinds: `include`, `defaults`, `codegen`, `properties`, `org`, `sources`, `destinations`, `audiences`, `schemas`, `transformations`, `flags`, `experiments`, `journeys`, `predictions`, `connectors`, `catalog`, `recommendationSlots`, `catalogFeeds`, `identityRules`, `memberPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraits`, `warehouseExports`, `consent`, `retention`, `sdkConfig`, `eventPolicy`, `schemaSettings`, `users`, `preferenceDefinitions`, `handoff`.
+42 config kinds: `include`, `defaults`, `codegen`, `properties`, `propertyOrigins`, `org`, `sources`, `destinations`, `audiences`, `schemas`, `transformations`, `flags`, `experiments`, `journeys`, `predictions`, `connectors`, `catalog`, `recommendationSlots`, `catalogFeeds`, `identityRules`, `memberPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraits`, `warehouseExports`, `consent`, `consentKeys`, `consentCategoryMap`, `retention`, `storeRetention`, `sdkConfig`, `eventPolicy`, `schemaSettings`, `recommend_settings`, `users`, `preferenceDefinitions`, `preferenceTopics`, `handoff`, `identityKinds`, `networkControls`, `profilePanel`.
 <!-- facts:config-kinds:end -->
 
 Environments overlay with `environments.<env>` or a sibling file `bivrotha.<env>.yaml`. Each apply records what it wrote, so the next plan flags dashboard edits as drift. The JSON Schema ships in this package at `schema/config.v1.json`. Exit codes: 0 ok, 1 error, 2 changes, 7 approval needed. GitHub Action: `bivrotha-dev/bivrotha-action@v1`.
@@ -546,7 +546,7 @@ bivrotha export --split config --out bivrotha.yaml     # one file per kind plus 
 The YAML reader handles anchors, aliases and merge keys (`<<: *name`); tags and multiple
 documents are rejected with a line and column. `include: ["config/*.yaml", "schemas/*.schema.json"]`
 splits the file; the same item in two files is an error that names both, and `--target-file`
-limits a run to one file. See [config as code](../../docs/config-as-code.md).
+limits a run to one file. See [config as code](https://bivrotha.com/docs/config-as-code).
 
 - `plan` compares only the fields the file names, so values the server manages never show as
   drift. A dashboard edit to a field the file names appears as a change (`~`) back to the file's

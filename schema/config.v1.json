@@ -143,6 +143,11 @@
             "type": "boolean",
             "description": "Test mode: every call to the property, its public key included, is a test call; the edge keeps test events out of profiles, audiences, destinations, billing and the network."
           },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "EV-30: IANA time zone (for example America/Los_Angeles) that defines the property's day: daily event budgets reset at its local midnight and analytics days start there. Default UTC."
+          },
           "trustedProxies": {
             "type": "array",
             "items": {
@@ -150,6 +155,48 @@
             },
             "maxItems": 20,
             "description": "ID-8: egress IPs or CIDRs of your own first-party proxy; the edge reads the visitor's address from its X-Forwarded-For."
+          }
+        }
+      }
+    },
+    "propertyOrigins": {
+      "type": "array",
+      "description": "Origins besides websites that may use a property's public key (F-P31): browser extensions, desktop webviews, the literal native (apps send no Origin) and null (dev properties only). The list is the whole set: origins not listed are removed. Prod properties need --confirm-env prod.",
+      "items": {
+        "type": "object",
+        "required": [
+          "origins"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "property"
+            ]
+          },
+          {
+            "required": [
+              "propertyId"
+            ]
+          }
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "property": {
+            "$ref": "#/$defs/propertyRef"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "origins": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "description": "scheme://host[:port] with a non-web scheme (chrome-extension://abc, tauri://localhost), native, or null. A website needs domain verification instead."
+            }
           }
         }
       }
@@ -307,6 +354,18 @@
             "type": "object",
             "additionalProperties": true,
             "description": "A condition over the event (at most 4096 bytes): {path, eq|ne|exists|absent|gt|lt|in|contains}, {not}, {all: []}, {any: []} or {audience: \"<audience id or name>\"}. Paths read name, property_id, subject, attributes, context and traits. An event that fails it is logged as filtered."
+          },
+          "maxAttempts": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 64,
+            "description": "Failed attempts before a delivery is dead-lettered (default 33)."
+          },
+          "maxAgeHours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 168,
+            "description": "Hours a delivery is retried after it was queued (default 24)."
           }
         }
       }
@@ -346,6 +405,14 @@
         "properties": {
           "name": {
             "$ref": "#/$defs/name"
+          },
+          "property": {
+            "$ref": "#/$defs/propertyRef",
+            "description": "The property this schema is for (EV-57); without it the schema is org-wide. A property's own schema of an event replaces the org's for that property."
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
           },
           "jsonSchema": {
             "$ref": "#/$defs/json"
@@ -577,9 +644,168 @@
             "maxLength": 2000
           },
           "primaryMetric": {
+            "description": "Event name (conversion = did it after first exposure); for unit item also a ready-made metric name (favorite_rate, view_to_offer_rate, views_per_day, offers_per_day, sale) or {event, per}.",
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "required": [
+                  "event"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "event": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "per": {
+                    "type": "string",
+                    "enum": [
+                      "exposure",
+                      "item",
+                      "item_day"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "subject",
+              "item"
+            ],
+            "description": "What is counted: a person (default) or a catalog item (MK-37)."
+          },
+          "design": {
+            "type": "string",
+            "enum": [
+              "split",
+              "sequential"
+            ],
+            "description": "Unit item: every item gets one variant (split), or the variants run one after the other (sequential, needs schedule)."
+          },
+          "itemKey": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$",
+            "description": "Event attribute that carries the item id. Default item_id."
+          },
+          "exposureEvent": {
             "type": "string",
             "minLength": 1,
-            "description": "Event name; conversion = did it after first exposure."
+            "description": "Event that is one exposure of an item. Default item_viewed."
+          },
+          "metrics": {
+            "type": "array",
+            "maxItems": 8,
+            "description": "Further metrics of an item experiment: a ready-made name, or {name, event, per}.",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "event": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "per": {
+                      "type": "string",
+                      "enum": [
+                        "exposure",
+                        "item",
+                        "item_day"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "itemScope": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Unit item: ids (up to 10,000) or at least one of catalog, owner, category, brand. comparison (sequential) names the items that show the time trend.",
+            "properties": {
+              "ids": {
+                "type": "array",
+                "maxItems": 10000,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "catalog": {
+                "type": "string"
+              },
+              "owner": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string"
+              },
+              "brand": {
+                "type": "string"
+              },
+              "comparison": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "catalog": {
+                    "type": "string"
+                  },
+                  "owner": {
+                    "type": "string"
+                  },
+                  "category": {
+                    "type": "string"
+                  },
+                  "brand": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "schedule": {
+            "type": "array",
+            "maxItems": 20,
+            "description": "Sequential design: one non-overlapping period per variant of the flag.",
+            "items": {
+              "type": "object",
+              "required": [
+                "variant",
+                "startAt",
+                "endAt"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "variant": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "startAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "endAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
           },
           "guardrails": {
             "type": "array",
@@ -839,6 +1065,25 @@
                 ]
               }
             }
+          },
+          "sellScore": {
+            "type": "object",
+            "description": "Sell-through score (MK-38): a per-catalog model of each item's chance to sell within horizonDays. Off by default; trained weekly once the catalog has 500 listed items with sales.",
+            "required": [
+              "enabled"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "horizonDays": {
+                "type": "integer",
+                "minimum": 7,
+                "maximum": 90,
+                "default": 30
+              }
+            }
           }
         }
       }
@@ -881,8 +1126,12 @@
           },
           "filters": {
             "type": "object",
-            "description": "The slot's default filters (docs/recommendations.md, section 6): priceMin, priceMax, currency, categories, brands, owners, locale, attributes, inStock, excludeSeen, excludePurchased, excludeIds, knownOnly.",
+            "description": "The slot's default filters (docs/recommendations.md, section 6): priceMin, priceMax, currency, categories, brands, owners (at most 1000), locale, attributes, inStock, excludeSeen, excludePurchased, excludeIds, knownOnly, strict.",
             "properties": {
+              "strict": {
+                "type": "boolean",
+                "description": "The same switch as knownOnly (knownOnly wins when both are set)."
+              },
               "knownOnly": {
                 "type": "boolean",
                 "description": "Re-rank mode: drop candidate ids the catalog does not hold and list them in removed with reason unknown. Default false."
@@ -890,7 +1139,36 @@
             }
           },
           "rules": {
-            "type": "object"
+            "type": "object",
+            "description": "Business rules: pin, boost, bury, diversity. A boost or bury entry is {field, value, weight} and may carry op: eq (default), lt or gt; lt and gt compare numerically on the fields sell_score, price and stock, e.g. bury [{field: sell_score, op: lt, value: \"0.2\", weight: 0.6}]."
+          },
+          "preferences": {
+            "type": "object",
+            "description": "Rules for stated preference keys (docs/recommendations.md, Which stated preferences rank): {<key>: {mode: off|lift|filter, weight}}. brand and size lift 0.5 by default; category, condition, price_band and locale are off; a custom key needs `match` on its preferenceDefinitions entry. A request's own preferences win per key.",
+            "propertyNames": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "mode"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "off",
+                    "lift",
+                    "filter"
+                  ]
+                },
+                "weight": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 5
+                }
+              }
+            }
           },
           "limit": {
             "type": "integer",
@@ -1970,9 +2248,29 @@
             "minimum": 60,
             "maximum": 86400
           },
+          "unknownEvents": {
+            "enum": [
+              "allow",
+              "warn",
+              "quarantine",
+              "reject",
+              null
+            ],
+            "description": "What to do with an event whose name no schema covers (EV-58); null follows schemaMode."
+          },
+          "unregisteredFields": {
+            "enum": [
+              "allow",
+              "warn",
+              "quarantine",
+              "reject",
+              null
+            ],
+            "description": "What to do with fields an event's schema does not list (EV-58); null follows schemaMode."
+          },
           "rules": {
             "type": "object",
-            "description": "Event name (or *) -> sampling and daily budget.",
+            "description": "Event name (or *) -> sampling, daily budget and the event's own schema and PII mode.",
             "maxProperties": 500,
             "propertyNames": {
               "pattern": "^(\\*|[a-z][a-z0-9_.]{0,63})$"
@@ -1990,6 +2288,22 @@
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 1000000000
+                },
+                "schemaMode": {
+                  "enum": [
+                    "off",
+                    "warn",
+                    "quarantine",
+                    "reject"
+                  ]
+                },
+                "piiMode": {
+                  "enum": [
+                    "off",
+                    "flag",
+                    "redact",
+                    "block"
+                  ]
                 }
               }
             }
@@ -2011,6 +2325,14 @@
             "type": "string",
             "pattern": "^(\\*|[a-z][a-z0-9_.]{0,63})$",
             "description": "The event name, or * for the default row of every event."
+          },
+          "property": {
+            "$ref": "#/$defs/propertyRef",
+            "description": "The property these settings are for (EV-57); without it they are org-wide. A property's own row of an event replaces the org's for that property."
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
           },
           "compatibility": {
             "enum": [
@@ -2219,7 +2541,8 @@
               "analyst",
               "developer",
               "approver",
-              "viewer"
+              "viewer",
+              "billing"
             ]
           },
           "property": {
@@ -2276,6 +2599,35 @@
           "description": {
             "type": "string",
             "maxLength": 500
+          },
+          "match": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Binds the key to an item field so recommend can rank by it: items whose field equals a stated value are lifted (x 1 + weight, default 0.5) or, with mode filter, kept only when they match.",
+            "required": [
+              "field",
+              "mode"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+                "pattern": "^(id|brand|category|owner|locale|currency|attributes\\.[^\\s.]+)$"
+              },
+              "mode": {
+                "enum": [
+                  "lift",
+                  "filter"
+                ]
+              },
+              "weight": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 5
+              }
+            }
           }
         }
       }
@@ -2361,6 +2713,50 @@
           },
           "enabled": {
             "type": "boolean"
+          }
+        }
+      }
+    },
+    "identityKinds": {
+      "type": "array",
+      "description": "Your own identifier kinds (MK-56): ids such as member_id that events carry in subject.identifiers.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "mayMerge": {
+            "type": "boolean",
+            "description": "Two profiles holding the same id may merge (the identity rules must list external_id). Default false."
+          },
+          "verifiedOnly": {
+            "type": "boolean",
+            "description": "Only a value sent with verified: true may merge profiles. Default true."
+          },
+          "limitPerProfile": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "normalize": {
+            "enum": [
+              "exact",
+              "lower",
+              "digits"
+            ]
           }
         }
       }
@@ -2471,91 +2867,38 @@
         }
       }
     },
-    "identityKinds": {
-      "type": "array",
-      "description": "Your own identifier kinds (MK-56): ids such as member_id that events carry in subject.identifiers.",
-      "items": {
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9_]{0,31}$"
-          },
-          "label": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "mayMerge": {
-            "type": "boolean",
-            "description": "Two profiles holding the same id may merge (the identity rules must list external_id). Default false."
-          },
-          "verifiedOnly": {
-            "type": "boolean",
-            "description": "Only a value sent with verified: true may merge profiles. Default true."
-          },
-          "limitPerProfile": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "minimum": 1,
-            "maximum": 10000
-          },
-          "normalize": {
+    "profilePanel": {
+      "type": "object",
+      "description": "The support panel layout: which extra sections, trait keys and how many rows GET /profiles/panel answers when a call names none of its own (one per org).",
+      "properties": {
+        "include": {
+          "type": "array",
+          "items": {
             "enum": [
-              "exact",
-              "lower",
-              "digits"
-            ]
-          }
-        }
-      }
-    },
-    "propertyOrigins": {
-      "type": "array",
-      "description": "Origins besides websites that may use a property's public key (F-P31): browser extensions, desktop webviews, the literal native (apps send no Origin) and null (dev properties only). The list is the whole set: origins not listed are removed. Prod properties need --confirm-env prod.",
-      "items": {
-        "type": "object",
-        "required": [
-          "origins"
-        ],
-        "anyOf": [
-          {
-            "required": [
-              "property"
+              "computed",
+              "preferences",
+              "groups"
             ]
           },
-          {
-            "required": [
-              "propertyId"
-            ]
-          }
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "property": {
-            "$ref": "#/$defs/propertyRef"
-          },
-          "propertyId": {
+          "uniqueItems": true,
+          "maxItems": 3
+        },
+        "traits": {
+          "type": "array",
+          "items": {
             "type": "string",
-            "format": "uuid"
+            "pattern": "^[A-Za-z][A-Za-z0-9_.]{0,63}$"
           },
-          "origins": {
-            "type": "array",
-            "maxItems": 50,
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 255,
-              "description": "scheme://host[:port] with a non-web scheme (chrome-extension://abc, tauri://localhost), native, or null. A website needs domain verification instead."
-            }
-          }
+          "maxItems": 20,
+          "uniqueItems": true
+        },
+        "top": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
         }
-      }
+      },
+      "additionalProperties": false
     }
   }
 }
