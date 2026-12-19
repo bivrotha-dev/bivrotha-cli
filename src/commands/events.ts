@@ -6,9 +6,10 @@ import { fromHistory, HISTORY_SOURCES, type HistorySource } from "../import/hist
 import { outputMode, streamLine } from "../output.ts";
 import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
+import { excludeEvents } from "./events-exclude.ts";
 
 const EVENT_SUBS =
-  "send|tail|list|get|replay|import|delete|refund|refunds|revenue|policy|schema-settings|traces";
+  "send|tail|list|get|replay|import|delete|exclude|refund|refunds|revenue|policy|schema-settings|traces";
 
 /** Query of `events list` (EV-31): flags -> GET /v1/events on the edge. */
 export function listQuery(a: Args): Record<string, string> {
@@ -230,8 +231,7 @@ export async function events(e: Env): Promise<unknown> {
     // EV-34: several ids, or --file, go to the bulk route in chunks of 1000
     const file = str(a, "--file");
     const ids = [...a.pos.slice(2), ...(file ? idsFromFile(readFileSync(file, "utf8")) : [])];
-    if (!ids.length)
-      throw usage("bivrotha events get <eventId> [<eventId>...] [--file ids.txt]");
+    if (!ids.length) throw usage("bivrotha events get <eventId> [<eventId>...] [--file ids.txt]");
     if (ids.length > 1) {
       const out = { events: [] as Fate[], unknown: [] as string[], clientIds: {} };
       for (const part of chunk(ids)) {
@@ -338,6 +338,7 @@ export async function events(e: Env): Promise<unknown> {
       );
     return c.mgmt("DELETE", "events", { query: q });
   }
+  if (sub === "exclude") return excludeEvents(e); // MK-104: PATCH /events
   if (sub === "refund") {
     const eventId = need(
       a,

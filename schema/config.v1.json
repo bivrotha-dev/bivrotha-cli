@@ -1778,6 +1778,157 @@
         }
       }
     },
+    "recommend_settings": {
+      "type": "object",
+      "description": "Signal weights (MK-45), one per org: how much each event counts toward taste (interests), popularity (popular, popular_in_segment, trending inputs) and the learned model, and the default size system. PUT /recommend/settings. An event left out has its published default (GET /recommend/settings `defaults`), so the file lists only what the org changes; an entry removed from the file returns to its default.",
+      "properties": {
+        "signalWeights": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "taste": {
+              "type": "object",
+              "description": "Weights of the events in a person's interests.",
+              "additionalProperties": false,
+              "properties": {
+                "item_viewed": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "item_shared": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "item_saved": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "item_added": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "offer_made": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "bid_placed": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "purchase": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                }
+              }
+            },
+            "popularity": {
+              "type": "object",
+              "description": "Weights of the events in popular and popular_in_segment.",
+              "additionalProperties": false,
+              "properties": {
+                "item_viewed": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "item_shared": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "item_saved": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "item_added": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "offer_made": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "bid_placed": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "purchase": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                }
+              }
+            },
+            "learned": {
+              "type": "object",
+              "description": "Weights of the events when the lookalike model trains.",
+              "additionalProperties": false,
+              "properties": {
+                "item_viewed": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "item_shared": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "item_saved": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "item_added": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "offer_made": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "bid_placed": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "purchase": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                }
+              }
+            }
+          }
+        },
+        "sizeSystem": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "The org's default size system."
+        },
+        "halfLifeDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365,
+          "description": "Half-life of popularity and co-visit counts in days (default 7)."
+        }
+      },
+      "additionalProperties": false
+    },
     "users": {
       "type": "array",
       "description": "Members and their role grants; identity is email plus property. Sensitive (CFG-8).",

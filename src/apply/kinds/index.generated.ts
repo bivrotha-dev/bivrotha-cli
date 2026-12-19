@@ -29,6 +29,7 @@ import { kind as retentionKind } from "./retention.ts";
 import { kind as sdkConfigKind } from "./sdkConfig.ts";
 import { kind as eventPolicyKind } from "./eventPolicy.ts";
 import { kind as schemaSettingsKind } from "./schemaSettings.ts";
+import { kind as recommend_settingsKind } from "./recommend_settings.ts";
 import { kind as usersKind } from "./users.ts";
 import { kind as preferenceDefinitionsKind } from "./preferenceDefinitions.ts";
 import { kind as handoffKind } from "./handoff.ts";
@@ -63,6 +64,7 @@ export const adapters = {
   sdkConfig: sdkConfigKind,
   eventPolicy: eventPolicyKind,
   schemaSettings: schemaSettingsKind,
+  recommend_settings: recommend_settingsKind,
   users: usersKind,
   preferenceDefinitions: preferenceDefinitionsKind,
   handoff: handoffKind,
