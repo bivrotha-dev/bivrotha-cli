@@ -37,6 +37,7 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
       unregisteredFields: null,
       rules: {},
       clockSkew: {},
+      lateEvents: {},
     };
     expect(live).toEqual([{ ...doc, name: P, propertyId: P }]);
     const dflt = fake({ [`GET events/policy?propertyId=${P}`]: { isDefault: true } });
@@ -71,6 +72,17 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
       unregisteredFields: null,
       rules: { purchase: { schemaMode: "reject", piiMode: "block" } },
     });
+    // EV-25: the late-event ages go through, and a file that leaves them out PUTs {} (journeys follow
+    // lateAfterSeconds, destinations have no limit) instead of dropping the stored ones silently
+    const ages = { journeysMaxAgeSeconds: 3600, destinationsMaxAgeSeconds: 3600 };
+    await adapters.eventPolicy.update(
+      ctx,
+      { name: P, property: "web", lateEvents: ages },
+      live[0] as Item,
+    );
+    expect(calls.at(-1)?.body).toMatchObject({ lateEvents: ages });
+    await adapters.eventPolicy.update(ctx, { name: P, property: "web" }, live[0] as Item);
+    expect(calls.at(-1)?.body).toMatchObject({ lateEvents: {} });
   });
 
   it("eventPolicy compares an omitted piiMode as redact, the API default", async () => {
