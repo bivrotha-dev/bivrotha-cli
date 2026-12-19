@@ -1,34 +1,44 @@
-import { type Adapter, byName, enc, rowsOf } from "./_lib.ts";
+import { type Adapter, byName, enc, type Item, rowsOf } from "./_lib.ts";
 
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 120;
 
 // Section 8: catalog definitions (item fields, feeds) as config.
+/** The sell-through score setting in the form both sides compare: the horizon has its default (MK-38). */
+const sellScore = (s: unknown) => {
+  const v = (s ?? {}) as { enabled?: unknown; horizonDays?: unknown };
+  return { enabled: Boolean(v.enabled), horizonDays: Number(v.horizonDays ?? 30) };
+};
+const body = (d: Item) => ({
+  name: d.name,
+  description: d.description ?? "",
+  ...(d.vector ? { vector: d.vector } : {}),
+  ...(d.sellScore === undefined ? {} : { sellScore: sellScore(d.sellScore) }),
+});
+
 export const kind = {
   key: byName,
-  compare: ["description", "vector"],
+  compare: ["description", "vector", "sellScore"],
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "catalogs")).map((r) => {
       // the API adds a coverage count to the declared vector space: it is not config
       const { coverage: _, ...vector } = (r.vector ?? {}) as Record<string, unknown>;
-      return { ...r, name: String(r.name), vector: r.vector ? vector : undefined };
+      return {
+        ...r,
+        name: String(r.name),
+        vector: r.vector ? vector : undefined,
+        // the live setting also carries status, auc and examples, which are not configuration
+        ...(r.sellScore === undefined ? {} : { sellScore: sellScore(r.sellScore) }),
+      };
     });
   },
+  view: (d) => (d.sellScore === undefined ? d : { ...d, sellScore: sellScore(d.sellScore) }),
   // PUT upserts by name.
-  create: async (ctx, d) =>
-    void (await ctx.call("PUT", "catalogs", {
-      name: d.name,
-      description: d.description ?? "",
-      ...(d.vector ? { vector: d.vector } : {}),
-    })),
+  create: async (ctx, d) => void (await ctx.call("PUT", "catalogs", body(d))),
   // PUT without `vector` keeps the declaration, so a vector removed from config is a DELETE of
   // the declaration and its vectors (the items stay); dropping it from config is the same as asking.
   update: async (ctx, d, live) => {
-    await ctx.call("PUT", "catalogs", {
-      name: d.name,
-      description: d.description ?? "",
-      ...(d.vector ? { vector: d.vector } : {}),
-    });
+    await ctx.call("PUT", "catalogs", body(d));
     if (!d.vector && live.vector) await ctx.call("DELETE", `catalogs/vectors?name=${enc(d.name)}`);
   },
   remove: async (ctx, l) => void (await ctx.call("DELETE", `catalogs?name=${enc(l.name)}`)),
@@ -62,6 +72,17 @@ export const schema = {
           name: { type: "string", pattern: "^[a-z0-9][a-z0-9_-]{0,63}$" },
           dimensions: { type: "integer", minimum: 8, maximum: 1024 },
           metric: { type: "string", enum: ["cosine", "dot", "l2"] },
+        },
+      },
+      sellScore: {
+        type: "object",
+        description:
+          "Sell-through score (MK-38): a per-catalog model of each item's chance to sell within horizonDays. Off by default; trained weekly once the catalog has 500 listed items with sales.",
+        required: ["enabled"],
+        additionalProperties: false,
+        properties: {
+          enabled: { type: "boolean" },
+          horizonDays: { type: "integer", minimum: 7, maximum: 90, default: 30 },
         },
       },
     },
