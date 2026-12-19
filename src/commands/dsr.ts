@@ -4,15 +4,7 @@ import type { Command } from "../command.ts";
 import { client } from "../http.ts";
 import type { Env } from "./env.ts";
 
-const KINDS = [
-  "access",
-  "delete",
-  "opt_out",
-  "rectify",
-  "restrict",
-  "object",
-  "portability",
-];
+const KINDS = ["access", "delete", "opt_out", "rectify", "restrict", "object", "portability"];
 const REASONS = [
   "unverifiable",
   "duplicate",
@@ -155,7 +147,12 @@ export function createBody(a: Args, org: string | undefined, now = new Date()) {
       });
   const traits = {
     ...Object.fromEntries(pairs("--set")),
-    ...Object.fromEntries((v.get("--unset") ?? "").split(",").filter(Boolean).map((k) => [k, null])),
+    ...Object.fromEntries(
+      (v.get("--unset") ?? "")
+        .split(",")
+        .filter(Boolean)
+        .map((k) => [k, null]),
+    ),
   };
   const identifiers = (v.get("--remove-id") ?? "")
     .split(",")
@@ -397,7 +394,11 @@ export const subjectsOf = (text: string): string[] =>
 export async function dsr(e: Env): Promise<unknown> {
   const a = e.args;
   const c = () => client(e.ctx(), e.fetch);
-  const sub = need(a, 1, "bivrotha dsr create|ls|get|reject|cancel|hold|release|extend|jurisdictions");
+  const sub = need(
+    a,
+    1,
+    "bivrotha dsr create|ls|get|reject|cancel|hold|release|extend|jurisdictions",
+  );
   if (sub === "create" || sub === "new")
     return c().mgmt("POST", "dsr", { body: createBody(a, e.ctx().org) });
   if (sub === "jurisdictions") return c().mgmt("GET", "dsr/jurisdictions");
@@ -422,7 +423,11 @@ export async function dsr(e: Env): Promise<unknown> {
     });
   }
   if (sub === "extend") {
-    const id = need(a, 2, "bivrotha dsr extend <requestId | caseId> --to <ISO time> --reason <text>");
+    const id = need(
+      a,
+      2,
+      "bivrotha dsr extend <requestId | caseId> --to <ISO time> --reason <text>",
+    );
     const { v } = dsrFlags(a, 3);
     const to = v.get("--to");
     const why = v.get("--reason");
@@ -518,7 +523,9 @@ export async function dsr(e: Env): Promise<unknown> {
     }
     return c().mgmt("GET", id ? `dsr/bulk/${encodeURIComponent(id)}` : "dsr/bulk", { query });
   }
-  throw usage("bivrotha dsr create|ls|get|reject|cancel|hold|release|extend|jurisdictions|export|verify|bulk|bulk-status");
+  throw usage(
+    "bivrotha dsr create|ls|get|reject|cancel|hold|release|extend|jurisdictions|export|verify|bulk|bulk-status",
+  );
 }
 
 export const command: Command = {

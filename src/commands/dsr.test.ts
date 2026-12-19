@@ -100,7 +100,9 @@ describe("dsr create", () => {
         identifiers: [{ type: "email", value: "a@b.co", op: "remove" }],
       },
     });
-    expect(body(["--subject=account:1", "--kind=object", "--purposes=advertising,analytics"])).toMatchObject({
+    expect(
+      body(["--subject=account:1", "--kind=object", "--purposes=advertising,analytics"]),
+    ).toMatchObject({
       kind: "object",
       purposes: ["advertising", "analytics"],
     });
