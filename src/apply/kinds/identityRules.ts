@@ -25,7 +25,14 @@ export const schema = {
     priority: {
       type: "array",
       items: {
-        enum: ["network_handoff", "contact_token", "account_id", "property_id"],
+        enum: [
+          "network_handoff",
+          "contact_token",
+          "tenant_contact",
+          "account_id",
+          "external_id",
+          "property_id",
+        ],
       },
       uniqueItems: true,
     },
@@ -39,7 +46,9 @@ export const schema = {
         enum: [
           "network_handoff",
           "contact_token",
+          "tenant_contact",
           "account_id",
+          "external_id",
           "property_id",
           "account_id_per_property_id",
         ],
