@@ -44,6 +44,7 @@ import { kind as handoffKind } from "./handoff.ts";
 import { kind as identityKindsKind } from "./identityKinds.ts";
 import { kind as networkControlsKind } from "./networkControls.ts";
 import { kind as profilePanelKind } from "./profilePanel.ts";
+import { kind as milestonesKind } from "./milestones.ts";
 import { kind as profileChangesKind } from "./profileChanges.ts";
 
 /** Every config kind, in apply order (`order`, then file name). */
@@ -90,5 +91,6 @@ export const adapters = {
   identityKinds: identityKindsKind,
   networkControls: networkControlsKind,
   profilePanel: profilePanelKind,
+  milestones: milestonesKind,
   profileChanges: profileChangesKind,
 } satisfies Record<string, Adapter>;
