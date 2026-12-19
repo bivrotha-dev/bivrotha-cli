@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { type Args, CliError, EXIT, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { client, envelope } from "../http.ts";
@@ -7,7 +8,10 @@ import { actorOf, seqOf, sendNotes, sendQuery } from "./events.ts";
 
 const USAGE = `bivrotha traits set <subject> [--data '{"plan":"pro","old":null}'] [--set-once k=v]...
     [--inc k=n]... [--append k=v[,v]]... [--remove k=v[,v]]... [--unset k]...
-    [--purpose p] [--seq n] [--event-id id] [--actor-kind k [--actor-id id]] [--dry-run] [--wait]
+    [--scope org|property] [--purpose p] [--seq n] [--event-id id] [--actor-kind k [--actor-id id]]
+    [--dry-run] [--wait]
+bivrotha traits import <file.ndjson|file.csv> [--scope org|property] [--purpose p] [--dry-run]
+    [--atomic]
   Writes customer traits of a person with a property secret (POST /v1/traits). <subject> is an
   account id (account:u1) or an anonymous id. --data holds plain values (null removes one); the
   operators are applied after them in the order set-once, inc, append, remove, unset, and one key
@@ -18,7 +22,16 @@ const USAGE = `bivrotha traits set <subject> [--data '{"plan":"pro","old":null}'
     --remove k=a,b      take values out of a list
     --unset k           remove the trait (the same as null)
   Values are JSON when they parse (3, true, "x"), else text. Each operator applies once per event
-  id: send the same --event-id again and a retry does not count twice.`;
+  id: send the same --event-id again and a retry does not count twice.
+  --scope property (EV-76) makes the value the property's own: other properties and the org-wide
+  read never show it. The default, org, is the person's value.
+  traits import writes many accounts (POST /v1/traits/batch, 1000 rows per request, server key
+  only). A .csv file has a header row: the first column is the account id and every other column
+  is a trait (values are JSON when they parse, an empty cell is skipped). Any other file is NDJSON,
+  one row per line, either {"accountId":"u1","traits":{"plan":"pro"}} or the edge's row
+  ({"subject":{"accountId":"u1"},"attributes":{...},"$inc":{...},"occurredAt":"..."}). A value
+  with an older occurredAt never replaces a newer one. A --purpose names the purpose of every
+  row (default PURPOSE_PERSONALIZATION).`;
 
 /** `k=v` as [key, value]; the value is JSON when it parses, else the text. */
 export function pair(flag: string, s: string): [string, unknown] {
@@ -74,9 +87,113 @@ function subjectOf(s: string): { subject?: string; accountId?: string } {
   return s.startsWith("account:") ? { accountId: s.slice("account:".length) } : { subject: s };
 }
 
+/** `--scope org|property` as the body field of a trait write; undefined sends nothing (org). */
+function scopeOf(a: Args): "property" | undefined {
+  const v = str(a, "--scope");
+  if (v === undefined || v === "org") return undefined;
+  if (v !== "property") throw usage("--scope is org or property");
+  return "property";
+}
+
+/** One CSV line as cells; double quotes wrap a cell that holds a comma or a quote ("" is a quote). */
+export function csvCells(line: string): string[] {
+  const out: string[] = [];
+  let cur = "";
+  let q = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (q) {
+      if (c === '"' && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else if (c === '"') q = false;
+      else cur += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") {
+      out.push(cur);
+      cur = "";
+    } else cur += c;
+  }
+  out.push(cur);
+  return out;
+}
+
+/**
+ * The rows of a `traits import` file: CSV (first column the account id, the header names the
+ * traits) or NDJSON (the edge's row, or the short {accountId, traits}).
+ */
+export function importRows(file: string, text: string): Record<string, unknown>[] {
+  if (/\.csv$/i.test(file)) {
+    const lines = text.split(/\r?\n/).filter((l) => l.trim());
+    const head = csvCells(lines[0] ?? "").map((h) => h.trim());
+    if (head.length < 2 || !head[0])
+      throw new CliError("csv needs a header: account id, then trait names", EXIT.INVALID);
+    return lines.slice(1).map((l, i) => {
+      const cells = csvCells(l);
+      const id = (cells[0] ?? "").trim();
+      if (!id) throw new CliError(`line ${i + 2}: no account id`, EXIT.INVALID);
+      const attributes: Record<string, unknown> = {};
+      head.slice(1).forEach((h, j) => {
+        const raw = (cells[j + 1] ?? "").trim();
+        if (!h || raw === "") return;
+        attributes[h] = pair(h, `k=${raw}`)[1];
+      });
+      return { subject: { accountId: id }, attributes };
+    });
+  }
+  return text
+    .split(/\r?\n/)
+    .map((l, i) => [l, i + 1] as const)
+    .filter(([l]) => l.trim())
+    .map(([l, n]) => {
+      let r: Record<string, unknown>;
+      try {
+        r = JSON.parse(l) as Record<string, unknown>;
+      } catch {
+        throw new CliError(`line ${n}: not JSON`, EXIT.INVALID);
+      }
+      if (!r || typeof r !== "object" || Array.isArray(r))
+        throw new CliError(`line ${n}: not a JSON object`, EXIT.INVALID);
+      if (typeof r.accountId !== "string") return r;
+      const { accountId, traits, ...rest } = r;
+      return { subject: { accountId }, attributes: traits ?? {}, ...rest };
+    });
+}
+
+const COUNTS = ["accepted", "quarantined", "duplicate", "test", "rejected"] as const;
+
+async function importTraits(e: Env): Promise<unknown> {
+  const a = e.args;
+  const file = need(a, 2, USAGE);
+  let text: string;
+  try {
+    text = readFileSync(file, "utf8");
+  } catch {
+    throw new CliError(`cannot read ${file}`, EXIT.USAGE);
+  }
+  const scope = scopeOf(a);
+  const rows = importRows(file, text).map((r) => ({ ...(scope ? { scope } : {}), ...r }));
+  if (!rows.length) throw new CliError("no rows in the file", EXIT.USAGE);
+  const purposes = a.all.get("--purpose") ?? ["PURPOSE_PERSONALIZATION"];
+  const total: Record<string, number> = { rows: rows.length, requests: 0 };
+  for (const k of COUNTS) total[k] = 0;
+  const c = client(e.ctx(), e.fetch);
+  for (let i = 0; i < rows.length; i += 1000) {
+    const r = (await c.edge("POST", "v1/traits/batch", {
+      body: { purposes, traits: rows.slice(i, i + 1000) },
+      query: { ...sendQuery(a), ...(a.flags.has("--atomic") ? { atomic: 1 } : {}) },
+    })) as Record<string, unknown> | undefined;
+    total.requests++;
+    for (const k of COUNTS) total[k] += typeof r?.[k] === "number" ? (r[k] as number) : 0;
+  }
+  return total;
+}
+
 async function traits(e: Env): Promise<unknown> {
   const a = e.args;
-  if (need(a, 1, USAGE) !== "set") throw usage(USAGE);
+  const sub = need(a, 1, USAGE);
+  if (sub === "import") return importTraits(e);
+  if (sub !== "set") throw usage(USAGE);
   const who = need(a, 2, USAGE);
   const ops = operators(a);
   const attributes = a.flags.has("--data") || a.flags.has("--file") ? readBody(a) : {};
@@ -87,6 +204,7 @@ async function traits(e: Env): Promise<unknown> {
   const env = {
     ...envelope("traits", attributes, { ...s, purposes }),
     ...ops,
+    ...(scopeOf(a) ? { scope: "property" } : {}),
   } as Record<string, unknown>;
   // the identity is the account when one is named: no throwaway anonymous id
   if (s.accountId) delete (env.subject as Record<string, unknown>).propertyIdScoped;
@@ -106,8 +224,8 @@ async function traits(e: Env): Promise<unknown> {
 
 export const command: Command = {
   names: ["traits"],
-  summary: "write a person's traits with operators (`traits set <subject> --inc k=1 --unset k`)",
+  summary: "write traits: one person with operators (`traits set <subject> --inc k=1`), or many from a file (`traits import file.csv`)",
   help: { traits: USAGE },
-  complete: { traits: ["set"] },
+  complete: { traits: ["set", "import"] },
   run: traits,
 };
