@@ -56,6 +56,15 @@ export const schema = {
       },
       filters: {
         type: "object",
+        description:
+          "The slot's default filters (docs/recommendations.md, section 6): priceMin, priceMax, currency, categories, brands, owners, locale, attributes, inStock, excludeSeen, excludePurchased, excludeIds, knownOnly.",
+        properties: {
+          knownOnly: {
+            type: "boolean",
+            description:
+              "Re-rank mode: drop candidate ids the catalog does not hold and list them in removed with reason unknown. Default false.",
+          },
+        },
       },
       rules: {
         type: "object",
