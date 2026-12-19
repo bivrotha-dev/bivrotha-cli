@@ -19,6 +19,7 @@ import {
 import { adapter, type Item, KINDS, type Kind } from "./kinds.ts";
 import { loadWithOrigins, originOf } from "./load.ts";
 import { type Change, comparedFields, formatPlan, planDigest, redactItem } from "./plan.ts";
+import { formatWarning, planWarnings } from "./warnings.ts";
 import { formatProblem, type Problem, validateConfig } from "./validate.ts";
 import { stringifyYaml } from "./yaml.ts";
 
@@ -353,6 +354,8 @@ async function runConfigChecked(
     );
   // What the changes would do beyond the diff (the events a retention policy would delete).
   const notes = await planNotes(p.api, p.changes);
+  // AJ-14: names in the audiences this plan writes that match nothing the org has
+  const warnings = await planWarnings(p.api, p.changes);
   const md = opt(rest, "--markdown");
   if (md)
     writeFileSync(
@@ -397,6 +400,7 @@ async function runConfigChecked(
             ? { required: true, id: approved?.id ?? null }
             : { required: false },
           ...(notes.length ? { notes } : {}),
+          ...(warnings.length ? { warnings } : {}),
         },
         mode,
       ),
@@ -404,6 +408,7 @@ async function runConfigChecked(
   else {
     io.out(formatPlan(p.changes, p.origin));
     if (notes.length) io.out(`${notes.map((n) => `  ${n}`).join("\n")}\n`);
+    if (warnings.length) io.out(`${warnings.map(formatWarning).join("\n")}\n`);
     if (approvalNote) io.out(`${approvalNote}\n`);
   }
   if (p.drifted.length && p.onDrift === "fail") {
@@ -416,6 +421,11 @@ async function runConfigChecked(
       `Kept ${p.drifted.length} dashboard edit(s). Paste these live values into your config:\n${adoptYaml(p.drifted)}`,
     );
 
+  // --fail-on-warnings: a name that matches nothing fails the run like an invalid config (5)
+  if (warnings.length && rest.includes("--fail-on-warnings")) {
+    io.err(`${warnings.length} warning(s); failing because of --fail-on-warnings\n`);
+    return EXIT.INVALID;
+  }
   if (cmd === "plan") return rest.includes("--detailed-exitcode") && p.changes.length ? 2 : 0;
   // `apply --dry-run` stops here: the plan and its notes are printed, nothing is written.
   if (rest.includes("--dry-run")) return 0;
