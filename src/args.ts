@@ -169,6 +169,9 @@ const VALUED = new Set([
   "--kind",
   "--member",
   "--trait",
+  "--locale",
+  "--item-field",
+  "--list-version",
 ]);
 
 export interface Args {

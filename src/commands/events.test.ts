@@ -10,6 +10,7 @@ import {
   revenueQuery,
   toEnvelope,
   violationsQuery,
+  schemaSettingsBody,
 } from "./events.ts";
 
 describe("events violations query (EV-62)", () => {
@@ -204,5 +205,31 @@ describe("events send --group", () => {
       groupId: "store-a",
     });
     expect(toEnvelope({ name: "item_viewed" })).not.toHaveProperty("groupId");
+  });
+});
+
+describe("events schema-settings set (CS-59)", () => {
+  it("turns --item-field flags into subjectMatter, over a --data body", () => {
+    const a = parseArgs([
+      "events",
+      "schema-settings",
+      "set",
+      "--data",
+      '{"eventName":"x","subjectMatter":{"brand":"item"}}',
+      "--event",
+      "listing_view",
+      "--item-field",
+      "title",
+      "--item-field",
+      "items.category",
+    ]);
+    expect(schemaSettingsBody(a)).toEqual({
+      eventName: "listing_view",
+      subjectMatter: { brand: "item", title: "item", "items.category": "item" },
+    });
+  });
+  it("leaves the body alone without the flags", () => {
+    const a = parseArgs(["events", "schema-settings", "set", "--data", '{"eventName":"x"}']);
+    expect(schemaSettingsBody(a)).toEqual({ eventName: "x" });
   });
 });

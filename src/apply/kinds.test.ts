@@ -55,7 +55,27 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
     expect(calls.at(-1)).toEqual({
       method: "PUT",
       path: "schemas/settings",
-      body: { eventName: "signup", compatibility: "major", sensitive: { email: ["support"] } },
+      body: {
+        eventName: "signup",
+        compatibility: "major",
+        sensitive: { email: ["support"] },
+        subjectMatter: {},
+      },
+    });
+    // fields that describe an item are sent as written (CS-59)
+    await adapters.schemaSettings.update(ctx, {
+      name: "*",
+      subjectMatter: { title: "item", "items.brand": "item" },
+    });
+    expect(calls.at(-1)).toEqual({
+      method: "PUT",
+      path: "schemas/settings",
+      body: {
+        eventName: "*",
+        compatibility: "major",
+        sensitive: {},
+        subjectMatter: { title: "item", "items.brand": "item" },
+      },
     });
   });
 
