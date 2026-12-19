@@ -322,7 +322,7 @@
           },
           "config": {
             "type": "object",
-            "description": "Fields named like secrets (apiKey, token, secret, password...) must be a secret reference.",
+            "description": "Fields named like secrets (apiKey, token, secret, password...) must be a secret reference. A number is allowed for an integer key (pixel_id: 123456). An update sends only the keys that changed; a key the file no longer has is removed.",
             "additionalProperties": true
           },
           "enabled": {
@@ -354,6 +354,51 @@
             "type": "object",
             "additionalProperties": true,
             "description": "A condition over the event (at most 4096 bytes): {path, eq|ne|exists|absent|gt|lt|in|contains}, {not}, {all: []}, {any: []} or {audience: \"<audience id or name>\"}. Paths read name, property_id, subject, attributes, context and traits. An event that fails it is logged as filtered."
+          },
+          "acceptTestEvents": {
+            "type": "boolean",
+            "description": "Also receive test events (X-Bivrotha-Test). Default false. An ads destination then needs the vendor's test code in config (test_event_code, test_id or validate_only)."
+          },
+          "requirePurposes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "description": "Purposes the person must hold besides the catalog purpose (e.g. personalization); otherwise the delivery is skipped_consent."
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "description": "Only people in these regions (DE, US-CA, EU, EEA, UK); omitted or empty = everywhere."
+          },
+          "delivery": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Batch size, request rate and ordering; see guides/delivery-guarantees.",
+            "properties": {
+              "maxBatch": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Events per request, at most the catalog entry's limits.maxBatch (default 1)."
+              },
+              "maxPerSecond": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Requests per second at most; 0 = no limit."
+              },
+              "ordering": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "per_subject"
+                ],
+                "description": "per_subject: one person's events oldest first."
+              }
+            }
           },
           "maxAttempts": {
             "type": "integer",
