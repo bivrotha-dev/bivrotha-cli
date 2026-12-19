@@ -1,12 +1,22 @@
-import { type Adapter, byName, enc, prefPut, rowsOf } from "./_lib.ts";
+import { type Adapter, byName, type Ctx, enc, type Item, rowsOf } from "./_lib.ts";
 
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 270;
 
-// PREF-3: custom preference keys (the standard keys are built in and not managed here).
+// PREF-3: custom preference keys (the standard keys are built in and not managed here). PF-74: a
+// string_list or enum_list key may carry `match: {field, effect}` (an item field, exclude or boost).
+const put = (ctx: Ctx, d: Item) =>
+  ctx.call("PUT", "preferences/definitions", {
+    key: d.name,
+    type: d.type,
+    allowed: d.allowed ?? [],
+    description: d.description ?? "",
+    ...(d.match ? { match: d.match } : {}),
+  });
+
 export const kind = {
   key: byName,
-  compare: ["type", "allowed", "description"],
+  compare: ["type", "allowed", "description", "match"],
   async list(ctx) {
     const j = (await ctx.call("GET", "preferences/definitions")) as { custom?: unknown[] } | null;
     return rowsOf(j?.custom ?? []).map((r) => ({
@@ -14,10 +24,11 @@ export const kind = {
       type: r.type,
       allowed: r.allowed ?? [],
       description: r.description ?? "",
+      match: r.match ?? undefined,
     }));
   },
-  create: (ctx, d) => prefPut(ctx, d),
-  update: (ctx, d) => prefPut(ctx, d),
+  create: async (ctx, d) => void (await put(ctx, d)),
+  update: async (ctx, d) => void (await put(ctx, d)),
   remove: async (ctx, l) =>
     void (await ctx.call("DELETE", `preferences/definitions?key=${enc(l.name)}`)),
 } satisfies Adapter;
@@ -50,6 +61,20 @@ export const schema = {
       description: {
         type: "string",
         maxLength: 500,
+      },
+      match: {
+        type: "object",
+        description:
+          "Binds the key to an item field: a recommendation drops (exclude) or ranks higher (boost) an item whose field is one of the person's values. Needs a string_list or enum_list key.",
+        required: ["field", "effect"],
+        additionalProperties: false,
+        properties: {
+          field: {
+            type: "string",
+            pattern: "^(id|brand|category|owner|locale|currency|attributes\\.[^.\\s]{1,64})$",
+          },
+          effect: { enum: ["exclude", "boost"] },
+        },
       },
     },
   },

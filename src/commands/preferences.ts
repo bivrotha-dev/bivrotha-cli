@@ -2,6 +2,7 @@ import { type Args, has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { client } from "../http.ts";
 import type { Env } from "./env.ts";
+import { ENTRIES_HELP, ENTRY_VERBS, preferenceEntries } from "./preferences-entries.ts";
 
 export const PREFERENCES_HELP = `bivrotha preferences set <subject> key=value ... [--group g] [--source s] [--note n] [--notice-version v]
 bivrotha preferences get <subject> [--group g|*]
@@ -12,7 +13,8 @@ bivrotha preferences topics remove <key>
   --group stores the channel switches for one group (a store, a brand, a business account); a
   channel opt-in with --source/--note records a group-scoped consent receipt, which is not org
   consent. Topics are what people choose between in the preference centre; a required topic
-  ignores a pause and a topic opt-out. Defaults are yours to choose (none are set for you).`;
+  ignores a pause and a topic opt-out. Defaults are yours to choose (none are set for you).
+${ENTRIES_HELP}`;
 
 const CHANNELS = ["email", "sms", "push", "in-app", "chat"] as const;
 
@@ -67,6 +69,7 @@ export async function preferences(e: Env): Promise<unknown> {
   const a = e.args;
   const c = client(e.ctx(), e.fetch);
   const sub = a.pos[1];
+  if (ENTRY_VERBS.includes(sub ?? "")) return preferenceEntries(e);
   if (sub === "topics") {
     const act = a.pos[2] ?? "list";
     const cur = ((await c.mgmt("GET", "preferences/topics")) as Topics | null)?.topics ?? [];
@@ -93,9 +96,9 @@ export async function preferences(e: Env): Promise<unknown> {
 export const command: Command = {
   names: ["preferences", "prefs"],
   // `preferences list|put|...` are the preference-definition resource's own words
-  when: (a) => ["set", "get", "topics"].includes(a.pos[1] ?? ""),
+  when: (a) => ["set", "get", "topics", ...ENTRY_VERBS].includes(a.pos[1] ?? ""),
   run: preferences,
   summary: "preferences set|get|topics   group preferences, topics and the preference registry",
   help: { preferences: PREFERENCES_HELP },
-  complete: { preferences: ["set", "get", "topics"] },
+  complete: { preferences: ["set", "get", "topics", ...ENTRY_VERBS] },
 };

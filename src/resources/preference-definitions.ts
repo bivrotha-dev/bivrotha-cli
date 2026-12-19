@@ -11,5 +11,5 @@ export const resource: Resource = {
   key: "key",
   create: "PUT",
   update: "PUT-collection",
-  note: "update <key> --data '{\"type\":...}' upserts; list shows standard and custom keys",
+  note: "update <key> --data '{\"type\":...}' upserts; list shows standard and custom keys and the built-in bindings. A string_list or enum_list key may bind to an item field: --data '{\"type\":\"string_list\",\"match\":{\"field\":\"owner\",\"effect\":\"exclude\"}}' (field: id, brand, category, owner, locale, currency or attributes.<key>; effect: exclude or boost)",
 };
