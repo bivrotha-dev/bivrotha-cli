@@ -1,4 +1,5 @@
 import type { Config, Item } from "../apply/plan.ts";
+import { canonicalCatalogId } from "../catalog-ids.generated.ts";
 import { importPlan } from "../schema.ts";
 
 export interface ImportReport {
@@ -8,37 +9,38 @@ export interface ImportReport {
 }
 
 /**
- * Segment destination slug -> catalog id (the `ID:` of a driver under network/internal/destinations/catalog,
- * checked by cli.test.ts). Segment slugs vary per connection mode, so extend with `--map slug=catalogId`.
+ * Segment destination slug -> canonical catalog id (the driver id under network/internal/destinations/catalog,
+ * checked by apply.test.ts). Segment slugs vary per connection mode, so extend with `--map slug=catalogId`;
+ * the id may be an alias (`meta_capi`), the config always gets the canonical one (`ads.meta_capi`).
  */
 export const DEFAULT_CATALOG_MAP: Record<string, string> = {
-  "google-analytics-4-web": "ga4_mp",
-  "actions-google-analytics-4": "ga4_mp",
-  "facebook-conversions-api": "meta_capi",
-  "actions-facebook-conversions-api": "meta_capi",
-  "actions-google-enhanced-conversions": "google_ads",
-  "tiktok-conversions": "tiktok_events",
-  "linkedin-conversions": "linkedin_capi",
-  "snap-conversions-api": "snap_capi",
-  "pinterest-conversions-api": "pinterest_capi",
-  "reddit-conversions-api": "reddit_capi",
-  hubspot: "hubspot",
-  salesforce: "salesforce",
-  klaviyo: "klaviyo",
-  mailchimp: "mailchimp",
-  braze: "braze",
-  "customer-io": "customerio",
-  iterable: "iterable",
-  intercom: "intercom",
-  slack: "slack",
-  zendesk: "zendesk",
-  rudderstack: "rudderstack",
+  "google-analytics-4-web": "ads.ga4_mp",
+  "actions-google-analytics-4": "ads.ga4_mp",
+  "facebook-conversions-api": "ads.meta_capi",
+  "actions-facebook-conversions-api": "ads.meta_capi",
+  "actions-google-enhanced-conversions": "ads.google_ads",
+  "tiktok-conversions": "ads.tiktok_events",
+  "linkedin-conversions": "ads.linkedin_capi",
+  "snap-conversions-api": "ads.snap_capi",
+  "pinterest-conversions-api": "ads.pinterest_capi",
+  "reddit-conversions-api": "ads.reddit_capi",
+  hubspot: "crm.hubspot",
+  salesforce: "crm.salesforce",
+  klaviyo: "crm.klaviyo",
+  mailchimp: "crm.mailchimp",
+  braze: "crm.braze",
+  "customer-io": "crm.customerio",
+  iterable: "crm.iterable",
+  intercom: "crm.intercom",
+  slack: "chat.slack",
+  zendesk: "crm.zendesk",
+  rudderstack: "crm.rudderstack",
   // RudderStack destinationDefinition.name values (lowercased)
-  ga4: "ga4_mp",
-  facebook_conversions: "meta_capi",
-  hs: "hubspot",
-  salesforce_v2: "salesforce",
-  customerio: "customerio",
+  ga4: "ads.ga4_mp",
+  facebook_conversions: "ads.meta_capi",
+  hs: "crm.hubspot",
+  salesforce_v2: "crm.salesforce",
+  customerio: "crm.customerio",
 };
 
 const SECRET = /key|secret|token|password|credential/i;
@@ -76,7 +78,8 @@ export function importSegment(
   config.destinations = dests.flatMap((d): Item[] => {
     const name = String(d.name ?? "");
     const slug = kindOf(d, "destinationDefinition");
-    const catalogId = catalogMap[slug];
+    const mapped = catalogMap[slug];
+    const catalogId = mapped && canonicalCatalogId(mapped);
     if (!name || !catalogId) {
       unmapped.push(`destination ${name || "?"}: no catalog entry for "${slug}"`);
       return [];

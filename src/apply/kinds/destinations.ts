@@ -1,3 +1,4 @@
+import { canonicalCatalogId } from "../../catalog-ids.generated.ts";
 import { type Adapter, rest, sha } from "./_lib.ts";
 
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
@@ -5,9 +6,15 @@ export const order = 30;
 
 export const kind = rest("destinations", {
   view(d) {
+    // the API stores and answers the canonical catalog id, so an alias in the file must not plan an update
+    const id = typeof d.catalogId === "string" ? canonicalCatalogId(d.catalogId) : d.catalogId;
     const c = d.config;
-    if (!c || typeof c !== "object") return d;
-    return { ...d, config: Object.fromEntries(Object.entries(c).map(([k, v]) => [k, sha(v)])) };
+    if (!c || typeof c !== "object") return { ...d, catalogId: id };
+    return {
+      ...d,
+      catalogId: id,
+      config: Object.fromEntries(Object.entries(c).map(([k, v]) => [k, sha(v)])),
+    };
   },
 }) satisfies Adapter;
 
