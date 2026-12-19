@@ -8,6 +8,7 @@ import { recommendSettings } from "./recommend-settings.ts";
 import { preferencesImport } from "./preferences-import.ts";
 import { signedFields, snippet, testWebhook } from "./consent-tools.ts";
 import { sensitiveTerms } from "./sensitive-terms.ts";
+import { profileUnmerge } from "./profile-unmerge.ts";
 import { tombstone } from "./tombstone.ts";
 
 const enc = encodeURIComponent;
@@ -16,7 +17,8 @@ const purpose = (e: Env) => str(e.args, "--purpose") ?? "personalization";
 const PROFILE_USE = `bivrotha profile get <subject> [--explain] [--purpose p] [--include a] [--keys k]
   [--interests-limit n] [--interests-prefix p] [--min-score x] [--last-events-limit n]
 bivrotha profile changes [--after cursor] [--subject s] [--limit n] [--legacy]
-bivrotha profile alias <anonymousId> <accountId>`;
+bivrotha profile alias <anonymousId> <accountId>
+bivrotha profile unmerge <subject> <mergeId> [--dry-run] [--yes]`;
 
 /** A flag's value; a flag given with no value is a usage error, not a silently ignored option. */
 function val(a: Env["args"], flag: string): string | undefined {
@@ -98,6 +100,7 @@ export async function profile(e: Env): Promise<unknown> {
     };
     return client(e.ctx(), e.fetch).edge("GET", "v1/profiles/changes", { query });
   }
+  if (a.pos[1] === "unmerge") return profileUnmerge(e);
   if (a.pos[1] === "alias") {
     const body = { anonymousId: need(a, 2, PROFILE_USE), accountId: need(a, 3, PROFILE_USE) };
     return client(e.ctx(), e.fetch).edge("POST", "v1/alias", { body });
