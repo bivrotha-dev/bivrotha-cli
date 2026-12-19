@@ -4,7 +4,7 @@ import type { Ctx } from "../ctx.ts";
 import { type Client, client, envelope, type Fetch } from "../http.ts";
 import { CHECK_AREA, detectSdks, relevantIssues } from "../known-issues.ts";
 import { VERSION } from "../meta.ts";
-import { outputMode, render } from "../output.ts";
+import { type Annotation, annotate, githubFormat, outputMode, render } from "../output.ts";
 import { deprecationCheck } from "./deprecations.ts";
 import { checkPage } from "./doctor-page.ts";
 import { projectChecks } from "./doctor-project.ts";
@@ -404,6 +404,20 @@ export async function runDoctor(
 
 const GROUPS = ["account", "page", "project"];
 
+/** `--format github`: a failed check is an error and a warning a warning; passes and skips are not shown. */
+export const doctorAnnotations = (checks: readonly Check[]): Annotation[] =>
+  checks.flatMap((c) =>
+    c.status === "fail" || c.status === "warn"
+      ? [
+          {
+            level: c.status === "fail" ? ("error" as const) : ("warning" as const),
+            message: c.detail,
+            title: `doctor ${c.check}`,
+          },
+        ]
+      : [],
+  );
+
 /**
  * `doctor [--url <page>]... [--project <dir>] [--only account|page|project]`: the account checks,
  * plus a deployed page and a repository when asked (DX-58). All groups share the Check shape and
@@ -443,8 +457,12 @@ export async function doctor(e: Env): Promise<unknown> {
     checks.push(...(await projectChecks(project, ctx, e.fetch, e.env, str(e.args, "--env"))));
   const failed = checks.filter((c) => c.status === "fail").length;
   const mode = outputMode(e.args);
+  if (githubFormat(str(e.args, "--format"))) {
+    e.io.out(annotate(doctorAnnotations(checks)));
+    return failed ? EXIT.ERROR : EXIT.OK;
+  }
   if (mode !== "table") {
-    e.io.out(render(mode === "csv" ? checks : { ok: !failed, checks }, mode));
+    e.io.out(render(mode === "csv" ? checks : { schemaVersion: 1, ok: !failed, checks }, mode));
     return failed ? EXIT.ERROR : EXIT.OK;
   }
   const mark = { pass: "ok  ", warn: "warn", fail: "FAIL", skip: "skip" };

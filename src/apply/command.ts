@@ -1,8 +1,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { EXIT, parseArgs } from "../args.ts";
-import { outputMode, render } from "../output.ts";
+import { annotate, githubFormat, outputMode, render } from "../output.ts";
 import { type AdoptResult, adoptWrite, displayer, formatAdopted } from "./adopt.ts";
+import { planAnnotations, problemAnnotations } from "./annotations.ts";
 import {
   type Api,
   applyChanges,
@@ -55,6 +56,7 @@ const VALUED = [
   "--target-file",
   "--out",
   "--plan",
+  "--format",
 ];
 const positional = (args: string[]) =>
   args.find((a, i) => !a.startsWith("-") && !VALUED.includes(args[i - 1] ?? ""));
@@ -294,6 +296,9 @@ export async function runConfig(
     return await runConfigChecked(cmd, argv, io, defaults);
   } catch (e) {
     if (!(e instanceof InvalidConfig)) throw e;
+    const root = positional(argv);
+    if (root && githubFormat(opt(argv, "--format")))
+      io.out(annotate(problemAnnotations(e.problems, root)));
     for (const p of e.problems) io.err(`${formatProblem(p)}\n`);
     io.err(
       `${e.problems.length} problem(s); nothing was planned or applied (bivrotha config validate lists them)\n`,
@@ -324,6 +329,7 @@ async function runConfigChecked(
   }
   if (savedText) checkSavedPlan(savedText, p.digest);
   const mode = outputMode(parseArgs(rest));
+  const github = githubFormat(opt(rest, "--format"));
   let approvalNote: string | undefined;
   let approved: { id: string } | null = null;
   if (p.sens.length) {
@@ -341,6 +347,7 @@ async function runConfigChecked(
       `${JSON.stringify(
         {
           version: 1,
+          schemaVersion: 1,
           file,
           env: p.env ?? null,
           targets: opts(rest, "--target"),
@@ -367,7 +374,10 @@ async function runConfigChecked(
         origin: p.origin,
       }),
     );
-  if (mode === "csv")
+  if (github) {
+    io.out(annotate(planAnnotations(p.changes, p.loaded, file)));
+    if (approvalNote) io.err(`${approvalNote}\n`);
+  } else if (mode === "csv")
     io.out(
       render(
         p.changes.map(({ desired: _d, live: _l, ...c }) => c),
@@ -378,6 +388,7 @@ async function runConfigChecked(
     io.out(
       render(
         {
+          schemaVersion: 1,
           digest: p.digest,
           changes: p.changes.map(({ desired: d, live: _l, ...c }) => {
             const file = p.origin({ desired: d, ...c } as Change);

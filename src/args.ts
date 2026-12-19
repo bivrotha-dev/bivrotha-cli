@@ -195,6 +195,11 @@ const VALUED = new Set([
   "--score-delta",
   "--percentile-delta",
   "--interest-threshold",
+  "--id-token-file",
+  "--issuer",
+  "--subject-pattern",
+  "--claim",
+  "--max-ttl-seconds",
 ]);
 
 export interface Args {

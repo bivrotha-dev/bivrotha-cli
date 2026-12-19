@@ -26,6 +26,48 @@ export function streamLine(row: Record<string, unknown>, mode: Mode, first: bool
   return first ? csv : csv.slice(csv.indexOf("\n") + 1);
 }
 
+/** One annotation of a CI log: GitHub Actions workflow commands (`::error file=..::message`). */
+export interface Annotation {
+  level: "error" | "warning" | "notice";
+  message: string;
+  /** Path of the file, as the repository sees it. */
+  file?: string | undefined;
+  line?: number | undefined;
+  col?: number | undefined;
+  /** Shown above the message: the rule that was broken. */
+  title?: string | undefined;
+}
+
+// Workflow-command escaping: a message escapes %, CR and LF; a property also escapes : and ,
+const escData = (s: string) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+const escProp = (s: string) => escData(s).replace(/:/g, "%3A").replace(/,/g, "%2C");
+
+/** The annotations as workflow commands, one per line (nothing when there are none). */
+export function annotate(rows: readonly Annotation[]): string {
+  return rows
+    .map((r) => {
+      const props = [
+        r.file === undefined ? "" : `file=${escProp(r.file)}`,
+        r.line === undefined ? "" : `line=${r.line}`,
+        r.col === undefined ? "" : `col=${r.col}`,
+        r.title === undefined ? "" : `title=${escProp(r.title)}`,
+      ].filter(Boolean);
+      return `::${r.level}${props.length ? ` ${props.join(",")}` : ""}::${escData(r.message)}\n`;
+    })
+    .join("");
+}
+
+/**
+ * `--format github`: annotations instead of the table. It is the only value besides the
+ * command's own formats; anything else is a usage error. GITHUB_ACTIONS does not switch it on:
+ * the caller (the action) passes the flag.
+ */
+export function githubFormat(value: string | undefined): boolean {
+  if (value === undefined) return false;
+  if (value === "github") return true;
+  throw new CliError(`--format must be github (got ${value})`, EXIT.USAGE);
+}
+
 const PLAIN = /^[A-Za-z_/][\w./@ -]*$/;
 const RESERVED = /^(true|false|null|yes|no|on|off|~)$/i;
 

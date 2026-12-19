@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bivrotha.com/schemas/validate.v1.json",
+  "title": "bivrotha config validate --json",
+  "description": "The answer of `bivrotha config validate <file> --json`, schemaVersion 1 (`--output csv` stays one row per problem). Fields are only added within version 1; a removed or renamed field, or a changed meaning, bumps schemaVersion and the file name (plan.v2.json). Read the fields you need and ignore the rest.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "ok",
+    "problems"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "ok": {
+      "type": "boolean",
+      "description": "The file has no problem."
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "line",
+          "col",
+          "path",
+          "message",
+          "rule"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "The file the problem is written in, relative to the root file's directory."
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "col": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "path": {
+            "type": "string",
+            "description": "Where in the document, for example flags[0].rollout_pct."
+          },
+          "message": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string",
+            "description": "syntax, schema, kind, secret, reference, include, duplicate, schema-file or config."
+          }
+        }
+      }
+    }
+  }
+}

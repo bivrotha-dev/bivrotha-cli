@@ -1,0 +1,254 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bivrotha.com/schemas/plan.v1.json",
+  "title": "bivrotha plan --json",
+  "description": "The answer of `bivrotha plan <file> --json` (also `apply --json`), schemaVersion 1. Fields are only added within version 1; a removed or renamed field, or a changed meaning, bumps schemaVersion and the file name (plan.v2.json). Read the fields you need and ignore the rest. The file written by `plan --out` is the `savedPlan` definition (it keeps its own `version` and adds schemaVersion).",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "digest",
+    "changes",
+    "drifted",
+    "approval"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "description": "The version of this document's shape."
+    },
+    "digest": {
+      "type": "string",
+      "description": "Hash of the plan; an approval and `apply --plan` are bound to it."
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/change"
+      }
+    },
+    "drifted": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "kind/name of every resource edited outside config."
+    },
+    "adopted": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "field",
+          "file"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Only with --on-drift adopt --write: the values written into files."
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "field",
+          "reason"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "notAdopted": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "reason"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "required": [
+        "required"
+      ],
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The approved request for this digest, or null."
+        }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "What the changes would do beyond the diff."
+    }
+  },
+  "$defs": {
+    "change": {
+      "type": "object",
+      "required": [
+        "op",
+        "kind",
+        "name"
+      ],
+      "properties": {
+        "op": {
+          "enum": [
+            "create",
+            "update",
+            "delete"
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "description": "The resource kind (a top-level key of the config file)."
+        },
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string",
+          "description": "The live resource's id (update, delete)."
+        },
+        "fields": {
+          "type": "object",
+          "description": "Updates: field -> [live value, desired value]. Secret values are shown as a digest.",
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "drift": {
+          "type": "boolean",
+          "description": "The live resource was edited outside config since the last apply."
+        },
+        "desired": {
+          "type": "object",
+          "description": "Creates: what will be written, secrets hidden."
+        },
+        "file": {
+          "type": "string",
+          "description": "The included file the item is defined in, when it is not the root file."
+        }
+      }
+    },
+    "savedPlan": {
+      "type": "object",
+      "description": "The file `plan --out` writes and `apply --plan` reads.",
+      "required": [
+        "version",
+        "schemaVersion",
+        "file",
+        "digest",
+        "changes"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "file": {
+          "type": "string"
+        },
+        "env": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "targetFile": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string"
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "op",
+              "kind",
+              "name"
+            ],
+            "properties": {
+              "op": {
+                "enum": [
+                  "create",
+                  "update",
+                  "delete"
+                ]
+              },
+              "kind": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

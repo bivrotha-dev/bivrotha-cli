@@ -743,7 +743,13 @@ describe("config validate (DX-62)", () => {
     const bad = put(d, "bad.yaml", "flags:\n  - name: a\n    enabled: true\n");
     const { out, io } = fileIo();
     expect(await run(["config", "validate", bad, "--json"], io)).toBe(5);
-    const rows = JSON.parse(out.join("")) as { line: number; path: string; rule: string }[];
+    const doc = JSON.parse(out.join("")) as {
+      schemaVersion: number;
+      ok: boolean;
+      problems: { line: number; path: string; rule: string }[];
+    };
+    expect(doc).toMatchObject({ schemaVersion: 1, ok: false });
+    const rows = doc.problems;
     expect(rows.map((r) => r.path)).toEqual(expect.arrayContaining(["flags[0].default_variant"]));
     expect(rows[0]).toMatchObject({ rule: "schema" });
   });
