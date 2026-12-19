@@ -140,6 +140,12 @@ const COMMAND_WORDS = [
   // EV-70: `sources create` with flags; every other `sources ...` is still the resource
   "sources",
   "source",
+  // wave 1: auth (DX-P23), changelog (F-P24), dsr (DX-P23), jobs (F-P6)
+  "auth",
+  "changelog",
+  "dsr",
+  "job",
+  "jobs",
 ];
 
 const sources = (dir: string) =>
@@ -164,7 +170,9 @@ describe("generated registries (one file per resource, kind and command)", () =>
     // one command per word: a second file claiming a word would shadow the first
     expect(new Set(words).size).toBe(words.length);
     expect(HELP).toContain(`\n  ${RESOURCE_NAMES.join(", ")}\n`);
-    expect(HELP).not.toContain("More commands");
+    // a command that carries a summary (the commands added since the split) is listed in `--help`
+    for (const c of COMMAND_LIST.filter((x) => x.summary))
+      expect(HELP, c.names[0]).toContain(`  ${(c.names[0] ?? "").padEnd(14)} ${c.summary}`);
   });
 
   it("the checked-in indexes and config schema are what the generator writes", () => {

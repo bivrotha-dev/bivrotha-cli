@@ -54,8 +54,7 @@ export async function webhooks(e: Env): Promise<unknown> {
     // the table shows what fits a line; --output json|yaml carries schemas and samples too
     const mode = explicitMode(a);
     if (mode && mode !== "table") return items;
-    const old = (t: EventType) =>
-      t.deprecated ? ` (deprecated: use ${t.successor})` : "";
+    const old = (t: EventType) => (t.deprecated ? ` (deprecated: use ${t.successor})` : "");
     return items.map((t) => ({
       type: t.type,
       family: t.family,

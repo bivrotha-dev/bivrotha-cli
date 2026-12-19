@@ -225,8 +225,7 @@ export async function events(e: Env): Promise<unknown> {
     // EV-34: several ids, or --file, go to the bulk route in chunks of 1000
     const file = str(a, "--file");
     const ids = [...a.pos.slice(2), ...(file ? idsFromFile(readFileSync(file, "utf8")) : [])];
-    if (!ids.length)
-      throw usage("bivrotha events get <eventId> [<eventId>...] [--file ids.txt]");
+    if (!ids.length) throw usage("bivrotha events get <eventId> [<eventId>...] [--file ids.txt]");
     if (ids.length > 1) {
       const out = { events: [] as Fate[], unknown: [] as string[], clientIds: {} };
       for (const part of chunk(ids)) {

@@ -234,7 +234,9 @@ describe("typed events and flags (DX-24, DX-60, DX-61)", () => {
         ],
       },
     ]);
-    expect(emitFlags(flags)).toBe(`// Generated from the Bivrotha tracking plan. Do not edit; re-run \`bivrotha generate\`.
+    expect(
+      emitFlags(flags),
+    ).toBe(`// Generated from the Bivrotha tracking plan. Do not edit; re-run \`bivrotha generate\`.
 
 export type FlagKey = "cta-text" | "dark";
 

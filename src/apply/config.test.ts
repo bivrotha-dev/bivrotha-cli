@@ -388,7 +388,15 @@ describe("adapters", () => {
       Object.keys(schema.properties)
         .filter(
           (k) =>
-            !["$schema", "version", "include", "defaults", "variables", "environments"].includes(k),
+            ![
+              "$schema",
+              "version",
+              "include",
+              "defaults",
+              "variables",
+              "environments",
+              "codegen", // settings for `generate`, not a resource kind: plan and apply skip it
+            ].includes(k),
         )
         .sort(),
     ).toEqual([...KINDS].sort());
@@ -398,13 +406,20 @@ describe("adapters", () => {
     const schema = JSON.parse(readFileSync("schema/config.v1.json", "utf8"));
     const kinds = Object.keys(schema.properties).filter(
       (k) =>
-        !["$schema", "version", "include", "defaults", "variables", "environments"].includes(k),
+        ![
+          "$schema",
+          "version",
+          "include",
+          "defaults",
+          "variables",
+          "environments",
+          "codegen",
+        ].includes(k),
     );
     const readme = readFileSync("README.md", "utf8");
-    const lists = [
-      readme.match(/^Kinds: (.+)\.$/m)?.[1] ?? "",
-      readme.match(/^The file covers every kind listed above: (.+)\.$/m)?.[1] ?? "",
-    ];
+    // the config-kinds facts block (tools/docs-facts), which the Config as code section points to
+    const lists = [readme.match(/^\d+ config kinds: (.+)\.$/m)?.[1] ?? ""];
+    expect(readme).toMatch(/^The file covers every config kind listed under \[Config as code\]/m);
     // The monorepo guide; absent in the published CLI mirror.
     const guide = "../../docs/ai-agents.md";
     const covers = /^The file covers every kind in the schema: (.+?)\. /m;

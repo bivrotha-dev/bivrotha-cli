@@ -135,6 +135,11 @@ const VALUED = new Set([
   "--record-fixtures",
   "--target-file",
   "--split",
+  "--kind",
+  "--origins",
+  "--app-ids",
+  "--tags",
+  "--full",
 ]);
 
 export interface Args {
