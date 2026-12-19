@@ -2,6 +2,8 @@ import { EXIT, str } from "../args.ts";
 import type { Command } from "../command.ts";
 import type { Ctx } from "../ctx.ts";
 import { type Client, client, envelope, type Fetch } from "../http.ts";
+import { CHECK_AREA, detectSdks, relevantIssues } from "../known-issues.ts";
+import { VERSION } from "../meta.ts";
 import { outputMode, render } from "../output.ts";
 import type { Env } from "./env.ts";
 
@@ -25,17 +27,68 @@ export function skewFrom(dateHeader: string | null, localMs: number): number | u
 }
 
 /**
+ * DX-102: the last check. Open known issues (GET /api/v1/known-issues, public) of the CLI and SDK
+ * versions in use and of the areas where a check failed, each as a `warn` with its workaround.
+ * `skip` when the list cannot be read (offline, or a server without the route).
+ */
+export async function knownIssueChecks(
+  ctx: Ctx,
+  f: Fetch,
+  checks: Check[],
+  packages: Record<string, string>,
+): Promise<Check[]> {
+  const areas = checks
+    .flatMap((c) => (c.status === "fail" ? [CHECK_AREA[c.check] ?? ""] : []))
+    .filter(Boolean);
+  try {
+    const issues = await relevantIssues(ctx.apiUrl, f, packages, areas);
+    if (!issues.length)
+      return [
+        {
+          check: "known-issues",
+          status: "pass",
+          detail: "no open known issue affects this setup (https://bivrotha.com/docs/known-issues)",
+        },
+      ];
+    return issues.map((i) => ({
+      check: "known-issues",
+      status: "warn" as const,
+      detail: [
+        `${i.id} ${i.title}${i.affects?.package ? ` (${i.affects.package})` : ""}.`,
+        i.workaround ?? "",
+        i.docs ?? "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    }));
+  } catch (e) {
+    return [{ check: "known-issues", status: "skip", detail: `list not reachable: ${msg(e)}` }];
+  }
+}
+
+/**
  * CLI-8: token, org, property, domain verification, edge key, clock skew, a test event round trip,
- * then the profile read back. Every failure says what to do next.
+ * then the profile read back, then the known issues that affect this setup. Every failure says
+ * what to do next.
  */
 export async function runDoctor(
   ctx: Ctx,
   f: Fetch,
-  o: { roundTripMs?: number; now?: () => number } = {},
+  o: {
+    roundTripMs?: number;
+    now?: () => number;
+    /** Package name -> version in use (default: the CLI alone); see detectSdks. */
+    packages?: Record<string, string>;
+  } = {},
 ): Promise<Check[]> {
   const out: Check[] = [];
   const add = (check: string, status: Status, detail: string) =>
     out.push({ check, status, detail });
+  const finish = async (): Promise<Check[]> => {
+    const packages = o.packages ?? { "@bivrotha/cli": VERSION };
+    out.push(...(await knownIssueChecks(ctx, f, out, packages)));
+    return out;
+  };
   const now = o.now ?? Date.now;
   const c: Client = client(ctx, f);
   for (const w of ctx.warnings) add("config", "warn", w);
@@ -141,7 +194,7 @@ export async function runDoctor(
   if (!edgeOk) {
     add("round trip", "skip", "needs a working edge key");
     add("profile", "skip", "needs a working edge key");
-    return out;
+    return finish();
   }
   const subject = `doctor-${now()}`;
   const ev = envelope("bivrotha_doctor", { check: "round_trip" }, { subject, test: true });
@@ -182,12 +235,13 @@ export async function runDoctor(
   } catch (e) {
     add("profile", "fail", msg(e));
   }
-  return out;
+  return finish();
 }
 
 export async function doctor(e: Env): Promise<unknown> {
   const checks = await runDoctor(e.ctx(), e.fetch, {
     ...(str(e.args, "--timeout") ? { roundTripMs: Number(str(e.args, "--timeout")) * 1000 } : {}),
+    packages: detectSdks(process.cwd()),
   });
   const failed = checks.filter((c) => c.status === "fail").length;
   const mode = outputMode(e.args);
@@ -196,7 +250,7 @@ export async function doctor(e: Env): Promise<unknown> {
     return failed ? EXIT.ERROR : EXIT.OK;
   }
   const mark = { pass: "ok  ", warn: "warn", fail: "FAIL", skip: "skip" };
-  for (const c of checks) e.io.out(`${mark[c.status]}  ${c.check.padEnd(11)} ${c.detail}\n`);
+  for (const c of checks) e.io.out(`${mark[c.status]}  ${c.check.padEnd(12)} ${c.detail}\n`);
   e.io.out(failed ? `\n${failed} check(s) failed.\n` : "\nAll checks passed.\n");
   return failed ? EXIT.ERROR : EXIT.OK;
 }

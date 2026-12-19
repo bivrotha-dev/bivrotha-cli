@@ -83,7 +83,7 @@ export function configBody(a: Args): Record<string, unknown> {
   return b;
 }
 
-/** The edge-shaped query body (docs/design/lookalike.md section 5): --data first, flags win. */
+/** The edge-shaped query body (docs/specs/design/lookalike.md section 5): --data first, flags win. */
 export function queryBody(a: Args): Record<string, unknown> {
   const b: Record<string, unknown> = { ...readBody(a) };
   const ctx = str(a, "--context");

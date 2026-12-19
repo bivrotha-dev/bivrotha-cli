@@ -90,6 +90,7 @@ declare class TextEncoder {
   encode(s: string): Uint8Array;
 }
 declare function setTimeout(f: () => void, ms: number): unknown;
+declare function clearTimeout(h: unknown): void;
 declare class AbortController {
   readonly signal: { readonly aborted: boolean };
   abort(): void;
