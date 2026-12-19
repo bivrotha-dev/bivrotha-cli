@@ -11,7 +11,8 @@ const USAGE = `bivrotha conformance verify --property <id> [--since 10m] [--limi
   run the suite itself (npm i -D @bivrotha/conformance) for that.
   Checks: eventId is a UUIDv7; the purposes the client claimed include analytics; the client named
   itself (sdk); the client sent no schemaVersion unless it pins one; no event of the window was held
-  as anonymous because it was sent before consent.`;
+  as anonymous (consentFirst: a proxy for nothing sent before consent; it passes on a property that
+  does not hold events without consent). An empty window exits 2, not 0.`;
 
 /** mobile.invariants of sdk/conformance.json: the CLI test fails when these drift from the file. */
 export const INVARIANTS = {
