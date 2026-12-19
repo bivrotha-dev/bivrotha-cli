@@ -6,6 +6,7 @@ import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
 import { recommendSettings } from "./recommend-settings.ts";
 import { preferencesImport } from "./preferences-import.ts";
+import { consentChange } from "./consent-change.ts";
 import { signedFields, snippet, testWebhook } from "./consent-tools.ts";
 import { sensitiveTerms } from "./sensitive-terms.ts";
 import { tombstone } from "./tombstone.ts";
@@ -211,12 +212,13 @@ export async function audienceMembers(e: Env): Promise<unknown> {
 
 /**
  * `consent get|set|revoke <subject> [--purpose p ...] [--source s] [--receipt r]` (CON-4, CON-6)
- * `consent tombstone get|lift <subject>` (tombstone.ts), `consent test-webhook` and `consent snippet`
+ * `consent tombstone get|lift <subject>` (tombstone.ts), `consent change <changeId>` (consent-change.ts), `consent test-webhook` and `consent snippet`
  * (consent-tools.ts), and `consent sensitive-terms [check]` (sensitive-terms.ts).
  */
 export async function consent(e: Env): Promise<unknown> {
   const a = e.args;
   if (a.pos[1] === "tombstone") return tombstone(e);
+  if (a.pos[1] === "change") return consentChange(e);
   if (a.pos[1] === "test-webhook") return testWebhook(e);
   if (a.pos[1] === "snippet") return snippet(e);
   if (a.pos[1] === "sensitive-terms") return sensitiveTerms(e);
