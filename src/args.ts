@@ -122,6 +122,9 @@ const VALUED = new Set([
   "--purposes",
   "--explicit-consent",
   "--seed",
+  "--audience",
+  "--filter",
+  "--direction",
 ]);
 
 export interface Args {
