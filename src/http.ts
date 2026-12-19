@@ -51,12 +51,21 @@ const qs = (q?: Query) => {
   return e.length ? `?${e.map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join("&")}` : "";
 };
 
+/** DX-87: what a list call accepts: the `{items, total, nextCursor}` envelope, else plain JSON. */
+export const LIST_ACCEPT = "application/vnd.bivrotha.list+json, application/json;q=0.9";
+
 export interface Client {
   ctx: Ctx;
   mgmt(
     method: string,
     path: string,
-    opts?: { query?: Query; body?: unknown; headers?: Record<string, string> },
+    opts?: {
+      query?: Query;
+      body?: unknown;
+      headers?: Record<string, string>;
+      /** A GET of a list: ask for the envelope (DX-87). */
+      list?: boolean;
+    },
   ): Promise<unknown>;
   edge(method: string, path: string, opts?: { query?: Query; body?: unknown }): Promise<unknown>;
   /** Raw fetch for streaming (events tail). */
@@ -122,7 +131,12 @@ export function client(ctx: Ctx, f: Fetch = fetch): Client {
       return go(
         `${ctx.apiUrl}/api/v1/${path.replace(/^\//, "")}${qs(q)}`,
         method,
-        { authorization: `Bearer ${ctx.token}`, ...pin(ctx), ...o.headers },
+        {
+          authorization: `Bearer ${ctx.token}`,
+          ...(o.list && method.toUpperCase() === "GET" ? { accept: LIST_ACCEPT } : {}),
+          ...pin(ctx),
+          ...o.headers,
+        },
         o.body,
       );
     },
