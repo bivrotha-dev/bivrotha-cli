@@ -62,6 +62,7 @@ const RESOURCE_NAMES = [
   "invoices",
   "security-policy",
   "security-policy-report",
+  "identity-kinds",
 ];
 const KIND_NAMES = [
   "properties",
@@ -94,6 +95,7 @@ const KIND_NAMES = [
   "users",
   "preferenceDefinitions",
   "handoff",
+  "identityKinds",
 ];
 /** Every first word the hand-written dispatch switch handled. */
 const COMMAND_WORDS = [
@@ -143,6 +145,8 @@ const COMMAND_WORDS = [
   // EV-70: `sources create` with flags; every other `sources ...` is still the resource
   "sources",
   "source",
+  // MK-56: `identity kinds ...`; every other `identity ...` is the rules resource
+  "identity",
 ];
 
 const sources = (dir: string) =>

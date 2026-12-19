@@ -1998,6 +1998,50 @@
           }
         }
       }
+    },
+    "identityKinds": {
+      "type": "array",
+      "description": "Your own identifier kinds (MK-56): ids such as member_id that events carry in subject.identifiers.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "mayMerge": {
+            "type": "boolean",
+            "description": "Two profiles holding the same id may merge (the identity rules must list external_id). Default false."
+          },
+          "verifiedOnly": {
+            "type": "boolean",
+            "description": "Only a value sent with verified: true may merge profiles. Default true."
+          },
+          "limitPerProfile": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "normalize": {
+            "enum": [
+              "exact",
+              "lower",
+              "digits"
+            ]
+          }
+        }
+      }
     }
   }
 }
