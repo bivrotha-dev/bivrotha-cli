@@ -280,13 +280,20 @@ export async function events(e: Env): Promise<unknown> {
     const file = need(
       a,
       2,
-      "bivrotha events import <file.ndjson|file.json> [--limit 100] [--atomic]",
+      "bivrotha events import <file.ndjson|file.json> [--limit 100] [--atomic] " +
+        "[--backfill [--effects all|profile_only|none]]",
     );
     // --backfill sends to /v1/import: real past times up to 395 days, its own rate limit.
     const backfill = has(a, "--backfill");
+    // --effects: what the imported events may trigger (default profile_only: nothing is sent).
+    const effects = str(a, "--effects");
+    if (effects && !["all", "profile_only", "none"].includes(effects))
+      throw usage("bivrotha events import <file> --backfill --effects all|profile_only|none");
+    if (effects && !backfill) throw usage("--effects needs --backfill (POST /v1/import)");
     const from = str(a, "--from");
     if (from && !(HISTORY_SOURCES as readonly string[]).includes(from))
       throw usage(`bivrotha events import <file> --from ${HISTORY_SOURCES.join("|")} --backfill`);
+    const query = { ...(has(a, "--atomic") ? { atomic: 1 } : {}), ...(effects ? { effects } : {}) };
     const failures: unknown[] = [];
     const raw = parseEventFile(readFileSync(file, "utf8")).flatMap((r, i) => {
       if (!from) return [r];
@@ -301,7 +308,7 @@ export async function events(e: Env): Promise<unknown> {
     for (let i = 0; i < rows.length; i += size) {
       // --atomic: all or nothing per request; one rejected event is a 400 and nothing is stored.
       const r = (await c.edge("POST", backfill ? "v1/import" : "v1/batch", {
-        ...(has(a, "--atomic") ? { query: { atomic: 1 } } : {}),
+        query,
         body: { events: rows.slice(i, i + size) },
       })) as {
         accepted?: number;
