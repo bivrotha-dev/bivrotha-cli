@@ -43,7 +43,7 @@ export const COMMAND_HELP: Record<string, string> = {
 bivrotha events tail [--name e] [--subject s] [--status quarantined]   live, Ctrl-C to stop
 bivrotha events get <eventId>              the event's fate (receipt, quarantine or dead letter)
 bivrotha events replay <deadLetterId...> | --all
-bivrotha events import <file.ndjson|.json> [--limit 100] [--purpose p]   short form: {"event","properties","subject"}
+bivrotha events import <file.ndjson|.json> [--limit 100] [--purpose p] [--atomic]   short form: {"event","properties","subject"}; --atomic: all or nothing per request
 bivrotha events import <file> --backfill [--from mixpanel|posthog|amplitude] [--account-ids]
 bivrotha events delete --event-id <id> | --subject <s> | --from <iso> --to <iso> [--name e] [--dry-run]
 bivrotha events refund <eventId> [--amount 12.30] [--currency EUR] [--reason r]
