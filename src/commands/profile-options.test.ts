@@ -117,3 +117,20 @@ describe("group list filters (PF-27)", () => {
     expect(groupFilters(parseArgs(["group", "list"]))).toEqual({});
   });
 });
+
+describe("profile changes --kinds (CS-22)", () => {
+  it("sends the kinds as the API's query parameter", async () => {
+    expect(
+      await bv(["profile", "changes", "--subject", "acct-9", "--kinds", "consent_changed"]),
+    ).toBe(EXIT.OK);
+    const u = new URL(urls.at(-1) ?? "http://x");
+    expect(u.pathname).toBe("/v1/profiles/changes");
+    expect(q().get("kinds")).toBe("consent_changed");
+    expect(q().get("subject")).toBe("acct-9");
+  });
+  it("sends nothing when the flag is absent and refuses a flag with no value", async () => {
+    await bv(["profile", "changes"]);
+    expect(q().has("kinds")).toBe(false);
+    expect(await bv(["profile", "changes", "--kinds"])).toBe(EXIT.USAGE);
+  });
+});

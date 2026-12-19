@@ -21,7 +21,7 @@ const purpose = (e: Env) => str(e.args, "--purpose") ?? "personalization";
 
 const PROFILE_USE = `bivrotha profile get <subject> [--explain] [--purpose p] [--include a] [--keys k] [--scope merged|property]
   [--interests-limit n] [--interests-prefix p] [--min-score x] [--last-events-limit n]
-bivrotha profile changes [--after cursor] [--subject s] [--limit n] [--legacy]
+bivrotha profile changes [--after cursor] [--subject s] [--kinds a,b] [--limit n] [--legacy]
 bivrotha profile alias <anonymousId> <accountId>
 bivrotha profile get <subject> --panel [--include computed,preferences,groups] [--traits k1,k2] [--top n]
 bivrotha profile traits history <subject> [--key k] [--limit n] [--cursor c]
@@ -110,6 +110,7 @@ export async function profile(e: Env): Promise<unknown> {
     const query = {
       ...(str(a, "--after") ? { after: str(a, "--after") } : {}),
       ...(str(a, "--subject") ? { subject: str(a, "--subject") } : {}),
+      ...(val(a, "--kinds") ? { kinds: val(a, "--kinds") } : {}),
       ...(str(a, "--limit") ? { limit: str(a, "--limit") } : {}),
       ...(has(a, "--legacy") ? { names: "legacy" } : {}),
     };
