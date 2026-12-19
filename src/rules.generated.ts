@@ -558,7 +558,7 @@ export const RULES: RuleEntry[] = [
     ],
     "retryable": false,
     "action": "fix_sender",
-    "fix": "An attribute holds a email; remove it, or send it as a subject identifier from a server."
+    "fix": "An attribute holds an email; remove it, or send it as a subject identifier from a server."
   },
   {
     "code": "pii:phone",
