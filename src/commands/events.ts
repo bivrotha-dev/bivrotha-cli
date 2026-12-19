@@ -9,7 +9,37 @@ import type { Env } from "./env.ts";
 import { excludeEvents } from "./events-exclude.ts";
 
 const EVENT_SUBS =
-  "send|tail|list|get|replay|import|delete|exclude|refund|refunds|revenue|policy|schema-settings|violations|traces";
+  "send|tail|list|get|replay|import|delete|exclude|refund|refunds|revenue|policy|quarantine|schema-settings|violations|traces";
+
+/** Today's budget use of `events policy usage` (EV-68): one row per event name, fullest first. */
+export function usageRows(policy: unknown): Record<string, unknown>[] {
+  type Usage = Record<string, { used: number; budget: number }>;
+  const usage = (policy as { usage?: Usage } | null)?.usage ?? {};
+  return Object.entries(usage)
+    .map(([event, u]) => ({
+      event,
+      ...u,
+      percent: u.budget > 0 ? Math.round((u.used / u.budget) * 100) : 0,
+    }))
+    .sort((x, y) => y.percent - x.percent || (x.event < y.event ? -1 : 1));
+}
+
+/** Body of `events quarantine release` (EV-68): the held events of a budget, optionally one name and a window. */
+export function releaseBody(a: Args): Record<string, unknown> {
+  const limit = str(a, "--limit");
+  const n = limit === undefined ? undefined : Number(limit);
+  if (n !== undefined && !(Number.isInteger(n) && n >= 1 && n <= 100_000))
+    throw usage("--limit is a whole number from 1 to 100000");
+  const pairs: [string, unknown][] = [
+    ["reason", "policy:over_budget"],
+    ["eventName", str(a, "--name")],
+    ["from", str(a, "--from")],
+    ["to", str(a, "--to")],
+    ["limit", n],
+    ["dryRun", has(a, "--dry-run") ? true : undefined],
+  ];
+  return Object.fromEntries(pairs.filter(([, v]) => v !== undefined));
+}
 
 /** Query of `events list` (EV-31): flags -> GET /v1/events on the edge. */
 export function listQuery(a: Args): Record<string, string> {
@@ -503,7 +533,21 @@ export async function events(e: Env): Promise<unknown> {
     if (!property) throw usage("bivrotha events policy [set --data '{...}'] --property <id>");
     const q = { propertyId: property };
     if (a.pos[2] === "set") return c.mgmt("PUT", "events/policy", { query: q, body: readBody(a) });
+    // EV-68: today's use of every daily budget
+    if (a.pos[2] === "usage") return usageRows(await c.mgmt("GET", "events/policy", { query: q }));
     return c.mgmt("GET", "events/policy", { query: q });
+  }
+  if (sub === "quarantine") {
+    // EV-68: put the events held past a daily budget back into the pipeline (they are billed then)
+    const property = str(a, "--property") ?? c.ctx.property;
+    if (a.pos[2] !== "release" || !property)
+      throw usage(
+        "bivrotha events quarantine release --property <id> [--name <event>] [--from <iso>] [--to <iso>] [--limit n] [--dry-run]",
+      );
+    return c.mgmt("POST", "events/quarantine/release", {
+      query: { propertyId: property },
+      body: releaseBody(a),
+    });
   }
   if (sub === "violations") {
     // EV-62: who sends bad events (the output's rows are the groups, busiest first)

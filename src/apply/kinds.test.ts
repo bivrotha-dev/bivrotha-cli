@@ -36,6 +36,7 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
       unknownEvents: null,
       unregisteredFields: null,
       rules: {},
+      neverSample: null,
     };
     expect(live).toEqual([{ ...doc, name: P, propertyId: P }]);
     const dflt = fake({ [`GET events/policy?propertyId=${P}`]: { isDefault: true } });
@@ -46,6 +47,27 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
       method: "PUT",
       path: `events/policy?propertyId=${P}`,
       body: { ...doc, piiMode: "block" },
+    });
+    // EV-67 / EV-68: the sampling key, the never-sample list and the over-budget mode go through
+    await adapters.eventPolicy.update(
+      ctx,
+      {
+        name: P,
+        property: "web",
+        neverSample: ["search"],
+        rules: {
+          page_view: { sampleRate: 0.25, sampleBy: "subject" },
+          search: { dailyBudget: 10, onOverBudget: "quarantine" },
+        },
+      },
+      live[0] as Item,
+    );
+    expect(calls.at(-1)?.body).toMatchObject({
+      neverSample: ["search"],
+      rules: {
+        page_view: { sampleRate: 0.25, sampleBy: "subject" },
+        search: { dailyBudget: 10, onOverBudget: "quarantine" },
+      },
     });
     // EV-58: the unknown-event rule and a per-event mode go through
     await adapters.eventPolicy.update(

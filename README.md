@@ -367,6 +367,8 @@ bivrotha events revenue --from 2026-12-01T00:00:00Z --to 2026-12-17T00:00:00Z [-
 bivrotha events schema-settings [purchase]                # allowed changes, sensitive fields
 bivrotha events schema-settings set --data '{"eventName":"purchase","compatibility":"minor","sensitive":{"email":["support"]}}'
 bivrotha events policy [set --data '{"piiMode":"redact"}'] # PII mode, sampling, budgets
+bivrotha events policy usage                               # today's use of every daily budget
+bivrotha events quarantine release --name search --dry-run # events held past a budget go back in the pipeline
 bivrotha events traces [--subject u1]                      # live debugger rows
 bivrotha recommend <subject> --slot home [--limit 10] [--catalog items.json]
 bivrotha flags eval <subject> [--name checkout_v2]

@@ -385,6 +385,8 @@ export const eventPolicyView = (d: Record<string, unknown>) => ({
   unknownEvents: d.unknownEvents ?? null,
   unregisteredFields: d.unregisteredFields ?? null,
   rules: d.rules ?? {},
+  // EV-67: null = the default never-sample list
+  neverSample: d.neverSample ?? null,
 });
 
 /** Schema settings with the API's defaults; purposes are stored lower case without PURPOSE_. */
