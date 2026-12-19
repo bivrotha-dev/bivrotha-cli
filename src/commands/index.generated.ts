@@ -25,6 +25,7 @@ import { command as doctorCommand } from "./doctor.ts";
 import { command as dsrCommand } from "./dsr.ts";
 import { command as edgeLimitsCommand } from "./edge-limits.ts";
 import { command as eventsCommand } from "./events.ts";
+import { command as fP41PushTokensCommand } from "./f-p41-push-tokens.ts";
 import { command as feedbackCommand } from "./feedback.ts";
 import { command as flagsCommand } from "./flags.ts";
 import { command as generateCommand } from "./generate.ts";
@@ -92,6 +93,7 @@ export const COMMAND_LIST: Command[] = [
   dsrCommand,
   edgeLimitsCommand,
   eventsCommand,
+  fP41PushTokensCommand,
   feedbackCommand,
   flagsCommand,
   generateCommand,
