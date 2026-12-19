@@ -66,6 +66,7 @@ import { resource as dataHealthResource } from "./data-health.ts";
 import { resource as identityKindsResource } from "./identity-kinds.ts";
 import { resource as securityPolicyResource } from "./security-policy.ts";
 import { resource as securityPolicyReportResource } from "./security-policy-report.ts";
+import { resource as milestonesResource } from "./milestones.ts";
 
 /** Every management resource, by `order` then file name. */
 export const RESOURCES: Resource[] = [
@@ -133,4 +134,5 @@ export const RESOURCES: Resource[] = [
   identityKindsResource,
   securityPolicyResource,
   securityPolicyReportResource,
+  milestonesResource,
 ];
