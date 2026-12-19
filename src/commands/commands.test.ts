@@ -697,4 +697,39 @@ describe("run (CLI-10, CLI-16)", () => {
     });
     expect(JSON.parse(o.o.join(""))).toMatchObject({ accepted: 1, failures: [{ row: 2 }] });
   });
+  it("events import reports rejected receipts as failures; --atomic is a query flag", async () => {
+    const env = { ...deps.env, BIVROTHA_PROPERTY_ID: "p1", BIVROTHA_API_KEY: "bvk_x" };
+    const receipts = {
+      accepted: 1,
+      quarantined: 0,
+      duplicate: 0,
+      test: 0,
+      rejected: 1,
+      valid: 0,
+      anonymous: 0,
+      sampled: 0,
+      overBudget: 0,
+      dryRun: false,
+      warnings: [],
+      events: [
+        { index: 0, status: "accepted" },
+        { index: 1, status: "rejected", reason: "schema_rejected", fields: [{ path: "x" }] },
+      ],
+      requestId: "r",
+    };
+    const { f, calls } = fakeFetch({ "POST /v1/batch": [202, receipts] });
+    const dir = `${process.env.TMPDIR ?? "/tmp"}/bv-import-${Date.now()}`;
+    mkdirSync(dir, { recursive: true });
+    const file = `${dir}/ev.ndjson`;
+    writeFileSync(file, '{"event":"a","subject":"u1"}\n{"event":"b","subject":"u1"}\n');
+    const o = io();
+    const args = ["events", "import", file, "--atomic", "--json", "--quiet"];
+    expect(await run(args, o.io, { ...deps, env, fetch: f })).toBe(0);
+    expect(calls[0]?.url).toMatch(/\/v1\/batch\?atomic=1$/);
+    expect(JSON.parse(o.o.join(""))).toEqual({
+      total: 2,
+      accepted: 1,
+      failures: [{ row: 2, error: "schema_rejected", fields: [{ path: "x" }] }],
+    });
+  });
 });

@@ -171,7 +171,11 @@ export async function events(e: Env): Promise<unknown> {
     return c.mgmt("POST", "events", { body: { ids: list } });
   }
   if (sub === "import") {
-    const file = need(a, 2, "bivrotha events import <file.ndjson|file.json> [--limit 100]");
+    const file = need(
+      a,
+      2,
+      "bivrotha events import <file.ndjson|file.json> [--limit 100] [--atomic]",
+    );
     // --backfill sends to /v1/import: real past times up to 395 days, its own rate limit.
     const backfill = has(a, "--backfill");
     const from = str(a, "--from");
@@ -189,15 +193,19 @@ export async function events(e: Env): Promise<unknown> {
     const size = Math.min(max, Math.max(1, Number(str(a, "--limit") ?? (backfill ? 1000 : 100))));
     let accepted = 0;
     for (let i = 0; i < rows.length; i += size) {
+      // --atomic: all or nothing per request; one rejected event is a 400 and nothing is stored.
       const r = (await c.edge("POST", backfill ? "v1/import" : "v1/batch", {
+        ...(has(a, "--atomic") ? { query: { atomic: 1 } } : {}),
         body: { events: rows.slice(i, i + size) },
       })) as {
         accepted?: number;
-        rejected?: unknown[];
-        errors?: unknown[];
+        events?: { index: number; status: string; reason?: string; fields?: unknown[] }[];
       };
       accepted += r?.accepted ?? 0;
-      failures.push(...(r?.rejected ?? r?.errors ?? []));
+      // The 202 counts rejected events; their receipts say which rows and why.
+      for (const ev of r?.events ?? [])
+        if (ev.status === "rejected")
+          failures.push({ row: i + ev.index + 1, error: ev.reason, fields: ev.fields });
       if (!has(a, "--quiet", "-q"))
         e.io.err(`sent ${Math.min(i + size, rows.length)}/${rows.length}\n`);
     }
