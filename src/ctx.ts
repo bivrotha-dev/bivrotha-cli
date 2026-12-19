@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, platform } from "node:os";
 import { join } from "node:path";
-import { type Args, CliError, EXIT, str } from "./args.ts";
+import { type Args, CliError, EXIT, has, str } from "./args.ts";
 
 export const DEFAULT_API = "https://app.bivrotha.com";
 export const DEFAULT_EDGE = "https://edge.bivrotha.com";
@@ -125,6 +125,8 @@ export interface Ctx {
   /** Edge property secret (bvk_...), for edge calls. */
   apiKey?: string | undefined;
   envName?: string | undefined;
+  /** `--dry-run`: every management write runs rolled back and answers what it would do (DX-86). */
+  dryRun?: boolean | undefined;
   /** Notes for stderr, e.g. deprecated NET_* variables. */
   warnings: string[];
 }
@@ -184,6 +186,7 @@ export function resolveCtx(
     property,
     apiKey,
     envName,
+    dryRun: has(a, "--dry-run"),
     warnings,
   };
 }
