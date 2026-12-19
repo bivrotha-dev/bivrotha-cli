@@ -154,6 +154,48 @@
         }
       }
     },
+    "propertyOrigins": {
+      "type": "array",
+      "description": "Origins besides websites that may use a property's public key (F-P31): browser extensions, desktop webviews, the literal native (apps send no Origin) and null (dev properties only). The list is the whole set: origins not listed are removed. Prod properties need --confirm-env prod.",
+      "items": {
+        "type": "object",
+        "required": [
+          "origins"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "property"
+            ]
+          },
+          {
+            "required": [
+              "propertyId"
+            ]
+          }
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "property": {
+            "$ref": "#/$defs/propertyRef"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "origins": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "description": "scheme://host[:port] with a non-web scheme (chrome-extension://abc, tauri://localhost), native, or null. A website needs domain verification instead."
+            }
+          }
+        }
+      }
+    },
     "org": {
       "type": "object",
       "description": "The org's settings kept as code: its notice contacts. A category left out is declared empty, so its notices go to the org owners.",
@@ -346,6 +388,14 @@
         "properties": {
           "name": {
             "$ref": "#/$defs/name"
+          },
+          "property": {
+            "$ref": "#/$defs/propertyRef",
+            "description": "The property this schema is for (EV-57); without it the schema is org-wide. A property's own schema of an event replaces the org's for that property."
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
           },
           "jsonSchema": {
             "$ref": "#/$defs/json"
@@ -1935,9 +1985,29 @@
             "minimum": 60,
             "maximum": 86400
           },
+          "unknownEvents": {
+            "enum": [
+              "allow",
+              "warn",
+              "quarantine",
+              "reject",
+              null
+            ],
+            "description": "What to do with an event whose name no schema covers (EV-58); null follows schemaMode."
+          },
+          "unregisteredFields": {
+            "enum": [
+              "allow",
+              "warn",
+              "quarantine",
+              "reject",
+              null
+            ],
+            "description": "What to do with fields an event's schema does not list (EV-58); null follows schemaMode."
+          },
           "rules": {
             "type": "object",
-            "description": "Event name (or *) -> sampling and daily budget.",
+            "description": "Event name (or *) -> sampling, daily budget and the event's own schema and PII mode.",
             "maxProperties": 500,
             "propertyNames": {
               "pattern": "^(\\*|[a-z][a-z0-9_.]{0,63})$"
@@ -1955,6 +2025,22 @@
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 1000000000
+                },
+                "schemaMode": {
+                  "enum": [
+                    "off",
+                    "warn",
+                    "quarantine",
+                    "reject"
+                  ]
+                },
+                "piiMode": {
+                  "enum": [
+                    "off",
+                    "flag",
+                    "redact",
+                    "block"
+                  ]
                 }
               }
             }
@@ -1976,6 +2062,14 @@
             "type": "string",
             "pattern": "^(\\*|[a-z][a-z0-9_.]{0,63})$",
             "description": "The event name, or * for the default row of every event."
+          },
+          "property": {
+            "$ref": "#/$defs/propertyRef",
+            "description": "The property these settings are for (EV-57); without it they are org-wide. A property's own row of an event replaces the org's for that property."
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
           },
           "compatibility": {
             "enum": [
@@ -2330,6 +2424,50 @@
         }
       }
     },
+    "identityKinds": {
+      "type": "array",
+      "description": "Your own identifier kinds (MK-56): ids such as member_id that events carry in subject.identifiers.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "mayMerge": {
+            "type": "boolean",
+            "description": "Two profiles holding the same id may merge (the identity rules must list external_id). Default false."
+          },
+          "verifiedOnly": {
+            "type": "boolean",
+            "description": "Only a value sent with verified: true may merge profiles. Default true."
+          },
+          "limitPerProfile": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "normalize": {
+            "enum": [
+              "exact",
+              "lower",
+              "digits"
+            ]
+          }
+        }
+      }
+    },
     "networkControls": {
       "type": "array",
       "description": "What one property shares with the network (NET-4): PUT /properties/{id}/network replaces the controls. Empty allow lists mean everything.",
@@ -2436,88 +2574,187 @@
         }
       }
     },
-    "identityKinds": {
+    "customAspects": {
       "type": "array",
-      "description": "Your own identifier kinds (MK-56): ids such as member_id that events carry in subject.identifiers.",
+      "description": "Aspects your org defines for itself (PF-47), named x.<name>: they get a type check, purposes, consent, decay and lookalike like the standard ones, and never reach network vectors. The type cannot change; removing an item stops the mapping and leaves stored values as plain traits.",
       "items": {
         "type": "object",
         "required": [
-          "name"
+          "name",
+          "label",
+          "type"
         ],
         "additionalProperties": false,
         "properties": {
           "name": {
             "type": "string",
-            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+            "pattern": "^x\\.[a-z0-9_]{1,64}$",
+            "description": "The key, x.<name>."
           },
           "label": {
             "type": "string",
-            "maxLength": 120
+            "minLength": 1,
+            "maxLength": 200
           },
-          "mayMerge": {
-            "type": "boolean",
-            "description": "Two profiles holding the same id may merge (the identity rules must list external_id). Default false."
+          "description": {
+            "type": "string",
+            "maxLength": 2000
           },
-          "verifiedOnly": {
-            "type": "boolean",
-            "description": "Only a value sent with verified: true may merge profiles. Default true."
+          "type": {
+            "enum": [
+              "string",
+              "integer",
+              "number",
+              "boolean",
+              "date",
+              "datetime",
+              "enum",
+              "multi_enum",
+              "money",
+              "ratio",
+              "score",
+              "range",
+              "array",
+              "map",
+              "object",
+              "id",
+              "entity_list"
+            ]
           },
-          "limitPerProfile": {
+          "values": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]{1,64}$"
+            },
+            "maxItems": 200,
+            "description": "Members of an enum or multi_enum aspect."
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 32
+          },
+          "cardinality": {
+            "enum": [
+              "one",
+              "many"
+            ]
+          },
+          "pii": {
+            "enum": [
+              "none",
+              "indirect",
+              "direct"
+            ]
+          },
+          "sensitivity": {
+            "enum": [
+              "standard",
+              "personal",
+              "sensitive",
+              "special"
+            ]
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z0-9_]{1,64}$"
+          },
+          "explicitConsent": {
+            "type": "boolean"
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "declared",
+                "observed",
+                "inferred",
+                "derived",
+                "third_party",
+                "system",
+                "measured"
+              ]
+            }
+          },
+          "halfLifeDays": {
             "type": [
               "integer",
               "null"
             ],
             "minimum": 1,
-            "maximum": 10000
+            "maximum": 3650
           },
-          "normalize": {
-            "enum": [
-              "exact",
-              "lower",
-              "digits"
-            ]
-          }
-        }
-      }
-    },
-    "propertyOrigins": {
-      "type": "array",
-      "description": "Origins besides websites that may use a property's public key (F-P31): browser extensions, desktop webviews, the literal native (apps send no Origin) and null (dev properties only). The list is the whole set: origins not listed are removed. Prod properties need --confirm-env prod.",
-      "items": {
-        "type": "object",
-        "required": [
-          "origins"
-        ],
-        "anyOf": [
-          {
-            "required": [
-              "property"
-            ]
+          "purposes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "security",
+                "analytics",
+                "personalization_site",
+                "measurement",
+                "advertising"
+              ]
+            },
+            "description": "Never a network or licensing purpose: an org's own key has no meaning outside the org."
           },
-          {
-            "required": [
-              "propertyId"
-            ]
-          }
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "property": {
-            "$ref": "#/$defs/propertyRef"
-          },
-          "propertyId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "origins": {
+          "relations": {
             "type": "array",
             "maxItems": 50,
             "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 255,
-              "description": "scheme://host[:port] with a non-web scheme (chrome-extension://abc, tauri://localhost), native, or null. A website needs domain verification instead."
+              "type": "object",
+              "required": [
+                "type",
+                "to"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "enum": [
+                    "derived_from",
+                    "aggregates",
+                    "part_of",
+                    "refines",
+                    "implies",
+                    "requires",
+                    "gated_by",
+                    "constrains",
+                    "conflicts_with",
+                    "correlates_with",
+                    "influences",
+                    "predicts",
+                    "triggers",
+                    "precedes",
+                    "supersedes",
+                    "validates",
+                    "enriches"
+                  ]
+                },
+                "to": {
+                  "type": "string",
+                  "description": "A standard key or another x.<name> of the org."
+                },
+                "weight": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1,
+                  "description": "Required for correlates_with, influences and predicts; none otherwise."
+                }
+              }
             }
+          },
+          "inferable": {
+            "type": "boolean"
           }
         }
       }

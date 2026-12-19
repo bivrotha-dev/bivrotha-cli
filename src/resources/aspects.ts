@@ -9,7 +9,8 @@ export const resource: Resource = {
   path: "aspects",
   verbs: ["list", "get"],
   why: {
-    create: "aspects are the standard map; send custom fields through schemas",
+    create:
+      "aspects are the standard map; define your own x.<name> aspects with `custom-aspects create`",
     update: "override a standard aspect with `aspects override <key> --data …`",
     delete: "disable a standard aspect with `aspects override <key> --data '{\"disabled\":true}'`",
   },

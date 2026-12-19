@@ -3,6 +3,7 @@
 // biome-ignore-all assist/source/organizeImports: generated, in registry order
 import type { Adapter } from "./_lib.ts";
 import { kind as propertiesKind } from "./properties.ts";
+import { kind as propertyOriginsKind } from "./propertyOrigins.ts";
 import { kind as orgKind } from "./org.ts";
 import { kind as sourcesKind } from "./sources.ts";
 import { kind as destinationsKind } from "./destinations.ts";
@@ -37,11 +38,14 @@ import { kind as usersKind } from "./users.ts";
 import { kind as preferenceDefinitionsKind } from "./preferenceDefinitions.ts";
 import { kind as preferenceTopicsKind } from "./preferenceTopics.ts";
 import { kind as handoffKind } from "./handoff.ts";
+import { kind as identityKindsKind } from "./identityKinds.ts";
 import { kind as networkControlsKind } from "./networkControls.ts";
+import { kind as customAspectsKind } from "./customAspects.ts";
 
 /** Every config kind, in apply order (`order`, then file name). */
 export const adapters = {
   properties: propertiesKind,
+  propertyOrigins: propertyOriginsKind,
   org: orgKind,
   sources: sourcesKind,
   destinations: destinationsKind,
@@ -76,5 +80,7 @@ export const adapters = {
   preferenceDefinitions: preferenceDefinitionsKind,
   preferenceTopics: preferenceTopicsKind,
   handoff: handoffKind,
+  identityKinds: identityKindsKind,
   networkControls: networkControlsKind,
+  customAspects: customAspectsKind,
 } satisfies Record<string, Adapter>;
