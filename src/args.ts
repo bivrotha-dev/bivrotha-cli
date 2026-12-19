@@ -135,6 +135,13 @@ const VALUED = new Set([
   "--record-fixtures",
   "--target-file",
   "--split",
+  "--interests-limit",
+  "--interests-prefix",
+  "--min-score",
+  "--last-events-limit",
+  "--kind",
+  "--member",
+  "--trait",
 ]);
 
 export interface Args {

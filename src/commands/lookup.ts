@@ -10,8 +10,74 @@ const enc = encodeURIComponent;
 const purpose = (e: Env) => str(e.args, "--purpose") ?? "personalization";
 
 const PROFILE_USE = `bivrotha profile get <subject> [--explain] [--purpose p] [--include a] [--keys k]
+  [--interests-limit n] [--interests-prefix p] [--min-score x] [--last-events-limit n]
 bivrotha profile changes [--after cursor] [--subject s] [--limit n] [--legacy]
 bivrotha profile alias <anonymousId> <accountId>`;
+
+/** A flag's value; a flag given with no value is a usage error, not a silently ignored option. */
+function val(a: Env["args"], flag: string): string | undefined {
+  if (a.flags.get(flag) === true) throw usage(`${flag} needs a value`);
+  return str(a, flag);
+}
+
+/** An integer flag within [lo, hi], or undefined when absent; anything else is a usage error. */
+function intFlag(a: Env["args"], flag: string, lo: number, hi: number): string | undefined {
+  const v = val(a, flag);
+  if (v === undefined) return undefined;
+  const n = Number(v);
+  if (!/^\d+$/.test(v) || n < lo || n > hi) throw usage(`${flag} is an integer ${lo}..${hi}`);
+  return v;
+}
+
+/**
+ * The section options of a profile read as the API's query parameters (PF-6):
+ * `--interests-limit 1..500`, `--interests-prefix a/,b/` (up to 10), `--min-score 0..1` and
+ * `--last-events-limit 0..50`.
+ */
+export function sectionOptions(a: Env["args"]): Record<string, string> {
+  const out: Record<string, string> = {};
+  const limit = intFlag(a, "--interests-limit", 1, 500);
+  if (limit) out["interests.limit"] = limit;
+  const prefix = val(a, "--interests-prefix");
+  if (prefix !== undefined) {
+    if (prefix.split(",").filter(Boolean).length > 10)
+      throw usage("--interests-prefix takes at most 10 comma-separated prefixes");
+    out["interests.prefix"] = prefix;
+  }
+  const min = val(a, "--min-score");
+  if (min !== undefined) {
+    if (!(Number(min) >= 0 && Number(min) <= 1) || min.trim() === "")
+      throw usage("--min-score is a number 0..1");
+    out["interests.minScore"] = min;
+  }
+  const last = intFlag(a, "--last-events-limit", 0, 50);
+  if (last) out["lastEvents.limit"] = last;
+  return out;
+}
+
+/**
+ * The group list filters (PF-27): `--kind store[,team]`, `--member <subject>` with `--role r`, and
+ * `--trait plan=pro[,team]` (repeatable, at most 3) as `filter[trait.<key>]`.
+ */
+export function groupFilters(a: Env["args"]): Record<string, string> {
+  const out: Record<string, string> = {};
+  const [kind, member, role] = [val(a, "--kind"), val(a, "--member"), val(a, "--role")];
+  if (kind) out.kind = kind;
+  if (member) out.member = member;
+  if (role) {
+    if (!member) throw usage("--role needs --member");
+    out.role = role;
+  }
+  if (a.flags.get("--trait") === true) throw usage("--trait needs key=value");
+  const traits = a.all.get("--trait") ?? [];
+  if (traits.length > 3) throw usage("--trait is allowed at most 3 times");
+  for (const t of traits) {
+    const eq = t.indexOf("=");
+    if (eq < 1 || eq === t.length - 1) throw usage("--trait key=value[,value]");
+    out[`filter[trait.${t.slice(0, eq)}]`] = t.slice(eq + 1);
+  }
+  return out;
+}
 
 /**
  * `profile get <subject> [--explain] [--purpose p] [--include a,b] [--keys k]` (CLI-6, PRO-1,
@@ -40,6 +106,7 @@ export async function profile(e: Env): Promise<unknown> {
     ...(has(a, "--explain") ? { explain: 1 } : {}),
     ...(str(a, "--include") ? { include: str(a, "--include") } : {}),
     ...(str(a, "--keys") ? { keys: str(a, "--keys") } : {}),
+    ...sectionOptions(a),
   };
   try {
     return await c.edge("GET", `v1/profiles/${enc(subject)}`, { query });
@@ -52,20 +119,25 @@ export async function profile(e: Env): Promise<unknown> {
 }
 
 /**
- * PRO-12: `group list [--after c] [--limit n]`, `group delete <id>`,
+ * PRO-12: `group list [--after c] [--limit n] [--sort s] [--search t] [--kind k] [--member s [--role r]]
+ * [--trait key=value]`, `group delete <id>`,
  * `group get <id> [--purpose p] [--limit n] [--after c]` (rolled-up group profile) and
  * `group set <id> --data '{"kind","traits","members"|"addMembers"|"removeMembers"}'`.
  */
 export async function group(e: Env): Promise<unknown> {
   const a = e.args;
   const use =
-    "bivrotha group list [--after c] [--limit n] | get|set|delete <groupId> [--purpose p] [--limit n] [--data '{...}']";
+    "bivrotha group list [--after c] [--limit n] [--kind k] [--member s [--role r]] [--trait key=value] | get|set|delete <groupId> [--purpose p] [--limit n] [--data '{...}']";
   const sub = a.pos[1];
   const c = client(e.ctx(), e.fetch);
   if (sub === "list") {
     const query = {
       ...(str(a, "--limit") ? { limit: str(a, "--limit") } : {}),
       ...(str(a, "--after") ? { after: str(a, "--after") } : {}),
+      ...(str(a, "--cursor") ? { cursor: str(a, "--cursor") } : {}),
+      ...(str(a, "--sort") ? { sort: str(a, "--sort") } : {}),
+      ...(str(a, "--search") ? { search: str(a, "--search") } : {}),
+      ...groupFilters(a),
     };
     return c.edge("GET", "v1/groups", { query });
   }

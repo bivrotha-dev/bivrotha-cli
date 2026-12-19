@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+import { EXIT, parseArgs } from "../args.ts";
+import { run } from "../cli.ts";
+import type { Secrets } from "../ctx.ts";
+import { groupFilters, sectionOptions } from "./lookup.ts";
+
+const mem = (): Secrets => {
+  const m: Record<string, string> = {};
+  return {
+    kind: "memory",
+    get: (k) => m[k],
+    set: (k, v) => {
+      m[k] = v;
+    },
+    delete: (k) => void delete m[k],
+  };
+};
+const urls: string[] = [];
+const f = (async (url: string) => {
+  urls.push(url);
+  return {
+    ok: true,
+    status: 200,
+    headers: { get: (k: string) => (k === "content-type" ? "application/json" : null) },
+    text: async () => JSON.stringify({ known: false, groups: [] }),
+  };
+}) as unknown as typeof fetch;
+const io = { out: () => undefined, err: () => undefined };
+const env = {
+  BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none",
+  CI: "1",
+  BIVROTHA_PROPERTY_ID: "p1",
+  BIVROTHA_API_KEY: "bvk_x",
+};
+const bv = (argv: string[]) =>
+  run([...argv, "--json", "--token", "t"], io, { env, secrets: mem(), tty: false, fetch: f });
+const q = () => new URL(urls.at(-1) ?? "http://x").searchParams;
+
+describe("profile get section options (PF-6)", () => {
+  it("sends the four options as the API's query parameters", async () => {
+    expect(
+      await bv([
+        "profile",
+        "get",
+        "u1",
+        "--include",
+        "interests",
+        "--interests-limit=5",
+        "--interests-prefix=private/brand/",
+        "--min-score=0.25",
+        "--last-events-limit=50",
+      ]),
+    ).toBe(EXIT.OK);
+    expect(urls.at(-1)).toMatch(/\/v1\/profiles\/u1\?/);
+    expect(q().get("include")).toBe("interests");
+    expect(q().get("interests.limit")).toBe("5");
+    expect(q().get("interests.prefix")).toBe("private/brand/");
+    expect(q().get("interests.minScore")).toBe("0.25");
+    expect(q().get("lastEvents.limit")).toBe("50");
+  });
+
+  it("refuses bad values before calling anything", async () => {
+    const before = urls.length;
+    for (const bad of [
+      "--interests-limit=0",
+      "--interests-limit=501",
+      "--interests-limit=x",
+      "--min-score=2",
+      "--min-score=",
+      "--last-events-limit=51",
+      "--interests-prefix=a,b,c,d,e,f,g,h,i,j,k",
+    ])
+      expect(await bv(["profile", "get", "u1", bad]), bad).toBe(EXIT.USAGE);
+    expect(urls.length).toBe(before);
+  });
+
+  it("a flag with no value is a usage error, not an ignored option", () => {
+    expect(() => sectionOptions(parseArgs(["profile", "get", "u1", "--interests-limit"]))).toThrow(
+      /needs a value/,
+    );
+    expect(sectionOptions(parseArgs(["profile", "get", "u1"]))).toEqual({});
+  });
+});
+
+describe("group list filters (PF-27)", () => {
+  it("sends kind, member, role and trait filters", async () => {
+    expect(
+      await bv([
+        "group",
+        "list",
+        "--kind=store",
+        "--member=account:42",
+        "--role=staff",
+        "--trait=plan=pro,team",
+        "--trait=region=eu",
+        "--sort=-members",
+      ]),
+    ).toBe(EXIT.OK);
+    expect(urls.at(-1)).toMatch(/\/v1\/groups\?/);
+    expect(q().get("kind")).toBe("store");
+    expect(q().get("member")).toBe("account:42");
+    expect(q().get("role")).toBe("staff");
+    expect(q().get("filter[trait.plan]")).toBe("pro,team");
+    expect(q().get("filter[trait.region]")).toBe("eu");
+    expect(q().get("sort")).toBe("-members");
+  });
+
+  it("refuses a role without a member and malformed or too many traits", async () => {
+    const before = urls.length;
+    expect(await bv(["group", "list", "--role=staff"])).toBe(EXIT.USAGE);
+    expect(await bv(["group", "list", "--trait=plan"])).toBe(EXIT.USAGE);
+    expect(await bv(["group", "list", "--trait=plan="])).toBe(EXIT.USAGE);
+    expect(await bv(["group", "list", "--trait=a=1", "--trait=b=1", "--trait=c=1", "--trait=d=1"])).toBe(
+      EXIT.USAGE,
+    );
+    expect(urls.length).toBe(before);
+    expect(groupFilters(parseArgs(["group", "list"]))).toEqual({});
+  });
+});

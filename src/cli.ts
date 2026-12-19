@@ -62,9 +62,11 @@ bivrotha events policy [set --data '{"piiMode":"redact","rules":{"*":{"sampleRat
 bivrotha events traces [--subject s] [--since <iso>] [--limit 100]   live debugger rows`,
   profile: `bivrotha profile get <subject> [--purpose personalization] [--explain] [--include a,b]
   [--keys interest.*]   feature keys or globs
+  [--interests-limit 1..500] [--interests-prefix a/,b/] [--min-score 0..1] [--last-events-limit 0..50]
 bivrotha profile changes [--after cursor] [--subject s] [--limit 100] [--legacy]   the change feed
 bivrotha profile alias <anonymousId> <accountId>   join at login: profileId, merged, eventsMoved`,
-  group: `bivrotha group list [--after cursor] [--limit 100]
+  group: `bivrotha group list [--after cursor] [--limit 100] [--kind store] [--trait plan=pro]
+  [--member account:42 [--role owner]]   filter by kind, a group trait (up to 3) or a person's groups
 bivrotha group get <groupId> [--purpose analytics] [--limit 50] [--after cursor]
 bivrotha group delete <groupId>
 bivrotha group set <groupId> --data '{"kind":"company","traits":{},"addMembers":[{"subject":"u1"}]}'`,
