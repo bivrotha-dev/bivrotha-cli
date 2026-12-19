@@ -9,9 +9,10 @@ import { readBody } from "../resources.ts";
 import { fixFor } from "../rules.ts";
 import type { Env } from "./env.ts";
 import { excludeEvents } from "./events-exclude.ts";
+import { replaceEvent } from "./events-replace.ts";
 
 const EVENT_SUBS =
-  "send|id|tail|list|counts|get|replay|import|delete|exclude|refund|refunds|revenue|policy|schema-settings|violations|traces";
+  "send|id|tail|list|counts|get|replay|import|delete|exclude|replace|refund|refunds|revenue|policy|schema-settings|violations|traces";
 
 /** Query of `events list` (EV-31): flags -> GET /v1/events on the edge. */
 export function listQuery(a: Args): Record<string, string> {
@@ -591,6 +592,7 @@ export async function events(e: Env): Promise<unknown> {
     return c.mgmt("DELETE", "events", { query: q });
   }
   if (sub === "exclude") return excludeEvents(e); // MK-104: PATCH /events
+  if (sub === "replace") return replaceEvent(e); // EV-101: PUT /events/{eventId}
   if (sub === "refund") {
     const eventId = need(
       a,
