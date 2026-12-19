@@ -928,6 +928,27 @@ describe("one generator (DX-12, DX-60, DX-61)", () => {
     expect(ok.o.join("")).toContain("ok: every tracked event has a schema (2 schemas)");
   });
 
+  it("generate --biome writes the plan as a Biome plugin, with or without --out", async () => {
+    const { f } = fakeFetch({ "GET /api/v1/schemas": [200, rows] });
+    const d = { ...deps, env, fetch: f };
+    const out = tmp("biome");
+    const a = io();
+    const alone = ["generate", "--live", "--property", "p1", "--biome", `${out}/rules.grit`];
+    expect(await run([...alone, "--call", "analytics.report"], a.io, d)).toBe(EXIT.OK);
+    expect(a.o.join("")).toBe(`wrote ${out}/rules.grit (2 events)\n`);
+    const grit = readFileSync(`${out}/rules.grit`, "utf8");
+    expect(grit).toContain("language js;");
+    expect(grit).toContain("(?:checkout_done|signup)");
+    expect(grit).toContain("track|capture|logEvent|analytics[.]report");
+    expect(grit).toContain("register_diagnostic(");
+    expect(existsSync(`${out}/bivrotha-events.d.ts`)).toBe(false);
+    const both = io();
+    const args = ["generate", "--live", "--property", "p1", "--out", out, "--format", "ts-augment"];
+    expect(await run([...args, "--biome", out], both.io, d)).toBe(EXIT.OK);
+    expect(existsSync(`${out}/bivrotha-events.grit`)).toBe(true);
+    expect(existsSync(`${out}/bivrotha-events.d.ts`)).toBe(true);
+  });
+
   it("generate flags --live writes the key union of the property's flags", async () => {
     const flags = [
       {

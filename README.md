@@ -518,6 +518,7 @@ bivrotha generate --live --out ./gen --format ts-augment     # the registry, wit
 bivrotha generate ./schemas --out ./gen --watch
 bivrotha generate --registry https://.../schemas --out ./gen
 bivrotha generate ./schemas --check ./src [--call analytics.track,trackEvent]
+bivrotha generate ./schemas --biome ./bivrotha-events.grit   # Biome 2 lint plugin: unknown event names
 bivrotha generate flags --live --property <id> --out ./gen
 bivrotha schema validate ./schemas
 bivrotha schema compat ./old ./new             # exit 1 when a breaking change lacks a major bump
