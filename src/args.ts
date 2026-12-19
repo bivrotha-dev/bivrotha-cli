@@ -92,6 +92,7 @@ const VALUED = new Set([
   "--confirm-env",
   "--comment",
   "--reason",
+  "--ids",
   "--flag",
   "--ship",
   "--body",

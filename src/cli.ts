@@ -51,7 +51,9 @@ export const COMMAND_HELP: Record<string, string> = {
 bivrotha events tail [--name e] [--subject s] [--status quarantined]   live, Ctrl-C to stop
 bivrotha events list [--status s] [--name e] [--subject s] [--reason schema:] [--source key|-] [--from iso] [--to iso] [--limit n] [--cursor c] [--all] [--ndjson]
 bivrotha events get <eventId> [<eventId>...] [--file ids.txt]   the fate: source, lane, purposes kept and dropped, warnings, times (several ids: one bulk call per 1000)
-bivrotha events replay <deadLetterId...> | --all
+bivrotha events held [--state quarantined|failed] [--reason r] [--name e] [--source s] [--from t] [--to t] [--all] [--counts]
+bivrotha events replay <eventId...> | --ids a,b | [--state s] [--reason r] [--name e] [--source s] [--from t] [--to t] | --all [--dry-run] [--include-bot]
+bivrotha events discard <eventId...> | --ids a,b | [--state s] [--reason r] [--name e] ... [--dry-run]
 bivrotha events import <file.ndjson|.json> [--limit 100] [--purpose p] [--atomic]   short form: {"event","properties","subject"}; --atomic: all or nothing per request; a file with "defaults" sends them once, its events as written
 bivrotha events import <file> --backfill [--from mixpanel|posthog|amplitude] [--account-ids]
 bivrotha events delete --event-id <id> | --subject <s> | --from <iso> --to <iso> [--name e] [--dry-run]
