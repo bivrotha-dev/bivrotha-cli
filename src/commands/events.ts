@@ -11,9 +11,10 @@ import type { Env } from "./env.ts";
 import { excludeEvents } from "./events-exclude.ts";
 import { replaceEvent } from "./events-replace.ts";
 import { heldAction, heldEvents } from "./events-held.ts";
+import { importPacer, importStatus } from "./events-import-status.ts";
 
 const EVENT_SUBS =
-  "send|id|tail|list|counts|get|held|replay|discard|import|delete|exclude|replace|refund|refunds|revenue|policy|schema-settings|violations|traces";
+  "send|id|tail|list|counts|get|held|replay|discard|import|import-status|delete|exclude|replace|refund|refunds|revenue|policy|schema-settings|violations|traces";
 
 /** Query of `events list` (EV-31): flags -> GET /v1/events on the edge. */
 export function listQuery(a: Args): Record<string, string> {
@@ -514,6 +515,7 @@ export async function events(e: Env): Promise<unknown> {
       return hit;
     }
   }
+  if (sub === "import-status") return importStatus(e); // EV-Q3: GET /v1/import/status
   if (sub === "held") return heldEvents(e); // EV-37: GET /events (typed list)
   if (sub === "replay") return heldAction(e, "replay"); // EV-37: POST /events/replay
   if (sub === "discard") return heldAction(e, "discard"); // EV-37: POST /events/discard
@@ -551,12 +553,14 @@ export async function events(e: Env): Promise<unknown> {
     const max = backfill ? 1000 : 500;
     const size = Math.min(max, Math.max(1, Number(str(a, "--limit") ?? (backfill ? 1000 : 100))));
     let accepted = 0;
+    // EV-99: a backfill paces itself on RateLimit-Remaining and waits out a 429's Retry-After
+    const paced = importPacer(c, { note: (line) => e.io.err(line) });
     for (let i = 0; i < rows.length; i += size) {
       // --atomic: all or nothing per request; one rejected event is a 400 and nothing is stored.
-      const r = (await c.edge("POST", backfill ? "v1/import" : "v1/batch", {
-        query,
-        body: { events: rows.slice(i, i + size), ...(defaults ? { defaults } : {}) },
-      })) as {
+      const chunkBody = { events: rows.slice(i, i + size), ...(defaults ? { defaults } : {}) };
+      const r = (await (backfill
+        ? paced(query, chunkBody)
+        : c.edge("POST", "v1/batch", { query, body: chunkBody }))) as {
         accepted?: number;
         events?: { index: number; status: string; reason?: string; fields?: unknown[] }[];
       };
