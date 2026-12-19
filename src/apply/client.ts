@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { adapter, type Ctx, type Item, KINDS, type Kind, rowsOf } from "./kinds.ts";
 import {
   type Change,
@@ -229,6 +230,17 @@ export const requestApproval = async (api: Api, digest: string, changes: Change[
     summary: summarize(changes),
     comment,
   })) as Approval;
+
+/**
+ * Asks for an approval of one resource, for a direct write that answered 409 approval_required
+ * (`bivrotha approval request --kind <kind> --name <name>`, DX-91). The digest is the one the
+ * dashboard uses for the same request: sha256 of the one-change summary.
+ */
+export const requestWriteApproval = async (api: Api, kind: string, name: string, comment = "") => {
+  const summary = [{ op: "update", kind, name, fields: [] as string[] }];
+  const planDigest = createHash("sha256").update(JSON.stringify(summary)).digest("hex");
+  return (await call(api, "POST", "config/approvals", { planDigest, summary, comment })) as Approval;
+};
 
 export const decideApproval = async (
   api: Api,
