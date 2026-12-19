@@ -8,6 +8,7 @@ import { outputMode } from "../output.ts";
 import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
 import { changeSettings } from "./profile-change-settings.ts";
+import { recommendReport } from "./recommend-report.ts";
 import { recommendSettings } from "./recommend-settings.ts";
 import { preferencesImport } from "./preferences-import.ts";
 import { consentChange } from "./consent-change.ts";
@@ -364,6 +365,7 @@ export async function recommend(e: Env): Promise<unknown> {
   const a = e.args;
   if (a.pos[1] === "settings") return recommendSettings(e); // MK-45: signal weights, not a subject
   if (a.pos[1] === "evaluate") return evaluate(e);
+  if (a.pos[1] === "report") return recommendReport(e); // RC-84: the performance report, not a subject
   const use =
     "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--limit 10] [--context json] [--consent purposes] [--body file.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--purpose p]\n" +
     EVALUATE_USE;

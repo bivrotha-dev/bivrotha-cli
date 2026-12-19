@@ -8,7 +8,8 @@ export const order = 470;
 const USE =
   "bivrotha monitors create --name <name> (--event <name> | --source <id> | --key <id>) " +
   "[--rule both|drop_to_zero|spike|silent] [--window <minutes> | --silent-minutes <minutes>] " +
-  "[--active-hours <from>-<to>] --to <email-or-https-url>[,...]   (or --data '{...}')";
+  "[--active-hours <from>-<to>] [--metric <metric> --params '{...}'] --to <email-or-https-url>[,...]\n" +
+  "   (or --data '{...}')";
 
 const int = (a: Parameters<typeof str>[0], flag: string) => {
   const v = str(a, flag);
@@ -51,6 +52,16 @@ export const resource: Resource = {
       if (event !== undefined) body.target = { type: "event", event };
       if (sourceId !== undefined) body.target = { type: "source", sourceId };
       if (keyId !== undefined) body.target = { type: "key", keyId };
+      const metric = str(a, "--metric");
+      if (metric !== undefined) body.metric = metric;
+      const params = str(a, "--params");
+      if (params !== undefined) {
+        try {
+          body.params = JSON.parse(params);
+        } catch {
+          throw usage(`--params is a JSON object\n${USE}`);
+        }
+      }
       const rule = str(a, "--rule");
       if (rule !== undefined) body.rule = rule;
       const window = int(a, "--window");
@@ -68,12 +79,16 @@ export const resource: Resource = {
       }
       const to = str(a, "--to");
       if (to !== undefined) body.channels = channels(to);
-      if (!body.name || !(body.target || body.event) || !body.channels) throw usage(USE);
+      const volume = (body.metric ?? "event_volume") === "event_volume";
+      if (!body.name || (volume && !(body.target || body.event)) || !body.channels) throw usage(USE);
       return c.mgmt("POST", "analytics/monitors", { query: {}, body });
     },
   },
   note:
-    "volume monitors on an event, a source (--source <id>) or an API key (--key <id>): drop to zero, " +
-    "spike, or silent (no event for --silent-minutes). Windows start at 5 minutes (--window). " +
-    "update <id> --data '{\"paused\":true}' pauses one; alerts <id> lists what it fired, newest first",
+    "monitors of an event, a source (--source <id>) or an API key (--key <id>): drop to zero, spike, or " +
+    "silent (no event for --silent-minutes); windows start at 5 minutes (--window). With --metric " +
+    "rec_fallback_share, rec_ctr_drop, catalog_stale or rec_fold_late and --params '{...}' they watch " +
+    "recommendation quality instead (--source or --key then adds a silence check). --active-hours " +
+    "limits any of them to some UTC hours. update <id> --data '{\"paused\":true}' pauses one; " +
+    "alerts <id> lists what it fired, newest first",
 };
