@@ -30,7 +30,7 @@ import type { Schema } from "../schema.ts";
 import { interpolate, samePlan, splitFiles, targetFilter, toConfig } from "./config.ts";
 import { checkEvent, validateValue } from "./dev.ts";
 import { runDoctor, skewFrom } from "./doctor.ts";
-import { parseEventFile, parseSse, tailMatch, toEnvelope } from "./events.ts";
+import { actorOf, parseEventFile, parseSse, tailMatch, toEnvelope } from "./events.ts";
 import { detect, mergeEnv } from "./init.ts";
 import { instant } from "./lookup.ts";
 import { sign, verify } from "./webhooks.ts";
@@ -267,6 +267,17 @@ describe("events (CLI-5)", () => {
       purposes: ["PURPOSE_ANALYTICS"],
     });
     expect(() => toEnvelope({ properties: {} })).toThrow(/without a name/);
+  });
+  it("--actor-kind names who acted; an id without a kind or an unknown kind is refused", () => {
+    expect(actorOf(parseArgs(["events", "send", "x"]))).toBeUndefined();
+    expect(
+      actorOf(
+        parseArgs(["--actor-kind", "agent", "--actor-id", "a1", "--actor-on-behalf-of", "u1"]),
+      ),
+    ).toEqual({ kind: "agent", id: "a1", onBehalfOf: "u1" });
+    expect(actorOf(parseArgs(["--actor-kind=system"]))).toEqual({ kind: "system" });
+    expect(() => actorOf(parseArgs(["--actor-id", "a1"]))).toThrow(/need --actor-kind/);
+    expect(() => actorOf(parseArgs(["--actor-kind", "robot"]))).toThrow(/one of/);
   });
   it("splits SSE frames and keeps the partial tail", () => {
     const [evs, rest] = parseSse('id: 1\ndata: {"a":1}\n\n: ping\n\ndata: {"b"');
