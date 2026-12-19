@@ -8,7 +8,7 @@ import { LOOKALIKE_HELP } from "./commands/lookalike.ts";
 import { type Ctx, configDir, osSecrets, readConfig, resolveCtx, type Secrets } from "./ctx.ts";
 import { FLAGS_HELP } from "./flags.ts";
 import { client, type Fetch } from "./http.ts";
-import { COMMANDS, updateNotice, VERSION } from "./meta.ts";
+import { COMMANDS, sinceLine, updateNotice, VERSION } from "./meta.ts";
 import { isDryRun, outputMode, render, renderDryRun } from "./output.ts";
 import { findResource, RESOURCES, runResource } from "./resources.ts";
 
@@ -256,7 +256,8 @@ export async function run(argv: string[], io: IO, deps: Deps = {}): Promise<numb
     (has(a, "--help", "-h") && !COMMAND_HELP[cmd] && !findResource(cmd))
   ) {
     const topic = cmd === "help" ? a.pos[1] : undefined;
-    io.out(`${(topic && COMMAND_HELP[topic]) || HELP}\n`);
+    const text = topic && COMMAND_HELP[topic];
+    io.out(`${text ? [text, sinceLine(topic)].filter(Boolean).join("\n") : HELP}\n`);
     return EXIT.OK;
   }
   if (has(a, "--help", "-h")) {
@@ -268,7 +269,7 @@ export async function run(argv: string[], io: IO, deps: Deps = {}): Promise<numb
           .map(([v, w]) => `\n  no ${v}: ${w}`)
           .join("")}`
       : "";
-    io.out(`${[COMMAND_HELP[cmd], extra].filter(Boolean).join("\n")}\n`);
+    io.out(`${[COMMAND_HELP[cmd], extra, sinceLine(cmd)].filter(Boolean).join("\n")}\n`);
     return EXIT.OK;
   }
   const env = deps.env ?? process.env;
