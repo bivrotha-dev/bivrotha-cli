@@ -5,6 +5,7 @@ import type { Command } from "../command.ts";
 import { command as accountCommand } from "./account.ts";
 import { command as analyticsMrrCommand } from "./analytics-mrr.ts";
 import { command as apiCommand } from "./api.ts";
+import { command as appClientsCommand } from "./appClients.ts";
 import { command as aspectsCommand } from "./aspects.ts";
 import { command as authCommand } from "./auth.ts";
 import { command as catalogMaturityCommand } from "./catalog-maturity.ts";
@@ -54,6 +55,7 @@ export const COMMAND_LIST: Command[] = [
   accountCommand,
   analyticsMrrCommand,
   apiCommand,
+  appClientsCommand,
   aspectsCommand,
   authCommand,
   catalogMaturityCommand,

@@ -18,9 +18,12 @@ export type { IO };
  * Commands by the word that selects them. Each is one file in commands/ exporting `command`
  * (commands/index.generated.ts, written by scripts/gen-index.mjs); nothing is registered here.
  */
-const BY_NAME = new Map<string, Command>(
-  COMMAND_LIST.flatMap((c) => c.names.map((n) => [n, c] as const)),
-);
+const BY_NAME = new Map<string, Command[]>();
+// several files may share a word (`properties origins`, `properties app-clients`): each says which
+// arguments it takes in `when`, and the first that does runs
+for (const c of COMMAND_LIST) {
+  for (const n of c.names) BY_NAME.set(n, [...(BY_NAME.get(n) ?? []), c]);
+}
 
 /** Per-command help, printed by `bivrotha <command> --help` (CLI-16). The README reference is generated from this. */
 export const COMMAND_HELP: Record<string, string> = {
@@ -231,8 +234,8 @@ export interface Deps {
 async function dispatch(e: Env): Promise<unknown> {
   const a = e.args;
   const cmd = a.pos[0] ?? "";
-  const c = BY_NAME.get(cmd);
-  if (c && (c.when?.(a) ?? true)) return c.run(e, COMMAND_LIST);
+  const c = BY_NAME.get(cmd)?.find((x) => x.when?.(a) ?? true);
+  if (c) return c.run(e, COMMAND_LIST);
   const r = findResource(cmd);
   if (r) return runResource(client(e.ctx(), e.fetch), r, a, e.io.out);
   throw new CliError(`unknown command: ${a.pos.join(" ")}\n\n${HELP}`, EXIT.USAGE);
