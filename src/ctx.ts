@@ -170,6 +170,12 @@ export function resolveCtx(
   // Only touch the keychain for a saved profile, so CI and tests never spawn keychain tools.
   const vault = file.profiles[profileName] ? secrets : undefined;
   const token = str(a, "--token") ?? v("TOKEN") ?? vault?.get(`token:${profileName}`);
+  // Credential kind by prefix (DX-11): a property key is not a management token. Never printed.
+  if (token?.startsWith("bvk_") || token?.startsWith("bvp_"))
+    throw new CliError(
+      "not_a_management_token: the token is a property key (bvk_ or bvp_); use a bvpat_ management token: run bivrotha login or set BIVROTHA_TOKEN",
+      EXIT.USAGE,
+    );
   const apiKey = v("API_KEY") ?? (property ? vault?.get(`key:${property}`) : undefined);
   return {
     profileName,

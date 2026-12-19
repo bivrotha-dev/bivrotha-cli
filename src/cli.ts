@@ -61,7 +61,7 @@ bivrotha events schema-settings set --data '{"eventName":"buy","sensitive":{"ema
 bivrotha events policy [set --data '{"piiMode":"redact","rules":{"*":{"sampleRate":0.5}}}']
 bivrotha events traces [--subject s] [--since <iso>] [--limit 100]   live debugger rows`,
   profile: `bivrotha profile get <subject> [--purpose personalization] [--explain] [--include a,b]
-  [--keys interest.*]   feature keys or globs
+  [--keys interest.fashion/*,trait.plan]   globs over <section>.<key>
 bivrotha profile changes [--after cursor] [--subject s] [--limit 100] [--legacy]   the change feed
 bivrotha profile alias <anonymousId> <accountId>   join at login: profileId, merged, eventsMoved`,
   group: `bivrotha group list [--after cursor] [--limit 100]

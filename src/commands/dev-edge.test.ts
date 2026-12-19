@@ -37,7 +37,7 @@ profiles:
     traits:
       plan: pro
     features:
-      interest.shoes: 0.8
+      affinity:commerce.footwear: 0.8
       intent.buy: 0.2
     audiences:
       - vip
@@ -180,8 +180,8 @@ describe("dev edge reads (DX-59)", () => {
       preferences: { newsletter: true },
       segments: [{ id: "vip" }],
     });
-    expect(call("GET", "/v1/profiles/u1/features?keys=interest.*").json.features).toMatchObject([
-      { key: "interest.shoes", value: 0.8 },
+    expect(call("GET", "/v1/profiles/u1/features?keys=affinity:*").json.features).toMatchObject([
+      { key: "affinity:commerce.footwear", value: 0.8 },
     ]);
     expect(call("POST", "/v1/profiles/lookup", { subjects: ["u1", "nobody"] }).json).toMatchObject({
       profiles: [

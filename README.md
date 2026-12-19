@@ -261,7 +261,7 @@ profiles:
     traits:
       plan: pro
     features:
-      interest.shoes: 0.8
+      affinity:commerce.footwear: 0.8
     audiences:
       - vip
     preferences:
@@ -341,7 +341,7 @@ event's receipt, or finds it in quarantine or the dead-letter queue. `tail` stre
 ## Lookups
 
 ```
-bivrotha profile get <subject> [--purpose personalization] [--explain] [--include traits,interests] [--keys interest.*]
+bivrotha profile get <subject> [--purpose personalization] [--explain] [--include traits,interests] [--keys interest.fashion/*,trait.plan]
 bivrotha profile changes [--after cursor] [--subject u1] [--legacy]   # change feed (PRO-10)
 bivrotha profile alias <anonymousId> <accountId>          # join at login: profileId, merged, eventsMoved
 bivrotha group get <groupId> [--purpose analytics]       # account/group profile, rolled up
