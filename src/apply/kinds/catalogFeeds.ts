@@ -22,6 +22,9 @@ export const kind = {
     const body = Object.fromEntries(
       SETTINGS.filter((k) => d[k] !== undefined).map((k) => [k, d[k]]),
     );
+    // A removed fieldMap must clear the stored one, not be left out of the patch.
+    if (d.fieldMap === undefined && l.fieldMap && Object.keys(l.fieldMap as object).length > 0)
+      body.fieldMap = {};
     await ctx.call("PATCH", `catalogs/feeds?id=${enc(String(l.id))}`, body);
   },
   remove: async (ctx, l) =>
