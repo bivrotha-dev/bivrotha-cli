@@ -1201,6 +1201,20 @@
                 "type": "string",
                 "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
                 "description": "Catalog source (REC-3): rows become items of this catalog (single primaryKey column = item id) instead of events."
+              },
+              "attributes": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,79}$"
+                },
+                "description": "Column to event attribute rename. When set, only the listed columns are sent, under the given names; when absent, every column is sent under its own name."
+              },
+              "schemaVersion": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000,
+                "description": "The schema version stamped on each event. Default 1."
               }
             },
             "anyOf": [
