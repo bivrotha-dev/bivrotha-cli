@@ -211,6 +211,42 @@ describe("aspects", () => {
     expect(calls[1]?.method).toBe("DELETE");
   });
 
+  it("override set takes half-life, extra values, value aliases and inferable (PF-46)", async () => {
+    const { f, calls } = fakeFetch({ "PUT /api/v1/aspects/k/override": [200, { key: "k" }] });
+    await bv(
+      [
+        "aspects",
+        "override",
+        "set",
+        "k",
+        "--half-life-days",
+        "1",
+        "--extra-values",
+        "new_with_tags, like_new",
+        "--value-alias",
+        "NWT=new_with_tags",
+        "--value-alias=EUC=like_new",
+        "--inferable",
+        "false",
+      ],
+      f,
+    );
+    expect(calls[0]?.body).toEqual({
+      halfLifeDays: 1,
+      extraValues: ["new_with_tags", "like_new"],
+      valueAliases: { NWT: "new_with_tags", EUC: "like_new" },
+      inferable: false,
+    });
+    for (const bad of [
+      ["--half-life-days", "0"],
+      ["--half-life-days", "x"],
+      ["--value-alias", "nope"],
+      ["--inferable", "maybe"],
+    ])
+      expect(await bv(["aspects", "override", "set", "k", ...bad], f)).toBe(EXIT.USAGE);
+    expect(calls).toHaveLength(1);
+  });
+
   it("402 and invalid_cursor print typed messages", async () => {
     const { f } = fakeFetch({
       "GET /api/v1/aspects": [
