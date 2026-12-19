@@ -98,6 +98,23 @@ export function deleteQuery(a: Args, property?: string): Record<string, string> 
 
 const purposes = (a: Args) => a.all.get("--purpose") ?? [];
 
+/** Who may cause an event (the edge's actor.kind). */
+export const ACTOR_KINDS = ["person", "staff", "system", "automation", "agent"] as const;
+
+/** `--actor-kind k [--actor-id id] [--actor-on-behalf-of who]` as the envelope's actor; undefined without a kind. */
+export function actorOf(a: Args): Record<string, string> | undefined {
+  const kind = str(a, "--actor-kind");
+  const id = str(a, "--actor-id");
+  const onBehalfOf = str(a, "--actor-on-behalf-of");
+  if (!kind) {
+    if (id || onBehalfOf) throw usage("--actor-id and --actor-on-behalf-of need --actor-kind");
+    return undefined;
+  }
+  if (!(ACTOR_KINDS as readonly string[]).includes(kind))
+    throw usage(`--actor-kind is one of ${ACTOR_KINDS.join(", ")}`);
+  return { kind, ...(id ? { id } : {}), ...(onBehalfOf ? { onBehalfOf } : {}) };
+}
+
 /** Parse NDJSON or a JSON array (or {events:[...]}) into raw event objects. */
 export function parseEventFile(text: string): Record<string, unknown>[] {
   const t = text.trim();
@@ -180,7 +197,7 @@ export async function events(e: Env): Promise<unknown> {
     const name = need(
       a,
       2,
-      "bivrotha events send <name> [--data '{...}'] [--subject s] [--purpose p] [--dry-run]",
+      "bivrotha events send <name> [--data '{...}'] [--subject s] [--purpose p] [--actor-kind k [--actor-id id] [--actor-on-behalf-of who]] [--dry-run]",
     );
     const ev = toEnvelope(
       {
@@ -190,6 +207,8 @@ export async function events(e: Env): Promise<unknown> {
       },
       purposes(a),
     );
+    const actor = actorOf(a);
+    if (actor) (ev as Record<string, unknown>).actor = actor;
     // EDGE-4 dry run: validate and report, store nothing.
     return c.edge("POST", "v1/events", {
       body: ev,
