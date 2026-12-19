@@ -162,6 +162,42 @@ describe("plan/apply", () => {
       "http://x/api/v1/transformations",
     ]);
   });
+  it("plans a drift in a transformation's scope and order (IN-58)", async () => {
+    const live = {
+      id: "strip",
+      name: "strip",
+      eventName: "purchase",
+      kind: "dsl",
+      spec: { ops: [] },
+      sources: ["shop-web"],
+      connectors: [],
+      propertyIds: [],
+      order: 20,
+    };
+    const http = async (url: string) => ({
+      ok: true,
+      status: 200,
+      json: async () => (url.includes("/transformations") ? [live] : []),
+    });
+    const api = { base: "http://x", http };
+    const want = (extra: string) =>
+      parseConfig(
+        `transformations:\n  - name: strip\n    eventName: purchase\n    kind: dsl\n    spec: {ops: []}\n${extra}`,
+      );
+    const same = "    sources: [shop-web]\n    connectors: []\n    propertyIds: []\n    order: 20\n";
+    expect(await planAgainstLive(api, want(same), false)).toEqual([]);
+    const moved = await planAgainstLive(api, want(same.replace("order: 20", "order: 10")), false);
+    expect(moved).toHaveLength(1);
+    expect(moved[0]).toMatchObject({
+      op: "update",
+      kind: "transformations",
+      name: "strip",
+      fields: { order: [20, 10] },
+    });
+    const rescoped = await planAgainstLive(api, want(same.replace("[shop-web]", "[other]")), false);
+    expect(rescoped[0]?.op).toBe("update");
+    expect(Object.keys((rescoped[0] as { fields: object }).fields)).toEqual(["sources"]);
+  });
   it("prunes only with the flag", async () => {
     const { http } = fake();
     const api = { base: "http://x", http };
