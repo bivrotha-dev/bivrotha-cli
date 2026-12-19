@@ -5,7 +5,21 @@ import { errorText, exitFor } from "../http.ts";
 const USAGE = `bivrotha limits
   What each meter counts: one row per meter with the routes that count on it, how many units a
   call is (a number, per_subject or per_event) and whether a hard cap refuses it
-  (GET /api/v1/limits; needs no login). Routes that count on no meter are in \`-o json\` as freeRoutes.`;
+  (GET /api/v1/limits; needs no login). Routes that count on no meter are in \`-o json\` as freeRoutes.
+
+bivrotha limits rates
+  The edge's rate-limit buckets as it enforces them now (GET /v1/limits on the edge; needs no login):
+  scope, what a bucket is kept per, requests per second, burst and which calls it counts.
+  A 429 names the bucket that refused in its \`scope\`. Counts are kept per edge replica.
+  -o json prints the whole rateLimits object next to the buckets.`;
+
+interface Bucket {
+  scope: string;
+  keyedBy: string;
+  ratePerSecond: number;
+  burst: number;
+  appliesTo: string;
+}
 
 interface Route {
   method: string;
@@ -33,10 +47,11 @@ export const routesCell = (routes: Route[] = []): string =>
 /** `limits`: the public limits document, so it works before `login`. */
 export const command: Command = {
   names: ["limits"],
-  summary: "what each meter counts, with the routes and units",
+  summary: "what each meter counts, with the routes and units (`limits rates`: the edge's rate-limit buckets)",
   help: { limits: USAGE },
   async run(e) {
-    const url = `${e.ctx().apiUrl}/api/v1/limits`;
+    const rates = e.args.pos[1] === "rates";
+    const url = rates ? `${e.ctx().edgeUrl}/v1/limits` : `${e.ctx().apiUrl}/api/v1/limits`;
     let res: Awaited<ReturnType<typeof e.fetch>>;
     try {
       res = await e.fetch(url, { headers: { "user-agent": "bivrotha-cli" } });
@@ -47,6 +62,14 @@ export const command: Command = {
     const text = await res.text();
     if (!res.ok) {
       throw new CliError(`GET ${url}: ${errorText(res.status, text)}`, exitFor(res.status));
+    }
+    if (rates) {
+      const body = JSON.parse(text) as { rateLimits?: { buckets?: Bucket[] } };
+      const buckets = body.rateLimits?.buckets;
+      if (!buckets) {
+        throw new CliError(`GET ${url}: the edge lists no rate-limit buckets`, EXIT.UNAVAILABLE);
+      }
+      return { items: buckets, rateLimits: body.rateLimits };
     }
     const doc = JSON.parse(text) as Limits;
     return doc.meters.map((m) => ({

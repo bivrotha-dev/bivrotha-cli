@@ -7,6 +7,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 ### Added
 
 - Config kind `org` (`org.contacts`): the org's notice contacts (technical, billing, security, privacy; up to 10 emails each) kept as code. A category left out is declared empty and falls back to the org owners.
+- `bivrotha limits rates`: the edge's rate-limit buckets (scope, rate, burst, what each counts) from `GET /v1/limits`; no login needed.
 - `generate --live`: read the tracking plan from the registry with the stored login, org and
   `--property` / `--env`; the schema directory is optional with it.
 - `generate --format ts-augment` (also `--format ts --augment`): `bivrotha-events.d.ts` with the
