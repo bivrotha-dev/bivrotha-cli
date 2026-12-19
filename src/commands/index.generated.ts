@@ -10,6 +10,7 @@ import { command as completionCommand } from "./completion.ts";
 import { command as configCommand } from "./config.ts";
 import { command as devCommand } from "./dev.ts";
 import { command as doctorCommand } from "./doctor.ts";
+import { command as dsrCommand } from "./dsr.ts";
 import { command as eventsCommand } from "./events.ts";
 import { command as flagsCommand } from "./flags.ts";
 import { command as generateCommand } from "./generate.ts";
@@ -35,6 +36,7 @@ export const COMMAND_LIST: Command[] = [
   configCommand,
   devCommand,
   doctorCommand,
+  dsrCommand,
   eventsCommand,
   flagsCommand,
   generateCommand,
