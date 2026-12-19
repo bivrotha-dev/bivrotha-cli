@@ -1,4 +1,4 @@
-import { EXIT, str, usage } from "../args.ts";
+import { EXIT, has, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import type { Ctx } from "../ctx.ts";
 import { type Client, client, envelope, type Fetch } from "../http.ts";
@@ -8,6 +8,7 @@ import { outputMode, render } from "../output.ts";
 import { checkPage } from "./doctor-page.ts";
 import { projectChecks } from "./doctor-project.ts";
 import type { Env } from "./env.ts";
+import { fetchReadiness, isOpen } from "./readiness.ts";
 
 export type Status = "pass" | "warn" | "fail" | "skip";
 export interface Check {
@@ -69,6 +70,26 @@ export async function knownIssueChecks(
 }
 
 /**
+ * OP-32: the property's readiness checklist as the last section of the report, one check per
+ * step (`readiness:<id>`). An open step is a `warn`, and a `fail` with `strict`, so only
+ * `doctor --strict` turns an unfinished setup into exit 1. `skip` when it cannot be read.
+ */
+export async function readinessChecks(ctx: Ctx, f: Fetch, strict: boolean): Promise<Check[]> {
+  if (!ctx.token || !ctx.property)
+    return [{ check: "readiness", status: "skip", detail: "needs a token and a property" }];
+  try {
+    const r = await fetchReadiness(ctx, f);
+    return r.steps.map((s) => ({
+      check: `readiness:${s.id}`,
+      status: s.ok === true ? "pass" : !isOpen(s) ? "skip" : strict ? "fail" : "warn",
+      detail: s.ok === true ? s.detail : `${s.detail} Fix: ${s.fixUrl}`,
+    }));
+  } catch (e) {
+    return [{ check: "readiness", status: "skip", detail: `not readable: ${msg(e)}` }];
+  }
+}
+
+/**
  * CLI-8: token, org, property, domain verification, edge key, clock skew, a test event round trip,
  * then the profile read back, then the known issues that affect this setup. Every failure says
  * what to do next.
@@ -81,6 +102,8 @@ export async function runDoctor(
     now?: () => number;
     /** Package name -> version in use (default: the CLI alone); see detectSdks. */
     packages?: Record<string, string>;
+    /** Open readiness steps fail the run (`doctor --strict`) instead of warning. */
+    strict?: boolean;
   } = {},
 ): Promise<Check[]> {
   const out: Check[] = [];
@@ -89,6 +112,7 @@ export async function runDoctor(
   const finish = async (): Promise<Check[]> => {
     const packages = o.packages ?? { "@bivrotha/cli": VERSION };
     out.push(...(await knownIssueChecks(ctx, f, out, packages)));
+    out.push(...(await readinessChecks(ctx, f, o.strict === true)));
     return out;
   };
   const now = o.now ?? Date.now;
@@ -265,6 +289,7 @@ export async function doctor(e: Env): Promise<unknown> {
           ? { roundTripMs: Number(str(e.args, "--timeout")) * 1000 }
           : {}),
         packages: detectSdks(process.cwd()),
+        strict: has(e.args, "--strict"),
       })),
     );
   if (want("page"))

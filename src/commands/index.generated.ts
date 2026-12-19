@@ -20,7 +20,9 @@ import { command as initCommand } from "./init.ts";
 import { command as jobsCommand } from "./jobs.ts";
 import { command as lookalikeCommand } from "./lookalike.ts";
 import { command as lookupCommand } from "./lookup.ts";
+import { command as openCommand } from "./open.ts";
 import { command as planCommand } from "./plan.ts";
+import { command as readinessCommand } from "./readiness.ts";
 import { command as schemaCommand } from "./schema.ts";
 import { command as sourcesCommand } from "./sources.ts";
 import { command as versionCommand } from "./version.ts";
@@ -47,7 +49,9 @@ export const COMMAND_LIST: Command[] = [
   jobsCommand,
   lookalikeCommand,
   lookupCommand,
+  openCommand,
   planCommand,
+  readinessCommand,
   schemaCommand,
   sourcesCommand,
   versionCommand,
