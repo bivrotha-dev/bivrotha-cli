@@ -41,7 +41,7 @@ export const schema = {
         format: "email",
       },
       role: {
-        enum: ["owner", "admin", "analyst", "developer", "approver", "viewer"],
+        enum: ["owner", "admin", "analyst", "developer", "approver", "viewer", "billing"],
       },
       property: {
         $ref: "#/$defs/propertyRef",
