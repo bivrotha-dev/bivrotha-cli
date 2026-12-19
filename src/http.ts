@@ -22,10 +22,16 @@ export function errorText(status: number, text: string): string {
       .filter((x) => typeof x === "string" && x)
       .join(": ");
     const rid = j.requestId ?? e.requestId;
-    return `HTTP ${status} ${typedText(j) ?? (parts || text.slice(0, 300))}${rid ? ` (request ${rid})` : ""}`;
+    return `HTTP ${status} ${typedText(j) ?? (parts || text.slice(0, 300))}${rid ? ` (request ${rid})` : ""}${waitText(j)}`;
   } catch {
     return `HTTP ${status} ${text.slice(0, 300).replace(/\s+/g, " ")}`;
   }
+}
+
+/** What the body says about trying again: how long to wait, or that a retry can work (DX-81). */
+function waitText(j: Record<string, unknown>): string {
+  if (typeof j.retryAfter === "number" && j.retryAfter > 0) return `; retry in ${j.retryAfter}s`;
+  return j.retryable === true ? "; retryable" : "";
 }
 
 /** 402 plan_upgrade_required and the invalid_cursor field rule get a message that says what to do. */

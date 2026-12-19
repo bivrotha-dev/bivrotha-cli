@@ -47,7 +47,7 @@ export async function snippet(e: Env): Promise<unknown> {
     `import { init } from "@bivrotha/sdk";`,
     "",
     "init({",
-    `  propertyKey: "pk_...", // property ${property}`,
+    `  propertyKey: "bvp_...", // property ${property}`,
     "  consent: {",
     `    global: "${global}", // the window global of your consent platform`,
     `    categoryMap: ${map},`,

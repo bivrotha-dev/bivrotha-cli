@@ -194,6 +194,19 @@ describe("http errors", () => {
       ),
     ).toBe("HTTP 400 invalid_envelope: bad: field eventId (request r1)");
   });
+  it("prints how long to wait, or that a retry can work (DX-81)", () => {
+    const body = (extra: object) =>
+      JSON.stringify({ error: "rate_limited", message: "slow down", requestId: "r2", ...extra });
+    expect(errorText(429, body({ retryable: true, retryAfter: 12 }))).toBe(
+      "HTTP 429 rate_limited: slow down (request r2); retry in 12s",
+    );
+    expect(errorText(503, body({ retryable: true }))).toBe(
+      "HTTP 503 rate_limited: slow down (request r2); retryable",
+    );
+    expect(errorText(400, body({ retryable: false }))).toBe(
+      "HTTP 400 rate_limited: slow down (request r2)",
+    );
+  });
   it("uuidv7 has the version and variant bits", () => {
     expect(uuidv7()).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
