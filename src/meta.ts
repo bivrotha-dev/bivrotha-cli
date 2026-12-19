@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Fetch } from "./http.ts";
+import { COMMAND_SINCE } from "./since.ts";
 
 /** Kept equal to package.json by meta.test.ts. */
 export const VERSION = "0.4.0";
@@ -39,7 +40,7 @@ export const COMMANDS: Record<string, string[]> = {
   help: [],
 };
 
-const GLOBAL_FLAGS = [
+export const GLOBAL_FLAGS = [
   "--json",
   "--output",
   "--quiet",
@@ -55,6 +56,29 @@ const GLOBAL_FLAGS = [
   "--help",
   "--version",
 ];
+
+/** What a release name reads as: "unreleased" is the next one. */
+const releaseName = (v: string): string => (v === "unreleased" ? "the next release" : v);
+
+/**
+ * DX-101: the release that added a command ("events"), a sub-command ("events send"), a resource
+ * or a global flag ("--json"), from since.ts. Undefined for a name the CLI does not know.
+ */
+export const sinceOf = (name: string): string | undefined => COMMAND_SINCE[name];
+
+/**
+ * The line `bivrotha help <command>` and `bivrotha <command> --help` end with: the release of the
+ * command, then the sub-commands that are newer than it. Empty for a topic that is not a command.
+ */
+export function sinceLine(topic: string | undefined): string {
+  const v = topic ? sinceOf(topic) : undefined;
+  if (!topic || !v) return "";
+  const newer = Object.keys(COMMAND_SINCE)
+    .filter((k) => k.startsWith(`${topic} `) && COMMAND_SINCE[k] !== v)
+    .map((k) => `${k.slice(topic.length + 1)} (${releaseName(COMMAND_SINCE[k] ?? v)})`);
+  const tail = newer.length ? `. Newer sub-commands: ${newer.join(", ")}` : "";
+  return `Since: @bivrotha/cli ${releaseName(v)}${tail}.`;
+}
 
 export function completion(
   shell: string,
