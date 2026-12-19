@@ -361,6 +361,8 @@ bivrotha consent set <subject> --purpose analytics --purpose personalization [--
 bivrotha consent revoke <subject> [--purpose advertising] [--erase]
 bivrotha consent tombstone get <subject>                   # was it erased, by what, does it still apply
 bivrotha consent tombstone lift <subject> --reason "signed up again, ticket 123"
+bivrotha identity contacts <subject>                       # emails and phones, masked (o***@example.com)
+bivrotha identity contacts remove <subject> <id>           # take one off the subject; the id is from the list
 bivrotha lookalike score --seed best_customers --account-id u1   # {score, percentile}
 ```
 
