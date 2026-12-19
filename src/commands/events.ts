@@ -10,7 +10,7 @@ import type { Env } from "./env.ts";
 import { excludeEvents } from "./events-exclude.ts";
 
 const EVENT_SUBS =
-  "send|id|tail|list|get|replay|import|delete|exclude|refund|refunds|revenue|policy|schema-settings|violations|traces";
+  "send|id|tail|list|counts|get|replay|import|delete|exclude|refund|refunds|revenue|policy|schema-settings|violations|traces";
 
 /** Query of `events list` (EV-31): flags -> GET /v1/events on the edge. */
 export function listQuery(a: Args): Record<string, string> {
@@ -76,6 +76,33 @@ export function dryRunSummary(r: DryReceipt | undefined): string[] {
     d.wouldSend ? d.name : `${d.name} (held back: ${d.reason ?? "no consent"})`;
   const ds = (r?.destinations ?? []).map(label).join(", ");
   return [consent, identity, `destinations: ${ds || "none"}`];
+}
+
+/** Query of `events counts` (OP-66): flags -> GET /v1/events/counts on the edge. */
+export function countsQuery(a: Args): Record<string, string> {
+  const pairs: [string, string | undefined][] = [
+    ["from", str(a, "--from")],
+    ["to", str(a, "--to")],
+    ["fromId", str(a, "--from-id")],
+    ["toId", str(a, "--to-id")],
+    ["bucket", str(a, "--bucket")],
+  ];
+  return Object.fromEntries(pairs.filter((p): p is [string, string] => !!p[1]));
+}
+
+type Counts = {
+  total?: number;
+  byStatus?: Record<string, number>;
+  buckets?: { start: string; total: number; byStatus: Record<string, number> }[];
+};
+
+/** One bucket of `events counts` as a table row: the start, the total and every status that has events. */
+export function countsRow(b: { start: string; total: number; byStatus: Record<string, number> }) {
+  return {
+    start: b.start,
+    total: b.total,
+    ...Object.fromEntries(Object.entries(b.byStatus).filter(([, n]) => n > 0)),
+  };
 }
 
 /** The ids of an `events get --file`: one per line, blank lines and # comments skipped. */
@@ -397,6 +424,11 @@ export async function events(e: Env): Promise<unknown> {
     }
     if (ndjson) return EXIT.OK;
     return outputMode(a) === "table" ? events.map(fateRow) : { events };
+  }
+  if (sub === "counts") {
+    // OP-66: reconcile what you sent with what the edge accepted, by status and hour (or day)
+    const r = (await c.edge("GET", "v1/events/counts", { query: countsQuery(a) })) as Counts;
+    return outputMode(a) === "table" ? (r.buckets ?? []).map(countsRow) : r;
   }
   if (sub === "get") {
     // EV-34: several ids, or --file, go to the bulk route in chunks of 1000
