@@ -226,6 +226,33 @@
           },
           "enabled": {
             "type": "boolean"
+          },
+          "propertyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 50,
+            "description": "Only events of these properties (ids of the organization) are delivered; omitted or empty = every property."
+          },
+          "environments": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "dev",
+                "staging",
+                "prod"
+              ]
+            },
+            "maxItems": 3,
+            "description": "Only events of properties in these environments are delivered; omitted or empty = every environment."
+          },
+          "filter": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "A condition over the event (at most 4096 bytes): {path, eq|ne|exists|absent|gt|lt|in|contains}, {not}, {all: []}, {any: []} or {audience: \"<audience id or name>\"}. Paths read name, property_id, subject, attributes, context and traits. An event that fails it is logged as filtered."
           }
         }
       }
