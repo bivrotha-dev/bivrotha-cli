@@ -2193,6 +2193,48 @@
           }
         }
       }
+    },
+    "propertyOrigins": {
+      "type": "array",
+      "description": "Origins besides websites that may use a property's public key (F-P31): browser extensions, desktop webviews, the literal native (apps send no Origin) and null (dev properties only). The list is the whole set: origins not listed are removed. Prod properties need --confirm-env prod.",
+      "items": {
+        "type": "object",
+        "required": [
+          "origins"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "property"
+            ]
+          },
+          {
+            "required": [
+              "propertyId"
+            ]
+          }
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "property": {
+            "$ref": "#/$defs/propertyRef"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "origins": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "description": "scheme://host[:port] with a non-web scheme (chrome-extension://abc, tauri://localhost), native, or null. A website needs domain verification instead."
+            }
+          }
+        }
+      }
     }
   }
 }
