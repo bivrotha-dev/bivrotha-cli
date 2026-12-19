@@ -9,6 +9,7 @@ import {
   idsFromFile,
   listQuery,
   revenueQuery,
+  seqOf,
   toEnvelope,
   violationsQuery,
   schemaSettingsBody,
@@ -312,5 +313,20 @@ describe("events send --dry-run summary (EV-24)", () => {
     expect(urls[0]).toContain("dryRun=1");
     expect(e.join("")).toContain("consent: allow (allowed); kept none");
     expect(JSON.parse(o.join("")).events[0].status).toBe("valid");
+  });
+});
+
+describe("events send --seq (EV-26)", () => {
+  it("carries the sender's sequence number into the envelope; nothing sets it by default", () => {
+    expect(toEnvelope({ name: "traits", seq: "7" })).toMatchObject({ seq: 7 });
+    expect(toEnvelope({ name: "traits", seq: 3 })).toMatchObject({ seq: 3 });
+    expect(toEnvelope({ name: "traits", seq: "9007199254740993" })).toMatchObject({
+      seq: "9007199254740993",
+    });
+    expect(toEnvelope({ name: "traits" })).not.toHaveProperty("seq");
+  });
+  it("refuses a negative, fractional or non-numeric seq", () => {
+    for (const bad of ["-1", "1.5", "abc", "", true]) expect(() => seqOf(bad)).toThrow(/seq/);
+    expect(seqOf(undefined)).toBeUndefined();
   });
 });

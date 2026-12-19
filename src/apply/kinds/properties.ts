@@ -39,6 +39,12 @@ export const schema = {
         description:
           "Test mode: every call to the property, its public key included, is a test call; the edge keeps test events out of profiles, audiences, destinations, billing and the network.",
       },
+      timezone: {
+        type: "string",
+        maxLength: 64,
+        description:
+          "EV-30: IANA time zone (for example America/Los_Angeles) that defines the property's day: daily event budgets reset at its local midnight and analytics days start there. Default UTC.",
+      },
       trustedProxies: {
         type: "array",
         items: {

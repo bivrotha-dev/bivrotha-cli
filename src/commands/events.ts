@@ -226,7 +226,22 @@ export function parseEventFile(text: string): Record<string, unknown>[] {
     });
 }
 
-/** Accepts full envelopes or the short form {event|name, properties|attributes, subject?, accountId?}. */
+/**
+ * The sender's sequence number (EV-26): a non-negative whole number, or its decimal string for a
+ * value beyond 2^53. Anything else is a usage error. undefined stays undefined (nothing is sent).
+ */
+export function seqOf(v: unknown): number | string | undefined {
+  if (v === undefined) return undefined;
+  const s = String(v);
+  if (typeof v === "boolean" || !/^\d{1,19}$/.test(s))
+    throw new CliError("seq must be a non-negative whole number", EXIT.INVALID);
+  return Number.isSafeInteger(Number(s)) ? Number(s) : s;
+}
+
+/**
+ * Accepts full envelopes or the short form {event|name, properties|attributes, subject?, accountId?,
+ * seq?}.
+ */
 export function toEnvelope(r: Record<string, unknown>, defaults: string[] = []) {
   if (typeof r.eventName === "string" && typeof r.eventId === "string") return r;
   const name = r.eventName ?? r.event ?? r.name;
@@ -243,6 +258,8 @@ export function toEnvelope(r: Record<string, unknown>, defaults: string[] = []) 
     env.occurredAt = String(r.occurredAt ?? r.timestamp);
   if (subj && typeof subj === "object") (env as { subject: unknown }).subject = subj;
   if (typeof r.eventId === "string") env.eventId = r.eventId; // the source's id, so re-runs dedupe
+  const seq = seqOf(r.seq);
+  if (seq !== undefined) (env as { seq?: number | string }).seq = seq;
   return env;
 }
 
@@ -303,7 +320,7 @@ export async function events(e: Env): Promise<unknown> {
     const name = need(
       a,
       2,
-      "bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--purpose p] [--event-id id] [--dedupe-key k] [--country US [--subdivision CA]] [--gpc] [--actor-kind k [--actor-id id] [--actor-on-behalf-of who]] [--dry-run]",
+      "bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--purpose p] [--event-id id] [--dedupe-key k] [--country US [--subdivision CA]] [--gpc] [--actor-kind k [--actor-id id] [--actor-on-behalf-of who]] [--seq n] [--dry-run]",
     );
     const ev = toEnvelope(
       {
@@ -312,6 +329,7 @@ export async function events(e: Env): Promise<unknown> {
         ...(str(a, "--subject") ? { subject: str(a, "--subject") } : {}),
         ...(str(a, "--group") ? { groupId: str(a, "--group") } : {}),
         ...(str(a, "--event-id") ? { eventId: str(a, "--event-id") } : {}),
+        ...(str(a, "--seq") !== undefined ? { seq: str(a, "--seq") } : {}),
       },
       purposes(a),
     );

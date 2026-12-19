@@ -45,6 +45,7 @@ const VALUED = new Set([
   "--actor-kind",
   "--actor-id",
   "--actor-on-behalf-of",
+  "--seq",
   "--limit",
   "--days",
   "--name",
