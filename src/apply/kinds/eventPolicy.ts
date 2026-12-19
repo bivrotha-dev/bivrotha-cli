@@ -13,6 +13,9 @@ const view = (d: Record<string, unknown>) => ({
   // null = the default parameter list, [] = no stripping
   urlStripParams: d.urlStripParams ?? null,
   piiSubjectIds: d.piiSubjectIds ?? "warn",
+  // MK-51: a sensitive term only in a title, name, category or description keeps the event
+  sensitiveItems: d.sensitiveItems ?? "keep",
+  sensitiveAllow: d.sensitiveAllow ?? [],
 });
 
 export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)", {
@@ -34,6 +37,8 @@ export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)
           piiKinds: doc.piiKinds ?? {},
           urlStripParams: doc.urlStripParams ?? null,
           piiSubjectIds: doc.piiSubjectIds ?? "warn",
+          sensitiveItems: doc.sensitiveItems ?? "keep",
+          sensitiveAllow: doc.sensitiveAllow ?? [],
           rules: doc.rules ?? {},
           clockSkew: doc.clockSkew ?? {},
         },
@@ -118,6 +123,18 @@ export const schema = {
         enum: ["reject", "truncate"],
         description:
           "What to do with a string over 4096 characters (EV-43): reject the event (default) or cut the string and warn (receipt rule truncated).",
+      },
+      sensitiveItems: {
+        enum: ["keep", "quarantine"],
+        description:
+          "A sensitive term only in a field that describes an item (title, name, category, description; brand is never scanned) (MK-51): keep (default) stores and counts the event, builds no interest and keeps it inside your org; quarantine holds it back as before. A term in any other field always quarantines.",
+      },
+      sensitiveAllow: {
+        type: "array",
+        description:
+          "Terms of the sensitive-term list you accept in those item fields (MK-51), lower case, at most 200, for example kids. Free text still quarantines them. Changes are on the audit trail.",
+        maxItems: 200,
+        items: { type: "string", minLength: 1, maxLength: 64 },
       },
       piiRules: {
         type: "array",

@@ -11,9 +11,10 @@ import type { Env } from "./env.ts";
 import { excludeEvents } from "./events-exclude.ts";
 import { replaceEvent } from "./events-replace.ts";
 import { heldAction, heldEvents } from "./events-held.ts";
+import { eventSensitiveTerms, sensitivityCheck } from "./events-sensitivity.ts";
 
 const EVENT_SUBS =
-  "send|id|tail|list|counts|get|held|replay|discard|import|delete|exclude|replace|refund|refunds|revenue|policy|schema-settings|violations|traces";
+  "send|id|tail|list|counts|get|held|replay|discard|import|delete|exclude|replace|refund|refunds|revenue|policy|schema-settings|violations|traces|sensitivity-check|sensitive-terms";
 
 /** Query of `events list` (EV-31): flags -> GET /v1/events on the edge. */
 export function listQuery(a: Args): Record<string, string> {
@@ -517,6 +518,8 @@ export async function events(e: Env): Promise<unknown> {
   if (sub === "held") return heldEvents(e); // EV-37: GET /events (typed list)
   if (sub === "replay") return heldAction(e, "replay"); // EV-37: POST /events/replay
   if (sub === "discard") return heldAction(e, "discard"); // EV-37: POST /events/discard
+  if (sub === "sensitivity-check") return sensitivityCheck(e); // MK-51: POST /events/sensitivity-check
+  if (sub === "sensitive-terms") return eventSensitiveTerms(e); // MK-51: GET /events/sensitive-terms
   if (sub === "import") {
     const file = need(
       a,
