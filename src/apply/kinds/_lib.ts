@@ -25,6 +25,8 @@ export interface Ctx {
   props: Map<string, string>;
   /** Sent as x-confirm-environment on flag writes (the API requires `prod` for prod properties). */
   confirmEnv?: string | undefined;
+  /** `apply --purge-preferences`: preference key changes that drop stored values send `purge=1`. */
+  purgePreferences?: boolean | undefined;
 }
 
 export interface Adapter {

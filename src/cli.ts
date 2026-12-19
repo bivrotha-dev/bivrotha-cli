@@ -115,8 +115,10 @@ bivrotha query json '{"kind":"funnel","steps":["signup","purchase"],"by":"utm_so
   JSON Schema for editors: https://bivrotha.com/schemas/config.v1.json
 Resource kinds:
 ${kindsHelp()}`,
-  apply: `bivrotha apply <config.yaml> (plan flags) [--plan plan.json] [--yes] [--no-lock] [--confirm-env prod] [--source <label>]
-  Apply the diff (idempotent); asks first unless --yes; records state for drift. Exit 7: approval needed.`,
+  apply: `bivrotha apply <config.yaml> (plan flags) [--plan plan.json] [--yes] [--no-lock] [--confirm-env prod] [--source <label>] [--purge-preferences]
+  Apply the diff (idempotent); asks first unless --yes; records state for drift. Exit 7: approval needed.
+  A preference key that still has stored values (or whose change would orphan some) fails with the API's 409
+  instead of deleting customer data; --purge-preferences sends purge=1 and removes or trims them.`,
   approval: `bivrotha approval request <config.yaml> (plan flags) [--comment <text>]   ask a second person to approve this plan
 bivrotha approval approve|reject <id> [--comment <text>]`,
   experiments: FLAGS_HELP.replaceAll("net ", "bivrotha "),

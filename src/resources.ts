@@ -177,6 +177,8 @@ export async function runResource(
     const v = str(a, flag);
     if (v !== undefined) fq[param] = v;
   }
+  for (const [flag, param] of Object.entries(r.switchQuery ?? {}))
+    if (has(a, flag)) fq[param] = "1";
   const pq = { ...(r.property && c.ctx.property ? { propertyId: c.ctx.property } : {}), ...fq };
   // Bulk routes take the item inside a list; their flag params belong in the body on writes.
   const wrap = (body: Record<string, unknown>) => (r.bulk ? { ...fq, [r.bulk]: [body] } : body);

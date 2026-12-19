@@ -78,6 +78,7 @@ export function apiFrom(args: string[], env = process.env, defaults: Partial<Api
     org: opt(args, "--org") ?? legacy("BIVROTHA_ORG", "NET_ORG") ?? defaults.org,
     http: fetch,
     confirmEnv: opt(args, "--confirm-env"),
+    purgePreferences: args.includes("--purge-preferences"),
   };
 }
 

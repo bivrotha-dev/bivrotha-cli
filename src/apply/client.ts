@@ -24,6 +24,8 @@ export interface Api {
   http: Http;
   /** x-confirm-environment for writes to prod properties (flags). */
   confirmEnv?: string | undefined;
+  /** `--purge-preferences`: a removed or narrowed preference key may delete stored values (PF-79). */
+  purgePreferences?: boolean | undefined;
   /** Approved approval sent as x-config-approval: the server gates sensitive writes on it (CFG-8). */
   approvalId?: string | undefined;
 }
@@ -70,6 +72,7 @@ export const ctxOf = (api: Api, props = new Map<string, string>()): Ctx => ({
   org: api.org,
   props,
   confirmEnv: api.confirmEnv,
+  purgePreferences: api.purgePreferences,
 });
 
 async function loadProps(ctx: Ctx) {
