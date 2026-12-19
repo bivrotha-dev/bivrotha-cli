@@ -699,6 +699,22 @@ These names are shared with the MCP server and the SDKs.
 Precedence: flags, then `BIVROTHA_*`, then the deprecated `NET_API_URL`, `NET_API_TOKEN` and
 `NET_ORG` (with a warning), then the profile.
 
+## Test mode
+
+`--test` (or `BIVROTHA_TEST=1`) marks every edge call of the command as a test call, with the header
+`X-Bivrotha-Test: 1`: `events send`, `events import`, `profile`, `recommend`, `doctor` and the rest.
+The edge validates and answers as usual and keeps the events out of profiles, audiences, destinations,
+billing and the network; reads return real data. `--test=0` beats the environment.
+
+```bash
+bivrotha events send item_viewed --test          # prints a receipt with status test
+bivrotha properties update <id> --test-mode on   # every call to the property is a test call
+bivrotha keys update <id> --test-mode off
+```
+
+`bivrotha dev` accepts the marker and echoes `Bivrotha-Test: 1`. See
+[Test mode and sandboxes](https://bivrotha.com/docs/guides/test-mode).
+
 ## Shell completion and updates
 
 ```

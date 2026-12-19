@@ -10,6 +10,7 @@ export const resource: Resource = {
   verbs: ["list", "get", "create", "update", "delete"],
   key: "path",
   getById: true,
+  onOffFlags: { "--test-mode": "testMode" },
   update: "PATCH",
   property: true,
   actions: { rotate: ["POST", "rotate"], revoke: ["DELETE", ""] },

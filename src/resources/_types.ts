@@ -40,6 +40,8 @@ export interface Resource {
     id: string,
     org?: string,
   ) => { query?: Record<string, string>; body: Record<string, unknown> };
+  /** `update`: --flag on|off -> body field set to true|false (for example --test-mode -> testMode). */
+  onOffFlags?: Record<string, string>;
   /** Why each verb that is left out does not apply; shown in help and in the "no verb" error. */
   why?: Partial<Record<Verb, string>>;
   note?: string;

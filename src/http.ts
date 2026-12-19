@@ -118,6 +118,7 @@ export function client(ctx: Ctx, f: Fetch = fetch): Client {
         {
           "x-bivrotha-property": ctx.property,
           "x-bivrotha-secret": ctx.apiKey,
+          ...(ctx.test ? { "x-bivrotha-test": "1" } : {}),
         },
         o.body,
       );
