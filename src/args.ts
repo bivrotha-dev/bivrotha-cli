@@ -25,6 +25,8 @@ export const usage = (m: string) => new CliError(`usage: ${m}`, EXIT.USAGE);
 const VALUED = new Set([
   "--api",
   "--test-mode",
+  "--guest-retention-days",
+  "--shared-device-weight",
   "--edge",
   "--org",
   "--property",

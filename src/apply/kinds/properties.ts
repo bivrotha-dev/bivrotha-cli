@@ -4,8 +4,15 @@ import { type Adapter, rest } from "./_lib.ts";
 export const order = 10;
 
 export const kind = rest("properties", {
-  create: async (ctx, d) =>
-    void (await ctx.call("POST", "properties", ctx.org ? { orgId: ctx.org, ...d } : d)),
+  create: async (ctx, d) => {
+    const body = ctx.org ? { orgId: ctx.org, ...d } : d;
+    const made = (await ctx.call("POST", "properties", body)) as { id?: string } | null;
+    // guestRetentionDays is set on update only (the create body does not take it)
+    if (d.guestRetentionDays != null && made?.id)
+      await ctx.call("PUT", `properties/${encodeURIComponent(made.id)}`, {
+        guestRetentionDays: d.guestRetentionDays,
+      });
+  },
 }) satisfies Adapter;
 
 /** JSON Schema of the `properties` key of the config file (schema/config.v1.json is generated from these). */
@@ -44,6 +51,13 @@ export const schema = {
         maxLength: 64,
         description:
           "EV-30: IANA time zone (for example America/Los_Angeles) that defines the property's day: daily event budgets reset at its local midnight and analytics days start there. Default UTC.",
+      },
+      guestRetentionDays: {
+        type: ["integer", "null"],
+        minimum: 1,
+        maximum: 395,
+        description:
+          "PF-21: days an anonymous (guest) profile of the property is kept after its last event (default 30). Above 30 only while the visitor's consent receipt is live; cannot exceed the org's event retention. null follows the org default.",
       },
       trustedProxies: {
         type: "array",

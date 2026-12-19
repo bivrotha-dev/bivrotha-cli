@@ -15,6 +15,7 @@ import { consentChange } from "./consent-change.ts";
 import { signedFields, snippet, testWebhook } from "./consent-tools.ts";
 import { consentPolicy } from "./consent-policy.ts";
 import { sensitiveTerms } from "./sensitive-terms.ts";
+import { profileUnmerge } from "./profile-unmerge.ts";
 import { tombstone } from "./tombstone.ts";
 
 const enc = encodeURIComponent;
@@ -31,7 +32,8 @@ bivrotha profile get <subject> --panel [--include computed,preferences,groups] [
 bivrotha profile traits history <subject> [--key k] [--limit n] [--cursor c]
 bivrotha profile traits remove <subject> <key>
 bivrotha profile alias --file pairs.ndjson|pairs.csv [--dry-run]
-bivrotha profile state-rules get|set|clear [--property <id>] [--data '{...}']`;
+bivrotha profile state-rules get|set|clear [--property <id>] [--data '{...}']
+bivrotha profile unmerge <subject> <mergeId> [--dry-run] [--yes]`;
 
 /** A flag's value; a flag given with no value is a usage error, not a silently ignored option. */
 function val(a: Env["args"], flag: string): string | undefined {
@@ -127,6 +129,7 @@ export async function profile(e: Env): Promise<unknown> {
     };
     return client(e.ctx(), e.fetch).edge("GET", "v1/profiles/changes", { query });
   }
+  if (a.pos[1] === "unmerge") return profileUnmerge(e);
   if (a.pos[1] === "alias") {
     const file = str(a, "--file");
     // Many pairs: 1000 per request, one line of counts and the pairs that were refused.
