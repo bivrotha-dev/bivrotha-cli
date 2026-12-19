@@ -38,7 +38,10 @@ bivrotha approval request bivrotha.yaml        # when the org requires a second 
 bivrotha approval approve <id>
 ```
 
-Kinds: properties, sources, destinations, audiences, schemas, transformations, flags, experiments, journeys, predictions, connectors, catalog, recommendationSlots, catalogFeeds, identityRules, memberPolicy, preferenceCentre, warehouseConnections, warehouseModels, computedTraits, warehouseExports, consent, retention, sdkConfig, eventPolicy, schemaSettings, users, preferenceDefinitions, handoff.
+<!-- facts:config-kinds:start -->
+28 config kinds: `properties`, `sources`, `destinations`, `audiences`, `schemas`, `transformations`, `flags`, `experiments`, `journeys`, `predictions`, `connectors`, `catalog`, `recommendationSlots`, `catalogFeeds`, `identityRules`, `memberPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraits`, `warehouseExports`, `consent`, `sdkConfig`, `eventPolicy`, `schemaSettings`, `users`, `preferenceDefinitions`, `handoff`.
+<!-- facts:config-kinds:end -->
+
 Environments overlay with `environments.<env>` or a sibling file `bivrotha.<env>.yaml`. Each apply records what it wrote, so the next plan flags dashboard edits as drift. The JSON Schema ships in this package at `schema/config.v1.json`. Exit codes: 0 ok, 1 error, 2 changes, 7 approval needed. GitHub Action: `bivrotha-dev/bivrotha-action@v1`.
 
 Docs: https://bivrotha.com/docs
@@ -311,7 +314,7 @@ sets the `name` field.
 
 ## Config as code
 
-The file covers every kind listed above: properties, sources, destinations, audiences, schemas, transformations, flags, experiments, journeys, predictions, connectors, catalog, recommendationSlots, catalogFeeds, identityRules, memberPolicy, preferenceCentre, warehouseConnections, warehouseModels, computedTraits, warehouseExports, consent, retention, sdkConfig, eventPolicy, schemaSettings, users, preferenceDefinitions and handoff.
+The file covers every config kind listed under [Config as code](#config-as-code) at the top of this page.
 
 ```
 bivrotha export --out bivrotha.yaml        # start from the live account (alias: pull)
