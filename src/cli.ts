@@ -53,6 +53,7 @@ bivrotha events replay <deadLetterId...> | --all
 bivrotha events import <file.ndjson|.json> [--limit 100] [--purpose p] [--atomic]   short form: {"event","properties","subject"}; --atomic: all or nothing per request
 bivrotha events import <file> --backfill [--from mixpanel|posthog|amplitude] [--account-ids]
 bivrotha events delete --event-id <id> | --subject <s> | --from <iso> --to <iso> [--name e] [--dry-run]
+bivrotha events exclude <eventId> --from popularity,reputation | --clear   keep a stored event out of aggregates (or --subject s [--since iso --until iso] for many)
 bivrotha events refund <eventId> [--amount 12.30] [--currency EUR] [--reason r]
 bivrotha events refunds [--event-id <id>]   status: applied, pending, rejected or expired
 bivrotha events revenue --from <iso> --to <iso> [--subject s]   gross, refunded and net per currency
@@ -69,7 +70,7 @@ bivrotha group get <groupId> [--purpose analytics] [--limit 50] [--after cursor]
 bivrotha group delete <groupId>
 bivrotha group set <groupId> --data '{"kind":"company","traits":{},"addMembers":[{"subject":"u1"}]}'`,
   recommend:
-    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--limit 10] [--body req.json] [--purpose p]",
+    'bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--limit 10] [--body req.json] [--purpose p]\nbivrotha recommend settings get | set --data \'{"signalWeights":{"popularity":{"offer_made":10}}}\'   signal weights per consumer',
   flags:
     "bivrotha flags list|get|create|update|delete ...   manage flags (property-scoped: --property or --env)\nbivrotha flags eval <subject> [--name flagKey]   resolved variants for one person",
   preferences: `bivrotha preferences get <subject>                stored preferences
@@ -175,8 +176,8 @@ Auth and context
 Start
   init, doctor, dev
 Data
-  events send|tail|get|replay|import|delete|refund|refunds|revenue|policy|schema-settings|traces,
-  profile get|changes|alias, group list|get|set|delete, recommend, flags eval, audience members,
+  events send|tail|get|replay|import|delete|exclude|refund|refunds|revenue|policy|schema-settings|traces,
+  profile get|changes|alias, group list|get|set|delete, recommend [settings get|set], flags eval, audience members,
   lookalike query|score|config|seeds|backtest, aspects list|search|show|relations|override,
   consent get|set|revoke, preferences get|history|set|clear,
   query series|funnel|retention|paths|breakdown|content|json

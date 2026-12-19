@@ -38,6 +38,7 @@ import { resource as retentionResource } from "./retention.ts";
 import { resource as consentPurposesResource } from "./consent-purposes.ts";
 import { resource as consentSubjectResource } from "./consent-subject.ts";
 import { resource as memberPolicyResource } from "./member-policy.ts";
+import { resource as recommendSettingsResource } from "./recommend-settings.ts";
 import { resource as preferenceCentreResource } from "./preference-centre.ts";
 import { resource as billingResource } from "./billing.ts";
 import { resource as aspectsResource } from "./aspects.ts";
@@ -83,6 +84,7 @@ export const RESOURCES: Resource[] = [
   consentPurposesResource,
   consentSubjectResource,
   memberPolicyResource,
+  recommendSettingsResource,
   preferenceCentreResource,
   billingResource,
   aspectsResource,

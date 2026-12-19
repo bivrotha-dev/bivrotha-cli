@@ -4,6 +4,7 @@ import type { Command } from "../command.ts";
 import { type Client, client } from "../http.ts";
 import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
+import { recommendSettings } from "./recommend-settings.ts";
 import { tombstone } from "./tombstone.ts";
 
 const enc = encodeURIComponent;
@@ -84,6 +85,7 @@ export async function group(e: Env): Promise<unknown> {
 /** `recommend <subject> --slot s | --catalog c [--strategy x] [--item id] [--body file.json]` (CLI-6, REC-12). */
 export async function recommend(e: Env): Promise<unknown> {
   const a = e.args;
+  if (a.pos[1] === "settings") return recommendSettings(e); // MK-45: signal weights, not a subject
   const use =
     "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--body file.json]";
   const subject = need(a, 1, use);
