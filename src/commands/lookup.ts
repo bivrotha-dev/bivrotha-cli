@@ -4,6 +4,7 @@ import type { Command } from "../command.ts";
 import { type Client, client } from "../http.ts";
 import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
+import { tombstone } from "./tombstone.ts";
 
 const enc = encodeURIComponent;
 const purpose = (e: Env) => str(e.args, "--purpose") ?? "personalization";
@@ -131,9 +132,13 @@ export async function audienceMembers(e: Env): Promise<unknown> {
   });
 }
 
-/** `consent get|set|revoke <subject> [--purpose p ...] [--source s] [--receipt r]` (CON-4, CON-6). */
+/**
+ * `consent get|set|revoke <subject> [--purpose p ...] [--source s] [--receipt r]` (CON-4, CON-6)
+ * and `consent tombstone get|lift <subject>` (tombstone.ts).
+ */
 export async function consent(e: Env): Promise<unknown> {
   const a = e.args;
+  if (a.pos[1] === "tombstone") return tombstone(e);
   const sub = need(a, 1, "bivrotha consent get|set|revoke <subject>");
   const subject = need(a, 2, `bivrotha consent ${sub} <subject>`);
   const c: Client = client(e.ctx(), e.fetch);

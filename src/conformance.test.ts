@@ -78,6 +78,12 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
           ...(a.merge ? ["--merge"] : []),
         ],
       };
+    case "tombstone.get":
+      return { args: ["consent", "tombstone", "get", String(a.subject)] };
+    case "tombstone.lift":
+      return {
+        args: ["consent", "tombstone", "lift", String(a.subject), ...flag("reason", a.reason)],
+      };
   }
   throw new Error(`unmapped op ${c.op}`);
 }
