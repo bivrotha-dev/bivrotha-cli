@@ -27,6 +27,7 @@ import { command as originsCommand } from "./origins.ts";
 import { command as planCommand } from "./plan.ts";
 import { command as preferencesCommand } from "./preferences.ts";
 import { command as schemaCommand } from "./schema.ts";
+import { command as sdksCommand } from "./sdks.ts";
 import { command as sourcesCommand } from "./sources.ts";
 import { command as versionCommand } from "./version.ts";
 import { command as vocabularyCommand } from "./vocabulary.ts";
@@ -59,6 +60,7 @@ export const COMMAND_LIST: Command[] = [
   planCommand,
   preferencesCommand,
   schemaCommand,
+  sdksCommand,
   sourcesCommand,
   versionCommand,
   vocabularyCommand,
