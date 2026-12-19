@@ -14,7 +14,7 @@ export const resource: Resource = {
   deleteAs: (id) => ({ query: { propertyId: id }, body: {} }),
   note:
     "list/get show the property's event policy; create/update --data '{...}' replace it " +
-    "(schemaMode, piiMode, unknownEvents, unregisteredFields, sessionTimeoutSeconds, clockSkew: {correct, maxSeconds}, rules: event -> sampleRate, " +
+    "(schemaMode, piiMode, unknownEvents, unregisteredFields, oversize (reject or truncate), sessionTimeoutSeconds, clockSkew: {correct, maxSeconds}, rules: event -> sampleRate, " +
     "dailyBudget, schemaMode, piiMode; a new property's piiMode is redact, one made before keeps flag); " +
     "delete <propertyId> restores the defaults (warn, redact, 1800 s session timeout, clock-skew correction on up to 24 h, no rules)",
 };

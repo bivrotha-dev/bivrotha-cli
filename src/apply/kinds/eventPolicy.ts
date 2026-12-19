@@ -16,6 +16,7 @@ export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)
           sessionTimeoutSeconds: doc.sessionTimeoutSeconds,
           unknownEvents: doc.unknownEvents ?? null,
           unregisteredFields: doc.unregisteredFields ?? null,
+          oversize: doc.oversize ?? "reject",
           rules: doc.rules ?? {},
           clockSkew: doc.clockSkew ?? {},
         },
@@ -83,6 +84,11 @@ export const schema = {
           correct: { type: "boolean" },
           maxSeconds: { type: "integer", minimum: 60, maximum: 2592000 },
         },
+      },
+      oversize: {
+        enum: ["reject", "truncate"],
+        description:
+          "What to do with a string over 4096 characters (EV-43): reject the event (default) or cut the string and warn (receipt rule truncated).",
       },
       rules: {
         type: "object",
