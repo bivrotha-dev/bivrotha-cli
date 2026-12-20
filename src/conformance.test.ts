@@ -238,8 +238,6 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
       };
     case "profile.stateRules.clear":
       return { args: ["profile", "state-rules", "clear", ...flag("property", c.property)] };
-    case "integration.verify": // the command also puts the org in the query; the contract has it in the body only
-      return call("POST", `/integrations/${a.id}/verify`, {}, pick(a, "orgId", "sourceKey"));
     // ops with no command of their own go through `bivrotha api`, the CLI's generic call
     case "dsr.exportLink":
       return call("POST", `/dsr/${a.id}/export`, {}, pick(a, "orgId", "format", "ttlSeconds"));
@@ -332,6 +330,44 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
         {},
         { subjects: a.subjects, at: new Date(String(a.at)).toISOString() },
       );
+    case "properties.reset":
+      return {
+        args: [
+          "properties",
+          "reset",
+          String(a.id),
+          "--data",
+          JSON.stringify({ confirm: a.confirm }),
+        ],
+      };
+    case "properties.seed":
+      return {
+        args: [
+          "properties",
+          "seed",
+          String(a.id),
+          "--data",
+          JSON.stringify({ profiles: a.profiles, days: a.days }),
+        ],
+      };
+    case "properties.seedStatus":
+      return { args: ["properties", "job", String(a.id), "seed"] };
+    case "properties.delete":
+      return { args: ["properties", "delete", String(a.id)] };
+    case "properties.purge":
+      return { args: ["properties", "delete", String(a.id), "--purge"] };
+    case "properties.restore":
+      return { args: ["properties", "restore", String(a.id)] };
+    case "integration.verify":
+      return {
+        args: [
+          "integrations",
+          "verify",
+          String(a.id),
+          ...flag("org", a.orgId),
+          ...flag("source", a.sourceKey),
+        ],
+      };
   }
   throw new Error(`unmapped op ${c.op}`);
 }

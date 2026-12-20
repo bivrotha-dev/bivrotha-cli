@@ -923,16 +923,16 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `account` | 0.4.0 |
 | `account-import` | 0.4.0 |
 | `account-imports` | 0.4.0 |
-| `alert` | ? |
+| `alert` | next release |
 | `alert-channels` | next release |
-| `alerts` | ? |
+| `alerts` | next release |
 | `analytics` | 0.4.0 |
 | `api` | 0.3.0 |
 | `apply` | 0.2.0 |
 | `approval` | 0.4.0 |
 | `aspect` | 0.4.0 |
-| `aspect-collisions` | ? |
-| `aspect-domains` | ? |
+| `aspect-collisions` | next release |
+| `aspect-domains` | next release |
 | `aspects` | 0.4.0 |
 | `audience` | 0.2.0 |
 | `audience members` | 0.2.0 |
@@ -955,7 +955,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `completion zsh` | 0.2.0 |
 | `computed-traits` | 0.2.0 |
 | `config` | 0.4.0 |
-| `conformance` | ? |
+| `conformance` | next release |
 | `connector` | 0.4.0 |
 | `connectors` | 0.4.0 |
 | `consent` | 0.2.0 |
@@ -976,14 +976,14 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `deprecations` | 0.4.0 |
 | `dest` | 0.4.0 |
 | `destination` | 0.4.0 |
-| `destination-function-preview` | ? |
-| `destination-oauth` | ? |
+| `destination-function-preview` | next release |
+| `destination-oauth` | next release |
 | `destinations` | 0.2.0 |
 | `dev` | 0.2.0 |
 | `docs` | 0.4.0 |
 | `doctor` | 0.2.0 |
-| `drains` | ? |
-| `drift` | ? |
+| `drains` | next release |
+| `drift` | next release |
 | `dsr` | 0.4.0 |
 | `edge-limits` | 0.4.0 |
 | `env` | 0.2.0 |
@@ -1011,10 +1011,10 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `feedback` | 0.4.0 |
 | `flag` | 0.4.0 |
 | `flags` | 0.4.0 |
-| `function-destinations` | ? |
+| `function-destinations` | next release |
 | `generate` | 0.2.0 |
 | `group` | 0.4.0 |
-| `group-proposals` | ? |
+| `group-proposals` | next release |
 | `groups` | 0.4.0 |
 | `handoff` | 0.4.0 |
 | `help` | 0.2.0 |
@@ -1055,14 +1055,14 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `mapping` | 0.4.0 |
 | `mappings` | 0.4.0 |
 | `member-policy` | 0.4.0 |
-| `metrics` | ? |
+| `metrics` | next release |
 | `milestones` | 0.4.0 |
 | `model-preview` | 0.4.0 |
 | `models` | 0.4.0 |
 | `monitors` | 0.4.0 |
 | `network` | 0.4.0 |
 | `open` | 0.4.0 |
-| `operator-access` | ? |
+| `operator-access` | next release |
 | `orgs` | 0.4.0 |
 | `plan` | 0.2.0 |
 | `prediction` | 0.4.0 |
@@ -1102,10 +1102,10 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `reports` | 0.4.0 |
 | `request` | 0.4.0 |
 | `requests` | 0.4.0 |
-| `restore` | ? |
+| `restore` | next release |
 | `retention` | 0.4.0 |
 | `revert` | 0.4.0 |
-| `rights` | ? |
+| `rights` | next release |
 | `roles` | 0.4.0 |
 | `rules` | 0.4.0 |
 | `sandbox` | 0.4.0 |
@@ -1126,13 +1126,13 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `security-policy-report` | 0.4.0 |
 | `service-account` | next release |
 | `service-accounts` | next release |
-| `shares` | ? |
+| `shares` | next release |
 | `sla` | 0.4.0 |
 | `sla-claims` | 0.4.0 |
 | `source` | 0.4.0 |
 | `sources` | 0.4.0 |
 | `sso` | 0.4.0 |
-| `status` | ? |
+| `status` | next release |
 | `status-probes` | 0.4.0 |
 | `store-retention` | 0.4.0 |
 | `support` | 0.4.0 |
@@ -1142,7 +1142,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `tokens` | 0.4.0 |
 | `traits` | 0.4.0 |
 | `transformations` | 0.4.0 |
-| `trash` | ? |
+| `trash` | next release |
 | `usage` | 0.4.0 |
 | `use` | 0.2.0 |
 | `use key` | 0.2.0 |
@@ -1153,7 +1153,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `version` | 0.2.0 |
 | `visitor-token` | 0.4.0 |
 | `visitor-tokens` | 0.4.0 |
-| `warehouse` | ? |
+| `warehouse` | next release |
 | `warehouse-connections` | 0.4.0 |
 | `warehouse-exports` | 0.2.0 |
 | `wearer` | 0.4.0 |

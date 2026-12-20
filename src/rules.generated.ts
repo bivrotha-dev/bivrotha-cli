@@ -2580,5 +2580,247 @@ export const RULES: RuleEntry[] = [
     "retryable": false,
     "action": "fix_sender",
     "fix": "The value belongs to a special category and the person has not given explicit consent for it, so it was removed before the event was processed. Record the explicit consent, then send it again."
+  },
+  {
+    "code": "invalid_value",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send a value the message lists (for example include=internal)."
+  },
+  {
+    "code": "length_1_256",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send an id of 1 to 256 characters."
+  },
+  {
+    "code": "kind_pattern",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send a group kind that starts with a lower-case letter and has up to 31 letters, digits or _."
+  },
+  {
+    "code": "control_chars",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Remove the control characters from the value."
+  },
+  {
+    "code": "key_chars",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send an attribute key that is not empty and has no control characters."
+  },
+  {
+    "code": "key_length",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Shorten the attribute key to the limit named in the message (GET /v1/limits)."
+  },
+  {
+    "code": "max_bytes_<n>",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Shorten the URL to the byte limit in the rule name.",
+    "pattern": "^max_bytes_[0-9]+$"
+  },
+  {
+    "code": "invalid_format:<format>",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send the value in the named format (for example a uuid).",
+    "pattern": "^invalid_format:[a-z0-9_]+$"
+  },
+  {
+    "code": "range_20_3000",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send timeoutMs between 20 and 3000."
+  },
+  {
+    "code": "rate_limit",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [],
+    "retryable": true,
+    "action": "retry",
+    "fix": "Wait for the limit in the message (10 writes per subject per hour) before the next write."
+  },
+  {
+    "code": "truncated",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted",
+      "quarantined"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The value was longer than the limit and was cut; send a shorter one."
+  },
+  {
+    "code": "skew_ignored",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted",
+      "quarantined"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The request's sentAt differed too much from the server clock to correct the event times; fix the sender's clock."
+  },
+  {
+    "code": "max_length_256",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Shorten the value to 256 characters."
+  },
+  {
+    "code": "slot_surfaces",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Name a surface the slot is defined for."
+  },
+  {
+    "code": "pattern",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send a value that matches the pattern named in the message."
+  },
+  {
+    "code": "conflict",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Make the fields agree (for example context.forSelf with context.recipient)."
+  },
+  {
+    "code": "url_param_stripped:<name>",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted",
+      "quarantined"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "A URL parameter that carries personal data was removed from the stored URL; stop sending it, or accept the stripped value.",
+    "pattern": "^url_param_stripped:.+$"
   }
 ];

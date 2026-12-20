@@ -79,7 +79,7 @@ export async function batch(e: Env): Promise<unknown> {
   const a = e.args;
   const usage = "bivrotha api batch -f file.json [--atomic] [--dry-run] [--stop-on-error]";
   // `-f` is not a valued flag of the parser: the file is the next word
-  const file = str(a, "--file") ?? (has(a, "-f") ? a.pos[2] : undefined);
+  const file = str(a, "--file") ?? str(a, "-f");
   if (!file && str(a, "--data") === undefined) throw new CliError(usage, EXIT.USAGE);
   const flags = new Map(a.flags);
   if (file) flags.set("--file", file);
