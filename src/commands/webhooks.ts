@@ -88,13 +88,35 @@ export async function webhooks(e: Env): Promise<unknown> {
       );
     return sampleRequest(hit, secret ?? SAMPLE_SECRET, now());
   }
-  if (sub === "redeliver") {
-    const use = "bivrotha webhooks redeliver <webhookId> <deliveryId>";
+  if (sub === "delivery") {
+    const use = "bivrotha webhooks delivery <webhookId> <deliveryId>";
     const id = need(a, 2, use);
     const deliveryId = need(a, 3, use);
     return client(e.ctx(), e.fetch).mgmt(
+      "GET",
+      `webhooks/${encodeURIComponent(id)}/deliveries/${encodeURIComponent(deliveryId)}`,
+    );
+  }
+  if (sub === "redeliver") {
+    const use =
+      "bivrotha webhooks redeliver <webhookId> (<deliveryId> | --since <time> [--until <time>] [--status dead|held|done])";
+    const id = need(a, 2, use);
+    const deliveryId = a.pos[3];
+    const since = str(a, "--since");
+    if (!deliveryId === !since) throw usage(use);
+    if (since) {
+      // the replay after an outage: up to 1000 deliveries of a status, as new deliveries
+      const until = str(a, "--until");
+      const status = str(a, "--status");
+      return client(e.ctx(), e.fetch).mgmt(
+        "POST",
+        `webhooks/${encodeURIComponent(id)}/deliveries/redeliver`,
+        { body: { since, ...(until && { until }), ...(status && { status }) } },
+      );
+    }
+    return client(e.ctx(), e.fetch).mgmt(
       "POST",
-      `webhooks/${encodeURIComponent(id)}/deliveries/${encodeURIComponent(deliveryId)}/redeliver`,
+      `webhooks/${encodeURIComponent(id)}/deliveries/${encodeURIComponent(String(deliveryId))}/redeliver`,
     );
   }
   if (sub === "rotate-secret") {
@@ -194,6 +216,7 @@ const SUBCOMMANDS = [
   "event-types",
   "events",
   "sample",
+  "delivery",
   "redeliver",
   "rotate-secret",
   "replay",
@@ -503,7 +526,9 @@ bivrotha webhooks trigger <url> --secret s [--event name] [--data '{...}']
 bivrotha webhooks relay create [--hours 24] | list | delete <relayId>
 bivrotha webhooks event-types                    every event type a webhook can receive
 bivrotha webhooks sample <type> [--secret s]     a signed sample request of one type
-bivrotha webhooks redeliver <webhookId> <deliveryId>   send one delivery again (same delivery id)
+bivrotha webhooks delivery <webhookId> <deliveryId>   one delivery with its payload
+bivrotha webhooks redeliver <webhookId> <deliveryId>   send one delivery again (same delivery id, x-bivrotha-redelivery: true)
+bivrotha webhooks redeliver <webhookId> --since <time> [--until <time>] [--status dead|held|done]   send up to 1000 again after an outage
 bivrotha webhooks rotate-secret <webhookId>      replace the signing secret; the new one is printed once
 bivrotha webhooks replay <webhookId> (--since <time> [--until <time>] [--types a,b.*] [--status dead|failed|all] | --after-seq <n> [--limit <n>])
   Secret may come from BIVROTHA_WEBHOOK_SECRET.`,

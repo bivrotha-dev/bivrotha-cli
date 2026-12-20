@@ -1055,6 +1055,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `mapping` | 0.4.0 |
 | `mappings` | 0.4.0 |
 | `member-policy` | 0.4.0 |
+| `meta` | next release |
 | `metrics` | ? |
 | `milestones` | 0.4.0 |
 | `model-preview` | 0.4.0 |

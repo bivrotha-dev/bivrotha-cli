@@ -142,6 +142,7 @@ export const COMMAND_SINCE: Record<string, string> = {
   mapping: "0.4.0",
   mappings: "0.4.0",
   "member-policy": "0.4.0",
+  meta: "unreleased",
   milestones: "0.4.0",
   "model-preview": "0.4.0",
   models: "0.4.0",
