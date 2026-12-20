@@ -3681,7 +3681,8 @@
               "audience_membership",
               "consent_receipts",
               "event_changes",
-              "identity_changes"
+              "identity_changes",
+              "prediction_scores"
             ]
           },
           "format": {
