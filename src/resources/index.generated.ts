@@ -93,6 +93,8 @@ import { resource as functionDestinationsResource } from "./function-destination
 import { resource as operatorAccessResource } from "./operator-access.ts";
 import { resource as collaborationsResource } from "./collaborations.ts";
 import { resource as propertyGroupsResource } from "./property-groups.ts";
+import { resource as profileJourneysResource } from "./profile-journeys.ts";
+import { resource as journeySettingsResource } from "./journey-settings.ts";
 
 /** Every management resource, by `order` then file name. */
 export const RESOURCES: Resource[] = [
@@ -187,4 +189,6 @@ export const RESOURCES: Resource[] = [
   operatorAccessResource,
   collaborationsResource,
   propertyGroupsResource,
+  profileJourneysResource,
+  journeySettingsResource,
 ];
