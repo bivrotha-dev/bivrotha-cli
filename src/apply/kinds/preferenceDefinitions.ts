@@ -178,7 +178,7 @@ export const schema = {
       match: {
         type: ["object", "null"],
         description:
-          "Binds the key to an item field so recommend can rank by it: items whose field equals a stated value are lifted (x 1 + weight, default 0.5) or, with mode filter, kept only when they match.",
+          "Binds the key to an item field so recommend can rank by it: items whose field equals a stated value are lifted (x 1 + weight, default 0.5) with mode filter, kept only when they match, or with mode exclude (a string_list or enum_list key) removed, with or without consent.",
         required: ["field", "mode"],
         additionalProperties: false,
         properties: {
@@ -186,7 +186,7 @@ export const schema = {
             type: "string",
             pattern: "^(id|brand|category|owner|locale|currency|attributes\\.[^\\s.]+)$",
           },
-          mode: { enum: ["lift", "filter"] },
+          mode: { enum: ["lift", "filter", "exclude"] },
           weight: { type: "number", minimum: 0, maximum: 5 },
         },
       },
