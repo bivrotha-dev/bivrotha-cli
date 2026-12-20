@@ -20,6 +20,7 @@ import { command as configfileCommand } from "./configfile.ts";
 import { command as conformanceCommand } from "./conformance.ts";
 import { command as connectorsBackfillCommand } from "./connectors-backfill.ts";
 import { command as connectorsDiagnosisCommand } from "./connectors-diagnosis.ts";
+import { command as connectorsSettingsCommand } from "./connectors-settings.ts";
 import { command as deprecationsCommand } from "./deprecations.ts";
 import { command as destinationFlowCommand } from "./destination-flow.ts";
 import { command as destinationJobsCommand } from "./destination-jobs.ts";
@@ -43,6 +44,7 @@ import { command as identityMergesCommand } from "./identity-merges.ts";
 import { command as identityCommand } from "./identity.ts";
 import { command as importCommand } from "./import.ts";
 import { command as initCommand } from "./init.ts";
+import { command as integrationsCatalogCommand } from "./integrations-catalog.ts";
 import { command as integrationsCommand } from "./integrations.ts";
 import { command as interestsCommand } from "./interests.ts";
 import { command as jobsCommand } from "./jobs.ts";
@@ -103,6 +105,7 @@ export const COMMAND_LIST: Command[] = [
   conformanceCommand,
   connectorsBackfillCommand,
   connectorsDiagnosisCommand,
+  connectorsSettingsCommand,
   deprecationsCommand,
   destinationFlowCommand,
   destinationJobsCommand,
@@ -126,6 +129,7 @@ export const COMMAND_LIST: Command[] = [
   identityCommand,
   importCommand,
   initCommand,
+  integrationsCatalogCommand,
   integrationsCommand,
   interestsCommand,
   jobsCommand,
