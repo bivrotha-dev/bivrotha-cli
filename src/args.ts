@@ -64,6 +64,7 @@ const VALUED = new Set([
   "--name",
   "--subject",
   "--status",
+  "--on-resume",
   "--event",
   "--follow",
   "--request",
@@ -192,6 +193,7 @@ const VALUED = new Set([
   "--attributes",
   "--audience",
   "--group",
+  "--ttl",
   "--group-match",
   "--filter",
   "--direction",
@@ -326,6 +328,11 @@ const VALUED = new Set([
   "--taxonomy-source",
   "--updated-since",
   "--count",
+  // audiences (AJ-22, AJ-31)
+  "--param",
+  "--template",
+  "--vertical",
+  "--emit",
 ]);
 
 export interface Args {

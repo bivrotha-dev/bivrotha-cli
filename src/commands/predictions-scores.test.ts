@@ -92,3 +92,52 @@ describe("profiles changes settings", () => {
     expect((await bv(["profiles", "changes", "settings", "set"], f)).code).toBe(EXIT.USAGE);
   });
 });
+
+describe("predictions scores <name> and history (AJ-65)", () => {
+  it("lists a model's scores with the filters as query parameters", async () => {
+    const { f, calls } = fakeFetch({ "GET /api/v1/predictions/churn/scores": { items: [], total: 0, nextCursor: null } });
+    const r = await bv(["predictions", "scores", "churn", "--limit", "50", "--sort", "score", "--min-score", "0.5", "--min-percentile", "70"], f);
+    expect(r.code).toBe(EXIT.OK);
+    const q = new URL(calls[0]?.url ?? "").searchParams;
+    expect(["limit", "sort", "minScore", "minPercentile"].map((k) => q.get(k))).toEqual(["50", "score", "0.5", "70"]);
+    expect((await bv(["predictions", "scores", "churn", "--sort", "nope"], f)).code).toBe(EXIT.USAGE);
+  });
+  it("--all follows nextCursor to the end", async () => {
+    let n = 0;
+    const calls: string[] = [];
+    const f = (async (url: string) => {
+      calls.push(url);
+      const body = n++ === 0 ? { items: [{ subject: "a" }], total: 2, nextCursor: "c1" } : { items: [{ subject: "b" }], total: 2, nextCursor: null };
+      return { ok: true, status: 200, headers: { get: () => "application/json" }, text: async () => JSON.stringify(body) };
+    }) as unknown as typeof fetch;
+    expect((await bv(["predictions", "scores", "churn", "--all"], f)).code).toBe(EXIT.OK);
+    expect(calls).toHaveLength(2);
+    expect(new URL(calls[1] ?? "").searchParams.get("cursor")).toBe("c1");
+  });
+  it("history needs a subject and bounds the limit", async () => {
+    const { f, calls } = fakeFetch({ "GET /api/v1/predictions/churn/scores/history": { items: [], total: 0, nextCursor: null } });
+    expect((await bv(["predictions", "history", "churn"], f)).code).toBe(EXIT.USAGE);
+    expect((await bv(["predictions", "history", "churn", "--subject", "u1", "--limit", "401"], f)).code).toBe(EXIT.USAGE);
+    expect(calls).toHaveLength(0);
+    expect((await bv(["predictions", "history", "churn", "--subject", "u1", "--limit", "5"], f)).code).toBe(EXIT.OK);
+    const q = new URL(calls[0]?.url ?? "").searchParams;
+    expect([q.get("subject"), q.get("limit")]).toEqual(["u1", "5"]);
+  });
+});
+
+describe("profiles changes settings --model (AJ-65)", () => {
+  it("keeps the other models' rules, sets one and clears one", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/profiles/changes/settings": { models: { buy: { scoreDelta: 0.2 } } },
+      "PUT /api/v1/profiles/changes/settings": { models: {} },
+    });
+    const set = (...x: string[]) => bv(["profiles", "changes", "settings", "set", ...x], f);
+    expect((await set("--model", "churn", "--model-bands", "0.3,0.7")).code).toBe(EXIT.OK);
+    expect(calls.at(-1)?.body).toEqual({ models: { buy: { scoreDelta: 0.2 }, churn: { bands: [0.3, 0.7] } } });
+    expect((await set("--model", "buy", "--model-clear")).code).toBe(EXIT.OK);
+    expect(calls.at(-1)?.body).toEqual({ models: {} });
+    for (const bad of [["--model", "churn"], ["--model", "churn", "--model-bands", "0.7,0.3"], ["--model-bands", "0.3"], ["--model", "churn", "--model-delta", "0"]])
+      expect((await set(...bad)).code).toBe(EXIT.USAGE);
+  });
+});
+

@@ -216,6 +216,8 @@ export async function runResource(
           body[field] = q[field];
           delete q[field];
         }
+      for (const [flag, field] of Object.entries(r.actionSwitches?.[verb] ?? {}))
+        if (has(a, flag)) body[field] = true;
       return c.mgmt(m, [r.path, idPath(id), sub].filter(Boolean).join("/"), { query: q, body });
     }
     if (r.key === "path")
@@ -224,9 +226,7 @@ export async function runResource(
   }
   if (!(r.verbs as string[]).includes(verb)) {
     const all = [
-      ...r.verbs,
-      ...Object.keys(r.actions ?? {}),
-      ...Object.keys(r.custom ?? {}),
+      ...new Set([...r.verbs, ...Object.keys(r.actions ?? {}), ...Object.keys(r.custom ?? {})]),
     ].join(", ");
     const why = r.why?.[verb as Verb];
     throw usage(

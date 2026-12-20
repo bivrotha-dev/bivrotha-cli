@@ -30,6 +30,7 @@ export const COMMAND_SINCE: Record<string, string> = {
   "aspect-domains": "unreleased",
   aspects: "0.4.0",
   audience: "0.2.0",
+  "audience history": "unreleased",
   "audience members": "0.2.0",
   "audience-catalog": "0.2.0",
   "audience-destinations": "0.4.0",

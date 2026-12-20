@@ -37,6 +37,8 @@ import { command as feedbackCommand } from "./feedback.ts";
 import { command as flagsCommand } from "./flags.ts";
 import { command as generateCommand } from "./generate.ts";
 import { command as groupProposalsCommand } from "./group-proposals.ts";
+import { command as groupSubjectCommand } from "./group-subject.ts";
+import { command as groupTokenCommand } from "./group-token.ts";
 import { command as historyCommand } from "./history.ts";
 import { command as identityKindsCommand } from "./identity-kinds.ts";
 import { command as identityMergesCommand } from "./identity-merges.ts";
@@ -120,6 +122,8 @@ export const COMMAND_LIST: Command[] = [
   flagsCommand,
   generateCommand,
   groupProposalsCommand,
+  groupSubjectCommand,
+  groupTokenCommand,
   historyCommand,
   identityKindsCommand,
   identityMergesCommand,

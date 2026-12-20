@@ -39,9 +39,16 @@ export const schema = {
   items: {
     type: "object",
     required: ["name"],
+    if: { required: ["unit"], properties: { unit: { const: "group" } } },
+    then: { properties: { groupId: false } },
     properties: {
       name: {
         $ref: "#/$defs/name",
+      },
+      description: {
+        type: "string",
+        maxLength: 500,
+        description: "AJ-21: what the audience is for, shown in the audience list.",
       },
       definition: {
         $ref: "#/$defs/json",
@@ -61,6 +68,13 @@ export const schema = {
         type: "string",
         pattern: "^[a-z][a-z0-9_]{0,31}$",
         description: "The kind of group; required when unit is group.",
+      },
+      groupId: {
+        type: "string",
+        minLength: 1,
+        maxLength: 256,
+        description:
+          "MK-7: the group that owns the audience (unit person only): its rules read that group's events and relationship traits, never data about the whole org.",
       },
       activationRole: {
         type: "string",

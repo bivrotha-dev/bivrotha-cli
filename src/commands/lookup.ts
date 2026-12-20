@@ -554,6 +554,9 @@ export async function audienceMembers(e: Env): Promise<unknown> {
   const id = need(e.args, 2, "bivrotha audience members <audienceId> [--subject s]");
   const c = client(e.ctx(), e.fetch);
   const subject = str(e.args, "--subject");
+  // AJ-20: --explain asks why: each rule with the person's own value (also for a non-member)
+  if (subject && has(e.args, "--explain"))
+    return c.mgmt("GET", `audiences/${enc(id)}/members/${enc(subject)}`, { query: { explain: "1" } });
   if (subject) return c.edge("GET", `v1/segments/${enc(id)}/membership/${enc(subject)}`);
   return c.mgmt("GET", `audiences/${enc(id)}/members`, {
     query: {
@@ -686,6 +689,22 @@ function filterOf(v: string): Record<string, unknown> {
   if (op === "exists") return { dim, op };
   const value = op === "in" ? raw.split(",") : op === "gt" || op === "lt" ? Number(raw) : raw;
   return { dim, op, value };
+}
+
+/**
+ * `audience history <id> [--from YYYY-MM-DD --to YYYY-MM-DD | --days n]`: the daily size history
+ * (up to 800 days) of one audience (AJ-24).
+ */
+export async function audienceHistory(e: Env): Promise<unknown> {
+  const id = need(e.args, 2, "bivrotha audience history <audienceId> [--from d --to d | --days n]");
+  const from = str(e.args, "--from");
+  const to = str(e.args, "--to");
+  const days = str(e.args, "--days");
+  if ((from || to) && days) throw usage("--days does not go with --from and --to");
+  const out = (await client(e.ctx(), e.fetch).mgmt("GET", `audiences/${enc(id)}`, {
+    query: { from, to, historyDays: days },
+  })) as { history?: unknown };
+  return out.history ?? [];
 }
 
 /** The scope flags every `query` subcommand takes: `--property id[,id]` (repeatable), `--group id`, `--audience id`, `--filter`. */
@@ -931,5 +950,6 @@ export const command: Command[] = [
     run: preferences,
   },
   { names: ["audience", "audiences"], when: (a) => a.pos[1] === "members", run: audienceMembers },
+  { names: ["audience", "audiences"], when: (a) => a.pos[1] === "history", run: audienceHistory },
   { names: ["query"], run: query },
 ];

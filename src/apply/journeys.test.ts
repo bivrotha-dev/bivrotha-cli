@@ -72,6 +72,25 @@ describe("journeys config kind (AJ-32, AJ-33)", () => {
     expect(camelDefinition(camel)).toEqual(camel);
   });
 
+  it("renames the entries of a cap list and keeps destination names (AJ-52, AJ-46)", () => {
+    const snakeDef = {
+      frequency_cap: [
+        { max: 1, per_secs: 60, channel: "sms" },
+        { max: 2, per_secs: 90, category: "promo" },
+      ],
+      quiet_hours: { start_hour: 21, end_hour: 8, fallback_tz: "UTC" },
+      steps: { m: { type: "send", on_fail: "x", destination_channels: { push_d: "push" } } },
+    };
+    expect(camelDefinition(snakeDef)).toEqual({
+      frequencyCap: [
+        { max: 1, perSecs: 60, channel: "sms" },
+        { max: 2, perSecs: 90, category: "promo" },
+      ],
+      quietHours: { startHour: 21, endHour: 8, fallbackTz: "UTC" },
+      steps: { m: { type: "send", onFail: "x", destinationChannels: { push_d: "push" } } },
+    });
+  });
+
   it("an explicit snake_case key wins over its camelCase twin, as on the server", () => {
     expect(camelDefinition({ reentry_secs: 5, reentrySecs: 9 })).toEqual({ reentrySecs: 5 });
   });

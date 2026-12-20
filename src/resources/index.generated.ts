@@ -55,6 +55,7 @@ import { resource as customAspectsResource } from "./custom-aspects.ts";
 import { resource as aspectCollisionsResource } from "./aspect-collisions.ts";
 import { resource as labelsResource } from "./labels.ts";
 import { resource as billingIdentityResource } from "./billing-identity.ts";
+import { resource as groupTokenPolicyResource } from "./group-token-policy.ts";
 import { resource as invoicesResource } from "./invoices.ts";
 import { resource as slaResource } from "./sla.ts";
 import { resource as slaClaimsResource } from "./sla-claims.ts";
@@ -142,6 +143,7 @@ export const RESOURCES: Resource[] = [
   aspectCollisionsResource,
   labelsResource,
   billingIdentityResource,
+  groupTokenPolicyResource,
   invoicesResource,
   slaResource,
   slaClaimsResource,
