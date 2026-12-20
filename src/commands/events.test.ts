@@ -156,6 +156,12 @@ describe("events refund body (EV-105, EV-106)", () => {
       refundId: "r-1",
       reason: "",
     });
+    expect(refundBody(parseArgs(["events", "refund", "e1", "--method", "store_credit"]))).toEqual({
+      eventId: "e1",
+      method: "store_credit",
+      reason: "",
+    });
+    expect(() => refundBody(parseArgs(["events", "refund", "e1", "--method", "cheque"]))).toThrow();
     expect(() => refundBody(parseArgs(["events", "refund"]))).toThrow();
     expect(() => refundBody(parseArgs(["events", "refund", "e1", "--order-id", "o1"]))).toThrow();
   });

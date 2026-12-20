@@ -56,6 +56,7 @@ export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)
           refundedPurchases: doc.refundedPurchases ?? "count",
           revenueRefundsBy: doc.revenueRefundsBy ?? "purchase",
           returnEffects: doc.returnEffects ?? {},
+          revenueRules: doc.revenueRules ?? { giftCards: "deferred" },
         },
   body: (d) => view(d),
   view: (d) => ({ ...d, ...view(d) }),
@@ -298,6 +299,13 @@ export const schema = {
             "other",
           ].map((r) => [r, returnEffect]),
         ),
+      },
+      revenueRules: {
+        type: "object",
+        additionalProperties: false,
+        description:
+          "How the revenue report treats what is not an ordinary sale (MK-116). giftCards: deferred (default) leaves the sale of a gift card out of revenue and counts what is spent on purchases; at_sale counts the sale and not the spend. Read from the stored events, so a change moves past totals.",
+        properties: { giftCards: { enum: ["deferred", "at_sale"], default: "deferred" } },
       },
       neverSample: {
         type: ["array", "null"],

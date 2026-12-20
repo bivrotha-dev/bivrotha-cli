@@ -545,6 +545,8 @@ export const eventPolicyView = (d: Record<string, unknown>) => ({
   revenueRefundsBy: d.revenueRefundsBy ?? "purchase",
   // MK-50: {} = the built-in table of what each return reason undoes
   returnEffects: d.returnEffects ?? {},
+  // MK-116: how the revenue report treats the sale of a gift card
+  revenueRules: d.revenueRules ?? { giftCards: "deferred" },
 });
 
 /** Schema settings with the API's defaults; purposes are stored lower case without PURPOSE_. */
