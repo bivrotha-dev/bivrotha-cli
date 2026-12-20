@@ -96,6 +96,40 @@ describe("aspects usage", () => {
   });
 });
 
+describe("aspects domain override (MK-100)", () => {
+  it("puts purposes and personalization, and clear deletes", async () => {
+    const { f, calls } = fakeFetch({
+      "PUT /api/v1/aspects/domains/risk_fraud/override": [200, { domain: "risk_fraud" }],
+      "DELETE /api/v1/aspects/domains/risk_fraud/override": [200, {}],
+    });
+    expect(
+      await bv(
+        [
+          "aspects",
+          "domain",
+          "override",
+          "risk_fraud",
+          "--purposes",
+          "security,analytics",
+          "--personalization",
+          "--json",
+        ],
+        f,
+      ),
+    ).toBe(EXIT.OK);
+    expect(calls[0]?.body).toEqual({ purposes: ["security", "analytics"], personalization: true });
+    expect(await bv(["aspects", "domain", "override", "clear", "risk_fraud", "--json"], f)).toBe(
+      EXIT.OK,
+    );
+    expect(calls[1]?.url).toContain("/aspects/domains/risk_fraud/override");
+  });
+  it("needs something to set", async () => {
+    const { f, calls } = fakeFetch({});
+    expect(await bv(["aspects", "domain", "override", "risk_fraud"], f)).not.toBe(EXIT.OK);
+    expect(calls).toEqual([]);
+  });
+});
+
 describe("aspects", () => {
   it("list sends search/domain/sensitivity/sort", async () => {
     const { f, calls } = fakeFetch({
