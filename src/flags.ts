@@ -55,7 +55,21 @@ function flagLine(f: Row): string {
   const type = String(f.type ?? "string");
   const share = `${String(f.rolloutPct)}%`;
   const purpose = String(f.purpose ?? "personalization");
-  return `${String(f.key)}\t${state}\t${purpose}\t${type}\t${rules} rules\t${share}\t${guard}\t${variants}`;
+  const layers = layerLines(f).length ? `\t${layerLines(f).join("; ")}` : "";
+  return `${String(f.key)}\t${state}\t${purpose}\t${type}\t${rules} rules\t${share}\t${guard}\t${variants}${layers}`;
+}
+
+/** AJ-74: what a flag requires and which exclusion range it owns, one line each; empty for neither. */
+export function layerLines(f: Row): string[] {
+  const pre = Array.isArray(f.prerequisites) ? (f.prerequisites as Row[]) : [];
+  const lines = pre.map((p) => `requires ${String(p.flag)} = ${String(p.variant)}`);
+  if (f.exclusionGroup)
+    lines.push(
+      `exclusion group ${String(f.exclusionGroup)}: ${String(f.exclusionShare)}% (range ${String(
+        f.exclusionLo,
+      )} to ${String(f.exclusionHi)})`,
+    );
+  return lines;
 }
 
 function resultText(r: Row): string {
@@ -81,6 +95,15 @@ function resultText(r: Row): string {
       (g) =>
         `guardrail ${String(g.event)} in ${String(g.variant)}: ${pct(g.change)}${g.breached ? " BREACHED" : ""}`,
     ),
+    ...((r.overlaps as Row[] | undefined) ?? []).map((o) => {
+      const x = o.interaction as Row | undefined;
+      const lift = (k: string) => pct((x?.[k] as Row | undefined)?.lift);
+      return (
+        `overlap ${String(o.name)} (flag ${String(o.flagKey)}): ${String(o.sharedSubjects)} shared, ${String(o.sharedPct)}%` +
+        `${o.sameExclusionGroup ? ", same exclusion group" : ""}` +
+        `${x ? `, lift ${lift("inOtherControl")} in its control vs ${lift("inOtherTreated")} in its treated arms${typeof x.pValue === "number" ? `, p ${x.pValue.toFixed(4)}` : ""}${x.significant ? " INTERACTS" : ""}` : ""}`
+      );
+    }),
   ];
   return `${lines.join("\n")}\n`;
 }
@@ -113,6 +136,7 @@ export async function runFlags(
     if (sub === "get") {
       const key = need(pos[0], "bivrotha flags get <key> --property <id>");
       const id = enc(need(prop, "bivrotha flags get <key> --property <id>"));
+      // the flag as the API returns it: prerequisites, exclusionGroup, exclusionShare and the range
       print(await call(a, "GET", `flags/${enc(key)}?propertyId=${id}`));
       return 0;
     }
