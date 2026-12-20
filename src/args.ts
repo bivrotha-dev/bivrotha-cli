@@ -315,6 +315,8 @@ const VALUED = new Set([
   "--items",
   "--sessions",
   "--simulate",
+  // aspects map set (PF-52)
+  "--aspect",
 ]);
 
 export interface Args {

@@ -5774,6 +5774,60 @@
         }
       }
     },
+    "aspectMappings": {
+      "type": "array",
+      "description": "Which standard aspect each field of your events is (PF-52), so you keep your own field names: the engine reads the field at sourcePath of the event `event` (or of every event, `*`) as the aspect, turns its values through valueMap and converts numbers from unit. An aspect the event sends itself wins. Removing an item stops the mapping; values already on profiles stay. `bivrotha aspects suggest` proposes aspects for your fields.",
+      "items": {
+        "type": "object",
+        "required": [
+          "event",
+          "sourcePath",
+          "aspect"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "event": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "An event name, or *."
+          },
+          "sourcePath": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^(/[^/]+)+$",
+            "description": "JSON pointer of the field in the event's attributes, like /shipMode."
+          },
+          "aspect": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "An aspect key."
+          },
+          "valueMap": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "maxProperties": 500,
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": "Your value -> the aspect's enum value (enum and multi_enum aspects only)."
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 40,
+            "description": "The unit of your numbers (inch, lb, currency_minor, percent, ...)."
+          }
+        }
+      }
+    },
     "milestones": {
       "type": "object",
       "description": "Milestones (MK-18): the first-time events of the org in stage order. The list replaces the saved one.",
