@@ -143,6 +143,10 @@ const VALUED = new Set([
   "--trace-id",
   "--receipt",
   "--catalog",
+  // MK-73: catalogs availability --id <item> [--stock n] [--external-id x]
+  "--id",
+  "--stock",
+  "--external-id",
   "--preset",
   "--check",
   "--call",

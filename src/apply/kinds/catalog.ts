@@ -43,6 +43,14 @@ const body = (d: Item) => ({
   // RC-21, RC-23: left out keeps the stored value
   ...(d.soldRetentionDays === undefined ? {} : { soldRetentionDays: d.soldRetentionDays }),
   ...(d.stockFromEvents === undefined ? {} : { stockFromEvents: d.stockFromEvents }),
+  // MK-73, MK-76: left out keeps the stored value
+  ...(d.soldOnPurchase === undefined ? {} : { soldOnPurchase: d.soldOnPurchase }),
+  ...(d.soldEvents === undefined ? {} : { soldEvents: d.soldEvents }),
+  ...(d.retainUnavailableDays === undefined
+    ? {}
+    : { retainUnavailableDays: d.retainUnavailableDays }),
+  ...(d.externalSignalWeight === undefined ? {} : { externalSignalWeight: d.externalSignalWeight }),
+  ...(d.externalSaveWeight === undefined ? {} : { externalSaveWeight: d.externalSaveWeight }),
   // MK-39: left out keeps the stored value (default auto)
   ...(d.pairLevel === undefined ? {} : { pairLevel: d.pairLevel }),
   // MK-39: the key of an item without a productKey; left out keeps the stored value
@@ -74,6 +82,11 @@ export const kind = {
     "sellScore",
     "soldRetentionDays",
     "stockFromEvents",
+    "soldOnPurchase",
+    "soldEvents",
+    "retainUnavailableDays",
+    "externalSignalWeight",
+    "externalSaveWeight",
     "pairLevel",
     "groupFallback",
     "replaceMaxDeleteShare",
@@ -191,6 +204,38 @@ export const schema = {
         type: "boolean",
         description:
           "Default false. When true, a server-authenticated purchase, order_completed or inventory_sold event lowers the stock of the items it names; an item at stock 0 becomes sold.",
+      },
+      soldOnPurchase: {
+        type: "boolean",
+        description:
+          "MK-73, default false. When true, a live event named in soldEvents sent with server credentials and effects all (never a browser's, an import's, a test or a duplicate) lowers the stock of the items it names when it is accepted; an item at stock 0 (none set counts as one unit) becomes sold and leaves every recommend answer from the next call.",
+      },
+      soldEvents: {
+        type: "array",
+        minItems: 1,
+        maxItems: 20,
+        items: { type: "string", minLength: 1, maxLength: 128 },
+        description: "MK-73: the event names that count as a sale for soldOnPurchase. Default [\"purchase\"].",
+      },
+      retainUnavailableDays: {
+        type: "integer",
+        minimum: 0,
+        maximum: 365,
+        description:
+          "MK-73: days a row a replace, replace feed run or warehouse delete would delete stays as an unavailable item (never recommended, still an anchor of similar) before the catalog job deletes it. Default 90; 0 deletes at once.",
+      },
+      externalSignalWeight: {
+        type: "number",
+        minimum: 0,
+        maximum: 5,
+        description:
+          "MK-76: how much views and saves reported by another system (PUT /catalogs/items/signals) count in popular and trending. Default 0.25; 0 leaves ranking as if none were reported.",
+      },
+      externalSaveWeight: {
+        type: "number",
+        minimum: 0,
+        maximum: 100,
+        description: "MK-76: how many views one reported save is worth in popular. Default 3.",
       },
       pairLevel: {
         type: "string",

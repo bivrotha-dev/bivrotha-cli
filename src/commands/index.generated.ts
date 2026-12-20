@@ -21,6 +21,7 @@ import { command as authCommand } from "./auth.ts";
 import { command as billingLimitsCommand } from "./billing-limits.ts";
 import { command as billingUsageCommand } from "./billing-usage.ts";
 import { command as billingCommand } from "./billing.ts";
+import { command as catalogAvailabilityCommand } from "./catalog-availability.ts";
 import { command as catalogMaturityCommand } from "./catalog-maturity.ts";
 import { command as catalogOffersCommand } from "./catalog-offers.ts";
 import { command as catalogOwnersCommand } from "./catalog-owners.ts";
@@ -153,6 +154,7 @@ export const COMMAND_LIST: Command[] = [
   billingLimitsCommand,
   billingUsageCommand,
   billingCommand,
+  catalogAvailabilityCommand,
   catalogMaturityCommand,
   catalogOffersCommand,
   catalogOwnersCommand,
