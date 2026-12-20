@@ -80,6 +80,49 @@ export const schema = {
         pattern: "^[a-z][a-z0-9_]{0,31}$",
         description: "The kind of group; required when unit is group.",
       },
+      label: {
+        type: "object",
+        description:
+          "What the model predicts: positive when the person does any of `any_of` within horizon_days, or none of them with `absent`. Each clause is an event name (`*` is any event) and `where` conditions on its attributes, like an audience event rule (up to 10 clauses and 10 conditions each). Replaces label_event, label_absent and label_where.",
+        required: ["any_of"],
+        properties: {
+          any_of: {
+            type: "array",
+            minItems: 1,
+            maxItems: 10,
+            items: {
+              type: "object",
+              required: ["event"],
+              properties: {
+                event: { type: "string", minLength: 1, maxLength: 128 },
+                where: {
+                  type: "array",
+                  maxItems: 10,
+                  items: {
+                    type: "object",
+                    required: ["path", "op"],
+                    properties: {
+                      path: { type: "string" },
+                      op: { type: "string" },
+                      value: {},
+                    },
+                  },
+                },
+              },
+            },
+          },
+          absent: { type: "boolean" },
+        },
+      },
+      population: {
+        type: "object",
+        description:
+          "The audience the model trains and scores on: {audience_id}, or {definition} (saved as the audience prediction.<name>.population). Training uses who was in it at the cut-off, scoring who is in it now. Omit for everyone with events.",
+        properties: {
+          audience_id: { type: "string", format: "uuid" },
+          definition: { type: "object" },
+        },
+      },
     },
   },
 };
