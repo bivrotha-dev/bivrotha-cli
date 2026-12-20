@@ -43,13 +43,15 @@ const holdoutStats = async (c: Client, a: Args) => {
 const SET_USAGE = "bivrotha journey-settings set-holdout <pct 1-50> [--category a,b] | off";
 const setHoldout = (c: Client, a: Args) => {
   const v = need(a, 2, SET_USAGE);
+  const orgId = c.ctx.org;
+  if (!orgId) throw usage("set-holdout needs --org <org id> (or a configured org)");
   if (v === "off")
-    return c.mgmt("PUT", "journeys/settings", { body: { orgId: c.ctx.org, globalHoldout: null } });
+    return c.mgmt("PUT", "journeys/settings", { body: { orgId, globalHoldout: null } });
   if (!/^\d+$/.test(v) || Number(v) < 1 || Number(v) > 50) throw usage(SET_USAGE);
   const cats = str(a, "--category");
   return c.mgmt("PUT", "journeys/settings", {
     body: {
-      orgId: c.ctx.org,
+      orgId,
       globalHoldout: {
         pct: Number(v),
         ...(cats ? { categories: cats.split(",").filter(Boolean) } : {}),
