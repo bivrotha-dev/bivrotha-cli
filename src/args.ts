@@ -413,6 +413,10 @@ for (const f of ["--max-tokens", "--topics"]) VALUED.add(f);
 VALUED.add("--party");
 // risk flag keys (MK-102): --inert true|false
 VALUED.add("--inert");
+// aspects (PF-P29, PF-P31): the flags `aspects` reads as a value; --held, --all, --patch and the
+// other switches of that command stay bare
+for (const f of ["--min-profiles", "--cardinality", "--values", "--subject-kind", "--fed-by"])
+  VALUED.add(f);
 // funnel, retention, paths and active-people options (AJ-87, AJ-88, AJ-94, AJ-100)
 // and query attribution (MK-53, AJ-98): the model, its window, the touch types, the conversion's conditions and value
 for (const f of [
