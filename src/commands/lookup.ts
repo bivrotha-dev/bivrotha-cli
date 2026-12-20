@@ -745,7 +745,7 @@ export function instant(v: string | undefined, fallback: number, now = Date.now(
 }
 
 const QUERY_USAGE =
-  "bivrotha query series|funnel|retention|paths|active|breakdown|content|attribution|attribution-paths|events|attributes|explain|subscriptions|time-to-convert|json";
+  "bivrotha query series|funnel|retention|paths|active|breakdown|content|attribution|attribution-paths|events|attributes|explain|subscriptions|time-to-convert|search-gaps|json";
 const EXPLAIN_USAGE =
   "bivrotha query explain --report <id> [--from 7d --to now] [--compare-from 14d --compare-to 7d] [--dimensions country,utm_campaign] [--top 1..20]\n" +
   "bivrotha query explain --definition '{\"kind\":\"series\",\"params\":{\"event\":\"signup_completed\"}}' [same flags]\n" +
@@ -755,7 +755,11 @@ const SUBSCRIPTIONS_USAGE =
   "bivrotha query subscriptions [--by plan|channel] [--grain month|week] [--from 180d --to now] [--currency USD] [--property <id>]\n" +
   "  Subscription metrics from the subscription events: per currency, recurring revenue per period with its movements\n" +
   "  (new, reactivated, expansion, contraction, churned), trial conversion and paid churn per cohort.";
-const UNIT_USAGE = "--unit is subject, or group:<kind> such as group:store";
+const UNIT_USAGE = "--unit is subject, item, or group:<kind> such as group:store";
+const SEARCH_GAPS_USAGE =
+  "bivrotha query search-gaps [--threshold 0] [--by category,brand,size] [--k 10] [--limit 50] [--include-queries] [--from 30d --to now] [--property <id>]\n" +
+  "  Unmet demand: the searches that found at most --threshold results, by category, brand and size, each row about at\n" +
+  "  least --k distinct people (the rest are counted as suppressed). --include-queries lists the raw texts that many people typed.";
 const CATALOGUE_USAGE =
   "bivrotha query events [--from 30d --to now] [--property <id>[,<id>]] [--limit n]\n" +
   "bivrotha query attributes <event> [--from 30d --to now] [--property <id>[,<id>]] [--top 1..25]\n" +
@@ -827,7 +831,7 @@ function scopeFlags(a: Env["args"], countBys: string[] = ["person", "subject"]) 
 }
 
 function unitFlag(v: string): string {
-  if (!/^(subject|group:[a-z][a-z0-9_]{0,31})$/.test(v)) throw usage(UNIT_USAGE);
+  if (!/^(subject|item|group:[a-z][a-z0-9_]{0,31})$/.test(v)) throw usage(UNIT_USAGE);
   return v;
 }
 
@@ -905,7 +909,7 @@ export async function query(e: Env): Promise<unknown> {
     const steps = (str(a, "--steps") ?? a.pos.slice(2).join(",")).split(",").filter(Boolean);
     if (steps.length < 2 || steps.length > 10)
       throw usage(
-        "bivrotha query funnel step1,step2[,..10] [--window 86400] [--step-windows 3600,,600] [--order sequence|strict|any] [--exclude ev,..] [--match-on attr.key] [--interval day|week|month] [--count-by person|subject|session|group] [--by dim]",
+        "bivrotha query funnel step1,step2[,..10] [--window 86400] [--step-windows 3600,,600] [--order sequence|strict|any] [--exclude ev,..] [--match-on attr.key] [--interval day|week|month] [--count-by person|subject|session|group] [--by dim | --group-by group:<kind>] [--unit item [--key item_id,channel] [--price-bands 10,25,50]]",
       );
     return get("analytics/funnel", {
       steps: steps.join(","),
@@ -917,7 +921,9 @@ export async function query(e: Env): Promise<unknown> {
       exclude: str(a, "--exclude"),
       matchOn: str(a, "--match-on"),
       interval: str(a, "--interval"),
-      by: str(a, "--by"),
+      by: str(a, "--by") ?? str(a, "--group-by"),
+      key: str(a, "--key"),
+      priceBands: str(a, "--price-bands"),
     });
   }
   if (kind === "retention")
@@ -1025,14 +1031,35 @@ export async function query(e: Env): Promise<unknown> {
     const start = str(a, "--start") ?? a.pos[2];
     if (!start)
       throw usage(
-        "bivrotha query time-to-convert <start-event> [--goal <event>] [--window 86400] [--unit subject|group:<kind>]",
+        "bivrotha query time-to-convert <start-event> [--goal <event>] [--window 86400] [--unit subject|item|group:<kind>] [--key item_id] [--price-bands 10,25,50] [--cohort day|week|month] [--within 30,60,90] [--by dim]",
       );
     return get("analytics/time-to-convert", {
       start,
       goal: str(a, "--goal") ?? a.pos[3],
       windowSeconds: str(a, "--window"),
+      key: str(a, "--key"),
+      priceBands: str(a, "--price-bands"),
+      cohort: str(a, "--cohort"),
+      within: str(a, "--within"),
+      by: str(a, "--by"),
       from,
       to,
+    });
+  }
+  if (kind === "search-gaps") {
+    // MK-35: unmet demand, the searches that found few results
+    const by = str(a, "--by");
+    if (by !== undefined && !by.split(",").every((x) => ["category", "brand", "size"].includes(x)))
+      throw usage(SEARCH_GAPS_USAGE);
+    return ask("GET", "analytics/search-gaps", {
+      threshold: str(a, "--threshold"),
+      by,
+      k: str(a, "--k"),
+      limit: str(a, "--limit"),
+      includeQueries: has(a, "--include-queries") ? "true" : undefined,
+      from: str(a, "--from") ? from : undefined,
+      to: str(a, "--to") ? to : undefined,
+      propertyId: scope.propertyId,
     });
   }
   if (kind === "explain") {
