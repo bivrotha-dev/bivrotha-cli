@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { requestWriteApproval } from "./apply/client.ts";
 import { parseArgs } from "./args.ts";
@@ -72,10 +72,13 @@ describe("approval request --kind --name", () => {
 // network/internal/edge/errors.go).
 describe("every fix.cli names a known command", () => {
   const read = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
-  const sources = [
-    read("app/src/server/http/problem.ts"),
-    read("network/internal/edge/errors.go"),
-  ].join("\n");
+  // The two registries are the monorepo's files: the public mirror carries the CLI alone.
+  const inMonorepo = existsSync(
+    new URL("../../../app/src/server/http/problem.ts", import.meta.url),
+  );
+  const sources = inMonorepo
+    ? [read("app/src/server/http/problem.ts"), read("network/internal/edge/errors.go")].join("\n")
+    : "";
   const found = [
     ...sources.matchAll(/(?:cli:|CLI:)\s*[`"]([^`"\n]*bivrotha [^`"\n]+)[`"]/g),
     ...sources.matchAll(/CLI: +`(bivrotha [^`\n]+)`/g),
@@ -84,7 +87,7 @@ describe("every fix.cli names a known command", () => {
   const known = (word: string) =>
     COMMAND_LIST.some((c) => c.names.includes(word)) || findResource(word) !== undefined;
 
-  it("finds the commands", () => {
+  it.skipIf(!inMonorepo)("finds the commands", () => {
     expect(found.length).toBeGreaterThanOrEqual(4);
   });
 

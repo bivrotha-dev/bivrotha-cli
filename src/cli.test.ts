@@ -288,7 +288,10 @@ describe("exit codes are one table everywhere (DX-8)", () => {
     expect(n.every((x) => x === EXIT.APPROVAL)).toBe(true);
   };
 
-  it("no docs page ties approval to a code other than 7", async () => {
+  // The docs pages are the monorepo's: the public mirror carries the CLI alone.
+  const hasDocs = existsSync("../../docs/config-as-code.md");
+
+  it.skipIf(!hasDocs)("no docs page ties approval to a code other than 7", async () => {
     const other = /exits?\s*\**[0-6]\**[^\n]{0,60}approval|exit [0-6]:[^\n]{0,40}approval/i;
     for (const t of [await page(), await page("ai-agents.md")]) expect(t).not.toMatch(other);
   });
@@ -305,7 +308,7 @@ describe("exit codes are one table everywhere (DX-8)", () => {
   });
 
   it("README and the config-as-code page have the table with every code, approval at 7", async () => {
-    for (const t of [readFileSync("README.md", "utf8"), await page()]) {
+    for (const t of [readFileSync("README.md", "utf8"), ...(hasDocs ? [await page()] : [])]) {
       for (const c of codes) expect(t, `code ${c}`).toMatch(new RegExp(`\\|\\s*${c}\\s*\\|`));
       onlySeven(t);
     }
