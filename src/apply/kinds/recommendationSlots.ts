@@ -27,6 +27,7 @@ export const kind = {
     "primaryGoal",
     "variants",
     "links",
+    "sponsored",
   ],
   // The API fills these defaults; without them a partial attribution or a goal with no match shows drift.
   view: (d) => ({
@@ -256,6 +257,24 @@ export const schema = {
         },
         description:
           "2 to 5 weighted strategies interleaved into one list; replaces strategy as the slot's default. A flag variant that maps to a strategy replaces the mix. A request's own strategy or mix wins (docs/recommendations.md, Blending strategies).",
+      },
+      sponsored: {
+        type: "object",
+        additionalProperties: false,
+        description:
+          "Where the sponsored candidates a recommend request sends are placed in this slot (RC-69). The request brings the candidates; the slot says where they go and how relevant they must be. An item placed is marked sponsored and must be labelled where you show it.",
+        properties: {
+          positions: {
+            type: "array",
+            minItems: 1,
+            maxItems: 10,
+            uniqueItems: true,
+            items: { type: "integer", minimum: 1 },
+            description: "1-based places in the answer, each at most the slot's limit.",
+          },
+          minRelevance: { type: "number", minimum: 0, maximum: 1, description: "Default 0.3." },
+          max: { type: "integer", minimum: 1, maximum: 10, description: "At most this many are placed (default: all positions)." },
+        },
       },
       links: {
         description:

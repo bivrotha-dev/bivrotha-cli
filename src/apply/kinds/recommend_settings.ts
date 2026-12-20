@@ -39,7 +39,7 @@ export const kind = {
   key: () => "default",
   label: () => "default",
   singleton: true,
-  compare: ["signalWeights", "sizeSystem", "halfLifeDays"],
+  compare: ["signalWeights", "sizeSystem", "halfLifeDays", "impressionMemory"],
   check(raw) {
     const w = tables(raw.signalWeights);
     for (const c of Object.keys(w))
@@ -58,6 +58,8 @@ export const kind = {
             `recommend_settings: signalWeights.${c}.${e} must be a number from 0 to 20`,
           );
       }
+    if (raw.impressionMemory !== undefined && typeof raw.impressionMemory !== "boolean")
+      throw new Error("recommend_settings: impressionMemory must be true or false");
     const h = raw.halfLifeDays;
     if (h !== undefined && !(typeof h === "number" && Number.isInteger(h) && h >= 1 && h <= 365))
       throw new Error("recommend_settings: halfLifeDays must be a whole number from 1 to 365");
@@ -68,6 +70,7 @@ export const kind = {
       defaults?: Weights;
       sizeSystem?: string | null;
       halfLifeDays?: number | null;
+      impressionMemory?: boolean;
     } | null;
     if (!j) return [];
     // Only what the org changed, plus whatever the file names: an entry at its default is the same
@@ -89,6 +92,7 @@ export const kind = {
         signalWeights: normalise(own),
         sizeSystem: j.sizeSystem ?? null,
         halfLifeDays: j.halfLifeDays ?? HALF_LIFE_DAYS,
+        impressionMemory: j.impressionMemory === true,
       },
     ];
   },
@@ -99,6 +103,7 @@ export const kind = {
     signalWeights: normalise(tables(d.signalWeights)),
     sizeSystem: d.sizeSystem ?? null,
     halfLifeDays: d.halfLifeDays ?? HALF_LIFE_DAYS,
+    impressionMemory: d.impressionMemory === true,
   }),
 } satisfies Adapter;
 
@@ -117,6 +122,7 @@ async function put(ctx: Ctx, d: Item, live: Item | undefined) {
     signalWeights,
     sizeSystem: d.sizeSystem ?? null,
     halfLifeDays: d.halfLifeDays ?? null,
+    impressionMemory: d.impressionMemory === true,
   });
 }
 
@@ -155,6 +161,11 @@ export const schema = {
       minimum: 1,
       maximum: 365,
       description: `Half-life of popularity and co-visit counts in days (default ${HALF_LIFE_DAYS}).`,
+    },
+    impressionMemory: {
+      type: "boolean",
+      description:
+        "Keep, per person and item, how often an item was shown and whether it was clicked, for 30 days, so a slot's rules.fatigue works (RC-68). Default false; turning it off deletes what was kept.",
     },
   },
   additionalProperties: false,

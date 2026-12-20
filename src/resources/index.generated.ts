@@ -54,6 +54,7 @@ import { resource as aspectsResource } from "./aspects.ts";
 import { resource as aspectDomainsResource } from "./aspect-domains.ts";
 import { resource as customAspectsResource } from "./custom-aspects.ts";
 import { resource as aspectCollisionsResource } from "./aspect-collisions.ts";
+import { resource as aspectMappingsResource } from "./aspect-mappings.ts";
 import { resource as labelsResource } from "./labels.ts";
 import { resource as billingIdentityResource } from "./billing-identity.ts";
 import { resource as groupTokenPolicyResource } from "./group-token-policy.ts";
@@ -73,6 +74,7 @@ import { resource as monitorsResource } from "./monitors.ts";
 import { resource as reportsResource } from "./reports.ts";
 import { resource as dashboardsResource } from "./dashboards.ts";
 import { resource as sharesResource } from "./shares.ts";
+import { resource as analyticsJobsResource } from "./analytics-jobs.ts";
 import { resource as usageResource } from "./usage.ts";
 import { resource as dataHealthResource } from "./data-health.ts";
 import { resource as identityKindsResource } from "./identity-kinds.ts";
@@ -89,6 +91,7 @@ import { resource as logDrainsResource } from "./log-drains.ts";
 import { resource as destinationFunctionPreviewResource } from "./destination-function-preview.ts";
 import { resource as functionDestinationsResource } from "./function-destinations.ts";
 import { resource as operatorAccessResource } from "./operator-access.ts";
+import { resource as collaborationsResource } from "./collaborations.ts";
 import { resource as propertyGroupsResource } from "./property-groups.ts";
 
 /** Every management resource, by `order` then file name. */
@@ -145,6 +148,7 @@ export const RESOURCES: Resource[] = [
   aspectDomainsResource,
   customAspectsResource,
   aspectCollisionsResource,
+  aspectMappingsResource,
   labelsResource,
   billingIdentityResource,
   groupTokenPolicyResource,
@@ -164,6 +168,7 @@ export const RESOURCES: Resource[] = [
   reportsResource,
   dashboardsResource,
   sharesResource,
+  analyticsJobsResource,
   usageResource,
   dataHealthResource,
   identityKindsResource,
@@ -180,5 +185,6 @@ export const RESOURCES: Resource[] = [
   destinationFunctionPreviewResource,
   functionDestinationsResource,
   operatorAccessResource,
+  collaborationsResource,
   propertyGroupsResource,
 ];
