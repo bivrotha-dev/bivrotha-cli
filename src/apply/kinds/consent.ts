@@ -208,6 +208,18 @@ export const schema = {
               description:
                 "Purposes a DNT signal removes where honorDnt is on. Left out: advertising, clean_room, research. security is refused.",
             },
+            purposeBasis: {
+              type: "object",
+              default: {},
+              propertyNames: {
+                enum: ["analytics", "personalization", "recommendations", "measurement"],
+              },
+              additionalProperties: {
+                enum: ["legitimate_interest", "contract"],
+              },
+              description:
+                "Purposes this region runs on legitimate_interest or contract instead of consent (CS-2): analytics, personalization, recommendations and measurement only. Left out: every purpose needs consent. An event for such a purpose is kept with no receipt unless the person denied it (the objection). advertising, research, clean_room and messaging are refused (422 basis_requires_consent). You, as controller, own the assessment.",
+            },
             verifyConsentRef: {
               type: "boolean",
               default: false,

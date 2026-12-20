@@ -261,6 +261,20 @@ const signalList = (v: unknown): string[] =>
       ].sort()
     : SIGNAL_REMOVES;
 
+/**
+ * A region row's lawful basis per purpose (CS-2) in the form the API answers: short purpose names,
+ * sorted, and no entry for consent (the default); `{}` when absent.
+ */
+const basisMap = (v: unknown): Record<string, string> =>
+  v && typeof v === "object" && !Array.isArray(v)
+    ? Object.fromEntries(
+        Object.entries(v as Record<string, unknown>)
+          .map(([k, b]) => [k.trim().toLowerCase().replace(/^purpose_/, ""), String(b)] as const)
+          .filter(([, b]) => b !== "consent")
+          .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+      )
+    : {};
+
 /** Consent region policy with the API's defaults filled in and a stable order, so YAML and live compare equal. */
 export function consentRegions(v: unknown): Record<string, unknown>[] {
   if (!Array.isArray(v)) return [];
@@ -275,6 +289,7 @@ export function consentRegions(v: unknown): Record<string, unknown>[] {
       honorDnt: r.honorDnt ?? false,
       gpcRemoves: signalList(r.gpcRemoves),
       dntRemoves: signalList(r.dntRemoves),
+      purposeBasis: basisMap(r.purposeBasis),
       verifyConsentRef: r.verifyConsentRef ?? false,
       maxAgeDays: r.maxAgeDays ?? null,
       ageOfConsent: r.ageOfConsent ?? null,
