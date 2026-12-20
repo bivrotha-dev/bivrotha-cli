@@ -11,11 +11,16 @@ bivrotha mappings put --event <name> --source-path </pointer> --value-map file.j
 bivrotha mappings bulk --event <name> --source-path </pointer> --file rules.json|yaml   [{match?, taxonomyNodeId, weight?}]
 bivrotha mappings coverage [--event name] [--source-path /p] [--limit n] [--values]
 bivrotha mappings interest-contexts [--set event=buy|sell|source|none|default,...]
+bivrotha mappings suggest --event <name> [--source-path /p] [--limit n] [--min-score 0.05..1]
+bivrotha mappings apply --event <name> --source-path </pointer> [--min-score 0.05..1]
   Maps an event field to taxonomy nodes. --match limits a rule to some values: equals:<v>, one_of:<a,b,c>
   (up to 200), prefix:<v> or contains:<v>; without it the rule applies to every value. Values are compared
   without case, spacing or punctuation. Rules are tried equals, one_of, prefix, contains, any: the first
   match wins, and a rule with the same match replaces the stored one. coverage lists, per field, the
-  values nothing matched yet with their counts. interest-contexts lists whose interest each event name builds
+  values nothing matched yet with their counts, and the share of events and of distinct values that reach
+  no node. suggest lists, for each unmatched value, up to three taxonomy nodes it looks like with a score;
+  apply writes the best suggestion at or above --min-score (default 0.5) of each value into the field's
+  value map and keeps the entries it has. interest-contexts lists whose interest each event name builds
   (MK-6); --set changes some of them ("default" takes the vocabulary's context back).`;
 
 const OPS: Record<string, string> = {
@@ -123,12 +128,35 @@ export async function mappings(e: Env): Promise<unknown> {
     if (!set) return c.mgmt("GET", "mappings/interest-contexts");
     return c.mgmt("PUT", "mappings/interest-contexts", { body: interestContextsBody(set) });
   }
-  throw usage("bivrotha mappings list|put|bulk|coverage|interest-contexts");
+  if (sub === "suggest") {
+    const eventName = str(a, "--event");
+    if (!eventName) throw usage("bivrotha mappings suggest --event <name> [--source-path /p]");
+    return c.mgmt("GET", "mappings/suggestions", {
+      query: {
+        event: eventName,
+        sourcePath: str(a, "--source-path"),
+        limit: str(a, "--limit"),
+        minScore: str(a, "--min-score"),
+      },
+    });
+  }
+  if (sub === "apply") {
+    const eventName = str(a, "--event");
+    const sourcePath = str(a, "--source-path");
+    if (!eventName || !sourcePath)
+      throw usage("bivrotha mappings apply --event <name> --source-path </pointer> [--min-score n]");
+    const m = str(a, "--min-score");
+    if (m !== undefined && !(Number(m) >= 0.05 && Number(m) <= 1)) throw usage("--min-score 0.05..1");
+    return c.mgmt("POST", "mappings/suggestions/apply", {
+      body: { eventName, sourcePath, ...(m !== undefined ? { minScore: Number(m) } : {}) },
+    });
+  }
+  throw usage("bivrotha mappings list|put|bulk|coverage|interest-contexts|suggest|apply");
 }
 
 export const command: Command = {
   names: ["mappings", "mapping"],
   run: mappings,
   help: { mappings: MAPPINGS_HELP },
-  complete: { mappings: ["list", "put", "bulk", "coverage", "interest-contexts"] },
+  complete: { mappings: ["list", "put", "bulk", "coverage", "interest-contexts", "suggest", "apply"] },
 };

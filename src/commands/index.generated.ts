@@ -4,6 +4,7 @@
 import type { Command } from "../command.ts";
 import { command as accountImportCommand } from "./account-import.ts";
 import { command as accountCommand } from "./account.ts";
+import { command as alertsCommand } from "./alerts.ts";
 import { command as analyticsMrrCommand } from "./analytics-mrr.ts";
 import { command as apiCommand } from "./api.ts";
 import { command as appClientsCommand } from "./appClients.ts";
@@ -18,6 +19,7 @@ import { command as configCommand } from "./config.ts";
 import { command as configfileCommand } from "./configfile.ts";
 import { command as conformanceCommand } from "./conformance.ts";
 import { command as connectorsBackfillCommand } from "./connectors-backfill.ts";
+import { command as connectorsDiagnosisCommand } from "./connectors-diagnosis.ts";
 import { command as deprecationsCommand } from "./deprecations.ts";
 import { command as destinationFlowCommand } from "./destination-flow.ts";
 import { command as destinationLogCommand } from "./destination-log.ts";
@@ -53,6 +55,7 @@ import { command as predictionsScoresCommand } from "./predictions-scores.ts";
 import { command as preferencesCommand } from "./preferences.ts";
 import { command as readinessCommand } from "./readiness.ts";
 import { command as recommendSearchCommand } from "./recommend-search.ts";
+import { command as restoreCommand } from "./restore.ts";
 import { command as rulesCommand } from "./rules.ts";
 import { command as sandboxCommand } from "./sandbox.ts";
 import { command as schemaOfCommand } from "./schema-of.ts";
@@ -75,6 +78,7 @@ import { command as webhooksCommand } from "./webhooks.ts";
 export const COMMAND_LIST: Command[] = [
   accountImportCommand,
   accountCommand,
+  alertsCommand,
   analyticsMrrCommand,
   apiCommand,
   appClientsCommand,
@@ -89,6 +93,7 @@ export const COMMAND_LIST: Command[] = [
   configfileCommand,
   conformanceCommand,
   connectorsBackfillCommand,
+  connectorsDiagnosisCommand,
   deprecationsCommand,
   destinationFlowCommand,
   destinationLogCommand,
@@ -124,6 +129,7 @@ export const COMMAND_LIST: Command[] = [
   preferencesCommand,
   readinessCommand,
   recommendSearchCommand,
+  restoreCommand,
   rulesCommand,
   sandboxCommand,
   schemaOfCommand,

@@ -10,12 +10,13 @@ import { fixFor } from "../rules.ts";
 import type { Env } from "./env.ts";
 import { excludeEvents } from "./events-exclude.ts";
 import { replaceEvent } from "./events-replace.ts";
+import { eventDeletions, restoreEvents } from "./restore.ts";
 import { heldAction, heldEvents } from "./events-held.ts";
 import { importPacer, importStatus } from "./events-import-status.ts";
 import { eventSensitiveTerms, sensitivityCheck } from "./events-sensitivity.ts";
 
 const EVENT_SUBS =
-  "send|id|tail|list|counts|get|held|replay|discard|import|import-status|delete|exclude|replace|refund|refunds|revenue|policy|quarantine|schema-settings|violations|traces|explain|record|sensitivity-check|sensitive-terms";
+  "send|id|tail|list|counts|get|held|replay|discard|import|import-status|delete|exclude|replace|deletions|restore|refund|refunds|revenue|policy|quarantine|schema-settings|violations|traces|explain|record|sensitivity-check|sensitive-terms";
 
 /** Today's budget use of `events policy usage` (EV-68): one row per event name, fullest first. */
 export function usageRows(policy: unknown): Record<string, unknown>[] {
@@ -246,6 +247,8 @@ export function deleteQuery(a: Args, property?: string): Record<string, string> 
     ["propertyId", str(a, "--property") ?? property],
     ["dryRun", has(a, "--dry-run") ? "1" : undefined],
     ["confirm", str(a, "--confirm")],
+    // OP-72: no 7-day undo copy
+    ["permanent", has(a, "--permanent") ? "1" : undefined],
   ];
   return Object.fromEntries(pairs.filter((p): p is [string, string] => !!p[1]));
 }
@@ -744,7 +747,7 @@ export async function events(e: Env): Promise<unknown> {
       throw usage(
         "bivrotha events delete --event-id <id> | --subject <s> | --from <iso> --to <iso> " +
           "[--name <event>] [--source <name>] [--property <id>] [--dry-run] [--confirm=<n>] " +
-          "[--approval=<id>]",
+          "[--approval=<id>] [--permanent]",
       );
     if (q.source && !q.subject && !(q.from && q.to))
       throw usage("bivrotha events delete --source <name> needs --from <iso> --to <iso> or --subject <s>");
@@ -763,6 +766,8 @@ export async function events(e: Env): Promise<unknown> {
   }
   if (sub === "exclude") return excludeEvents(e); // MK-104: PATCH /events
   if (sub === "replace") return replaceEvent(e); // EV-101: PUT /events/{eventId}
+  if (sub === "deletions") return eventDeletions(e); // OP-72: GET /events/deletions
+  if (sub === "restore") return restoreEvents(e); // OP-72: POST /events/restore
   if (sub === "refund") {
     const eventId = need(
       a,
