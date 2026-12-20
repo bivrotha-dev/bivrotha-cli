@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { str, usage } from "../args.ts";
+import { has, str, usage } from "../args.ts";
 import type { Resource } from "./_types.ts";
 
 const USE =
@@ -39,6 +39,52 @@ export const resource: Resource = {
   flagQuery: { "--catalog": "catalog", "--cursor": "cursor", "--limit": "limit", "--fields": "fields" },
   bulk: "items",
   custom: {
+    // list: RC-35 filters (--owner, --category, --brand, --available true|false, --taxonomy-source auto|manual|none,
+    // --updated-since, --search, --sort, --count only); they go as filter[...] and make the answer a filtered listing
+    list: async (c, a) => {
+      const { listAll, listQuery } = await import("../resources.ts");
+      const q: Record<string, string> = {};
+      for (const [flag, p] of Object.entries({
+        "--catalog": "catalog",
+        "--fields": "fields",
+        "--updated-since": "updatedSince",
+        "--count": "count",
+        "--owner": "filter[owner]",
+        "--category": "filter[category]",
+        "--brand": "filter[brand]",
+        "--available": "filter[available]",
+        "--taxonomy-source": "filter[taxonomySource]",
+      })) {
+        const v = str(a, flag);
+        if (v !== undefined) q[p] = v;
+      }
+      const query = { ...listQuery(a), ...q };
+      return has(a, "--all")
+        ? listAll(c, "catalogs/items", query, a)
+        : c.mgmt("GET", "catalogs/items", { query, list: true });
+    },
+    // delete <id>, or delete --filter owner=seller-12,available=false [--dry-run] (RC-37): the filter keys are
+    // owner, category, brand, available, taxonomySource, updatedBefore; --dry-run counts and deletes nothing
+    delete: async (c, a) => {
+      const catalog = str(a, "--catalog") ?? "default";
+      const f = str(a, "--filter");
+      if (!f) {
+        const id = a.pos[2];
+        if (!id) throw usage("bivrotha catalog-items delete <id> | --filter owner=seller-12 [--dry-run]");
+        return c.mgmt("DELETE", "catalogs/items", { body: { catalog, ids: [id] } });
+      }
+      const filter: Record<string, unknown> = {};
+      for (const kv of f.split(",")) {
+        const i = kv.indexOf("=");
+        if (i < 1) throw usage("--filter takes key=value pairs, comma separated: owner=seller-12");
+        const k = kv.slice(0, i).trim();
+        const v = kv.slice(i + 1);
+        filter[k] = k === "available" ? v === "true" : v;
+      }
+      return c.mgmt("DELETE", "catalogs/items", {
+        body: { catalog, filter, ...(has(a, "--dry-run") ? { dryRun: true } : {}) },
+      });
+    },
     // PATCH merges (null clears, never creates); the generic router only knows PUT, 1000 items a call
     patch: async (c, a) => {
       const items = await patches(a);
@@ -62,7 +108,9 @@ export const resource: Resource = {
     "--catalog <name> (default `default`); create/update upsert one item " +
     '(--data \'{"id":..,"title":..}\'); list pages with --cursor; ' +
     "--fields vector also returns each item's vector; create/update --file items.ndjson upserts a file of items (one JSON object per line, 1000 a call); " +
-    "replace --file items.json swaps the whole catalog (replace session: nothing is deleted until commit); " +
+    "replace --file items.json swaps the whole catalog (replace session: nothing is deleted until commit); replace --owner seller-9 swaps only that owner's items, --force accepts a replace that would delete more than the catalog's replaceMaxDeleteShare, --takeover aborts another open session; " +
+    "list filters: --owner --category --brand --available true|false --taxonomy-source auto|manual|none --updated-since <iso> --search <text> --sort id|updatedAt|createdAt (- descends) --count only; " +
+    "delete --filter owner=seller-12 [--dry-run] deletes every match and --dry-run only counts them; " +
     "status (active, reserved, sold, ended) and soldAt: a sold or ended item stays readable and works as a similar anchor until the catalog's soldRetentionDays pass, but is never recommended; a create/update without status puts it back to active, patch changes only the status; " +
     "create/update replace each item (omitted fields are cleared), patch changes only the fields you send (null clears, unknown ids come back in notFound); " +
     "bulk loads from a file url: `bivrotha catalog-imports`",

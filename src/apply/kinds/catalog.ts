@@ -17,6 +17,10 @@ const body = (d: Item) => ({
   // RC-21, RC-23: left out keeps the stored value
   ...(d.soldRetentionDays === undefined ? {} : { soldRetentionDays: d.soldRetentionDays }),
   ...(d.stockFromEvents === undefined ? {} : { stockFromEvents: d.stockFromEvents }),
+  // RC-38: left out keeps the stored value (default 0.5)
+  ...(d.replaceMaxDeleteShare === undefined
+    ? {}
+    : { replaceMaxDeleteShare: d.replaceMaxDeleteShare }),
 });
 
 export const kind = {
@@ -27,6 +31,7 @@ export const kind = {
     "sellScore",
     "soldRetentionDays",
     "stockFromEvents",
+    "replaceMaxDeleteShare",
   ],
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "catalogs")).map((r) => {
@@ -94,6 +99,13 @@ export const schema = {
         type: "boolean",
         description:
           "Default false. When true, a server-authenticated purchase, order_completed or inventory_sold event lowers the stock of the items it names; an item at stock 0 becomes sold.",
+      },
+      replaceMaxDeleteShare: {
+        type: "number",
+        minimum: 0,
+        maximum: 1,
+        description:
+          "Default 0.5. The share of a catalog of 20 items or more that a replace (session commit, single-request replace or feed run) may delete without force; a bigger one is refused with 409 replace_would_delete_too_much.",
       },
       sellScore: {
         type: "object",

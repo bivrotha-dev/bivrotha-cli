@@ -59,7 +59,7 @@ export const resource: Resource = {
     'create --data \'{"name":"ci","role":"developer","tokenDays":90,"tokenScopes":["keys:read"]}\' ' +
     "(any role but owner, built-in or custom:<name>; tokenDays also mints a first token); " +
     'update <id> --data \'{"role":"viewer"}\' narrows the role without recreating the account; ' +
-    "token <id> --name ci [--expires-days 90] [--scopes keys:read] [--read-only] (alias mint-token) " +
+    "token <id> --name ci [--expires-days 90] [--scopes keys:read | catalogs/shop:write] [--read-only] (alias mint-token; catalogs/<name>:write limits the token to one catalog) " +
     "mints an access token, printed once; tokens <id> lists them; revoke-token <id> <tokenId> " +
     "revokes one; delete <id> removes the account. Purpose and collaboration limits: " +
     '--data \'{"purposes":["analytics"],"collaborationId":"<id>"}\'',

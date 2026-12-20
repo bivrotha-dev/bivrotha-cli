@@ -315,6 +315,14 @@ const VALUED = new Set([
   "--items",
   "--sessions",
   "--simulate",
+  // catalog-items list filters (RC-35) and replace owner (RC-37)
+  "--owner",
+  "--category",
+  "--brand",
+  "--available",
+  "--taxonomy-source",
+  "--updated-since",
+  "--count",
 ]);
 
 export interface Args {
