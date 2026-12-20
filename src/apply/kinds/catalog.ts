@@ -1,4 +1,4 @@
-import { type Adapter, byName, enc, type Item, rowsOf } from "./_lib.ts";
+import { type Adapter, byName, type Ctx, enc, type Item, rowsOf } from "./_lib.ts";
 
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 120;
@@ -55,6 +55,16 @@ const body = (d: Item) => ({
   ...(d.derivedFrom === undefined ? {} : { derivedFrom: d.derivedFrom, groupBy: d.groupBy }),
 });
 
+/** RC-63: the stated map becomes the catalog's whole manual map; left out keeps the stored one. */
+const putComplements = async (ctx: Ctx, d: Item) => {
+  if (d.complements === undefined) return;
+  await ctx.call("PUT", "catalogs/complements", {
+    catalog: d.name,
+    map: d.complements,
+    mode: "replace",
+  });
+};
+
 export const kind = {
   key: byName,
   compare: [
@@ -69,9 +79,20 @@ export const kind = {
     "replaceMaxDeleteShare",
     "derivedFrom",
     "groupBy",
+    "complements",
   ],
   async list(ctx) {
-    return rowsOf(await ctx.call("GET", "catalogs")).map((r) => {
+    const rows = rowsOf(await ctx.call("GET", "catalogs"));
+    // RC-63: the manual complement map of each catalog (the learned pairs are not config)
+    const maps = await Promise.all(
+      rows.map(async (r) => {
+        const got = (await ctx.call("GET", `catalogs/complements?catalog=${enc(String(r.name))}`)) as {
+          map?: Record<string, string[]>;
+        } | null;
+        return got?.map ?? {};
+      }),
+    );
+    return rows.map((r, i) => {
       // the API adds a coverage count to the declared vector space: it is not config
       const { coverage: _, ...vector } = (r.vector ?? {}) as Record<string, unknown>;
       return {
@@ -79,6 +100,7 @@ export const kind = {
         name: String(r.name),
         vector: r.vector ? vector : undefined,
         vectors: spaces(r.vectors),
+        complements: maps[i],
         // the live setting also carries status, auc and examples, which are not configuration
         ...(r.sellScore === undefined ? {} : { sellScore: sellScore(r.sellScore) }),
       };
@@ -90,11 +112,15 @@ export const kind = {
     ...(d.vectors === undefined ? {} : { vectors: spaces(d.vectors) }),
   }),
   // PUT upserts by name.
-  create: async (ctx, d) => void (await ctx.call("PUT", "catalogs", body(d))),
+  create: async (ctx, d) => {
+    await ctx.call("PUT", "catalogs", body(d));
+    await putComplements(ctx, d);
+  },
   // PUT without `vector` keeps the declaration, so a vector removed from config is a DELETE of
   // the declaration and its vectors (the items stay); dropping it from config is the same as asking.
   update: async (ctx, d, live) => {
     await ctx.call("PUT", "catalogs", body(d));
+    await putComplements(ctx, d);
     if (!d.vector && live.vector) await ctx.call("DELETE", `catalogs/vectors?name=${enc(d.name)}`);
   },
   remove: async (ctx, l) => void (await ctx.call("DELETE", `catalogs?name=${enc(l.name)}`)),
@@ -192,6 +218,18 @@ export const schema = {
             items: { type: "number", minimum: 0 },
             description: "Ascending upper bounds of the price bands; null for none.",
           },
+        },
+      },
+      complements: {
+        type: "object",
+        maxProperties: 500,
+        description:
+          "RC-63: the categories that complete a look, as the manual map of PUT /catalogs/complements: a category path prefix (`Tops`, `Tops > Shirts`) to the 1-20 category path prefixes that go with it, best first. Matched without regard to case on whole ` > ` segments; the longest key wins. The strategy `complements` ranks the items of those categories. Replaces the whole manual map of the catalog; left out keeps the stored one. Learned pairs are not config.",
+        additionalProperties: {
+          type: "array",
+          minItems: 1,
+          maxItems: 20,
+          items: { type: "string", minLength: 1, maxLength: 512 },
         },
       },
       replaceMaxDeleteShare: {
