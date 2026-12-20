@@ -12,11 +12,12 @@ import { excludeEvents } from "./events-exclude.ts";
 import { heldAction, heldEvents } from "./events-held.ts";
 import { importPacer, importStatus } from "./events-import-status.ts";
 import { replaceEvent } from "./events-replace.ts";
+import { retractEvents } from "./events-retract.ts";
 import { eventSensitiveTerms, sensitivityCheck } from "./events-sensitivity.ts";
 import { eventDeletions, restoreEvents } from "./restore.ts";
 
 const EVENT_SUBS =
-  "send|id|tail|list|counts|get|held|replay|discard|import|import-status|delete|exclude|replace|deletions|restore|refund|refund-delete|refunds|revenue|policy|quarantine|schema-settings|violations|traces|explain|record|sensitivity-check|sensitive-terms";
+  "send|id|tail|list|counts|get|held|replay|discard|import|import-status|delete|exclude|replace|retract|deletions|restore|refund|refund-delete|refunds|revenue|policy|quarantine|schema-settings|violations|traces|explain|record|sensitivity-check|sensitive-terms";
 
 /** Today's budget use of `events policy usage` (EV-68): one row per event name, fullest first. */
 export function usageRows(policy: unknown): Record<string, unknown>[] {
@@ -570,7 +571,7 @@ export async function events(e: Env): Promise<unknown> {
     const name = need(
       a,
       2,
-      "bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--group-subject groupId] [--groups kind=id,kind=id] [--purpose p] [--event-id id] [--dedupe-key k] [--country US [--subdivision CA]] [--gpc] [--actor-kind k [--actor-id id] [--actor-on-behalf-of who]] [--seq n] [--role r] [--for-self true|false] [--recipient who] [--wearer id] [--non-interactive] [--dry-run] [--wait [--timeout-ms n]]",
+      "bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--group-subject groupId] [--groups kind=id,kind=id] [--purpose p] [--event-id id] [--dedupe-key k] [--country US [--subdivision CA]] [--gpc] [--actor-kind k [--actor-id id] [--actor-on-behalf-of who]] [--seq n] [--revision n] [--role r] [--for-self true|false] [--recipient who] [--wearer id] [--non-interactive] [--dry-run] [--wait [--timeout-ms n]]",
     );
     const ev = toEnvelope(
       {
@@ -590,6 +591,15 @@ export async function events(e: Env): Promise<unknown> {
         throw usage("--group-subject is the whole subject: leave out --subject and --group");
       (ev as Record<string, unknown>).subject = { groupId: groupSubject };
       delete (ev as Record<string, unknown>).groupId;
+    }
+    // MK-67: a corrected version of an event already sent under this --event-id; the highest revision wins
+    const revision = str(a, "--revision");
+    if (revision !== undefined) {
+      const n = Number(revision);
+      if (!/^\d+$/.test(revision) || n < 1 || n > 4294967295)
+        throw usage("--revision is a whole number from 1 to 4294967295");
+      if (!str(a, "--event-id")) throw usage("--revision needs --event-id (the event it revises)");
+      (ev as Record<string, unknown>).revision = n;
     }
     // EV-18: one fact, one event: a later event with the same key is a duplicate of the first
     const dedupeKey = str(a, "--dedupe-key");
@@ -864,6 +874,7 @@ export async function events(e: Env): Promise<unknown> {
     });
   }
   if (sub === "exclude") return excludeEvents(e); // MK-104: PATCH /events
+  if (sub === "retract") return retractEvents(e); // MK-68: DELETE /v1/events/{id} on the edge
   if (sub === "replace") return replaceEvent(e); // EV-101: PUT /events/{eventId}
   if (sub === "deletions") return eventDeletions(e); // OP-72: GET /events/deletions
   if (sub === "restore") return restoreEvents(e); // OP-72: POST /events/restore

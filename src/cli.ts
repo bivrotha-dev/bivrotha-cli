@@ -71,6 +71,7 @@ bivrotha events import <file.ndjson|.json> [--limit 100] [--purpose p] [--atomic
 bivrotha events import <file> --backfill [--from mixpanel|posthog|amplitude] [--account-ids]
 bivrotha events delete --event-id <id> | --subject <s> | --from <iso> --to <iso> [--name e] [--dry-run] [--approval=<id>]   a range is at most 31 days; it is counted first and sent with that count (--confirm=<n> to name it); --approval=<id> when the org requires a second approver (events.delete)
 bivrotha events exclude <eventId> --from popularity,reputation | --clear   keep a stored event out of aggregates (or --subject s [--since iso --until iso] for many)
+bivrotha events retract <eventId> [--replaced-by <eventId>] [--reason r] | --ids a,b,c   take events your property sent out of every report (needs the server secret); the id stays dead
 bivrotha events refund <eventId> [--amount 12.30] [--currency EUR] [--reason r]
 bivrotha events refunds [--event-id <id>]   status: applied, pending, rejected or expired
 bivrotha events revenue --from <iso> --to <iso> [--subject s]   gross, refunded and net per currency
