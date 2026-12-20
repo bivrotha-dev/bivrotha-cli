@@ -19,7 +19,7 @@ const subject = (a: Args, use: string) => {
 export const resource: Resource = {
   name: "standing-queries",
   aliases: ["saved-searches"],
-  path: "profiles/standing-queries",
+  path: "catalogs/standing-queries",
   verbs: [],
   key: "path",
   note:
@@ -35,16 +35,16 @@ export const resource: Resource = {
   },
   custom: {
     list: (c, a) =>
-      c.mgmt("GET", "profiles/standing-queries", {
+      c.mgmt("GET", "catalogs/standing-queries", {
         query: { subject: subject(a, USE_LIST), ...(str(a, "--id") ? { id: str(a, "--id") as string } : {}) },
       }),
     put: (c, a) =>
-      c.mgmt("PUT", "profiles/standing-queries", {
+      c.mgmt("PUT", "catalogs/standing-queries", {
         query: { subject: subject(a, USE_PUT), id: need(a, 2, USE_PUT) },
         body: readBody(a),
       }),
     rm: (c, a) =>
-      c.mgmt("DELETE", "profiles/standing-queries", {
+      c.mgmt("DELETE", "catalogs/standing-queries", {
         query: { subject: subject(a, USE_RM), id: need(a, 2, USE_RM) },
       }),
   },
