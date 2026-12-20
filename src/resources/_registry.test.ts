@@ -122,6 +122,7 @@ const RESOURCE_NAMES = [
   "legal-processing-record",
   "consent-timeline",
   "integrations",
+  "sender-domains",
 ];
 const KIND_NAMES = [
   "properties",
