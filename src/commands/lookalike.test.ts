@@ -284,6 +284,9 @@ describe("lookalike query", () => {
       outcomes: ["conversion", "categories"],
       explain: true,
     });
+    expect(
+      queryBody(parseArgs(["x", "--outcomes", "next_attributes,attribute:attributes.era"])),
+    ).toMatchObject({ outcomes: ["next_attributes", "attribute:attributes.era"] });
     expect(queryBody(parseArgs(["x", "--account-id", "u"]))).toEqual({
       subject: { accountId: "u" },
     });
