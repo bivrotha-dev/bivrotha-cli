@@ -10,11 +10,13 @@ bivrotha mappings put --event <name> --source-path </pointer> [--node <id>] [--m
 bivrotha mappings put --event <name> --source-path </pointer> --value-map file.json   {"source value": "node id", ...}
 bivrotha mappings bulk --event <name> --source-path </pointer> --file rules.json|yaml   [{match?, taxonomyNodeId, weight?}]
 bivrotha mappings coverage [--event name] [--source-path /p] [--limit n] [--values]
+bivrotha mappings interest-contexts [--set event=buy|sell|source|none|default,...]
   Maps an event field to taxonomy nodes. --match limits a rule to some values: equals:<v>, one_of:<a,b,c>
   (up to 200), prefix:<v> or contains:<v>; without it the rule applies to every value. Values are compared
   without case, spacing or punctuation. Rules are tried equals, one_of, prefix, contains, any: the first
   match wins, and a rule with the same match replaces the stored one. coverage lists, per field, the
-  values nothing matched yet with their counts.`;
+  values nothing matched yet with their counts. interest-contexts lists whose interest each event name builds
+  (MK-6); --set changes some of them ("default" takes the vocabulary's context back).`;
 
 const OPS: Record<string, string> = {
   equals: "equals",
@@ -69,6 +71,20 @@ export function putBody(e: Env): Record<string, unknown> {
   };
 }
 
+/** `a=sell,b=none,c=default` as the API's `interestContexts` (default is null: the vocabulary's own). */
+export function interestContextsBody(s: string): {
+  interestContexts: Record<string, string | null>;
+} {
+  const out: Record<string, string | null> = {};
+  for (const part of s.split(",").filter(Boolean)) {
+    const [name, ctx, ...rest] = part.split("=").map((x) => x.trim());
+    if (!name || !ctx || rest.length || !["buy", "sell", "source", "none", "default"].includes(ctx))
+      throw usage("--set event=buy|sell|source|none|default[,event=...]");
+    out[name] = ctx === "default" ? null : ctx;
+  }
+  return { interestContexts: out };
+}
+
 export async function mappings(e: Env): Promise<unknown> {
   const a = e.args;
   const c = client(e.ctx(), e.fetch);
@@ -102,12 +118,17 @@ export async function mappings(e: Env): Promise<unknown> {
         values: has(a, "--values") ? "true" : undefined,
       },
     });
-  throw usage("bivrotha mappings list|put|bulk|coverage");
+  if (sub === "interest-contexts") {
+    const set = str(a, "--set");
+    if (!set) return c.mgmt("GET", "mappings/interest-contexts");
+    return c.mgmt("PUT", "mappings/interest-contexts", { body: interestContextsBody(set) });
+  }
+  throw usage("bivrotha mappings list|put|bulk|coverage|interest-contexts");
 }
 
 export const command: Command = {
   names: ["mappings", "mapping"],
   run: mappings,
   help: { mappings: MAPPINGS_HELP },
-  complete: { mappings: ["list", "put", "bulk", "coverage"] },
+  complete: { mappings: ["list", "put", "bulk", "coverage", "interest-contexts"] },
 };
