@@ -250,6 +250,8 @@ export function deleteQuery(a: Args, property?: string): Record<string, string> 
     ["to", str(a, "--to")],
     ["eventName", str(a, "--name")],
     ["source", str(a, "--source")],
+    // EV-97: the events one import run stored
+    ["importId", str(a, "--import-id")],
     ["propertyId", str(a, "--property") ?? property],
     ["dryRun", has(a, "--dry-run") ? "1" : undefined],
     ["confirm", str(a, "--confirm")],
@@ -791,9 +793,9 @@ export async function events(e: Env): Promise<unknown> {
     // 31 days) is counted first and sent with that count as confirm; --approval=<id> carries the
     // approved request when the org requires a second approver for events.delete.
     const q = deleteQuery(a, c.ctx.property);
-    if (!q.eventId && !q.subject && !(q.from && q.to))
+    if (!q.eventId && !q.subject && !q.importId && !(q.from && q.to))
       throw usage(
-        "bivrotha events delete --event-id <id> | --subject <s> | --from <iso> --to <iso> " +
+        "bivrotha events delete --event-id <id> | --subject <s> | --import-id <run id> | --from <iso> --to <iso> " +
           "[--name <event>] [--source <name>] [--property <id>] [--dry-run] [--confirm=<n>] " +
           "[--approval=<id>] [--permanent]",
       );
