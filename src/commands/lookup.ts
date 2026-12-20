@@ -338,7 +338,7 @@ export async function wearer(e: Env): Promise<unknown> {
 /**
  * PRO-12: `group list [--after c] [--limit n] [--sort s] [--search t] [--kind k] [--member s [--role r]]
  * [--trait key=value]`, `group delete <id>`,
- * `group get <id> [--purpose p] [--limit n] [--after c] [--include traits,aspects,members,rollup,attributed,profile]
+ * `group get <id> [--purpose p] [--limit n] [--after c] [--include traits,aspects,members,rollup,attributed,profile,computed,interests,audiences,predictions,activity]
  * [--cursor c] [--sort s] [--search t] [--wait-rollup]` (rolled-up group profile; --include traits is the cheap read) and
  * `group set <id> --data '{"kind","traits","members"|"addMembers"|"removeMembers"}'`.
  */
