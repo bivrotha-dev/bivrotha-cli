@@ -5,7 +5,7 @@ import type { Resource } from "./_types.ts";
 export const order = 1260;
 
 const enc = encodeURIComponent;
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 type Started = { authorizeUrl: string; state: string; expiresAt: string };
 
 /** IN-18: connect a destination's vendor account through the hosted OAuth flow. */

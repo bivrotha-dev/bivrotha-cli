@@ -158,5 +158,5 @@ export const command: Command = {
   when: (a) => a.pos[1] === "seed",
   summary: "dev seed: fill a dev or test property with a made-up shop to try recommendations",
   help: { "dev seed": DEV_SEED_HELP },
-  run: devSeed,
+  run: (e) => devSeed(e),
 };

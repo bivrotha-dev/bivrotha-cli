@@ -8,7 +8,7 @@ const secrets: Secrets = { kind: "memory", get: () => undefined, set: () => {}, 
 
 /** Runs the CLI against a fake management API; returns the exit code and the one request it made. */
 async function call(...argv: string[]) {
-  const seen: { method?: string; url: URL; body?: unknown }[] = [];
+  const seen: { method?: string | undefined; url: URL; body?: unknown }[] = [];
   const f = (async (u: string, init?: { method?: string; body?: string }) => {
     seen.push({
       method: init?.method,

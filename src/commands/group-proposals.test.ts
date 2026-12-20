@@ -16,7 +16,7 @@ const mem = (): Secrets => {
 };
 
 function fakeFetch(routes: Record<string, unknown>) {
-  const calls: { method: string; url: string; body?: string }[] = [];
+  const calls: { method: string; url: string; body?: string | undefined }[] = [];
   const f = async (url: string, init?: { method?: string; body?: string }) => {
     const method = init?.method ?? "GET";
     calls.push({ method, url, body: init?.body });

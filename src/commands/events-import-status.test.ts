@@ -23,7 +23,9 @@ const ctx: Ctx = {
 
 const POLICY = "500;w=1;burst=5000;scope=import_events";
 
-function fake(answers: { status: number; headers?: Record<string, string>; body?: unknown }[]) {
+function fake(
+  answers: { status: number; headers?: Record<string, string> | undefined; body?: unknown }[],
+) {
   const seen: { url: string; body: string; headers: Record<string, string> }[] = [];
   const f: typeof fetch = async (u, init) => {
     seen.push({
@@ -32,7 +34,10 @@ function fake(answers: { status: number; headers?: Record<string, string>; body?
       headers: init?.headers as Record<string, string>,
     });
     const a = answers.shift() ?? { status: 202, body: { accepted: 0 } };
-    return new Response(JSON.stringify(a.body ?? {}), { status: a.status, headers: a.headers });
+    return new Response(JSON.stringify(a.body ?? {}), {
+      status: a.status,
+      ...(a.headers ? { headers: a.headers } : {}),
+    });
   };
   return { f, seen };
 }

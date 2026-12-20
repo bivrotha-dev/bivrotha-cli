@@ -27,7 +27,7 @@ export const command: Command = {
         const v = str(e.args, `--${k}`);
         if (v) q.set(k, v);
       }
-      const url = `${ctx.apiUrl}/api/v1/status/maintenance${q.size ? `?${q}` : ""}`;
+      const url = `${ctx.apiUrl}/api/v1/status/maintenance${q.toString() ? `?${q}` : ""}`;
       let res: Awaited<ReturnType<typeof e.fetch>>;
       try {
         res = await e.fetch(url, { headers: { "user-agent": "bivrotha-cli" } });
