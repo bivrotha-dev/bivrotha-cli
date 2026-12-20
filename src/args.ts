@@ -253,6 +253,12 @@ const VALUED = new Set([
   "--overridden",
   "--enabled",
   "--fields",
+  // audiences (AJ-22, AJ-31)
+  "--param",
+  "--template",
+  "--vertical",
+  "--emit",
+  "--note",
 ]);
 
 export interface Args {
