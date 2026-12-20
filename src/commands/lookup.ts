@@ -508,7 +508,7 @@ function consentFlag(a: Env["args"]): { purposes: string[] } | undefined {
 }
 
 /**
- * `recommend <subject> --slot s | --catalog c [--strategy x] [--item id] [--context json]
+ * `recommend <subject> --slot s | --catalog c [--strategy x] [--item id] [--items a,b,c] [--context json]
  * [--consent purposes] [--body file.json]` (CLI-6, REC-12). A visitor with no subject (the
  * lookalike strategy, from --context alone) leaves the subject out. `recommend evaluate ...`
  * evaluates a configuration offline (RC-87).
@@ -521,7 +521,7 @@ export async function recommend(e: Env): Promise<unknown> {
   if (a.pos[1] === "batch") return recommendBatch(e); // RC-48: several rails, one call
   if (a.pos[1] === "bulk") return recommendBulk(e); // RC-49: a whole audience, in the background
   const use =
-    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--wearer id] [--locale es] [--limit 10] [--context json] [--consent purposes] [--body file.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--simulate @file.json] [--links true|json|@file.json] [--purpose p]\n" +
+    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id | --items a,b,c] [--wearer id] [--locale es] [--limit 10] [--context json] [--consent purposes] [--body file.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--simulate @file.json] [--links true|json|@file.json] [--purpose p]\n" +
     EVALUATE_USE;
   const context = contextFlag(a);
   const consent = consentFlag(a);
@@ -558,6 +558,7 @@ export async function recommend(e: Env): Promise<unknown> {
       ...opt("catalog", catalog),
       ...opt("strategy", str(a, "--strategy")),
       ...opt("itemId", str(a, "--item")),
+      ...opt("itemIds", str(a, "--items")?.split(",").map((s) => s.trim()).filter(Boolean)), // RC-57: several anchors
       ...opt("context", context),
       ...opt("consent", consent),
       ...opt("wearer", str(a, "--wearer")),
