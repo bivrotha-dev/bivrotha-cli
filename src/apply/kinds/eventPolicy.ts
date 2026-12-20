@@ -19,6 +19,8 @@ const view = (d: Record<string, unknown>) => ({
   // MK-66 / MK-99: no lane and no security lane unless the file sets them (the PUT replaces them)
   lanes: d.lanes ?? [],
   securityLane: d.securityLane ?? false,
+  // MK-50: the PUT replaces it, so a file that leaves it out goes back to the built-in table
+  returnEffects: d.returnEffects ?? {},
   // MK-65: the PUT replaces it, so a file that leaves it out must not switch an enabled setting off
   externalSubjects: d.externalSubjects ?? { crossScopeMerge: false },
 });
@@ -53,10 +55,23 @@ export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)
           aspectsMode: doc.aspectsMode ?? "auto",
           refundedPurchases: doc.refundedPurchases ?? "count",
           revenueRefundsBy: doc.revenueRefundsBy ?? "purchase",
+          returnEffects: doc.returnEffects ?? {},
         },
   body: (d) => view(d),
   view: (d) => ({ ...d, ...view(d) }),
 }) satisfies Adapter;
+
+const returnEffect = {
+  type: "object",
+  additionalProperties: false,
+  description: "What a return for one reason undoes (MK-50). A missing key takes the default of the reason.",
+  properties: {
+    purchased: { enum: ["remove", "keep"] },
+    interest: { type: "number", minimum: 0, maximum: 1 },
+    size: { enum: ["keep", "remove", "negative"] },
+    boughtTogether: { enum: ["remove", "keep"] },
+  },
+};
 
 /** JSON Schema of the `eventPolicy` key of the config file (schema/config.v1.json is generated from these). */
 export const schema = {
@@ -264,6 +279,25 @@ export const schema = {
         default: "purchase",
         description:
           "The period the revenue report puts a refund in (EV-106): that of its purchase (default) or that of the refund's own date.",
+      },
+      returnEffects: {
+        type: "object",
+        additionalProperties: false,
+        default: {},
+        description:
+          "What a returned purchase undoes, by reason (MK-50): did_not_fit, not_as_described, damaged, wrong_item, not_authentic, changed_mind, late, other, each {purchased, interest, size, boughtTogether}. {} uses the built-in table.",
+        properties: Object.fromEntries(
+          [
+            "did_not_fit",
+            "not_as_described",
+            "damaged",
+            "wrong_item",
+            "not_authentic",
+            "changed_mind",
+            "late",
+            "other",
+          ].map((r) => [r, returnEffect]),
+        ),
       },
       neverSample: {
         type: ["array", "null"],

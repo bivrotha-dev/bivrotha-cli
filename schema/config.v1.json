@@ -6728,6 +6728,262 @@
             "default": "purchase",
             "description": "The period the revenue report puts a refund in (EV-106): that of its purchase (default) or that of the refund's own date."
           },
+          "returnEffects": {
+            "type": "object",
+            "additionalProperties": false,
+            "default": {},
+            "description": "What a returned purchase undoes, by reason (MK-50): did_not_fit, not_as_described, damaged, wrong_item, not_authentic, changed_mind, late, other, each {purchased, interest, size, boughtTogether}. {} uses the built-in table.",
+            "properties": {
+              "did_not_fit": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "What a return for one reason undoes (MK-50). A missing key takes the default of the reason.",
+                "properties": {
+                  "purchased": {
+                    "enum": [
+                      "remove",
+                      "keep"
+                    ]
+                  },
+                  "interest": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "size": {
+                    "enum": [
+                      "keep",
+                      "remove",
+                      "negative"
+                    ]
+                  },
+                  "boughtTogether": {
+                    "enum": [
+                      "remove",
+                      "keep"
+                    ]
+                  }
+                }
+              },
+              "not_as_described": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "What a return for one reason undoes (MK-50). A missing key takes the default of the reason.",
+                "properties": {
+                  "purchased": {
+                    "enum": [
+                      "remove",
+                      "keep"
+                    ]
+                  },
+                  "interest": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "size": {
+                    "enum": [
+                      "keep",
+                      "remove",
+                      "negative"
+                    ]
+                  },
+                  "boughtTogether": {
+                    "enum": [
+                      "remove",
+                      "keep"
+                    ]
+                  }
+                }
+              },
+              "damaged": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "What a return for one reason undoes (MK-50). A missing key takes the default of the reason.",
+                "properties": {
+                  "purchased": {
+                    "enum": [
+                      "remove",
+                      "keep"
+                    ]
+                  },
+                  "interest": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "size": {
+                    "enum": [
+                      "keep",
+                      "remove",
+                      "negative"
+                    ]
+                  },
+                  "boughtTogether": {
+                    "enum": [
+                      "remove",
+                      "keep"
+                    ]
+                  }
+                }
+              },
+              "wrong_item": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "What a return for one reason undoes (MK-50). A missing key takes the default of the reason.",
+                "properties": {
+                  "purchased": {
+                    "enum": [
+                      "remove",
+                      "keep"
+                    ]
+                  },
+                  "interest": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "size": {
+                    "enum": [
+                      "keep",
+                      "remove",
+                      "negative"
+                    ]
+                  },
+                  "boughtTogether": {
+                    "enum": [
+                      "remove",
+                      "keep"
+                    ]
+                  }
+                }
+              },
+              "not_authentic": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "What a return for one reason undoes (MK-50). A missing key takes the default of the reason.",
+                "properties": {
+                  "purchased": {
+                    "enum": [
+                      "remove",
+                      "keep"
+                    ]
+                  },
+                  "interest": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "size": {
+                    "enum": [
+                      "keep",
+                      "remove",
+                      "negative"
+                    ]
+                  },
+                  "boughtTogether": {
+                    "enum": [
+                      "remove",
+                      "keep"
+                    ]
+                  }
+                }
+              },
+              "changed_mind": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "What a return for one reason undoes (MK-50). A missing key takes the default of the reason.",
+                "properties": {
+                  "purchased": {
+                    "enum": [
+                      "remove",
+                      "keep"
+                    ]
+                  },
+                  "interest": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "size": {
+                    "enum": [
+                      "keep",
+                      "remove",
+                      "negative"
+                    ]
+                  },
+                  "boughtTogether": {
+                    "enum": [
+                      "remove",
+                      "keep"
+                    ]
+                  }
+                }
+              },
+              "late": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "What a return for one reason undoes (MK-50). A missing key takes the default of the reason.",
+                "properties": {
+                  "purchased": {
+                    "enum": [
+                      "remove",
+                      "keep"
+                    ]
+                  },
+                  "interest": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "size": {
+                    "enum": [
+                      "keep",
+                      "remove",
+                      "negative"
+                    ]
+                  },
+                  "boughtTogether": {
+                    "enum": [
+                      "remove",
+                      "keep"
+                    ]
+                  }
+                }
+              },
+              "other": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "What a return for one reason undoes (MK-50). A missing key takes the default of the reason.",
+                "properties": {
+                  "purchased": {
+                    "enum": [
+                      "remove",
+                      "keep"
+                    ]
+                  },
+                  "interest": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "size": {
+                    "enum": [
+                      "keep",
+                      "remove",
+                      "negative"
+                    ]
+                  },
+                  "boughtTogether": {
+                    "enum": [
+                      "remove",
+                      "keep"
+                    ]
+                  }
+                }
+              }
+            }
+          },
           "neverSample": {
             "type": [
               "array",
