@@ -51,3 +51,46 @@ describe("journeys in a config file (AJ-35, AJ-36)", () => {
     expect(adapters.journeys.view?.(d)).toEqual({ name: "j", status: "live" });
   });
 });
+
+describe("journey enrolments and test sends (AJ-57, AJ-59)", () => {
+  const run = async (...argv: string[]) => {
+    const calls: unknown[] = [];
+    const c = { ctx: { org: "o1" }, mgmt: async (...a: unknown[]) => calls.push(a) } as unknown as Client;
+    await runResource(c, journeys!, parseArgs(["journeys", ...argv]));
+    return calls[0];
+  };
+  it("lists enrolments with the filters as query parameters", async () => {
+    expect(await run("enrolments", "j1", "--status", "active", "--step", "remind")).toEqual([
+      "GET",
+      "journeys/j1/enrolments",
+      { query: { status: "active", step: "remind" } },
+    ]);
+  });
+  it("enrols and unenrols by subject", async () => {
+    expect(await run("enrol", "j1", "--subject", "account:a", "--skip-holdout")).toEqual([
+      "POST",
+      "journeys/j1/enrolments",
+      { query: {}, body: { orgId: "o1", subject: "account:a", skipHoldout: true } },
+    ]);
+    expect(await run("unenrol", "j1", "--subject", "account:a")).toEqual([
+      "DELETE",
+      "journeys/j1/enrolments",
+      { query: { subject: "account:a" } },
+    ]);
+  });
+  it("sends a test and polls it", async () => {
+    expect(await run("test-send", "j1", "--step", "remind", "--subject", "account:qa-1")).toEqual([
+      "POST",
+      "journeys/j1/test-send",
+      { query: {}, body: { orgId: "o1", step: "remind", subject: "account:qa-1" } },
+    ]);
+    expect(await run("test-send-state", "j1", "42")).toEqual(["GET", "journeys/j1/test-send/42"]);
+  });
+  it("reads a person's journey history", async () => {
+    const calls: unknown[] = [];
+    const c = { ctx: { org: "o1" }, mgmt: async (...a: unknown[]) => calls.push(a) } as unknown as Client;
+    const r = RESOURCES.find((x) => x.name === "profile-journeys");
+    await runResource(c, r!, parseArgs(["profile-journeys", "list", "--subject", "account:a"]));
+    expect(calls[0]).toMatchObject(["GET", "profiles/journeys", { query: { subject: "account:a" } }]);
+  });
+});
