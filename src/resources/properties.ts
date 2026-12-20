@@ -23,9 +23,44 @@ export const resource: Resource = {
   key: "path",
   getById: true,
   onOffFlags: { "--test-mode": "testMode" },
+  switchQuery: { "--deleted": "deleted" },
   update: "PUT",
-  actions: { verify: ["POST", "verify"] },
+  actions: {
+    verify: ["POST", "verify"],
+    // OP-20: bring a deleted property back within its 30 days
+    restore: ["POST", "restore"],
+    "deletion-record": ["GET", "deletion-record"],
+  },
   custom: {
+    // OP-18: remove the data of a non-production property (--data with confirm, dryRun)
+    reset: (c, a) => {
+      const id = need(a, 2, `bivrotha properties reset <id> --data '{"confirm":"<name>"}'`);
+      return c.mgmt("POST", `properties/${encodeURIComponent(id)}/reset`, { body: readBody(a) });
+    },
+    // OP-18: synthetic people and history (--data with profiles, days, seed; all optional)
+    seed: (c, a) => {
+      const id = need(a, 2, `bivrotha properties seed <id> [--data '{"profiles":5000}']`);
+      const body = has(a, "--data", "--file") ? readBody(a) : {};
+      return c.mgmt("POST", `properties/${encodeURIComponent(id)}/seed`, {
+        body: { vocabulary: "v1", ...body },
+      });
+    },
+    // the state of the latest reset or seed job
+    job: (c, a) => {
+      const id = need(a, 2, "bivrotha properties job <id> reset|seed");
+      const kind = need(a, 3, "bivrotha properties job <id> reset|seed");
+      if (kind !== "reset" && kind !== "seed")
+        throw usage("bivrotha properties job <id> reset|seed");
+      return c.mgmt("GET", `properties/${encodeURIComponent(id)}/${kind}`);
+    },
+    // OP-20: deletes for 30 days; --purge removes the data at once (owners)
+    delete: (c, a) => {
+      const id = need(a, 2, "bivrotha properties delete <id> [--purge]");
+      const purge = has(a, "--purge");
+      return c.mgmt("DELETE", `properties/${encodeURIComponent(id)}`, {
+        ...(purge ? { query: { purge: "now" }, headers: { "x-confirm-purge": id } } : {}),
+      });
+    },
     // the generic update plus --guest-retention-days (PF-21)
     update: (c, a) => {
       const id = need(a, 2, `bivrotha properties update <id> --data '{...}' ${GUEST_USE}`);
@@ -40,6 +75,9 @@ export const resource: Resource = {
     },
   },
   note:
+    "delete keeps the property 30 days (restore <id> brings it back; list --deleted shows them); " +
+    "delete <id> --purge removes the data at once (owners); deletion-record <id> reads the signed record of a purged one; " +
+    "reset <id> --data '{\"confirm\":\"<name>\"}' and seed <id> work on non-production properties only (job <id> reset|seed shows progress). " +
     "update <id> --guest-retention-days <1..395|default> keeps anonymous visitors that long after their last " +
     "event (default 30; above 30 only while the visitor's consent receipt is live)",
 };
