@@ -12,7 +12,12 @@ const ID = "0f6c1a52-3b7e-4c2d-9a41-8d5e7f90a1b2";
 
 const mem = (): Secrets => {
   const m: Record<string, string> = {};
-  return { kind: "memory", get: (k) => m[k], set: (k, v) => void (m[k] = v), delete: (k) => void delete m[k] };
+  return {
+    kind: "memory",
+    get: (k) => m[k],
+    set: (k, v) => void (m[k] = v),
+    delete: (k) => void delete m[k],
+  };
 };
 
 interface Call {
@@ -24,16 +29,25 @@ interface Call {
 /** Answers "METHOD /path" with queued responses (the last repeats); records every call. */
 function fakeFetch(routes: Record<string, [number, unknown, Record<string, string>?][]>) {
   const calls: Call[] = [];
-  const f = async (url: string, init?: { method?: string; body?: string; headers?: Record<string, string> }) => {
+  const f = async (
+    url: string,
+    init?: { method?: string; body?: string; headers?: Record<string, string> },
+  ) => {
     const method = init?.method ?? "GET";
     calls.push({ method, url, body: init?.body, headers: init?.headers ?? {} });
     const queue = routes[`${method} ${new URL(url).pathname}`] ?? [];
-    const [status, body, h = {}] = (queue.length > 1 ? queue.shift() : queue[0]) ?? [404, { error: "not_found" }];
+    const [status, body, h = {}] = (queue.length > 1 ? queue.shift() : queue[0]) ?? [
+      404,
+      { error: "not_found" },
+    ];
     const text = typeof body === "string" ? body : JSON.stringify(body);
     return {
       ok: status < 300,
       status,
-      headers: { get: (k: string) => (k === "content-type" ? "application/json" : (h[k.toLowerCase()] ?? null)) },
+      headers: {
+        get: (k: string) =>
+          k === "content-type" ? "application/json" : (h[k.toLowerCase()] ?? null),
+      },
       text: async () => text,
     };
   };
@@ -47,7 +61,12 @@ const io = () => {
 };
 const bv = (argv: string[], f: typeof fetch, out = io()) =>
   run([...argv, "--token", "t", "--json"], out.io, {
-    env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1", BIVROTHA_PROPERTY_ID: PROP, BIVROTHA_API_KEY: "bvk_s" },
+    env: {
+      BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none",
+      CI: "1",
+      BIVROTHA_PROPERTY_ID: PROP,
+      BIVROTHA_API_KEY: "bvk_s",
+    },
     secrets: mem(),
     tty: false,
     fetch: f,
@@ -65,7 +84,11 @@ describe("file splitting (EV-96)", () => {
   it("starts the first CSV chunk with the header and numbers data rows from 0", () => {
     const text = `h\n${Array.from({ length: 2500 }, (_, i) => `r${i}`).join("\n")}\n`;
     const c = chunks(text, "csv", 0);
-    expect(c.map((x) => [x.offset, x.rows])).toEqual([[0, 1000], [1000, 1000], [2000, 500]]);
+    expect(c.map((x) => [x.offset, x.rows])).toEqual([
+      [0, 1000],
+      [1000, 1000],
+      [2000, 500],
+    ]);
     expect(c[0]?.body.startsWith("h\nr0\n")).toBe(true);
     expect(c[1]?.body.startsWith("r1000\n")).toBe(true);
   });
@@ -80,24 +103,49 @@ describe("file splitting (EV-96)", () => {
 });
 
 describe("bivrotha imports (EV-96)", () => {
-  const map = tmp("map.json", JSON.stringify({ eventName: "order", subjectColumn: "c", purposes: ["analytics"] }));
+  const map = tmp(
+    "map.json",
+    JSON.stringify({ eventName: "order", subjectColumn: "c", purposes: ["analytics"] }),
+  );
 
   it("creates a url run with the mapping and the run-level dry run", async () => {
-    const { f, calls } = fakeFetch({ "POST /api/v1/imports": [[201, { id: ID, mode: "url", status: "queued" }]] });
+    const { f, calls } = fakeFetch({
+      "POST /api/v1/imports": [[201, { id: ID, mode: "url", status: "queued" }]],
+    });
     const out = io();
-    const code = await bv(["imports", "create", "--url", "https://f.example/a.csv", "--map", map, "--dry-run", "--name", "a"], f, out);
+    const code = await bv(
+      [
+        "imports",
+        "create",
+        "--url",
+        "https://f.example/a.csv",
+        "--map",
+        map,
+        "--dry-run",
+        "--name",
+        "a",
+      ],
+      f,
+      out,
+    );
     expect(code).toBe(EXIT.OK);
     const c = calls[0] as Call;
     expect(c.url).not.toContain("dryRun=1"); // the request-level dry run would create nothing
     expect(JSON.parse(c.body ?? "{}")).toMatchObject({
-      propertyId: PROP, url: "https://f.example/a.csv", format: "csv", label: "a", dryRun: true,
+      propertyId: PROP,
+      url: "https://f.example/a.csv",
+      format: "csv",
+      label: "a",
+      dryRun: true,
       mapping: { eventName: "order" },
     });
   });
 
   it("refuses a csv without a mapping and a call with both or neither source", async () => {
     const { f } = fakeFetch({});
-    expect(await bv(["imports", "create", "--source", "https://f.example/a.csv"], f)).toBe(EXIT.USAGE);
+    expect(await bv(["imports", "create", "--source", "https://f.example/a.csv"], f)).toBe(
+      EXIT.USAGE,
+    );
     expect(await bv(["imports", "create", "--format", "ndjson"], f)).toBe(EXIT.USAGE);
   });
 
@@ -105,22 +153,42 @@ describe("bivrotha imports (EV-96)", () => {
     const file = tmp("a.ndjson", '{"a":1}\n{"a":2}\n');
     const { f, calls } = fakeFetch({
       "POST /api/v1/imports": [[201, { id: ID, mode: "upload", status: "running" }]],
-      ["GET /api/v1/imports/" + ID]: [[200, { id: ID, status: "running", format: "ndjson", cursorRow: 0, propertyId: PROP }]],
+      ["GET /api/v1/imports/" + ID]: [
+        [200, { id: ID, status: "running", format: "ndjson", cursorRow: 0, propertyId: PROP }],
+      ],
       ["POST /v1/imports/" + ID + "/rows"]: [
         [429, { error: "rate_limited" }, { "retry-after": "0" }],
-        [202, { read: 2, accepted: 2, duplicate: 0, quarantined: 0, rejected: 0, anonymous: 0, skipped: 0, cursorRow: 2 }],
+        [
+          202,
+          {
+            read: 2,
+            accepted: 2,
+            duplicate: 0,
+            quarantined: 0,
+            rejected: 0,
+            anonymous: 0,
+            skipped: 0,
+            cursorRow: 2,
+          },
+        ],
       ],
       ["POST /v1/imports/" + ID + "/complete"]: [[200, { status: "completed" }]],
     });
     const out = io();
-    expect(await bv(["imports", "create", "--file", file, "--format", "ndjson"], f, out)).toBe(EXIT.OK);
+    expect(await bv(["imports", "create", "--file", file, "--format", "ndjson"], f, out)).toBe(
+      EXIT.OK,
+    );
     const rows = calls.filter((c) => c.url.includes("/rows"));
     expect(rows).toHaveLength(2); // the 429 is sent again
     expect(rows[1]?.url).toContain("?offset=0");
     expect(rows[1]?.body).toBe('{"a":1}\n{"a":2}\n');
     expect(rows[1]?.headers["x-bivrotha-secret"]).toBe("bvk_s");
     expect(calls.at(-1)?.url).toContain("/complete");
-    expect(JSON.parse(out.o.join(""))).toMatchObject({ importId: ID, sent: 2, totals: { accepted: 2 } });
+    expect(JSON.parse(out.o.join(""))).toMatchObject({
+      importId: ID,
+      sent: 2,
+      totals: { accepted: 2 },
+    });
   });
 
   it("keeps a progress note while a file is sent and removes it when the run completes (EV-96)", async () => {
@@ -128,7 +196,9 @@ describe("bivrotha imports (EV-96)", () => {
     const note = `/tmp/__bv_cfg_none/imports/${ID}.json`;
     let seen = "";
     const { f } = fakeFetch({
-      ["GET /api/v1/imports/" + ID]: [[200, { id: ID, status: "running", format: "ndjson", cursorRow: 0, propertyId: PROP }]],
+      ["GET /api/v1/imports/" + ID]: [
+        [200, { id: ID, status: "running", format: "ndjson", cursorRow: 0, propertyId: PROP }],
+      ],
       ["POST /v1/imports/" + ID + "/rows"]: [[202, { read: 1, accepted: 1, cursorRow: 1 }]],
       ["POST /v1/imports/" + ID + "/complete"]: [[200, {}]],
     });
@@ -145,7 +215,9 @@ describe("bivrotha imports (EV-96)", () => {
   it("continues after the run's cursor and refuses a run that is not open", async () => {
     const file = tmp("b.ndjson", '{"a":1}\n{"a":2}\n{"a":3}\n');
     const open = fakeFetch({
-      ["GET /api/v1/imports/" + ID]: [[200, { id: ID, status: "running", format: "ndjson", cursorRow: 2, propertyId: PROP }]],
+      ["GET /api/v1/imports/" + ID]: [
+        [200, { id: ID, status: "running", format: "ndjson", cursorRow: 2, propertyId: PROP }],
+      ],
       ["POST /v1/imports/" + ID + "/rows"]: [[202, { read: 1, accepted: 1 }]],
       ["POST /v1/imports/" + ID + "/complete"]: [[200, {}]],
     });
@@ -154,13 +226,17 @@ describe("bivrotha imports (EV-96)", () => {
     expect(row?.url).toContain("offset=2");
     expect(row?.body).toBe('{"a":3}\n');
     const closed = fakeFetch({
-      ["GET /api/v1/imports/" + ID]: [[200, { id: ID, status: "failed", format: "ndjson", cursorRow: 0, propertyId: PROP }]],
+      ["GET /api/v1/imports/" + ID]: [
+        [200, { id: ID, status: "failed", format: "ndjson", cursorRow: 0, propertyId: PROP }],
+      ],
     });
     expect(await bv(["imports", "upload", ID, "--file", file], closed.f)).toBe(EXIT.INVALID);
   });
 
   it("downloads the rejected rows to a file", async () => {
-    const { f } = fakeFetch({ ["GET /api/v1/imports/" + ID + "/rejected"]: [[200, '{"row":2}\n{"row":4}\n']] });
+    const { f } = fakeFetch({
+      ["GET /api/v1/imports/" + ID + "/rejected"]: [[200, '{"row":2}\n{"row":4}\n']],
+    });
     const out = join(mkdtempSync(join(tmpdir(), "bv-rej-")), "r.ndjson");
     expect(await bv(["imports", "rejected", ID, "--out", out], f)).toBe(EXIT.OK);
     expect(readFileSync(out, "utf8")).toBe('{"row":2}\n{"row":4}\n');
@@ -173,10 +249,18 @@ describe("bivrotha imports (EV-96)", () => {
       ["POST /api/v1/imports/" + ID + "/cancel"]: [[200, { status: "cancelled" }]],
       ["POST /api/v1/imports/" + ID + "/resume"]: [[200, { status: "queued" }]],
     });
-    for (const argv of [["get", ID], ["list", "--status", "failed"], ["cancel", ID], ["resume", ID]])
+    for (const argv of [
+      ["get", ID],
+      ["list", "--status", "failed"],
+      ["cancel", ID],
+      ["resume", ID],
+    ])
       expect(await bv(["imports", ...argv], f)).toBe(EXIT.OK);
     expect(calls.map((c) => `${c.method} ${new URL(c.url).pathname}`)).toEqual([
-      `GET /api/v1/imports/${ID}`, "GET /api/v1/imports", `POST /api/v1/imports/${ID}/cancel`, `POST /api/v1/imports/${ID}/resume`,
+      `GET /api/v1/imports/${ID}`,
+      "GET /api/v1/imports",
+      `POST /api/v1/imports/${ID}/cancel`,
+      `POST /api/v1/imports/${ID}/resume`,
     ]);
   });
 });
@@ -186,11 +270,16 @@ describe("bivrotha imports name and delete (EV-97)", () => {
     const { f, calls } = fakeFetch({ [`PATCH /api/v1/imports/${ID}`]: [[200, { id: ID }]] });
     expect(await bv(["imports", "name", ID, "2023 orders"], f)).toBe(EXIT.OK);
     expect(await bv(["imports", "name", ID, ""], f)).toBe(EXIT.OK);
-    expect(calls.map((c) => JSON.parse(c.body ?? "{}"))).toEqual([{ label: "2023 orders" }, { label: null }]);
+    expect(calls.map((c) => JSON.parse(c.body ?? "{}"))).toEqual([
+      { label: "2023 orders" },
+      { label: null },
+    ]);
   });
 
   it("delete counts first and says how many it deletes; --dry-run only counts", async () => {
-    const { f, calls } = fakeFetch({ [`DELETE /api/v1/imports/${ID}`]: [[200, { matched: 12, importId: ID }]] });
+    const { f, calls } = fakeFetch({
+      [`DELETE /api/v1/imports/${ID}`]: [[200, { matched: 12, importId: ID }]],
+    });
     const out = io();
     expect(await bv(["imports", "delete", ID], f, out)).toBe(EXIT.OK);
     expect(calls.map((c) => new URL(c.url).searchParams.get("dryRun"))).toEqual(["1", null]);
