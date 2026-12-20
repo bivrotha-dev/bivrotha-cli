@@ -172,7 +172,20 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
         compatibility: "major",
         sensitive: { email: ["support"] },
         subjectMatter: {},
+        interestSignal: "normal",
+        interestSignalByRole: {},
       },
+    });
+    // PF-18: how much the event builds interest, overall and per role
+    await adapters.schemaSettings.update(ctx, {
+      name: "listing_created",
+      interestSignal: "none",
+      interestSignalByRole: { buyer: "normal" },
+    });
+    expect(calls.at(-1)?.body).toMatchObject({
+      eventName: "listing_created",
+      interestSignal: "none",
+      interestSignalByRole: { buyer: "normal" },
     });
     // fields that describe an item are sent as written (CS-59)
     await adapters.schemaSettings.update(ctx, {
@@ -187,6 +200,8 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
         compatibility: "major",
         sensitive: {},
         subjectMatter: { title: "item", "items.brand": "item" },
+        interestSignal: "normal",
+        interestSignalByRole: {},
       },
     });
   });

@@ -25,6 +25,8 @@ export const usage = (m: string) => new CliError(`usage: ${m}`, EXIT.USAGE);
 const VALUED = new Set([
   "--api",
   "--test-mode",
+  "--guest-retention-days",
+  "--shared-device-weight",
   "--edge",
   "--org",
   "--property",
@@ -230,6 +232,18 @@ const VALUED = new Set([
   "--rate-per-second",
   "--daily-budget",
   "--skew-correction",
+  "--interest-signal",
+  "--role-signal",
+  "--wearer",
+  "--for-self",
+  "--recipient",
+  // aspects list filters (PF-55) and aspects list --fields (PF-Q13)
+  "--type",
+  "--sources",
+  "--pii",
+  "--overridden",
+  "--enabled",
+  "--fields",
 ]);
 
 export interface Args {

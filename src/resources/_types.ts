@@ -47,6 +47,8 @@ export interface Resource {
   ) => { query?: Record<string, string>; body: Record<string, unknown> };
   /** `update`: --flag on|off -> body field set to true|false (for example --test-mode -> testMode). */
   onOffFlags?: Record<string, string>;
+  /** `create`/`update`: body fields built from this resource's own flags, merged over --data. */
+  flagBody?: (a: Args) => Record<string, unknown>;
   /** Verbs the generic router cannot express (a body built from flags, a route under another path). */
   custom?: Record<string, (c: Client, a: Args) => Promise<unknown>>;
   /** Why each verb that is left out does not apply; shown in help and in the "no verb" error. */

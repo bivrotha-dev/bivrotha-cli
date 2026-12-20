@@ -1,3 +1,6 @@
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { EXIT } from "../args.ts";
 import { run } from "../cli.ts";
@@ -90,9 +93,9 @@ describe("aspects", () => {
       "GET /api/v1/aspects?c1": [200, { items: [{ key: "b" }], nextCursor: null }],
     });
     const o = io();
-    expect(await bv(["aspects", "search", "age", "--all", "--sort", "key", "--json"], f, o)).toBe(
-      EXIT.OK,
-    );
+    expect(
+      await bv(["aspects", "list", "--search", "age", "--all", "--sort", "key", "--json"], f, o),
+    ).toBe(EXIT.OK);
     expect(o.o.join("")).toBe('{"key":"a"}\n{"key":"b"}\n');
     expect(new URL(calls[1]?.url ?? "").searchParams.get("sort")).toBe("key");
     expect(new URL(calls[1]?.url ?? "").searchParams.get("search")).toBe("age");
@@ -344,6 +347,91 @@ describe("aspects", () => {
   });
 });
 
+describe("aspects custom (PF-47)", () => {
+  it("set PUTs the flags, --patch PATCHes, list asks for the org's own, delete DELETEs", async () => {
+    const { f, calls } = fakeFetch({
+      "PUT /api/v1/aspects/custom/x.marketplaces_connected": [
+        200,
+        { key: "x.marketplaces_connected" },
+      ],
+      "PATCH /api/v1/aspects/custom/x.marketplaces_connected": [
+        200,
+        { key: "x.marketplaces_connected" },
+      ],
+      "GET /api/v1/aspects/custom": [200, { items: [], nextCursor: null }],
+      "DELETE /api/v1/aspects/custom/x.marketplaces_connected": [204, null],
+    });
+    expect(
+      await bv(
+        [
+          "aspects",
+          "custom",
+          "set",
+          "x.marketplaces_connected",
+          "--label",
+          "Marketplaces connected",
+          "--type",
+          "integer",
+          "--half-life-days",
+          "30",
+          "--purposes",
+          "analytics,measurement",
+          "--relation",
+          "correlates_with:marketplace_seller.other_sales_channels:0.6",
+          "--json",
+        ],
+        f,
+      ),
+    ).toBe(EXIT.OK);
+    expect(calls[0]?.body).toEqual({
+      label: "Marketplaces connected",
+      type: "integer",
+      halfLifeDays: 30,
+      purposes: ["analytics", "measurement"],
+      relations: [
+        { type: "correlates_with", to: "marketplace_seller.other_sales_channels", weight: 0.6 },
+      ],
+    });
+    expect(
+      await bv(
+        ["aspects", "custom", "set", "x.marketplaces_connected", "--patch", "--label", "M"],
+        f,
+      ),
+    ).toBe(EXIT.OK);
+    expect(calls[1]).toMatchObject({ method: "PATCH", body: { label: "M" } });
+    expect(await bv(["aspects", "custom", "list", "--json"], f)).toBe(EXIT.OK);
+    expect(calls[2]?.method).toBe("GET");
+    expect(await bv(["aspects", "custom", "delete", "x.marketplaces_connected"], f)).toBe(EXIT.OK);
+    expect(calls[3]?.method).toBe("DELETE");
+  });
+
+  it("refuses a bad half-life and a malformed relation before calling the API", async () => {
+    const { f, calls } = fakeFetch({});
+    for (const bad of [
+      ["--half-life-days", "0"],
+      ["--relation", "implies"],
+    ]) {
+      const o = io();
+      expect(
+        await bv(
+          ["aspects", "custom", "set", "x.a", "--label", "A", "--type", "string", ...bad],
+          f,
+          o,
+        ),
+      ).toBe(EXIT.USAGE);
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it("list --origin org keeps the org's own in the standard list", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/aspects": [200, { items: [], nextCursor: null }],
+    });
+    expect(await bv(["aspects", "list", "--origin", "org", "--json"], f)).toBe(EXIT.OK);
+    expect(new URL(calls[0]?.url ?? "").searchParams.get("origin")).toBe("org");
+  });
+});
+
 describe("lookalike score", () => {
   it("posts seed and subject to the edge", async () => {
     const { f, calls } = fakeFetch({
@@ -367,5 +455,88 @@ describe("lookalike score", () => {
     const { f, calls } = fakeFetch({ "POST /api/v1/lookalike/query": [200, { status: "ok" }] });
     expect(await bv(["lookalike", "--scope", "site", "--json"], f)).toBe(EXIT.OK);
     expect(calls[0]?.body).toEqual({ scope: "site" });
+  });
+
+  it("search asks the ranked GET /aspects/search with q, limit and domain (PF-51)", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/aspects/search": [200, { query: { text: "reseller", terms: [] }, items: [] }],
+    });
+    const o = io();
+    expect(
+      await bv(["aspects", "search", "reseller", "--limit", "5", "--domain", "a,b", "--json"], f, o),
+    ).toBe(EXIT.OK);
+    const q = new URL(calls[0]?.url ?? "").searchParams;
+    expect([q.get("q"), q.get("limit"), q.get("domain")]).toEqual(["reseller", "5", "a,b"]);
+    expect(await bv(["aspects", "search"], f, io())).toBe(EXIT.USAGE);
+  });
+
+  it("list sends the named filters, fields and relations (PF-55, PF-Q13)", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/aspects": [200, { items: [], nextCursor: null }],
+    });
+    await bv(
+      [
+        "aspects",
+        "list",
+        "--type",
+        "enum,multi_enum",
+        "--sources",
+        "declared",
+        "--purposes",
+        "advertising",
+        "--pii",
+        "none",
+        "--explicit-consent",
+        "false",
+        "--overridden",
+        "true",
+        "--enabled",
+        "true",
+        "--fields",
+        "key,type",
+        "--relations",
+        "--json",
+      ],
+      f,
+    );
+    expect(Object.fromEntries(new URL(calls[0]?.url ?? "").searchParams)).toMatchObject({
+      type: "enum,multi_enum",
+      sources: "declared",
+      purposes: "advertising",
+      pii: "none",
+      explicitConsent: "false",
+      overridden: "true",
+      enabled: "true",
+      fields: "key,type",
+      relations: "1",
+    });
+  });
+
+  it("export reads the public map without a token and keeps its ETag (PF-53)", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "aspects-export-"));
+    const file = join(dir, "map.ndjson");
+    const seen: { url: string; inm: string | null }[] = [];
+    let status = 200;
+    const f: typeof fetch = async (u, init) => {
+      seen.push({ url: String(u), inm: new Headers(init?.headers).get("if-none-match") });
+      return status === 304
+        ? new Response(null, { status: 304 })
+        : new Response('{"_map":{"version":2}}\n{"key":"a.b"}\n', {
+            headers: { etag: '"2"' },
+          });
+    };
+    const run1 = io();
+    expect(await run(["aspects", "export", "--out", file, "--json"], run1.io, { ...deps, fetch: f })).toBe(EXIT.OK);
+    expect(seen[0]?.url).toMatch(/\/api\/v1\/aspects\.ndjson$/);
+    expect(seen[0]?.inm).toBeNull();
+    expect(readFileSync(file, "utf8")).toContain('"a.b"');
+    expect(readFileSync(`${file}.etag`, "utf8").trim()).toBe('"2"');
+    status = 304;
+    expect(await run(["aspects", "export", "--out", file, "--json"], io().io, { ...deps, fetch: f })).toBe(EXIT.OK);
+    expect(seen[1]?.inm).toBe('"2"');
+    expect(readFileSync(file, "utf8")).toContain('"a.b"');
+    status = 200;
+    await run(["aspects", "export", "--index", "--no-relations", "--json"], io().io, { ...deps, fetch: f });
+    expect(seen[2]?.url).toMatch(/\/api\/v1\/aspects\/index$/);
   });
 });

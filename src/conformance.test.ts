@@ -35,11 +35,15 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
         args: [
           "aspects",
           "list",
-          ...["search", "domain", "sensitivity", "limit", "cursor"].flatMap((k) => flag(k, a[k])),
+          ...["search", "domain", "sensitivity", "origin", "limit", "cursor"].flatMap((k) =>
+            flag(k, a[k]),
+          ),
         ],
       };
     case "aspects.all":
       return { args: ["aspects", "list", "--all", ...flag("domain", a.domain)], ndjson: true };
+    case "aspects.search":
+      return { args: ["aspects", "search", String(a.q), ...flag("limit", a.limit)] };
     case "aspects.changes":
     case "aspects.allChanges":
       return {
@@ -54,6 +58,10 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
       };
     case "aspects.get":
       return { args: ["aspects", "show", String(a.key), ...flag("depth", a.depth)] };
+    case "aspects.custom.put":
+      return {
+        args: ["aspects", "custom", "set", String(a.key), "--data", JSON.stringify(a.aspect)],
+      };
     case "aspects.setOverride": {
       const o = a.override as { label?: string; disabled?: boolean };
       return {
@@ -141,6 +149,21 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
       writeFileSync(file, (a.rows as unknown[]).map((r) => JSON.stringify(r)).join("\n"));
       return { args: ["preferences", "import", file] };
     }
+    case "profile.stateRules.get":
+      return { args: ["profile", "state-rules", "get", ...flag("property", c.property)] };
+    case "profile.stateRules.set":
+      return {
+        args: [
+          "profile",
+          "state-rules",
+          "set",
+          "--data",
+          JSON.stringify({ lifecycle: c.lifecycle, intent: c.intent }),
+          ...flag("property", c.property),
+        ],
+      };
+    case "profile.stateRules.clear":
+      return { args: ["profile", "state-rules", "clear", ...flag("property", c.property)] };
     case "integration.verify":
       return {
         args: [

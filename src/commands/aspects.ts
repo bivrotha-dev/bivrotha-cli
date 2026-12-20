@@ -1,11 +1,28 @@
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { type Args, CliError, EXIT, has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
-import { client } from "../http.ts";
-import { findResource, listAll, listQuery, runResource } from "../resources.ts";
+import { client, errorText, exitFor } from "../http.ts";
+import { findResource, listAll, listQuery, readBody, runResource } from "../resources.ts";
 import type { Env } from "./env.ts";
 
-export const ASPECTS_HELP = `bivrotha aspects list [--search q] [--domain d1,d2] [--type t1,t2] [--sensitivity s] [--sort f] [--limit n] [--all]
-bivrotha aspects search <q> [--all]
+export const ASPECTS_HELP = `bivrotha aspects list [--search q] [--domain d1,d2] [--sensitivity s1,s2] [--origin standard|org] [--sort f] [--limit n] [--all]
+  [--type enum,multi_enum] [--sources declared] [--purposes advertising] [--pii none,indirect]
+  [--explicit-consent true|false] [--overridden true|false] [--enabled true|false]
+  [--fields key,type,values] [--relations]
+  --origin standard|org keeps the map's aspects or the org's own (x.<name>).
+  Filters (comma = any of; the answer keeps the aspects that match all filters). --purposes reads the
+  purposes this org has after its overrides. --search is a substring over key, label, description,
+  aliases, synonyms and enum values; --fields keeps only those fields of each item; --relations adds
+  each aspect's relations. --sort takes key, domain, label, type, cardinality, pii, sensitivity,
+  category, halfLifeDays (- for descending).
+bivrotha aspects search <q> [--limit n] [--domain d1,d2] [--sensitivity s]
+  Ranked search over the map: <q> is a word, a phrase or a sentence. Each hit has a score (0 to 1) and
+  a reason (which fields matched which words). Use "aspects list --search" for a plain substring filter.
+bivrotha aspects export [--index] [--no-relations] [--out file]
+  The whole standard map, no login: NDJSON (a _map header line, then one aspect per line with its
+  relations) or, with --index, [key, label, type, sensitivity] per aspect. With --out the file is
+  written and its ETag kept in <file>.etag, so the next run sends If-None-Match and answers
+  "changed: false" without downloading when the map has not changed.
 bivrotha aspects domains
 bivrotha aspects types   the closed list of value types, each with its JSON Schema and an example
 bivrotha aspects show <key> [--depth 1|2] [--types a,b] [--min-weight 0..1]
@@ -20,6 +37,19 @@ bivrotha aspects changes [--since n] [--change a,b] [--affected] [--limit n] [--
 bivrotha aspects override set <key> [--disabled] [--label l] [--purposes a,b] [--explicit-consent true|false]
   [--half-life-days n] [--extra-values a,b] [--value-alias FROM=to ...] [--inferable true|false]
 bivrotha aspects override clear <key>
+bivrotha aspects custom list [--search q] [--sensitivity s] [--all]
+bivrotha aspects custom show <x.name> [--depth 1|2]
+bivrotha aspects custom set <x.name> [--data json|@file] [--label l] [--type t] [--values a,b] [--description d]
+  [--unit u] [--cardinality one|many] [--pii none|indirect|direct] [--sensitivity s] [--category c]
+  [--explicit-consent true|false] [--sources a,b] [--half-life-days n] [--purposes a,b]
+  [--relation TYPE:TARGET[:WEIGHT] ...] [--inferable true|false] [--patch]
+bivrotha aspects custom delete <x.name>
+  The aspects your org defines for itself, named x.<name>: they get a type check, purposes, consent,
+  decay, explain and lookalike like the standard ones, and stay out of network vectors. set replaces
+  the aspect (--patch changes only the fields you pass); its type cannot change (delete it and set it
+  again). --relation takes the type, the target (a standard key or another x.<name>) and, for
+  correlates_with, influences and predicts, a weight from -1 to 1: --relation correlates_with:marketplace_seller.other_sales_channels:0.6.
+  Deleting stops the mapping; values already stored stay on the profiles as plain traits.
   The standard aspect map with this org's overrides (docs/concepts/aspects.md). override set replaces the
   whole override: a flag you leave out goes back to the standard. --half-life-days is 1 to 3650,
   --extra-values adds enum members (a-z, 0-9, _), --value-alias maps your spelling to a value
@@ -76,6 +106,86 @@ export function overrideBody(a: Args): Record<string, unknown> {
   return b;
 }
 
+const list = (v: string) =>
+  v
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+
+/** PUT|PATCH /aspects/custom/{key} body: --data/--file, then the flags on top of it. */
+export function customBody(a: Args): Record<string, unknown> {
+  const b = readBody(a);
+  const text: [string, string][] = [
+    ["--label", "label"],
+    ["--description", "description"],
+    ["--type", "type"],
+    ["--unit", "unit"],
+    ["--cardinality", "cardinality"],
+    ["--pii", "pii"],
+    ["--sensitivity", "sensitivity"],
+    ["--category", "category"],
+  ];
+  for (const [flag, field] of text) {
+    const v = str(a, flag);
+    if (v !== undefined) b[field] = v;
+  }
+  for (const [flag, field] of [
+    ["--values", "values"],
+    ["--sources", "sources"],
+    ["--purposes", "purposes"],
+  ] as const) {
+    const v = str(a, flag);
+    if (v !== undefined) b[field] = list(v);
+  }
+  for (const [flag, field] of [
+    ["--explicit-consent", "explicitConsent"],
+    ["--inferable", "inferable"],
+  ] as const) {
+    const v = str(a, flag);
+    if (v === undefined) continue;
+    if (v !== "true" && v !== "false") throw usage(`${flag} true|false`);
+    b[field] = v === "true";
+  }
+  const h = str(a, "--half-life-days");
+  if (h !== undefined) {
+    const n = Number(h);
+    if (!/^\d+$/.test(h) || n < 1 || n > 3650) throw usage("--half-life-days 1..3650");
+    b.halfLifeDays = n;
+  }
+  const rels = a.all.get("--relation");
+  if (rels?.length)
+    b.relations = rels.map((x) => {
+      const [type, to, weight] = x.split(":");
+      if (!type || !to || (weight !== undefined && !Number.isFinite(Number(weight))))
+        throw usage("--relation TYPE:TARGET[:WEIGHT]");
+      return { type, to, ...(weight === undefined ? {} : { weight: Number(weight) }) };
+    });
+  return b;
+}
+
+/** `aspects custom ...`: the aspects the org defines for itself (x.<name>). */
+async function custom(e: Env, c: ReturnType<typeof client>): Promise<unknown> {
+  const a = e.args;
+  const verb = a.pos[2] ?? "list";
+  if (verb === "list" || verb === "ls") {
+    const q = { ...listQuery(a), sensitivity: str(a, "--sensitivity") };
+    return has(a, "--all")
+      ? listAll(c, "aspects/custom", q, a, e.io.out)
+      : c.mgmt("GET", "aspects/custom", { query: q });
+  }
+  const what = `bivrotha aspects custom ${verb} <x.name>`;
+  const key = need(a, 3, what);
+  if (verb === "show" || verb === "get")
+    return c.mgmt("GET", `aspects/custom/${enc(key)}`, { query: { depth: str(a, "--depth") } });
+  if (verb === "delete" || verb === "rm") return c.mgmt("DELETE", `aspects/custom/${enc(key)}`);
+  if (verb === "set" || verb === "put") {
+    const body = customBody(a);
+    if (!Object.keys(body).length) throw usage(`${what} --data json | --label l --type t ...`);
+    return c.mgmt(has(a, "--patch") ? "PATCH" : "PUT", `aspects/custom/${enc(key)}`, { body });
+  }
+  throw usage("bivrotha aspects custom list|show|set|delete");
+}
+
 type Edge = { type: string; weight?: number | null; origin?: string; rule?: string | null };
 type Rel = {
   relations?: { out?: (Edge & { to: string })[]; in?: (Edge & { from: string })[] };
@@ -91,24 +201,80 @@ export function graphQuery(a: Args): Record<string, string | undefined> {
   return { depth: d, types: str(a, "--types"), minWeight: w };
 }
 
+/**
+ * `aspects export`: the public copy of the map (GET /aspects.ndjson or /aspects/index), no token.
+ * With `--out file` the ETag is kept in `<file>.etag` and sent back as If-None-Match, so an unchanged
+ * map is a 304 and the file is left alone.
+ */
+async function exportMap(e: Env): Promise<unknown> {
+  const a = e.args;
+  const index = has(a, "--index");
+  const path = index ? "aspects/index" : `aspects.ndjson${has(a, "--no-relations") ? "?relations=0" : ""}`;
+  const url = `${e.ctx().apiUrl}/api/v1/${path}`;
+  const file = str(a, "--out");
+  const tagFile = file ? `${file}.etag` : null;
+  const known = file && tagFile && existsSync(file) && existsSync(tagFile);
+  const headers: Record<string, string> = { "user-agent": "bivrotha-cli" };
+  if (known && tagFile) headers["if-none-match"] = readFileSync(tagFile, "utf8").trim();
+  let res: Awaited<ReturnType<typeof e.fetch>>;
+  try {
+    res = await e.fetch(url, { headers });
+  } catch (err) {
+    throw new CliError(`GET ${url}: ${err instanceof Error ? err.message : String(err)}`, EXIT.UNAVAILABLE);
+  }
+  if (res.status === 304) return { file, etag: headers["if-none-match"], changed: false };
+  const text = await res.text();
+  if (!res.ok) throw new CliError(`GET ${url}: ${errorText(res.status, text)}`, exitFor(res.status));
+  if (!file || !tagFile) {
+    e.io.out(text);
+    return EXIT.OK;
+  }
+  writeFileSync(file, text);
+  const etag = res.headers.get("etag");
+  if (etag) writeFileSync(tagFile, `${etag}\n`);
+  return { file, etag, bytes: Buffer.byteLength(text), changed: true };
+}
+
 export async function aspects(e: Env): Promise<unknown> {
   const a = e.args;
   const c = client(e.ctx(), e.fetch);
   const sub = a.pos[1] ?? "list";
-  if (sub === "list" || sub === "ls" || sub === "search") {
+  if (sub === "search") {
+    const q = need(a, 2, "bivrotha aspects search <q> [--limit n] [--domain d] [--sensitivity s]");
+    return c.mgmt("GET", "aspects/search", {
+      query: {
+        q,
+        limit: str(a, "--limit"),
+        domain: str(a, "--domain"),
+        sensitivity: str(a, "--sensitivity"),
+      },
+    });
+  }
+  if (sub === "list" || sub === "ls") {
     const q = {
       ...listQuery(a),
       domain: str(a, "--domain"),
       type: str(a, "--type"),
       sensitivity: str(a, "--sensitivity"),
-      ...(sub === "search" ? { search: need(a, 2, "bivrotha aspects search <q>") } : {}),
+      origin: str(a, "--origin"),
+      type: str(a, "--type"),
+      sources: str(a, "--sources"),
+      purposes: str(a, "--purposes"),
+      pii: str(a, "--pii"),
+      explicitConsent: str(a, "--explicit-consent"),
+      overridden: str(a, "--overridden"),
+      enabled: str(a, "--enabled"),
+      fields: str(a, "--fields"),
+      relations: has(a, "--relations") ? "1" : undefined,
     };
     return has(a, "--all")
       ? listAll(c, "aspects", q, a, e.io.out)
       : c.mgmt("GET", "aspects", { query: q });
   }
+  if (sub === "export") return exportMap(e);
   if (sub === "domains") return c.mgmt("GET", "aspects/domains");
   if (sub === "types") return c.mgmt("GET", "aspects/types");
+  if (sub === "custom") return custom(e, c);
   if (sub === "version") {
     const j = (await c.mgmt("GET", "aspects", { query: { limit: "1" } })) as { version?: number };
     return { version: j?.version ?? 0 };

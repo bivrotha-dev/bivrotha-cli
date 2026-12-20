@@ -6,6 +6,7 @@ import { type Client, client } from "../http.ts";
 import { explicitMode } from "../output.ts";
 import { outputMode } from "../output.ts";
 import { readBody } from "../resources.ts";
+import { stateRules } from "./profile-state-rules.ts";
 import type { Env } from "./env.ts";
 import { changeSettings } from "./profile-change-settings.ts";
 import { recommendReport } from "./recommend-report.ts";
@@ -15,19 +16,26 @@ import { consentChange } from "./consent-change.ts";
 import { signedFields, snippet, testWebhook } from "./consent-tools.ts";
 import { consentPolicy } from "./consent-policy.ts";
 import { sensitiveTerms } from "./sensitive-terms.ts";
+import { profileUnmerge } from "./profile-unmerge.ts";
 import { tombstone } from "./tombstone.ts";
 
 const enc = encodeURIComponent;
 const purpose = (e: Env) => str(e.args, "--purpose") ?? "personalization";
 
-const PROFILE_USE = `bivrotha profile get <subject> [--explain] [--purpose p] [--include a] [--keys k] [--scope merged|property]
+const PROFILE_USE = `bivrotha profile get <subject> [--explain] [--purpose p] [--include a] [--keys k] [--scope merged|property] [--at time]
   [--interests-limit n] [--interests-prefix p] [--min-score x] [--last-events-limit n]
+  [--after-event id [--wait-ms 0..2000]]
+bivrotha profile get <subject> --wearer <id>
+bivrotha lookup <subject> [--at time] [--purpose p] [--include a] [--keys k]   the profile as it was at a past time
+bivrotha wearer list|get|set|delete <subject> [<id>] [--data '{"label","relation","sizes","halfLifeDays"}']
 bivrotha profile changes [--after cursor] [--subject s] [--kinds a,b] [--limit n] [--legacy]
 bivrotha profile alias <anonymousId> <accountId>
 bivrotha profile get <subject> --panel [--include computed,preferences,groups] [--traits k1,k2] [--top n]
 bivrotha profile traits history <subject> [--key k] [--limit n] [--cursor c]
 bivrotha profile traits remove <subject> <key>
-bivrotha profile alias --file pairs.ndjson|pairs.csv [--dry-run]`;
+bivrotha profile alias --file pairs.ndjson|pairs.csv [--dry-run]
+bivrotha profile state-rules get|set|clear [--property <id>] [--data '{...}']
+bivrotha profile unmerge <subject> <mergeId> [--dry-run] [--yes]`;
 
 /** A flag's value; a flag given with no value is a usage error, not a silently ignored option. */
 function val(a: Env["args"], flag: string): string | undefined {
@@ -72,6 +80,12 @@ export function sectionOptions(a: Env["args"]): Record<string, string> {
   }
   const last = intFlag(a, "--last-events-limit", 0, 50);
   if (last) out["lastEvents.limit"] = last;
+  // PF-7: read your own write: wait for the event id a track call answered with
+  const after = val(a, "--after-event");
+  const wait = intFlag(a, "--wait-ms", 0, 2000);
+  if (wait && !after) throw usage("--wait-ms needs --after-event");
+  if (after) out.afterEvent = after;
+  if (after && wait) out.waitMs = wait;
   return out;
 }
 
@@ -117,6 +131,7 @@ export async function profile(e: Env): Promise<unknown> {
     };
     return client(e.ctx(), e.fetch).edge("GET", "v1/profiles/changes", { query });
   }
+  if (a.pos[1] === "unmerge") return profileUnmerge(e);
   if (a.pos[1] === "alias") {
     const file = str(a, "--file");
     // Many pairs: 1000 per request, one line of counts and the pairs that were refused.
@@ -125,9 +140,44 @@ export async function profile(e: Env): Promise<unknown> {
     return client(e.ctx(), e.fetch).edge("POST", "v1/alias", { body });
   }
   if (a.pos[1] === "traits") return traits(e);
+  if (a.pos[1] === "state-rules") return stateRules(e);
   if (a.pos[1] !== "get") throw usage(PROFILE_USE);
-  const subject = need(a, 2, "bivrotha profile get <subject>");
+  return readProfile(e, need(a, 2, "bivrotha profile get <subject>"));
+}
+
+/**
+ * `lookup <subject> [--at time]` (PF-14): the profile document, as it was at `--at` (an ISO time or
+ * a relative "7d"/"24h" ago) when given. A past time is read through the management API, which
+ * rebuilds it from history; the edge always answers the current document.
+ */
+export async function lookup(e: Env): Promise<unknown> {
+  return readProfile(e, need(e.args, 1, "bivrotha lookup <subject> [--at time]"));
+}
+
+/** The time of `--at` as the API's RFC 3339 `at`; undefined without the flag. */
+export function atFlag(a: Env["args"], now = Date.now()): string | undefined {
+  const v = val(a, "--at");
+  return v === undefined ? undefined : instant(v, 0, now);
+}
+
+async function readProfile(e: Env, subject: string): Promise<unknown> {
+  const a = e.args;
   const c = client(e.ctx(), e.fetch);
+  const at = atFlag(a);
+  if (at) {
+    return c.mgmt("GET", "profiles", {
+      query: {
+        subject,
+        at,
+        purpose: purpose(e),
+        ...(c.ctx.property ? { property: c.ctx.property } : {}),
+        ...(has(a, "--explain") ? { explain: 1 } : {}),
+        ...(str(a, "--include") ? { include: str(a, "--include") } : {}),
+        ...(str(a, "--keys") ? { keys: str(a, "--keys") } : {}),
+        ...sectionOptions(a),
+      },
+    });
+  }
   // PF-16: the support panel (the saved layout unless --include, --traits or --top say otherwise)
   if (has(a, "--panel"))
     return c.mgmt("GET", "profiles/panel", {
@@ -146,6 +196,7 @@ export async function profile(e: Env): Promise<unknown> {
     ...(str(a, "--include") ? { include: str(a, "--include") } : {}),
     ...(str(a, "--keys") ? { keys: str(a, "--keys") } : {}),
     ...sectionOptions(a),
+    ...(val(a, "--wearer") ? { wearer: val(a, "--wearer") } : {}),
   };
   try {
     return await c.edge("GET", `v1/profiles/${enc(subject)}`, { query });
@@ -182,6 +233,26 @@ export async function traits(e: Env): Promise<unknown> {
       },
     });
   return c.mgmt("DELETE", "profiles/traits", { query: { ...query, key: need(a, 4, TRAITS_USE) } });
+}
+
+/**
+ * PF-20: `wearer list <subject>`, `wearer get|set|delete <subject> <id>`; `set` takes
+ * `--data '{"label","relation","sizes","halfLifeDays"}'` and changes only that wearer.
+ */
+export async function wearer(e: Env): Promise<unknown> {
+  const a = e.args;
+  const use =
+    "bivrotha wearer list <subject> | get|set|delete <subject> <wearerId> [--data '{\"label\":\"Mia\",\"relation\":\"child\",\"sizes\":{\"footwear.size_kids\":[\"3Y\"]}}']";
+  const sub = a.pos[1];
+  const c = client(e.ctx(), e.fetch);
+  const subject = need(a, 2, use);
+  const base = `v1/profiles/${enc(subject)}/wearers`;
+  if (sub === "list") return c.edge("GET", base);
+  if (sub !== "get" && sub !== "set" && sub !== "delete") throw usage(use);
+  const url = `${base}/${enc(need(a, 3, use))}`;
+  if (sub === "get") return c.edge("GET", url);
+  if (sub === "delete") return c.edge("DELETE", url);
+  return c.edge("PUT", url, { body: readBody(a) });
 }
 
 /**
@@ -367,7 +438,7 @@ export async function recommend(e: Env): Promise<unknown> {
   if (a.pos[1] === "evaluate") return evaluate(e);
   if (a.pos[1] === "report") return recommendReport(e); // RC-84: the performance report, not a subject
   const use =
-    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--limit 10] [--context json] [--consent purposes] [--body file.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--purpose p]\n" +
+    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--wearer id] [--limit 10] [--context json] [--consent purposes] [--body file.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--purpose p]\n" +
     EVALUATE_USE;
   const context = contextFlag(a);
   const consent = consentFlag(a);
@@ -404,6 +475,7 @@ export async function recommend(e: Env): Promise<unknown> {
       ...opt("itemId", str(a, "--item")),
       ...opt("context", context),
       ...opt("consent", consent),
+      ...opt("wearer", str(a, "--wearer")),
       purpose: purpose(e),
       limit: Number(str(a, "--limit") ?? extra.limit ?? 10),
     },
@@ -768,8 +840,20 @@ export async function preferences(e: Env): Promise<unknown> {
 
 export const command: Command[] = [
   { names: ["profile", "profiles"], run: profile },
+  {
+    names: ["lookup"],
+    run: lookup,
+    summary: "lookup <subject> [--at time]  a profile now, or as it was at a past time",
+    help: {
+      lookup: `bivrotha lookup <subject> [--at <time>] [--purpose p] [--include a,b] [--keys k]
+  The profile document. With --at (an ISO time such as 2026-12-01T10:00:00Z, or 7d / 24h ago) it is
+  rebuilt as it was then, inside the org's event retention window; the answer carries at, asOf and
+  historical.{complete, since}. flags, identities and groups are current-only and left out.`,
+    },
+  },
   { names: ["recommend"], run: recommend, complete: { recommend: ["evaluate"] } },
   { names: ["group", "groups"], run: group },
+  { names: ["wearer", "wearers"], run: wearer },
   { names: ["consent"], run: consent },
   {
     names: ["preferences", "prefs"],
