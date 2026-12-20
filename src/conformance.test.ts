@@ -185,6 +185,28 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
       };
     case "profile.stateRules.clear":
       return { args: ["profile", "state-rules", "clear", ...flag("property", c.property)] };
+    case "properties.reset":
+      return {
+        args: ["properties", "reset", String(a.id), "--data", JSON.stringify({ confirm: a.confirm })],
+      };
+    case "properties.seed":
+      return {
+        args: [
+          "properties",
+          "seed",
+          String(a.id),
+          "--data",
+          JSON.stringify({ profiles: a.profiles, days: a.days }),
+        ],
+      };
+    case "properties.seedStatus":
+      return { args: ["properties", "job", String(a.id), "seed"] };
+    case "properties.delete":
+      return { args: ["properties", "delete", String(a.id)] };
+    case "properties.purge":
+      return { args: ["properties", "delete", String(a.id), "--purge"] };
+    case "properties.restore":
+      return { args: ["properties", "restore", String(a.id)] };
     case "integration.verify":
       return {
         args: [
