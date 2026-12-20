@@ -32,7 +32,7 @@ const purpose = (e: Env) => str(e.args, "--purpose") ?? "personalization";
 
 const PROFILE_USE = `bivrotha profile get <subject> [--explain [display] [--locale es]] [--purpose p] [--include a] [--keys k] [--scope merged|property] [--trait-property <property id>] [--at time]
   [--scope-property <property id>] [--interest-context buy|sell|source|all]
-  [--interests-limit n] [--interests-prefix p] [--min-score x] [--min-confidence 0..1] [--last-events-limit n]
+  [--set <computed trait set>] [--interests-limit n] [--interests-prefix p] [--min-score x] [--min-confidence 0..1] [--last-events-limit n]
   [--after-event id [--wait-ms 0..2000]]
 bivrotha profile get <subject> --wearer <id>
 bivrotha lookup <subject> [--at time] [--purpose p] [--include a] [--keys k] [--min-confidence 0..1]   the profile as it was at a past time
@@ -127,6 +127,12 @@ export function sectionOptions(a: Env["args"]): Record<string, string> {
     if (!["buy", "sell", "source", "all"].includes(context))
       throw usage("--interest-context is buy, sell, source or all");
     out.interestContext = context;
+  }
+  // MK-92: one installed set of computed traits
+  const set = val(a, "--set");
+  if (set !== undefined) {
+    if (!/^[a-z][a-z0-9_]{0,63}$/.test(set)) throw usage("--set is a set name such as listing_priors");
+    out.set = set;
   }
   // PF-121: leave out every value held below this confidence now
   const conf = val(a, "--min-confidence");
