@@ -58,6 +58,21 @@ export const schema = {
         description:
           "MK-14: an event that names no group (groupId) is never shared, so a call site that forgot the group fails closed.",
       },
+      holdoutPct: {
+        type: "integer",
+        minimum: 0,
+        maximum: 50,
+        default: 10,
+        description:
+          "IN-83: the share of people held out of network interests so network lift can be measured. 0 turns the experiment off, so the lift report is empty by design.",
+      },
+      holdoutScope: {
+        type: "string",
+        enum: ["returning", "cold_start", "all"],
+        default: "returning",
+        description:
+          "IN-83: who is held out: people with a history of their own (returning), people with none (cold_start) or everyone (all).",
+      },
     },
   },
 };
