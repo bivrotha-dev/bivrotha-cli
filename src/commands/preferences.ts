@@ -14,6 +14,7 @@ bivrotha preferences topics remove <key>
   channel opt-in with --source/--note records a group-scoped consent receipt, which is not org
   consent. Topics are what people choose between in the preference centre; a required topic
   ignores a pause and a topic opt-out. Defaults are yours to choose (none are set for you).
+  A key may be an aspect key: commerce.favorite_brands=Acme is the same record as brand=Acme.
 ${ENTRIES_HELP}`;
 
 const CHANNELS = ["email", "sms", "push", "in-app", "chat"] as const;
