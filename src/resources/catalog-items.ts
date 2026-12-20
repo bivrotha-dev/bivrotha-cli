@@ -69,11 +69,28 @@ export const resource: Resource = {
       const catalog = str(a, "--catalog") ?? "default";
       const f = str(a, "--filter");
       if (!f) {
-        const id = a.pos[2];
-        if (!id) throw usage("bivrotha catalog-items delete <id> [--purge-signals] | --filter owner=seller-12 [--dry-run]");
-        return c.mgmt("DELETE", "catalogs/items", {
-          body: { catalog, ids: [id], ...(has(a, "--purge-signals") ? { purgeSignals: true } : {}) },
-        });
+        const ids = a.pos.slice(2);
+        if (ids.length === 0)
+          throw usage(
+            "bivrotha catalog-items delete <id> [<id>...] [--purge-signals] | --filter owner=seller-12 [--dry-run]",
+          );
+        const purge = has(a, "--purge-signals");
+        let deleted = 0;
+        const purged = { pairs: 0, popularity: 0, interactions: 0 };
+        for (let i = 0; i < ids.length; i += 1000) {
+          const r = (await c.mgmt("DELETE", "catalogs/items", {
+            body: {
+              catalog,
+              ids: ids.slice(i, i + 1000),
+              ...(purge ? { purgeSignals: true } : {}),
+            },
+          })) as { deleted?: number; purged?: typeof purged } | null;
+          deleted += r?.deleted ?? 0;
+          purged.pairs += r?.purged?.pairs ?? 0;
+          purged.popularity += r?.purged?.popularity ?? 0;
+          purged.interactions += r?.purged?.interactions ?? 0;
+        }
+        return { catalog, deleted, ...(purge ? { purged } : {}) };
       }
       const filter: Record<string, unknown> = {};
       for (const kv of f.split(",")) {
@@ -112,7 +129,7 @@ export const resource: Resource = {
     "--fields vector also returns each item's vector; create/update --file items.ndjson upserts a file of items (one JSON object per line, 1000 a call); " +
     "replace --file items.json swaps the whole catalog (replace session: nothing is deleted until commit); replace --owner seller-9 swaps only that owner's items, --force accepts a replace that would delete more than the catalog's replaceMaxDeleteShare, --takeover aborts another open session; " +
     "list filters: --owner --category --brand --available true|false --taxonomy-source auto|manual|none --updated-since <iso> --search <text> --sort id|updatedAt|createdAt (- descends) --count only; " +
-    "delete --filter owner=seller-12 [--dry-run] deletes every match and --dry-run only counts them; delete <id> --purge-signals also deletes the id's co-visit, popularity and interaction rows (for an id you will reuse); " +
+    "delete --filter owner=seller-12 [--dry-run] deletes every match and --dry-run only counts them; delete <id> [<id>...] --purge-signals (1000 ids a call) and replace --purge-signals also delete the id's co-visit, popularity and interaction rows (for an id you will reuse; on replace, those of every id the commit deletes); " +
     "status (active, reserved, sold, ended) and soldAt: a sold or ended item stays readable and works as a similar anchor until the catalog's soldRetentionDays pass, but is never recommended; a create/update without status puts it back to active, patch changes only the status; " +
     "create/update replace each item (omitted fields are cleared), patch changes only the fields you send (null clears, unknown ids come back in notFound); " +
     "bulk loads from a file url: `bivrotha catalog-imports`",
