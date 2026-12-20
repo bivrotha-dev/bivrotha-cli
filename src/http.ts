@@ -1,6 +1,7 @@
 import { CliError, EXIT } from "./args.ts";
 import type { Ctx } from "./ctx.ts";
 import { nextStep } from "./output.ts";
+import { quotaLine } from "./quota-line.ts";
 
 export type Fetch = typeof fetch;
 type Query = Record<string, string | number | undefined>;
@@ -38,6 +39,8 @@ function waitText(j: Record<string, unknown>): string {
 
 /** 402 plan_upgrade_required and the invalid_cursor field rule get a message that says what to do. */
 function typedText(j: Record<string, unknown>): string | undefined {
+  const quota = quotaLine(j);
+  if (quota) return `quota_exceeded: ${quota}`;
   if (j.error === "plan_upgrade_required")
     return `plan_upgrade_required: ${j.featureName ?? j.feature ?? "this feature"} needs the ${j.requiredPlan ?? "a higher"} plan${j.plan ? ` (current: ${j.plan})` : ""}; upgrade under Billing`;
   const f = Array.isArray(j.fields) ? (j.fields as { rule?: string }[]) : [];

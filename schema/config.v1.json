@@ -2919,6 +2919,7 @@
                     "price_dropped",
                     "popular",
                     "newest",
+                    "recently_updated",
                     "lookalike",
                     "none"
                   ]
@@ -3649,7 +3650,7 @@
     },
     "warehouseExports": {
       "type": "array",
-      "description": "Scheduled warehouse exports (PRO-13, WH-2): profiles, events, audience membership or consent receipts to a warehouse connection. Only `active` changes in place; any other change replaces the export.",
+      "description": "Scheduled warehouse exports (PRO-13, WH-2): profiles, events, audience membership or consent receipts to a warehouse connection. Only `active` and `contractVersion` change in place; any other change replaces the export.",
       "items": {
         "type": "object",
         "required": [
@@ -3711,6 +3712,40 @@
           "active": {
             "type": "boolean",
             "default": true
+          },
+          "include": {
+            "type": "array",
+            "description": "profiles only: the sections each row holds (traits, aspects, preferences, interests, segments, predictions, computed, state, identities, consent, activity, affinities). Left out: traits, preferences, identities, consent, activity. Values from the network are never written. Changing it replaces the export.",
+            "items": {
+              "enum": [
+                "traits",
+                "aspects",
+                "preferences",
+                "interests",
+                "segments",
+                "predictions",
+                "computed",
+                "state",
+                "identities",
+                "consent",
+                "activity",
+                "affinities"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "includeDerived": {
+            "type": "boolean",
+            "description": "profiles only: also write values the platform worked out (class C). Default false. Changing it replaces the export."
+          },
+          "contractVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The column contract the files follow (GET /warehouse/exports/contracts). Left out, a new export takes the dataset's current version and an existing one keeps its own. Changed, the export moves to the new version from its next run."
+          },
+          "csvFormulaGuard": {
+            "type": "boolean",
+            "description": "CSV, contract version 2 and later: prefix a text cell that starts with = + - @ tab or CR with an apostrophe. Default true; turn off for a load into a warehouse. Changing it replaces the export."
           }
         }
       }
@@ -5811,6 +5846,63 @@
         }
       }
     },
+    "explainTemplates": {
+      "type": "array",
+      "description": "The org's own explanation sentences (MK-98), one item per locale, shown for explain=display profile reads and as the reason text of recommendations asked with a locale. `templates` maps a code (interest_events, interest_network, pref_stated, pref_inferred, segment_member, prediction, computed, or rec.<reason code>) to a text of at most 300 characters that uses only the {placeholders} its code allows (GET /explain-templates lists them); a code that names a count also takes {one, other}. A code left out keeps the shipped sentence.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "templates"
+        ],
+        "properties": {
+          "name": {
+            "enum": [
+              "en",
+              "es",
+              "fr",
+              "de",
+              "it",
+              "pt",
+              "nl",
+              "ja"
+            ],
+            "description": "The locale of these sentences."
+          },
+          "templates": {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "other"
+                  ],
+                  "properties": {
+                    "one": {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    "other": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
     "profileChanges": {
       "type": "object",
       "description": "What makes the profile change feed record a change (PF-94), one per org: PUT /profiles/changes/settings. score_moved fires for a person's first score, then by scoreMoveMode: delta (the score moved by scoreDelta), band (the percentile band changed) or percentile (the percentile moved by scorePercentileDelta points). A field left out has its default.",
@@ -5844,6 +5936,59 @@
         }
       },
       "additionalProperties": false
+    },
+    "logDrains": {
+      "type": "array",
+      "description": "Log drains (OP-84): ship the requests, deliveries, alerts or audit stream to an https intake or an S3-compatible bucket. Secret values only by reference; they are sealed server-side and never read back. Changing kind or stream replaces the drain.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "stream",
+          "config"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "kind": {
+            "enum": [
+              "https",
+              "object_storage"
+            ]
+          },
+          "stream": {
+            "enum": [
+              "requests",
+              "deliveries",
+              "alerts",
+              "audit"
+            ]
+          },
+          "config": {
+            "type": "object",
+            "description": "https: url, authHeader. object_storage: endpoint, bucket, region, prefix.",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 2048
+            }
+          },
+          "secrets": {
+            "type": "object",
+            "description": "https: token. object_storage: accessKeyId, secretAccessKey. Name -> ${env:...} / ${file:...} / ${vault:...} reference.",
+            "additionalProperties": {
+              "$ref": "#/$defs/secretRef"
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      }
     }
   }
 }

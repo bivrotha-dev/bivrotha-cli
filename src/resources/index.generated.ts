@@ -46,6 +46,7 @@ import { resource as consentSubjectResource } from "./consent-subject.ts";
 import { resource as consentSubjectsResource } from "./consent-subjects.ts";
 import { resource as memberPolicyResource } from "./member-policy.ts";
 import { resource as recommendSettingsResource } from "./recommend-settings.ts";
+import { resource as explainTemplatesResource } from "./explain-templates.ts";
 import { resource as preferenceCentreResource } from "./preference-centre.ts";
 import { resource as billingResource } from "./billing.ts";
 import { resource as aspectsResource } from "./aspects.ts";
@@ -79,6 +80,11 @@ import { resource as milestonesResource } from "./milestones.ts";
 import { resource as ssoResource } from "./sso.ts";
 import { resource as scimTokensResource } from "./scim-tokens.ts";
 import { resource as scimGroupMappingsResource } from "./scim-group-mappings.ts";
+import { resource as groupProposalsResource } from "./group-proposals.ts";
+import { resource as destinationOauthResource } from "./destination-oauth.ts";
+import { resource as logDrainsResource } from "./log-drains.ts";
+import { resource as destinationFunctionPreviewResource } from "./destination-function-preview.ts";
+import { resource as functionDestinationsResource } from "./function-destinations.ts";
 import { resource as operatorAccessResource } from "./operator-access.ts";
 
 /** Every management resource, by `order` then file name. */
@@ -127,6 +133,7 @@ export const RESOURCES: Resource[] = [
   consentSubjectsResource,
   memberPolicyResource,
   recommendSettingsResource,
+  explainTemplatesResource,
   preferenceCentreResource,
   billingResource,
   aspectsResource,
@@ -160,5 +167,10 @@ export const RESOURCES: Resource[] = [
   ssoResource,
   scimTokensResource,
   scimGroupMappingsResource,
+  groupProposalsResource,
+  destinationOauthResource,
+  logDrainsResource,
+  destinationFunctionPreviewResource,
+  functionDestinationsResource,
   operatorAccessResource,
 ];

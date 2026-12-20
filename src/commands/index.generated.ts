@@ -36,6 +36,7 @@ import { command as fP41PushTokensCommand } from "./f-p41-push-tokens.ts";
 import { command as feedbackCommand } from "./feedback.ts";
 import { command as flagsCommand } from "./flags.ts";
 import { command as generateCommand } from "./generate.ts";
+import { command as groupProposalsCommand } from "./group-proposals.ts";
 import { command as historyCommand } from "./history.ts";
 import { command as identityKindsCommand } from "./identity-kinds.ts";
 import { command as identityMergesCommand } from "./identity-merges.ts";
@@ -49,6 +50,7 @@ import { command as limitsCommand } from "./limits.ts";
 import { command as lookalikeCommand } from "./lookalike.ts";
 import { command as lookupCommand } from "./lookup.ts";
 import { command as mappingsCommand } from "./mappings.ts";
+import { command as metricsCommand } from "./metrics.ts";
 import { command as networkCommand } from "./network.ts";
 import { command as openCommand } from "./open.ts";
 import { command as opsCommand } from "./ops.ts";
@@ -117,6 +119,7 @@ export const COMMAND_LIST: Command[] = [
   feedbackCommand,
   flagsCommand,
   generateCommand,
+  groupProposalsCommand,
   historyCommand,
   identityKindsCommand,
   identityMergesCommand,
@@ -130,6 +133,7 @@ export const COMMAND_LIST: Command[] = [
   lookalikeCommand,
   lookupCommand,
   mappingsCommand,
+  metricsCommand,
   networkCommand,
   openCommand,
   opsCommand,

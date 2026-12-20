@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { errorText } from "./http.ts";
 import { quotaLine } from "./quota-line.ts";
 
 describe("quotaLine (OP-45)", () => {
@@ -22,5 +23,12 @@ describe("quotaLine (OP-45)", () => {
     );
     expect(quotaLine({ error: "rate_limited" })).toBeUndefined();
     expect(quotaLine("x")).toBeUndefined();
+  });
+});
+
+describe("errorText on a quota stop (OP-45)", () => {
+  it("leads with the quota line", () => {
+    const body = JSON.stringify({ error: "quota_exceeded", meter: "accepted_events", used: 5, limit: 5 });
+    expect(errorText(429, body)).toContain("HTTP 429 quota_exceeded: quota used up for accepted_events (5 of 5)");
   });
 });

@@ -43,7 +43,7 @@ bivrotha approval approve <id>
 ```
 
 <!-- facts:config-kinds:start -->
-52 config kinds: `include`, `defaults`, `codegen`, `properties`, `propertyOrigins`, `propertyAppClients`, `propertyWriteProof`, `org`, `sources`, `destinations`, `audiences`, `schemas`, `transformations`, `flags`, `experiments`, `journeys`, `predictions`, `connectors`, `catalog`, `recommendationSlots`, `catalogFeeds`, `monitors`, `identityRules`, `memberPolicy`, `rightsPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraits`, `warehouseExports`, `consentGroups`, `consent`, `consentKeys`, `consentCategoryMap`, `consentScope`, `retention`, `storeRetention`, `sdkConfig`, `eventPolicy`, `schemaSettings`, `recommend_settings`, `profileStateRules`, `users`, `preferenceDefinitions`, `preferenceTopics`, `handoff`, `identityKinds`, `networkControls`, `profilePanel`, `customAspects`, `milestones`, `profileChanges`.
+54 config kinds: `include`, `defaults`, `codegen`, `properties`, `propertyOrigins`, `propertyAppClients`, `propertyWriteProof`, `org`, `sources`, `destinations`, `audiences`, `schemas`, `transformations`, `flags`, `experiments`, `journeys`, `predictions`, `connectors`, `catalog`, `recommendationSlots`, `catalogFeeds`, `monitors`, `identityRules`, `memberPolicy`, `rightsPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraits`, `warehouseExports`, `consentGroups`, `consent`, `consentKeys`, `consentCategoryMap`, `consentScope`, `retention`, `storeRetention`, `sdkConfig`, `eventPolicy`, `schemaSettings`, `recommend_settings`, `profileStateRules`, `users`, `preferenceDefinitions`, `preferenceTopics`, `handoff`, `identityKinds`, `networkControls`, `profilePanel`, `customAspects`, `milestones`, `explainTemplates`, `profileChanges`, `logDrains`.
 <!-- facts:config-kinds:end -->
 
 Environments overlay with `environments.<env>` or a sibling file `bivrotha.<env>.yaml`. Each apply records what it wrote, so the next plan flags dashboard edits as drift, and the server marks them as they happen (`bivrotha drift`). Without a terminal `apply` defaults to `--on-drift fail`. When an apply fails partway, what was applied stays applied and is recorded; the report ends with the `--resume` command that continues it. The JSON Schema ships in this package at `schema/config.v1.json`. Exit codes: 0 ok, 1 error, 2 changes, 7 approval needed. GitHub Action: `bivrotha-dev/bivrotha-action@v1`.
@@ -976,10 +976,13 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `deprecations` | 0.4.0 |
 | `dest` | 0.4.0 |
 | `destination` | 0.4.0 |
+| `destination-function-preview` | ? |
+| `destination-oauth` | ? |
 | `destinations` | 0.2.0 |
 | `dev` | 0.2.0 |
 | `docs` | 0.4.0 |
 | `doctor` | 0.2.0 |
+| `drains` | ? |
 | `drift` | ? |
 | `dsr` | 0.4.0 |
 | `edge-limits` | 0.4.0 |
@@ -1003,12 +1006,15 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `experiments start` | 0.3.0 |
 | `experiments stop` | 0.3.0 |
 | `experiments update` | 0.3.0 |
+| `explain-templates` | 0.4.0 |
 | `export` | 0.2.0 |
 | `feedback` | 0.4.0 |
 | `flag` | 0.4.0 |
 | `flags` | 0.4.0 |
+| `function-destinations` | ? |
 | `generate` | 0.2.0 |
 | `group` | 0.4.0 |
+| `group-proposals` | ? |
 | `groups` | 0.4.0 |
 | `handoff` | 0.4.0 |
 | `help` | 0.2.0 |
@@ -1049,6 +1055,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `mapping` | 0.4.0 |
 | `mappings` | 0.4.0 |
 | `member-policy` | 0.4.0 |
+| `metrics` | ? |
 | `milestones` | 0.4.0 |
 | `model-preview` | 0.4.0 |
 | `models` | 0.4.0 |
@@ -1125,6 +1132,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `source` | 0.4.0 |
 | `sources` | 0.4.0 |
 | `sso` | 0.4.0 |
+| `status` | ? |
 | `status-probes` | 0.4.0 |
 | `store-retention` | 0.4.0 |
 | `support` | 0.4.0 |
@@ -1145,6 +1153,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `version` | 0.2.0 |
 | `visitor-token` | 0.4.0 |
 | `visitor-tokens` | 0.4.0 |
+| `warehouse` | ? |
 | `warehouse-connections` | 0.4.0 |
 | `warehouse-exports` | 0.2.0 |
 | `wearer` | 0.4.0 |

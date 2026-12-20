@@ -50,7 +50,9 @@ import { kind as networkControlsKind } from "./networkControls.ts";
 import { kind as profilePanelKind } from "./profilePanel.ts";
 import { kind as customAspectsKind } from "./customAspects.ts";
 import { kind as milestonesKind } from "./milestones.ts";
+import { kind as explainTemplatesKind } from "./explainTemplates.ts";
 import { kind as profileChangesKind } from "./profileChanges.ts";
+import { kind as logDrainsKind } from "./logDrains.ts";
 
 /** Every config kind, in apply order (`order`, then file name). */
 export const adapters = {
@@ -102,5 +104,7 @@ export const adapters = {
   profilePanel: profilePanelKind,
   customAspects: customAspectsKind,
   milestones: milestonesKind,
+  explainTemplates: explainTemplatesKind,
   profileChanges: profileChangesKind,
+  logDrains: logDrainsKind,
 } satisfies Record<string, Adapter>;
