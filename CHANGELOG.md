@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `bivrotha status show` and `status incidents [--days --kind --component --region]` (OP-68), and `status maintenance`, read the status host when `BIVROTHA_STATUS_URL` (or `--status-url`) names it, so they answer while the service is down; without it they ask the API host as before.
 - `bivrotha traits import <file.csv|file.ndjson>` (EV-75) writes traits for many accounts through `POST /v1/traits/batch`, 1000 rows per request; `traits set --scope property` and `profile get --trait-property <id>` (EV-76).
 - `bivrotha aspects propose --file p.json`, `aspects proposals list|show|withdraw` (PF-48) and `aspects question <key>... [--locale en]` (PF-57).
 - `bivrotha profile export [--updated-after t] [--audience id] [--include a,b] [--source first_party] [--out file.ndjson.gz]` (PF-110): the profile export as ndjson, following the cursors; prints the `asOf` to pass next time. `bivrotha warehouse contracts [--dataset d]` (PF-111) prints the versioned column contracts. `profile get --class A,B` (PF-Q12) keeps only the traits of those signal classes. The `warehouseExports` config kind takes `include`, `includeDerived`, `contractVersion` and `csvFormulaGuard`.
