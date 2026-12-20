@@ -856,6 +856,23 @@ describe("run (CLI-10, CLI-16)", () => {
     });
     expect(await run([...send, "--subdivision", "QC"], io().io, d)).toBe(2);
   });
+  it("events send --groups names one group per kind (EV-91)", async () => {
+    const env = { ...deps.env, BIVROTHA_PROPERTY_ID: "p1", BIVROTHA_API_KEY: "bvk_x" };
+    const { f, calls } = fakeFetch({ "POST /v1/events": [202, { status: "accepted" }] });
+    const d = { ...deps, env, fetch: f };
+    const send = ["events", "send", "listing_created", "--subject", "u1", "--json"];
+    expect(await run([...send, "--groups", "store=981,business=12"], io().io, d)).toBe(0);
+    expect((calls[0]?.body as { groups?: unknown }).groups).toEqual({ store: "981", business: "12" });
+    // a single reference as the group works too, and no flag sends no key
+    expect(await run([...send, "--group", "store:981"], io().io, d)).toBe(0);
+    expect(calls[1]?.body).toMatchObject({ groupId: "store:981" });
+    expect(calls[1]?.body).not.toHaveProperty("groups");
+    // a bad pair, a bad kind, a repeated kind and nine kinds are usage errors
+    for (const bad of ["store", "Store=1", "store=", "a=1,a=2", "=1"])
+      expect(await run([...send, "--groups", bad], io().io, d), bad).toBe(EXIT.USAGE);
+    const nine = "abcdefghi".split("").map((k) => `${k}=1`).join(",");
+    expect(await run([...send, "--groups", nine], io().io, d)).toBe(EXIT.USAGE);
+  });
   it("events import --backfill --from mixpanel converts rows and posts to /v1/import", async () => {
     const env = { ...deps.env, BIVROTHA_PROPERTY_ID: "p1", BIVROTHA_API_KEY: "bvk_x" };
     const { f, calls } = fakeFetch({ "POST /v1/import": [202, { accepted: 1 }] });
