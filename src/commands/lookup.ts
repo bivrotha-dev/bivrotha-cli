@@ -19,6 +19,7 @@ import { consentPolicy } from "./consent-policy.ts";
 import { sensitiveTerms } from "./sensitive-terms.ts";
 import { profileExport } from "./profile-export.ts";
 import { profileUnmerge } from "./profile-unmerge.ts";
+import { profileWhyNot } from "./profile-why-not.ts";
 import { tombstone } from "./tombstone.ts";
 
 const enc = encodeURIComponent;
@@ -40,6 +41,8 @@ bivrotha profile traits remove <subject> <key>
 bivrotha profile alias --file pairs.ndjson|pairs.csv [--dry-run]
 bivrotha profile state-rules get|set|clear [--property <id>] [--data '{...}']
 bivrotha profile unmerge <subject> <mergeId> [--dry-run] [--yes]
+bivrotha profile why-not <subject> <key> [--purpose p]   why a key has no value (interest.<node>, trait.<key>, segment.<id>, ...)
+bivrotha profile get <subject> --explain --keys interest.<node> [--explain-after cursor] [--explain-limit n] [--explain-locale es]
 bivrotha profile export [--updated-after iso|7d] [--audience id] [--include a,b] [--source first_party] [--out file.ndjson.gz]`;
 
 /**
@@ -53,7 +56,23 @@ export function explainQuery(a: Env["args"]): Record<string, string | number> {
   if (loc !== undefined && !/^[A-Za-z0-9_-]{1,35}$/.test(loc))
     throw usage("--locale is a BCP 47 tag such as es or pt-BR");
   if (display) return { explain: "display", ...(loc ? { locale: loc } : {}) };
-  return has(a, "--explain") ? { explain: 1 } : {};
+  // PF-103 / PF-101: sentences beside the evidence, and a page of one interest's evidence
+  const el = str(a, "--explain-locale");
+  const after = str(a, "--explain-after");
+  const lim = str(a, "--explain-limit");
+  if ((el !== undefined || after !== undefined || lim !== undefined) && !has(a, "--explain"))
+    throw usage("--explain-locale, --explain-after and --explain-limit need --explain");
+  if (el !== undefined && !/^[A-Za-z0-9_-]{1,35}$/.test(el))
+    throw usage("--explain-locale is a BCP 47 tag such as es or pt-BR");
+  if (lim !== undefined && (!/^\d+$/.test(lim) || Number(lim) < 1 || Number(lim) > 100))
+    throw usage("--explain-limit is an integer 1..100");
+  if (!has(a, "--explain")) return {};
+  return {
+    explain: 1,
+    ...(el ? { explainLocale: el } : {}),
+    ...(after ? { explainAfter: after } : {}),
+    ...(lim ? { explainLimit: lim } : {}),
+  };
 }
 
 /** A flag's value; a flag given with no value is a usage error, not a silently ignored option. */
@@ -173,6 +192,7 @@ export async function profile(e: Env): Promise<unknown> {
   }
   if (a.pos[1] === "unmerge") return profileUnmerge(e);
   if (a.pos[1] === "export") return profileExport(e);
+  if (a.pos[1] === "why-not") return profileWhyNot(e);
   if (a.pos[1] === "alias") {
     const file = str(a, "--file");
     // Many pairs: 1000 per request, one line of counts and the pairs that were refused.
