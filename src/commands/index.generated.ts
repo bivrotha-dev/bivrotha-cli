@@ -20,6 +20,7 @@ import { command as configfileCommand } from "./configfile.ts";
 import { command as conformanceCommand } from "./conformance.ts";
 import { command as connectorsBackfillCommand } from "./connectors-backfill.ts";
 import { command as connectorsDiagnosisCommand } from "./connectors-diagnosis.ts";
+import { command as debugTracesCommand } from "./debug-traces.ts";
 import { command as deprecationsCommand } from "./deprecations.ts";
 import { command as destinationFlowCommand } from "./destination-flow.ts";
 import { command as destinationJobsCommand } from "./destination-jobs.ts";
@@ -103,6 +104,7 @@ export const COMMAND_LIST: Command[] = [
   conformanceCommand,
   connectorsBackfillCommand,
   connectorsDiagnosisCommand,
+  debugTracesCommand,
   deprecationsCommand,
   destinationFlowCommand,
   destinationJobsCommand,
