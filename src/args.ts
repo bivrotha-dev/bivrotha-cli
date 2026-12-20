@@ -401,7 +401,12 @@ export function parseArgs(argv: string[]): Args {
       i++;
     }
     // `config fmt --check` is a switch; `generate --check <dir>` takes a value
-    else if (VALUED.has(k) && !(k === "--check" && a.pos[0] === "config")) {
+    // `audience-destinations detach --remove` is a switch; `traits --remove <name>` takes a value
+    else if (
+      VALUED.has(k) &&
+      !(k === "--check" && a.pos[0] === "config") &&
+      !(k === "--remove" && /^(audience-destinations?|bindings)$/.test(a.pos[0] ?? ""))
+    ) {
       const n = argv[i + 1];
       if (n === undefined || /^--[a-z][\w-]*$/.test(n)) throw usage(`${k} needs a value`);
       v = n;
