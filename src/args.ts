@@ -439,7 +439,9 @@ export function parseArgs(argv: string[]): Args {
     else if (
       VALUED.has(k) &&
       !(k === "--check" && a.pos[0] === "config") &&
-      !(k === "--remove" && /^(audience-destinations?|bindings)$/.test(a.pos[0] ?? ""))
+      !(k === "--remove" && /^(audience-destinations?|bindings)$/.test(a.pos[0] ?? "")) &&
+      // `generate --api` alone reads the tracking plan from the API (EV-64); `--api <url>` stays the API host
+      !(k === "--api" && a.pos[0] === "generate" && (argv[i + 1] ?? "-").startsWith("-"))
     ) {
       const n = argv[i + 1];
       if (n === undefined || /^--[a-z][\w-]*$/.test(n)) throw usage(`${k} needs a value`);

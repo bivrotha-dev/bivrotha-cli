@@ -60,6 +60,9 @@ export function deprecationNote(s: Schema): string | undefined {
   return [use, sunset].filter(Boolean).join(" ") || "This is deprecated.";
 }
 
+/** EV-63: the reserved title of the trait plan, the schema of the traits on identify and traits. */
+export const TRAITS = "traits";
+
 /** A row of GET /api/v1/schemas. */
 export interface RegistryRow {
   eventName: string;
@@ -94,7 +97,22 @@ function withDeprecations(s: Schema, r: RegistryRow): Schema {
  * `@bivrotha/sdk/codegen`, so both read the registry alike.
  */
 export function registryToSchemas(res: unknown): Schema[] {
-  const o = res as { schemas?: unknown; items?: unknown } | null;
+  const o = res as {
+    schemas?: unknown;
+    items?: unknown;
+    $defs?: Record<string, Schema>;
+    "x-bv-traits"?: Schema;
+    events?: unknown;
+  } | null;
+  // EV-64: the tracking-plan bundle (GET /schemas/bundle): each $defs entry is an event's schema,
+  // `x-bv-traits` the trait plan, which the emitters know by the title `traits`
+  if (o?.$defs && typeof o.$defs === "object")
+    return registryToSchemas([
+      ...Object.entries(o.$defs).map(([title, d]) => ({ ...d, title })),
+      ...(o["x-bv-traits"] ? [{ ...o["x-bv-traits"], title: TRAITS }] : []),
+    ]);
+  if (o?.events && typeof o.events === "object" && !Array.isArray(o.events))
+    throw new Error("a bundle in the registry format holds field lists: fetch format=jsonschema");
   const rows = Array.isArray(res) ? res : (o?.schemas ?? o?.items);
   if (!Array.isArray(rows)) throw new Error("registry response must be an array of schemas");
   const latest = new Map<string, { v: number; s: Schema }>();
