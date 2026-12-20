@@ -473,3 +473,71 @@ describe("transformations failures, stats, shadow and test (IN-60)", () => {
     await expect(call(["transformations", "test", "t1"])).rejects.toThrow(/usage/);
   });
 });
+
+describe("journeys versions and goal stats (AJ-42, AJ-55)", () => {
+  const run = async (argv: string[]) => {
+    const calls: unknown[][] = [];
+    const c = { ctx: { org: "o1" }, mgmt: async (...a: unknown[]) => calls.push(a) };
+    const r = RESOURCES.find((x) => x.name === "journeys");
+    await runResource(c as unknown as Client, r!, parseArgs(argv));
+    return calls[0];
+  };
+  it("lists, reads, compares and rolls back versions", async () => {
+    expect(await run(["journeys", "versions", "j1", "--limit", "5"])).toEqual([
+      "GET",
+      "journeys/j1/versions",
+      { query: { limit: "5" } },
+    ]);
+    expect(await run(["journeys", "version", "j1", "2"])).toEqual(["GET", "journeys/j1/versions/2", {}]);
+    expect(await run(["journeys", "diff", "j1", "3", "--against", "1"])).toEqual([
+      "GET",
+      "journeys/j1/versions/3/diff",
+      { query: { against: "1" } },
+    ]);
+    expect(await run(["journeys", "activate", "j1", "1", "--running", "move"])).toEqual([
+      "POST",
+      "journeys/j1/versions/1/activate",
+      { body: { orgId: "o1", running: "move" } },
+    ]);
+    expect(await run(["journeys", "activate", "j1", "1"])).toEqual([
+      "POST",
+      "journeys/j1/versions/1/activate",
+      { body: { orgId: "o1" } },
+    ]);
+  });
+  it("refuses a version that is not a positive number and an unknown running mode", async () => {
+    await expect(run(["journeys", "version", "j1", "x"])).rejects.toThrow(/usage/);
+    await expect(run(["journeys", "diff", "j1"])).rejects.toThrow(/usage/);
+    await expect(run(["journeys", "activate", "j1", "1", "--running", "later"])).rejects.toThrow(/usage/);
+  });
+  it("publish takes --running and --note in the body", async () => {
+    expect(
+      await run(["journeys", "publish", "j1", "--data", '{"definition":{}}', "--running", "restart", "--note", "fix"]),
+    ).toEqual([
+      "POST",
+      "journeys/j1/publish",
+      { query: {}, body: { orgId: "o1", definition: {}, running: "restart", note: "fix" } },
+    ]);
+  });
+  it("stats takes the goal, the window, the range, the grain and the version", async () => {
+    expect(
+      await run([
+        "journeys", "stats", "j1", "--goal", "purchase", "--window-secs", "86400", "--from", "2026-12-01",
+        "--to", "2026-12-19", "--grain", "day", "--version", "2",
+      ]),
+    ).toEqual([
+      "GET",
+      "journeys/j1/stats",
+      {
+        query: {
+          goal: "purchase",
+          windowSecs: "86400",
+          from: "2026-12-01",
+          to: "2026-12-19",
+          grain: "day",
+          version: "2",
+        },
+      },
+    ]);
+  });
+});

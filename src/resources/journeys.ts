@@ -1,7 +1,50 @@
+import { type Args, need, str, usage } from "../args.ts";
+import type { Client } from "../http.ts";
 import type { Resource } from "./_types.ts";
 
 /** Position in the resource list (help, completion); a new resource picks a free number. */
 export const order = 90;
+
+const RUNNING = ["stay", "move", "restart", "exit"];
+const VERSION_USAGE = "bivrotha journeys version <id> <n>";
+const DIFF_USAGE = "bivrotha journeys diff <id> <n> [--against m]";
+const ACTIVATE_USAGE = "bivrotha journeys activate <id> <n> [--running stay|move|restart|exit]";
+
+/** The `<n>` of `journeys <verb> <id> <n>`: a positive whole number. */
+const versionArg = (a: Args, text: string): string => {
+  const n = need(a, 3, text);
+  if (!/^[1-9]\d*$/.test(n)) throw usage(text);
+  return n;
+};
+
+const itemPath = (id: string, n: string, tail = "") =>
+  `journeys/${encodeURIComponent(id)}/versions/${n}${tail}`;
+
+/** version <id> <n>: one version with the definition it published. */
+const version = (c: Client, a: Args) => {
+  const id = need(a, 2, VERSION_USAGE);
+  const q = str(a, "--case");
+  return c.mgmt("GET", itemPath(id, versionArg(a, VERSION_USAGE)), q ? { query: { case: q } } : {});
+};
+
+/** diff <id> <n> [--against m]: what version n changed against m (default the one before). */
+const diff = (c: Client, a: Args) => {
+  const id = need(a, 2, DIFF_USAGE);
+  const against = str(a, "--against");
+  return c.mgmt("GET", itemPath(id, versionArg(a, DIFF_USAGE), "/diff"), {
+    query: against ? { against } : {},
+  });
+};
+
+/** activate <id> <n> [--running mode]: rolls back by publishing version n again as the next version. */
+const activate = (c: Client, a: Args) => {
+  const id = need(a, 2, ACTIVATE_USAGE);
+  const running = str(a, "--running");
+  if (running !== undefined && !RUNNING.includes(running)) throw usage(ACTIVATE_USAGE);
+  return c.mgmt("POST", itemPath(id, versionArg(a, ACTIVATE_USAGE), "/activate"), {
+    body: { orgId: c.ctx.org, ...(running ? { running } : {}) },
+  });
+};
 
 export const resource: Resource = {
   name: "journeys",
@@ -17,9 +60,23 @@ export const resource: Resource = {
     publish: ["POST", "publish"],
     status: ["POST", "status"],
     stats: ["GET", "stats"],
+    versions: ["GET", "versions"],
   },
   actionBody: ["run", "publish", "status"],
-  actionFlags: { status: { "--status": "status", "--on-resume": "onResume" } },
+  actionFlags: {
+    status: { "--status": "status", "--on-resume": "onResume" },
+    publish: { "--running": "running", "--note": "note" },
+    stats: {
+      "--goal": "goal",
+      "--from": "from",
+      "--to": "to",
+      "--grain": "grain",
+      "--window-secs": "windowSecs",
+      "--version": "version",
+    },
+    versions: { "--limit": "limit", "--cursor": "cursor" },
+  },
+  custom: { version, diff, activate },
   actionSwitches: { status: { "--enrol-existing": "enrolExisting" } },
   flagQuery: { "--case": "case" },
   note:
@@ -29,6 +86,11 @@ export const resource: Resource = {
     "--enrol-existing (an audience entry on enter also enrols the members already in) and a " +
     "paused journey takes --on-resume continue|skip_missed|shift; " +
     "delete needs the journey paused first; " +
+    "publish also takes --running stay|move|restart|exit (what happens to the people on older " +
+    "versions) and --note; versions <id> lists the versions, version <id> <n> reads one, " +
+    "diff <id> <n> [--against m] compares two and activate <id> <n> [--running mode] rolls back by " +
+    "publishing version n again; stats <id> takes --goal <event> --window-secs, --from, --to, " +
+    "--grain hour|day|week and --version; " +
     "list/get take --case camel|snake|both " +
     "(camel is canonical; both is the default until 2027-12-31)",
 };
