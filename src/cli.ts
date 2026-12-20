@@ -179,7 +179,13 @@ bivrotha export --split <dir> [--out bivrotha.yaml] [--kinds ...]   one <kind>.y
   to another's: the field-level diff \`plan\` shows, then a prompt. Creates and updates, never deletes.
   Environment-specific fields (the sdkConfig endpoint) are kept as the target has them. Kinds that are
   org-wide (schemas, audiences, journeys...) are shared by every property: nothing to copy.
-  A prod target needs --confirm-env prod. Exit 2 on changes with --detailed-exitcode.`,
+  A prod target needs --confirm-env prod. Exit 2 on changes with --detailed-exitcode.
+bivrotha promote --from <property> --to <property> [--only flags,sdkConfig,eventPolicy,consent,network]
+           [--dry-run] [--yes] [--confirm-env prod] [--request-approval] [--json]
+  The server's plan for setting one property's settings down on another (property ids or names): the changes
+  and a planDigest, the value a config approval is bound to. Creates and updates only; the target keeps its
+  own SDK config endpoint. Sensitive kinds (consent, networkControls) need an approval for the digest:
+  --request-approval files one, an approver approves it, run again. Without --yes it asks first.`,
   generate: `bivrotha generate (<schema-dir> | --live | --registry <url>) --out <dir|file>
            [--format ts|ts-augment|zod|swift|kotlin|python|go|dart|json-schema|proto]
            [--register[=@bivrotha/sdk,@bivrotha/node,@bivrotha/react-native] | --no-register] [--validators] [--watch]

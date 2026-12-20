@@ -62,6 +62,26 @@ export const resource: Resource = {
         },
       });
     },
+    // OP-16: a new property with this one's settings (keys, domains and the public key are not copied)
+    clone: (c, a) => {
+      const U =
+        "bivrotha properties clone <id> --environment dev|staging|prod [--name <name>] [--include flags,sdkConfig,eventPolicy,consent,network]";
+      const id = need(a, 2, U);
+      const environment = str(a, "--environment");
+      if (!environment || !["dev", "staging", "prod"].includes(environment)) throw usage(U);
+      const name = str(a, "--name");
+      const include = str(a, "--include")
+        ?.split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      return c.mgmt("POST", `properties/${encodeURIComponent(id)}/clone`, {
+        body: {
+          environment,
+          ...(name ? { name } : {}),
+          ...(include?.length ? { include } : {}),
+        },
+      });
+    },
     // OP-Q9: move the data to another region's cell (--to <region>), or read the latest move
     "region-move": (c, a) => {
       const id = need(
@@ -103,12 +123,19 @@ export const resource: Resource = {
         ...onOffBody(a, resource),
         ...(days !== undefined ? { guestRetentionDays: guestDays(days) } : {}),
       };
-      return c.mgmt("PUT", `properties/${encodeURIComponent(id)}`, { body });
+      // OP-17: a change of environment or test mode names its new value in x-confirm-environment
+      const confirm = str(a, "--confirm-env");
+      return c.mgmt("PUT", `properties/${encodeURIComponent(id)}`, {
+        body,
+        ...(confirm ? { headers: { "x-confirm-environment": confirm } } : {}),
+      });
     },
   },
   note:
     "delete keeps the property 30 days (restore <id> brings it back; list --deleted shows them); " +
     "delete <id> --purge removes the data at once (owners); deletion-record <id> reads the signed record of a purged one; " +
+    "clone <id> --environment staging makes a new property with this one's flags, SDK config, event policy, consent settings and network controls (--include picks some; keys, domains and the public key are not copied); " +
+    "update <id> --data '{\"environment\":\"dev\"}' --confirm-env dev confirms a change of environment or test mode (test or live for test mode alone); " +
     "move <id> --to <org> asks to move it to another org (--dry-run shows what moves; the target's owner runs `moves accept <id>`); " +
     "region-move <id> --to eu moves its data to another region's cell (no --to shows the status); " +
     'reset <id> --data \'{"confirm":"<name>"}\' and seed <id> work on non-production properties only (job <id> reset|seed shows progress). ' +
