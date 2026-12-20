@@ -531,6 +531,42 @@ describe("profile config (PRO-11, PRO-13)", () => {
     expect((calls.at(-1)?.body as Record<string, unknown> | undefined)?.field).toBeUndefined();
   });
 
+  it("computedTraits takes events, a formula and a lifetime window (PF-82, PF-83)", async () => {
+    const { ctx, calls } = fake({
+      "GET computed-traits": [
+        {
+          name: "orders",
+          events: ["purchase", "order_completed"],
+          where: [],
+          agg: "count",
+          windowDays: null,
+          createdAt: "t",
+        },
+        { name: "sell_through", agg: "formula", formula: "sold / listed", createdAt: "t" },
+      ],
+    });
+    const live = await adapters.computedTraits.list(ctx);
+    const orders = {
+      name: "orders",
+      events: ["purchase", "order_completed"],
+      agg: "count",
+      windowDays: null,
+    } as Item;
+    const formula = { name: "sell_through", formula: "sold / listed" } as Item;
+    expect(plan({ computedTraits: [orders, formula] }, { computedTraits: live })).toEqual([]);
+    const changed = plan(
+      { computedTraits: [{ ...formula, formula: "sold / (listed + 1)" } as Item] },
+      { computedTraits: live },
+    );
+    expect(changed[0]?.fields).toMatchObject({ formula: expect.anything() });
+    await adapters.computedTraits.create(ctx, formula);
+    expect(calls.at(-1)).toMatchObject({
+      method: "PUT",
+      path: "computed-traits",
+      body: { name: "sell_through", formula: "sold / listed" },
+    });
+  });
+
   it("warehouseExports resolve the connection by name, pause in place, replace on design change", async () => {
     const C = "22222222-2222-2222-2222-222222222222";
     const { ctx, calls } = fake({

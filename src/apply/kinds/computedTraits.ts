@@ -8,6 +8,8 @@ export const kind = {
   key: byName,
   compare: [
     "event",
+    "events",
+    "formula",
     "where",
     "field",
     "agg",
@@ -61,8 +63,22 @@ export const schema = {
       },
       {
         type: "object",
-        required: ["name", "event", "agg", "windowDays"],
+        required: ["name", "formula"],
         additionalProperties: false,
+        description:
+          "A formula (PF-82): + - * / and parentheses over the names of other number traits, such as `sales_30d / listings_30d`. No event, window or other setting; no value while a trait it reads has none.",
+        properties: {
+          name: { type: "string", pattern: "^[a-z][a-z0-9_]{0,63}$" },
+          formula: { type: "string", minLength: 1, maxLength: 256 },
+          agg: { const: "formula" },
+        },
+      },
+      {
+        type: "object",
+        required: ["name", "agg", "windowDays"],
+        additionalProperties: false,
+        description:
+          "Counts one event (`event`) or several (`events`, 1 to 10 names counted together); give one of the two.",
         properties: {
           name: {
             type: "string",
@@ -72,6 +88,13 @@ export const schema = {
             type: "string",
             minLength: 1,
             maxLength: 128,
+          },
+          events: {
+            type: "array",
+            minItems: 1,
+            maxItems: 10,
+            items: { type: "string", minLength: 1, maxLength: 128 },
+            description: "PF-82: count the events of these names together, instead of `event`.",
           },
           where: {
             type: "array",
@@ -97,7 +120,7 @@ export const schema = {
             minLength: 1,
             maxLength: 256,
             description:
-              "Event field the aggregate reads; required unless agg is count or last_at.",
+              "Event field the aggregate reads; required unless agg is count, last_at, first_at, days_since_last or distinct_days.",
           },
           agg: {
             enum: [
@@ -112,14 +135,17 @@ export const schema = {
               "last_at",
               "most_frequent",
               "top_k",
+              "first_at",
+              "days_since_last",
+              "distinct_days",
             ],
           },
           windowDays: {
-            type: "integer",
+            type: ["integer", "null"],
             minimum: 0,
             maximum: 366,
             description:
-              "Days 1 to 366; 0 is the lifetime total (not for unique_count, most_frequent, top_k).",
+              "Days 1 to 366; null (or 0) is the lifetime: every event since the trait was defined, history included (PF-83).",
           },
           groupBy: {
             type: "string",
