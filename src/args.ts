@@ -302,6 +302,8 @@ const VALUED = new Set([
   "--relation",
   "--after-event",
   "--wait-ms",
+  // aspects list --computed rule,event,none (PF-44)
+  "--computed",
 ]);
 
 export interface Args {

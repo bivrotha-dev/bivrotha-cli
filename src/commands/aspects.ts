@@ -8,13 +8,16 @@ import type { Env } from "./env.ts";
 export const ASPECTS_HELP = `bivrotha aspects list [--search q] [--domain d1,d2] [--sensitivity s1,s2] [--origin standard|org] [--sort f] [--limit n] [--all]
   [--type enum,multi_enum] [--sources declared] [--purposes advertising] [--pii none,indirect]
   [--explicit-consent true|false] [--overridden true|false] [--enabled true|false]
-  [--fields key,type,values] [--relations]
+  [--computed rule,event,none] [--auto] [--fields key,type,values] [--relations]
   --origin standard|org keeps the map's aspects or the org's own (x.<name>).
   Filters (comma = any of; the answer keeps the aspects that match all filters). --purposes reads the
   purposes this org has after its overrides. --search is a substring over key, label, description,
   aliases, synonyms and enum values; --fields keeps only those fields of each item; --relations adds
   each aspect's relations. --sort takes key, domain, label, type, cardinality, pii, sensitivity,
-  category, halfLifeDays (- for descending).
+  category, halfLifeDays (- for descending). --computed keeps the aspects the platform computes from
+  other aspects (rule), fills from standard events (event) or leaves to you (none); --auto is the
+  event ones.
+bivrotha aspects folds   every standard event fill (no login): which events fill which aspects with no set-up
 bivrotha aspects search <q> [--limit n] [--domain d1,d2] [--sensitivity s]
   Ranked search over the map: <q> is a word, a phrase or a sentence. Each hit has a score (0 to 1) and
   a reason (which fields matched which words). Use "aspects list --search" for a plain substring filter.
@@ -30,7 +33,8 @@ bivrotha aspects sizes [--domain footwear|tops|bottoms|dresses|outerwear|vintage
   (--scale needs --domain)
 bivrotha aspects show <key> [--depth 1|2] [--types a,b] [--min-weight 0..1]
   the aspect with its value schema (the shape to send), range, unit, requiresConsent and the relation graph;
-  filledBy: sent, derived (from) or counted (event, agg)
+  computed: rule (the platform computes it; rule names the rule and its inputs), event (a standard
+  event fills it; filledFrom lists them) or none (you send it); filledBy: sent, derived (from) or counted (event, agg)
 bivrotha aspects relations <key> [--depth 1|2] [--types implies,derived_from] [--min-weight 0.4]
   incoming and outgoing relations with weight (-1..1; null for types without one), origin (hand or generated) and rule
 bivrotha aspects version   the release number of the standard map
@@ -268,6 +272,8 @@ export async function aspects(e: Env): Promise<unknown> {
       explicitConsent: str(a, "--explicit-consent"),
       overridden: str(a, "--overridden"),
       enabled: str(a, "--enabled"),
+      computed: str(a, "--computed"),
+      filled: has(a, "--auto") ? "auto" : undefined,
       fields: str(a, "--fields"),
       relations: has(a, "--relations") ? "1" : undefined,
     };
@@ -276,6 +282,7 @@ export async function aspects(e: Env): Promise<unknown> {
       : c.mgmt("GET", "aspects", { query: q });
   }
   if (sub === "export") return exportMap(e);
+  if (sub === "folds") return c.mgmt("GET", "aspects/folds");
   if (sub === "domains") return c.mgmt("GET", "aspects/domains");
   if (sub === "types") return c.mgmt("GET", "aspects/types");
   if (sub === "sizes") {
