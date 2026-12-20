@@ -122,6 +122,7 @@ export const COMMAND_SINCE: Record<string, string> = {
   events: "0.2.0",
   "events explain": "unreleased",
   "events get": "0.2.0",
+  "events gmv": "unreleased",
   "events import": "0.2.0",
   "events record": "unreleased",
   "events replay": "0.2.0",
