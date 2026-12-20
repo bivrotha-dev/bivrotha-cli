@@ -36,7 +36,7 @@ connectors:
 ```
 export BIVROTHA_API_URL=https://app.bivrotha.com BIVROTHA_TOKEN=... BIVROTHA_ORG=...
 bivrotha plan bivrotha.yaml [--env prod] [--var k=v] [--detailed-exitcode] [--target kind/name] [--out plan.json]
-bivrotha apply bivrotha.yaml --yes [--prune] [--on-drift overwrite|adopt|fail] [--atomic] [--resume <digest>]
+bivrotha apply bivrotha.yaml --yes [--prune] [--on-drift overwrite|adopt|fail] [--atomic] [--resume <digest>] [--rotate-due --secrets-out <file|->]
 bivrotha drift [bivrotha.yaml] [--exit-code]  # resources edited outside the file; exit 2 with --exit-code
 bivrotha approval request bivrotha.yaml        # when the org requires a second approver
 bivrotha approval approve <id>

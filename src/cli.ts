@@ -139,7 +139,7 @@ bivrotha query json '{"kind":"funnel","steps":["signup","purchase"],"by":"utm_so
 Resource kinds:
 ${kindsHelp()}`,
   apply: `bivrotha apply <config.yaml> (plan flags) [--plan plan.json] [--yes] [--no-lock] [--confirm-env prod] [--source <label>] [--purge-preferences]
-           [--atomic] [--resume <planDigest>]
+           [--atomic] [--resume <planDigest>] [--rotate-due --secrets-out <file|->]
   Apply the diff (idempotent); asks first unless --yes; records state for drift. Exit 7: approval needed.
   A preference key that still has stored values (or whose change would orphan some) fails with the API's 409
   instead of deleting customer data; --purge-preferences sends purge=1 and removes or trims them.
@@ -147,6 +147,8 @@ ${kindsHelp()}`,
   when a change fails, the ones before it stay applied and are recorded in state; the report names what was
   applied, what failed and what was not tried, and the command that continues: \`apply <file> --resume <digest>\`
   (a plain re-run does the same; an approval of the whole plan still covers the rest). Exit 1.
+  --rotate-due rotates the keys older than their rotateEveryDays (the plan says "rotation due") and appends
+  NAME=secret to --secrets-out (a file, mode 0600; - is stdout); secrets never reach the log or state.
   --atomic sends every change as one all-or-nothing batch; kinds that need several calls cannot take part
   (\`--atomic: cannot include <kinds>\`, nothing is written).
   --on-drift (overwrite|adopt|fail) defaults to overwrite in a terminal and to fail without one: a resource

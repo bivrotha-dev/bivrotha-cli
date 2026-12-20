@@ -4,6 +4,8 @@ import { type Api, applyChanges, fetchLive, fetchPolicy, sensitive } from "../ap
 import { formatMarkdown } from "../apply/command.ts";
 import { type Config, formatPlan, KINDS, type Kind, planDigest } from "../apply/plan.ts";
 import { PROMOTABLE, promotePlan, propertyEnvironment, propertyScoped } from "../apply/promote.ts";
+import { adapter } from "../apply/kinds.ts";
+import { configSchema } from "../apply/validate.ts";
 import { CliError, EXIT, has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { explicitMode, render, yamlDoc } from "../output.ts";
@@ -24,6 +26,32 @@ const SERVER = new Set([
   "etag",
 ]);
 
+/** Kinds whose items name a property, which the export keeps as `propertyId` (the other kinds drop it). */
+const KEEP_PROPERTY = new Set([
+  "monitors",
+  "networkControls",
+  "retention",
+  "serviceAccounts",
+  "hostnames",
+  "keys",
+]);
+
+/** Secret-bearing fields of a live row that the export writes as `${env:...}` references: kind -> field. */
+const REF_FIELDS: Record<string, string> = { alertChannels: "target" };
+
+/** The fields a kind's schema lists, when it lists them exhaustively (`additionalProperties: false`). */
+let schemaDoc: { properties?: Record<string, Record<string, unknown>> } | undefined;
+function closedFields(kind: string): Set<string> | null {
+  schemaDoc ??= configSchema() as typeof schemaDoc;
+  const s = schemaDoc?.properties?.[kind];
+  const items = (s?.type === "array" ? s.items : s) as
+    | { additionalProperties?: unknown; properties?: Record<string, unknown> }
+    | undefined;
+  return items?.additionalProperties === false && items.properties
+    ? new Set(Object.keys(items.properties))
+    : null;
+}
+
 const envName = (...p: string[]) =>
   p
     .join("_")
@@ -35,17 +63,31 @@ const envName = (...p: string[]) =>
  * Live account -> config-as-code (CLI-9). Destination config values come back as digests, so they
  * are written as ${env:...} references (CFG-3) and listed, never as values.
  */
-export function toConfig(live: Config): { config: Record<string, unknown[]>; secrets: string[] } {
-  const config: Record<string, unknown[]> = {};
+export function toConfig(live: Config): {
+  config: Record<string, unknown[] | Record<string, unknown>>;
+  secrets: string[];
+} {
+  const config: Record<string, unknown[] | Record<string, unknown>> = {};
   const secrets: string[] = [];
   for (const k of KINDS) {
     const rows = live[k];
     if (!rows) continue;
-    config[k] = rows
+    // a kind that lists its fields exhaustively gets only those: the live row also holds what the
+    // server keeps (delivery status, timestamps), which the file would reject
+    const closed = closedFields(k);
+    const items = rows
       .map((r) => {
         const o: Record<string, unknown> = { name: r.name };
         for (const [f, v] of Object.entries(r)) {
-          if (SERVER.has(f) || f === "name" || v === null || v === undefined) continue;
+          if (SERVER.has(f) && !(f === "propertyId" && KEEP_PROPERTY.has(k))) continue;
+          if (f === "name" || v === null || v === undefined) continue;
+          if (closed && !closed.has(f)) continue;
+          if (REF_FIELDS[k] === f) {
+            const ref = envName(k, r.name, f);
+            secrets.push(ref);
+            o[f] = `\${env:${ref}}`;
+            continue;
+          }
           if (k === "schemas" && f === "eventName") continue;
           if (k === "destinations" && f === "config" && v && typeof v === "object") {
             o.config = Object.fromEntries(
@@ -62,6 +104,11 @@ export function toConfig(live: Config): { config: Record<string, unknown[]>; sec
         return o;
       })
       .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    // a singleton is one map in the file, with no name
+    if (adapter(k).singleton && items[0]) {
+      const { name: _n, ...one } = items[0];
+      config[k] = one;
+    } else config[k] = items;
   }
   return { config, secrets };
 }
@@ -86,7 +133,7 @@ export function interpolate(text: string, env: Record<string, string | undefined
  * to the output directory, plus the root file text that includes them (paths relative to the root file).
  */
 export function splitFiles(
-  config: Record<string, unknown[]>,
+  config: Record<string, unknown[] | Record<string, unknown>>,
   o: { dir: string; root: string; json: boolean; header: string },
 ): { files: Map<string, string>; root: string } {
   const files = new Map<string, string>();
@@ -95,7 +142,7 @@ export function splitFiles(
     o.json ? `${JSON.stringify(v, null, 2)}\n` : `${o.header}${yamlDoc(v)}`;
   for (const [kind, items] of Object.entries(config)) {
     let rest = items;
-    if (kind === "schemas") {
+    if (kind === "schemas" && Array.isArray(items)) {
       rest = [];
       for (const it of items as Record<string, unknown>[]) {
         const js = it.jsonSchema as { title?: unknown } | undefined;
@@ -105,7 +152,7 @@ export function splitFiles(
         else rest.push(it);
       }
     }
-    if (rest.length) files.set(`${kind}.${ext}`, doc({ [kind]: rest }));
+    if (!Array.isArray(rest) || rest.length) files.set(`${kind}.${ext}`, doc({ [kind]: rest }));
   }
   const rel = relative(dirname(o.root), o.dir).split("\\").join("/") || ".";
   const include = [`${rel}/*.${ext}`];
@@ -147,7 +194,7 @@ export async function exportCmd(e: Env): Promise<unknown> {
       writeFileSync(out, doc);
       e.io.err(
         `wrote ${out}: ${Object.entries(config)
-          .map(([k, v]) => `${v.length} ${k}`)
+          .map(([k, v]) => `${Array.isArray(v) ? v.length : 1} ${k}`)
           .join(", ")}\n`,
       );
     } else e.io.out(doc);

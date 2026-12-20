@@ -103,6 +103,39 @@ export function renderCommands(files) {
   ].join("\n");
 }
 
+const META_PROPS = {
+  labels: {
+    type: "object",
+    maxProperties: 50,
+    additionalProperties: { type: "string", maxLength: 200 },
+    description:
+      "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed.",
+  },
+  description: {
+    type: ["string", "null"],
+    maxLength: 2000,
+    description: "Free text about the resource, set through PATCH /labels/{kind}/{id}.",
+  },
+};
+
+/**
+ * A kind that keeps labels (an adapter's `metaKind`, or an entry of kinds/_meta.ts) takes `labels` and
+ * `description` on every item, whatever its own schema says (DX-67); a field the schema already has stays.
+ */
+export function withMeta(schema, fields) {
+  const props = schema?.type === "array" ? schema.items?.properties : undefined;
+  if (!fields || !props) return schema;
+  const add = fields.filter((f) => !(f in props));
+  if (!add.length) return schema;
+  return {
+    ...schema,
+    items: {
+      ...schema.items,
+      properties: { ...props, ...Object.fromEntries(add.map((f) => [f, META_PROPS[f]])) },
+    },
+  };
+}
+
 /** The config file's JSON Schema: the base with each kind's schema under `properties`, in apply order. */
 export function renderSchema(base, kinds) {
   for (const [name, schema] of kinds)
@@ -132,9 +165,16 @@ async function main() {
         { cause: e },
       );
     });
+  const META = (await load("_meta")).META;
   const schema = renderSchema(
     (await load("_schema")).base,
-    await Promise.all(kinds.map(async (k) => [k, (await load(k)).schema])),
+    await Promise.all(
+      kinds.map(async (k) => {
+        const m = await load(k);
+        const meta = m.kind?.metaKind ? m.kind : META[k];
+        return [k, withMeta(m.schema, meta ? (meta.metaFields ?? ["labels", "description"]) : null)];
+      }),
+    ),
   );
   const out = [
     ["src/resources/index.generated.ts", renderResources(resources)],

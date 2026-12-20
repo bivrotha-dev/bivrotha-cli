@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Config kinds `webhooks`, `reports`, `dashboards`, `roles`, `serviceAccounts`, `hostnames`, `alertChannels`, `lookalike`, `lookalikeSeeds`, `mappings`, `aspectOverrides`, `journeySettings` and `keys` (DX-67); `monitors` take `property` by name. Every kind with a labels resource takes `labels` and `description` (`PATCH /labels/{kind}/{id}`). `keys` take `rotateEveryDays`: `plan` prints `rotation due`, and `apply --rotate-due --secrets-out <file|->` rotates them and writes `NAME=secret` to a 0600 file, never to the log. `export` keeps `propertyId` where the kind names a property, writes singletons as maps and alert targets as `${env:}` references.
 - `bivrotha traits import <file.csv|file.ndjson>` (EV-75) writes traits for many accounts through `POST /v1/traits/batch`, 1000 rows per request; `traits set --scope property` and `profile get --trait-property <id>` (EV-76).
 - `bivrotha properties app-clients list|set`: the native apps registered on a property and what a
   public-key call with no Origin must prove (`open`, `visitor_token`, `attested`); and the config
