@@ -54,7 +54,9 @@ describe("bivrotha alerts (OP-77, OP-78, OP-80, OP-82)", () => {
         { kind: "lookup_latency", category: "api", scope: "org" },
       ],
     });
-    expect(await c.bv(["alerts", "kinds", "--scope", "org", "--category", "api"])).toBe(EXIT.OK);
+    expect(await c.bv(["alerts", "kinds", "--scope", "org", "--category", "api", "--json"])).toBe(
+      EXIT.OK,
+    );
     expect(c.path()).toBe("/api/v1/observability/alert-kinds");
     expect(JSON.parse(c.out.join(""))).toEqual({
       kinds: [{ kind: "lookup_latency", category: "api", scope: "org" }],

@@ -506,6 +506,16 @@ for (const f of [
   "--reassign-to",
   "--user",
   "--property-id",
+  "--cell",
+  "--event-weights",
+  "--half-life",
+  "--default-half-life",
+  "--min-confidence",
+  "--links",
+  "--lookups",
+  "--profiles",
+  "--cap",
+  "--reviewed",
 ])
   VALUED.add(f);
 // lookalike: seed definition and exclusion (RC-102), the revenue stream (EV-51), the vector schema
