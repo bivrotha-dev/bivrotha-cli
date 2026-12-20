@@ -1,4 +1,13 @@
-import { type Adapter, consentRegions, perProperty, pid, rowsOf } from "./_lib.ts";
+import {
+  type Adapter,
+  type Ctx,
+  consentNotices,
+  consentRegions,
+  type Item,
+  perProperty,
+  pid,
+  rowsOf,
+} from "./_lib.ts";
 
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 220;
@@ -12,19 +21,31 @@ const base = perProperty("consent/settings", "consent settings API (CON-2, CON-1
     const regions = consentRegions(rowsOf(doc.regions ?? []).filter((r) => r.propertyId === p));
     const cmpWithdrawal = doc.cmpWithdrawal ?? "revoke";
     const onRevoke = doc.onRevoke ?? "keep";
-    if (regions.length === 0 && cmpWithdrawal === "revoke" && onRevoke === "keep") return null;
-    return { regions, cmpWithdrawal, onRevoke };
+    // the notice list of this property only (CS-18); an older server answers none
+    const notices = consentNotices(doc.notices ?? []);
+    if (regions.length === 0 && notices.length === 0 && cmpWithdrawal === "revoke" && onRevoke === "keep")
+      return null;
+    return { regions, notices, cmpWithdrawal, onRevoke };
   },
   // A key the item leaves out is not sent, so the live value stays (regions are replaced as a set).
   body: (d, p) => ({
     propertyId: p,
     ...(d.regions !== undefined ? { regions: d.regions } : {}),
+    ...(d.notices !== undefined ? { notices: consentNotices(d.notices) } : {}),
     ...(d.cmpWithdrawal !== undefined ? { cmpWithdrawal: d.cmpWithdrawal } : {}),
     ...(d.onRevoke !== undefined ? { onRevoke: d.onRevoke } : {}),
   }),
   putPath: "consent/settings",
-  view: (d) => ({ ...d, regions: consentRegions(d.regions) }),
+  view: (d) => ({
+    ...d,
+    regions: consentRegions(d.regions),
+    ...(d.notices !== undefined ? { notices: consentNotices(d.notices) } : {}),
+  }),
 });
+
+interface NoticeImpact {
+  impact?: { version: string; subjects: number; shareOfConsented: number; invalidatesAt: string }[];
+}
 
 interface Impact {
   dryRun?: boolean;
@@ -36,6 +57,23 @@ interface Impact {
   byCountry?: { country: string; subdivision: string; changedEvents: number; share: number }[];
 }
 
+/** CS-18: how many people each material notice version asks again, from POST /consent/notices/impact. */
+async function noticeNote(ctx: Ctx, d: Item) {
+  const r = (await ctx.call("POST", "consent/notices/impact", {
+    orgId: ctx.org,
+    propertyId: pid(ctx, d),
+    notices: consentNotices(d.notices),
+  })) as NoticeImpact | null;
+  const hit = (r?.impact ?? []).filter((i) => i.subjects > 0);
+  if (!hit.length) return null;
+  return hit
+    .map(
+      (i) =>
+        `notice ${i.version} makes ${i.subjects} people's consent stale on ${i.invalidatesAt.slice(0, 10)} (${Math.round(i.shareOfConsented * 1000) / 10}% of those who consented)`,
+    )
+    .join("; ");
+}
+
 export const kind = {
   ...base,
   /**
@@ -43,7 +81,7 @@ export const kind = {
    * events of the last 7 days that would be handled differently, by country. Writes nothing.
    */
   async note(ctx, d) {
-    if (d.regions === undefined) return null;
+    if (d.regions === undefined) return d.notices === undefined ? null : noticeNote(ctx, d);
     const r = (await ctx.call("PUT", `consent/settings?dryRun=1`, {
       orgId: ctx.org,
       propertyId: pid(ctx, d),
@@ -53,6 +91,7 @@ export const kind = {
     if (r?.dryRun !== true || r.windowDays === undefined) return null;
     if (!r.coverageDays)
       return `no impact estimate: no events were counted in the last ${r.windowDays} days`;
+    const notice = d.notices === undefined ? null : await noticeNote(ctx, d);
     const top = (r.byCountry ?? [])
       .filter((c) => c.changedEvents > 0)
       .slice(0, 3)
@@ -60,7 +99,8 @@ export const kind = {
     const pct = Math.round((r.share ?? 0) * 1000) / 10;
     return (
       `would change how ${r.changedEvents ?? 0} of ${r.totalEvents ?? 0} events (${pct}%) of the last ` +
-      `${r.coverageDays} day(s) are handled${top.length ? `: ${top.join(", ")}` : ""}`
+      `${r.coverageDays} day(s) are handled${top.length ? `: ${top.join(", ")}` : ""}` +
+      (notice ? `; ${notice}` : "")
     );
   },
 } satisfies Adapter;
@@ -131,9 +171,56 @@ export const schema = {
               type: "boolean",
               default: false,
             },
+            gpcRemoves: {
+              type: "array",
+              maxItems: 7,
+              items: {
+                $ref: "#/$defs/purpose",
+              },
+              description:
+                "Purposes a GPC signal removes where honorGpc is on. Left out: advertising, clean_room, research. security is refused. A row for the US, a US subdivision or a group with US subdivisions must keep the three (the API answers 422 gpc_removes_below_required).",
+            },
+            dntRemoves: {
+              type: "array",
+              maxItems: 7,
+              items: {
+                $ref: "#/$defs/purpose",
+              },
+              description:
+                "Purposes a DNT signal removes where honorDnt is on. Left out: advertising, clean_room, research. security is refused.",
+            },
             verifyConsentRef: {
               type: "boolean",
               default: false,
+            },
+            maxAgeDays: {
+              type: ["integer", "null"],
+              minimum: 1,
+              maximum: 3650,
+              description:
+                "Days an answer given under this row counts, from the time it was given; past it the grant is expired. Omit or null for no expiry.",
+            },
+          },
+        },
+      },
+      notices: {
+        type: "array",
+        maxItems: 200,
+        description:
+          "The consent notice versions of this property (CS-18), one row per version. A material version asks everyone who answered under an older notice again once its graceDays are over. A property that lists any version uses its list instead of the org's. Omit to keep the live list; [] removes it.",
+        items: {
+          type: "object",
+          required: ["version", "effectiveAt"],
+          additionalProperties: false,
+          properties: {
+            version: { type: "string", minLength: 1, maxLength: 64 },
+            effectiveAt: { type: "string", format: "date-time" },
+            material: { type: "boolean", default: false },
+            graceDays: { type: "integer", minimum: 0, maximum: 365, default: 0 },
+            textHash: {
+              type: ["string", "null"],
+              pattern: "^[0-9a-f]{64}$",
+              description: "SHA-256 of the notice text, lower-case hex.",
             },
           },
         },

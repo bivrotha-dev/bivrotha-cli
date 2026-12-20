@@ -481,6 +481,20 @@ export const RULES: RuleEntry[] = [
     "fix": "Record consent for the subject (PUT /v1/consent/{subject} or a CMP receipt) before sending events."
   },
   {
+    "code": "unknown_notice_version",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send a noticeVersion that the organisation's notice list holds (Privacy, Notices), or add the version to the list; the answer was accepted and ordered by the time it was given."
+  },
+  {
     "code": "sensitive_dropped",
     "kind": "rule",
     "origin": "edge",
@@ -1564,7 +1578,21 @@ export const RULES: RuleEntry[] = [
     ],
     "retryable": false,
     "action": "fix_sender",
-    "fix": "The notice changed since the subject consented; ask for consent again under the new notice."
+    "fix": "A material notice replaced the one the subject consented under (its grace days are over); ask for consent again."
+  },
+  {
+    "code": "consent:consent_expired",
+    "kind": "reason",
+    "origin": "engine",
+    "appliesTo": [
+      "fate.reason"
+    ],
+    "statuses": [
+      "processed"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The consent behind this purpose has expired (the region's maxAgeDays); ask for consent again."
   },
   {
     "code": "consent:not_granted",
@@ -1683,14 +1711,34 @@ export const RULES: RuleEntry[] = [
     "kind": "reason",
     "origin": "engine",
     "appliesTo": [
-      "fate.reason"
+      "fate.reason",
+      "warnings.rule"
     ],
     "statuses": [
-      "dropped"
+      "dropped",
+      "accepted"
     ],
     "retryable": false,
     "action": "fix_sender",
-    "fix": "The notice changed since the subject consented; ask for consent again under the new notice."
+    "fix": "A material notice replaced the one the subject consented under (its grace days are over); ask for consent again."
+  },
+  {
+    "code": "consent_expired",
+    "kind": "reason",
+    "origin": "edge",
+    "appliesTo": [
+      "receipt.reason",
+      "fate.reason",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "anonymous",
+      "dropped",
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The stored consent has expired (the region's maxAgeDays): the event went to the anonymous lane, or the purpose was dropped; record consent again."
   },
   {
     "code": "not_granted",

@@ -49,6 +49,7 @@ export const COMMAND_SINCE: Record<string, string> = {
   "consent set": "0.2.0",
   "consent tombstone": "0.4.0",
   "consent-keys": "0.4.0",
+  "consent-notices": "unreleased",
   "consent-purposes": "0.2.0",
   "consent-settings": "0.4.0",
   "consent-subject": "0.2.0",
