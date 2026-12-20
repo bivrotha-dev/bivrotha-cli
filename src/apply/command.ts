@@ -31,6 +31,7 @@ import {
   planDigest,
   redactItem,
 } from "./plan.ts";
+import { dueRotations, formatDue, rotateDue } from "./rotation.ts";
 import { formatWarning, planWarnings } from "./warnings.ts";
 import { formatProblem, type Problem, validateConfig } from "./validate.ts";
 import { stringifyYaml } from "./yaml.ts";
@@ -69,6 +70,7 @@ const VALUED = [
   "--plan",
   "--format",
   "--resume",
+  "--secrets-out",
 ];
 const positional = (args: string[]) =>
   args.find((a, i) => !a.startsWith("-") && !VALUED.includes(args[i - 1] ?? ""));
@@ -261,7 +263,7 @@ async function prepare(
   if (problems.length) throw new InvalidConfig(problems);
   const { config: desired, loaded } = await loadWithOrigins(file, lo);
   const state = await fetchState(api);
-  const { changes: all, desired: resolved } = await planWithState(
+  const { changes: all, desired: resolved, live } = await planWithState(
     api,
     desired,
     args.includes("--prune"),
@@ -297,6 +299,7 @@ async function prepare(
     api,
     env,
     resolved,
+    live,
     changes,
     drifted,
     onDrift,
@@ -347,6 +350,13 @@ async function runConfigChecked(
     throw new Error("--resume: expected the plan digest the failed apply printed (64 hex digits)");
   // a plan that writes needs a terminal to confirm drift on, else --on-drift must say what to do
   const interactive = cmd !== "apply" || Boolean(io.confirm) || rest.includes("--dry-run");
+  const rotate = cmd === "apply" && rest.includes("--rotate-due");
+  const secretsOut = opt(rest, "--secrets-out");
+  if (rotate && !secretsOut)
+    throw new Error(
+      "--rotate-due needs --secrets-out <file>: the new secrets are shown once and go to that file (mode 0600); - writes them to stdout",
+    );
+  if (secretsOut && !rotate) throw new Error("--secrets-out belongs to apply --rotate-due");
   let p = await prepare(rest, file, defaults, interactive);
   // --on-drift adopt --write: put the live values into the files, then plan again from them
   let adoption: AdoptResult | undefined;
@@ -393,6 +403,8 @@ async function runConfigChecked(
   const notes = await planNotes(p.api, p.changes);
   // AJ-14: names in the audiences this plan writes that match nothing the org has
   const warnings = await planWarnings(p.api, p.changes);
+  // DX-67: keys whose `rotateEveryDays` has passed
+  const due = dueRotations(p.resolved.keys, p.live.keys);
   const md = opt(rest, "--markdown");
   if (md)
     writeFileSync(
@@ -442,6 +454,7 @@ async function runConfigChecked(
             : { required: false },
           ...(notes.length ? { notes } : {}),
           ...(warnings.length ? { warnings } : {}),
+          ...(due.length ? { rotationDue: due } : {}),
         },
         mode,
       ),
@@ -450,6 +463,7 @@ async function runConfigChecked(
     io.out(formatPlan(p.changes, p.origin));
     if (notes.length) io.out(`${notes.map((n) => `  ${n}`).join("\n")}\n`);
     if (warnings.length) io.out(`${warnings.map(formatWarning).join("\n")}\n`);
+    if (due.length) io.out(`${formatDue(due)}\n`);
     if (approvalNote) io.out(`${approvalNote}\n`);
   }
   if (p.drifted.length && p.onDrift === "fail") {
@@ -524,6 +538,22 @@ async function runConfigChecked(
     approvalId: approved?.id,
     locked,
   });
+  if (rotate && due.length) {
+    const wrote =
+      secretsOut === "-"
+        ? { write: (line: string) => io.out(line) }
+        : { file: secretsOut as string };
+    const done = await rotateDue(
+      { ...p.api, ...(approved ? { approvalId: approved.id } : {}), applyDigest: p.digest },
+      due,
+      wrote,
+    );
+    // never the secret: the key's name and ids only
+    io.err(
+      `rotated ${done.length} key(s): ${done.map((k) => `keys/${k.name}`).join(", ")}; ` +
+        `the new secrets are ${secretsOut === "-" ? "above" : `in ${secretsOut}`}\n`,
+    );
+  }
   return 0;
 }
 

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { adapter, type Item, KINDS, type Kind, stable } from "./kinds.ts";
+import { metaFieldsOf } from "./meta.ts";
 import { parseYaml } from "./yaml.ts";
 
 export { type Item, KINDS, type Kind } from "./kinds.ts";
@@ -68,7 +69,8 @@ export function comparedFields(kind: Kind, d: Item): string[] {
       k !== "name" &&
       k !== "property" &&
       !a.writeOnly?.includes(k) &&
-      (a.compare?.includes(k) ?? true),
+      // labels and description of a kind that keeps them are always compared when the file states them
+      ((a.compare?.includes(k) ?? true) || (metaFieldsOf(a) as readonly string[]).includes(k)),
   );
 }
 
@@ -156,14 +158,23 @@ export function formatPlan(changes: Change[], origin?: (c: Change) => string | u
   return `${lines.join("\n")}\n\nPlan: ${counts}${drift}\n`;
 }
 
-/** What an approver signs off: op, kind, name and changed fields of each change. */
+/**
+ * What an approver signs off: op, kind, name and changed fields of each change. A service account is
+ * also a member, which the server gates as `users/service-account:<name>` (CFG-8), so its change
+ * lists that entry as well and one approval covers both gates.
+ */
 export const summarize = (changes: Change[]) =>
-  changes.map((c) => ({
-    op: c.op,
-    kind: c.kind,
-    name: c.name,
-    fields: c.op === "update" ? Object.keys(c.fields ?? {}) : comparedFieldsOf(c),
-  }));
+  changes.flatMap((c) => {
+    const one = {
+      op: c.op,
+      kind: c.kind as string,
+      name: c.name,
+      fields: c.op === "update" ? Object.keys(c.fields ?? {}) : comparedFieldsOf(c),
+    };
+    return c.kind === "serviceAccounts"
+      ? [one, { ...one, kind: "users", name: `service-account:${c.name}` }]
+      : [one];
+  });
 const comparedFieldsOf = (c: Change) => (c.desired ? comparedFields(c.kind, c.desired) : []);
 
 /** Binds an approval to the exact content: summary plus desired values (secrets only as their sha256). */

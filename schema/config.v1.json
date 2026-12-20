@@ -164,6 +164,23 @@
             },
             "maxItems": 20,
             "description": "ID-8: egress IPs or CIDRs of your own first-party proxy; the edge reads the visitor's address from its X-Forwarded-For."
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
           }
         }
       }
@@ -966,6 +983,23 @@
             "minimum": 0,
             "maximum": 10000,
             "description": "Requests per second sent to the destination; 0 or left out is unlimited. Protects one destination from a backlog."
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
           }
         }
       }
@@ -1027,6 +1061,23 @@
               "none"
             ],
             "description": "AJ-17: `none` applies a definition change to everyone already in or out of the audience without sending audience_entered or audience_exited, notifying destinations or starting journeys. Default `all`. Not stored: it only says how this apply is carried out."
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
           }
         }
       }
@@ -1065,6 +1116,23 @@
               "none"
             ],
             "description": "Whose interest this event builds (MK-6): buy (the default), sell, source or none. Without it the vocabulary's own context applies."
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
           }
         }
       }
@@ -1124,6 +1192,23 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 10000
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
           }
         }
       }
@@ -1476,6 +1561,23 @@
             "maximum": 28,
             "default": 7,
             "description": "FLG-7: days before the rollout that form the guardrail baseline."
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
           }
         }
       }
@@ -2359,6 +2461,23 @@
           },
           "autoRollback": {
             "type": "boolean"
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
           }
         }
       }
@@ -2384,6 +2503,23 @@
           "definition": {
             "$ref": "#/$defs/json",
             "description": "A changed definition publishes the next immutable version."
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
           }
         }
       }
@@ -2515,6 +2651,23 @@
                 "type": "object"
               }
             }
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
           }
         }
       }
@@ -2609,6 +2762,23 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
           }
         }
       }
@@ -2688,6 +2858,15 @@
                 "default": 30
               }
             }
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
           }
         }
       }
@@ -3032,6 +3211,10 @@
             "minLength": 1,
             "maxLength": 120
           },
+          "property": {
+            "$ref": "#/$defs/propertyRef",
+            "description": "Only events of this property, by name, domain or uuid (sent as propertyId)."
+          },
           "propertyId": {
             "type": [
               "string",
@@ -3138,6 +3321,23 @@
           },
           "paused": {
             "type": "boolean"
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
           }
         }
       }
@@ -3418,6 +3618,23 @@
             "additionalProperties": {
               "$ref": "#/$defs/secretRef"
             }
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
           }
         }
       }
@@ -3644,6 +3861,23 @@
             "type": "string",
             "pattern": "^[a-z][a-z0-9_]{0,31}$",
             "description": "The kind of group; required when unit is group."
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
           }
         }
       }
@@ -3746,6 +3980,23 @@
           "csvFormulaGuard": {
             "type": "boolean",
             "description": "CSV, contract version 2 and later: prefix a text cell that starts with = + - @ tab or CR with an apostrophe. Default true; turn off for a load into a warehouse. Changing it replaces the export."
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
           }
         }
       }
@@ -4175,6 +4426,23 @@
           "days": {
             "type": "integer",
             "minimum": 1
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
           }
         }
       }
@@ -4397,6 +4665,23 @@
           },
           "sdk": {
             "$ref": "#/$defs/json"
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
           }
         }
       }
@@ -5985,6 +6270,641 @@
             }
           },
           "enabled": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "webhooks": {
+      "type": "array",
+      "description": "Management webhooks (API-14), identified by their https url. The signing secret is issued by the server and never in the file; rotate it with `bivrotha webhooks rotate-secret`.",
+      "items": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Display name in the plan; defaults to the url."
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://",
+            "maxLength": 2000
+          },
+          "events": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Event types, exact or a prefix such as config.* or *; GET /webhooks/event-types lists them. Default: *."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "false pauses deliveries; true re-enables a webhook that was disabled after failures."
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          }
+        }
+      }
+    },
+    "journeySettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Org-wide journey settings (one document; a map). `frequencyCap` is the most messages one person gets across every journey in a window (null removes the cap); `journeyEvents: false` stops event-entry journeys, wait_event releases and exit_on for the org.",
+      "properties": {
+        "frequencyCap": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "max",
+            "perSecs"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "max": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "perSecs": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "journeyEvents": {
+          "type": "boolean"
+        }
+      }
+    },
+    "alertChannels": {
+      "type": "array",
+      "description": "Alert channels, identified by name (what a monitor's alerts go to). `target` is write-only and given as a ${env:NAME} or ${vault:...} reference, because a webhook URL carries its own token; it is never compared, so a changed target is applied by removing and adding the channel. A channel that was never named is called `<kind>:<8 hex of sha256(target)>`.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "target"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "kind": {
+            "enum": [
+              "email",
+              "webhook"
+            ]
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/secretRef"
+              },
+              {
+                "type": "string",
+                "pattern": "^[^\\s@:/]+@[^\\s@]+$"
+              }
+            ],
+            "description": "An e-mail address, or an https webhook URL, which must be a ${env:...}, ${file:...} or ${vault:...} reference because the URL carries its own token."
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          }
+        }
+      }
+    },
+    "reports": {
+      "type": "array",
+      "description": "Saved analytics reports (AN-6), identified by name. `definition` is the report as POST /analytics/reports takes it; `schedule` sends it by email on a rhythm (null: never).",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "definition"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "definition": {
+            "$ref": "#/$defs/json"
+          },
+          "schedule": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "When and to whom the report is sent; null stops deliveries."
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          }
+        }
+      }
+    },
+    "dashboards": {
+      "type": "array",
+      "description": "Analytics dashboards (AN-6), identified by name: an ordered group of saved reports. Reports are named, not given by id; define them under `reports`.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "reports"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "reports": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 24,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Report names, in the order they appear."
+          }
+        }
+      }
+    },
+    "lookalike": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The lookalike settings of the org (one document; a map, not a list). PUT /lookalike/config: k at least 50, horizon 7 to 180 days, outcomes, block weights (partial and relative), differential-privacy epsilon, network opt-in (needs a property in network or collab sharing mode). A field the file leaves out keeps its live value. Changed block weights queue a rebuild of the index.",
+      "properties": {
+        "k": {
+          "type": "integer",
+          "minimum": 50
+        },
+        "horizonDays": {
+          "type": "integer",
+          "minimum": 7,
+          "maximum": 180
+        },
+        "outcomes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "networkOptIn": {
+          "type": "boolean"
+        },
+        "blockWeights": {
+          "type": "object",
+          "description": "Relative weights of the feature blocks; a block the file leaves out keeps its weight.",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "dpEpsilon": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "propertyIds": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": "Properties that get a site index of their own."
+        },
+        "interestContext": {
+          "type": "string"
+        }
+      }
+    },
+    "lookalikeSeeds": {
+      "type": "array",
+      "description": "Lookalike seeds, identified by `id` (default: the slug of the name). Give `audience: <name>` for an audience, or `source` and `ref` for an audience id, a list or a predicate. A seed needs at least 50 members and is built nightly; best_customers is built in.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "audience"
+            ]
+          },
+          {
+            "required": [
+              "source",
+              "ref"
+            ]
+          }
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{1,64}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "audience": {
+            "type": "string",
+            "description": "An audience of the file or the org, by name."
+          },
+          "source": {
+            "enum": [
+              "segment",
+              "audience",
+              "list",
+              "predicate"
+            ]
+          },
+          "ref": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "description": "The audience id, the list, or a v2 predicate definition."
+          },
+          "unit": {
+            "enum": [
+              "person",
+              "group"
+            ]
+          },
+          "groupKind": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          }
+        }
+      }
+    },
+    "roles": {
+      "type": "array",
+      "description": "Custom roles, identified by name (members hold one as `custom:<name>`). POST /roles replaces the role, so a permission the file leaves out is removed. A role that members still hold cannot be removed (409 role_in_use). Sensitive (CFG-8).",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "permissions"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,47}$",
+            "description": "Lowercase letters, digits, - and _ (max 48)."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "permissions": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 32,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Permission names such as data.read; GET /roles lists them."
+          }
+        }
+      }
+    },
+    "serviceAccounts": {
+      "type": "array",
+      "description": "Service accounts, identified by name: the account and its grant (role, property, environment). Apply issues no token, so no secret passes through the file; a role change updates the account in place and keeps its tokens. Removing one deletes its tokens. Sensitive (CFG-8).",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "role"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "role": {
+            "type": "string",
+            "description": "A built-in role other than owner, or custom:<name> (see `roles`)."
+          },
+          "property": {
+            "$ref": "#/$defs/propertyRef"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environment": {
+            "type": "string",
+            "description": "Limits the grant to the properties of one environment (dev, staging, prod)."
+          }
+        }
+      }
+    },
+    "hostnames": {
+      "type": "array",
+      "description": "Custom hostnames (EDGE-10), identified by the hostname: your own subdomain pointed at the edge. Any change of property, region or purpose removes the hostname and registers it again, which issues a new certificate; point the CNAME again if the target changed. Verification and certificate status come from the provider and are not compared.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The hostname, e.g. data.example.com."
+          },
+          "hostname": {
+            "type": "string",
+            "description": "The hostname; same as name."
+          },
+          "property": {
+            "$ref": "#/$defs/propertyRef"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "region": {
+            "type": "string",
+            "pattern": "^[a-z]{2,8}$",
+            "description": "Edge region (default us)."
+          },
+          "purpose": {
+            "enum": [
+              "collection",
+              "preference_centre"
+            ]
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          }
+        }
+      }
+    },
+    "mappings": {
+      "type": "array",
+      "description": "Event-field to taxonomy mappings, identified by `eventName:sourcePath`. PUT /mappings upserts; --prune deletes the mapping of a field (DELETE /mappings) for the events the file names. A mapping with a `match` rule or a value map is not managed here.",
+      "items": {
+        "type": "object",
+        "required": [
+          "eventName",
+          "sourcePath",
+          "taxonomyNodeId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Display name in the plan; defaults to `eventName:sourcePath`."
+          },
+          "eventName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "sourcePath": {
+            "type": "string",
+            "pattern": "^(/[^/]+)+$",
+            "description": "JSON pointer, e.g. /category."
+          },
+          "taxonomyNodeId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "default": 1
+          }
+        }
+      }
+    },
+    "keys": {
+      "type": "array",
+      "description": "API keys, identified by name; an unnamed key is not manageable. The file sets the metadata of keys that exist and never creates one (the secret is shown once: `bivrotha keys issue`), never holds a secret. `rotateEveryDays` makes the plan print `rotation due` once the key is older; `apply --rotate-due --secrets-out <file>` rotates it and writes `NAME=secret` to the file (mode 0600), never to the log. --prune revokes a key the file leaves out. Sensitive (CFG-8).",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "property": {
+            "$ref": "#/$defs/propertyRef"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scopes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Key scopes (ingest, read, ..., or a source:/tag: label); a full scope needs an approval when the org gates keys.full_scope."
+          },
+          "allowedIps": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "string"
+            },
+            "description": "IP addresses or CIDR ranges the key may be used from; empty = any."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "testMode": {
+            "type": "boolean"
+          },
+          "rotateEveryDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650,
+            "description": "Rotation policy, read by the CLI: the plan says `rotation due` when the key is older."
+          },
+          "rotateOverlapHours": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 720,
+            "default": 24,
+            "description": "How long the old key stays valid after `--rotate-due` (0 revokes it at once)."
+          }
+        }
+      }
+    },
+    "aspectOverrides": {
+      "type": "array",
+      "description": "This org's overrides of standard aspects, identified by the aspect key (`name`, e.g. demographics.age_band). PUT /aspects/{key}/override replaces the whole override, so a field the file leaves out is back to the standard value. Sensitive (CFG-8): an override can change the consent basis of an aspect.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The aspect key."
+          },
+          "disabled": {
+            "type": "boolean",
+            "description": "Turn the aspect off for this org."
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "purposes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "security",
+                "analytics",
+                "personalization_site",
+                "personalization_network",
+                "network_contribution",
+                "network_linking",
+                "measurement",
+                "advertising",
+                "data_licensing"
+              ]
+            }
+          },
+          "explicitConsent": {
+            "type": "boolean"
+          },
+          "halfLifeDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650
+          },
+          "extraValues": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]{1,64}$"
+            }
+          },
+          "valueAliases": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          "inferable": {
             "type": "boolean"
           }
         }
