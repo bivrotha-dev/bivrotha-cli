@@ -8,6 +8,7 @@ bivrotha alerts get <id>
 bivrotha alerts ack <id> [--comment note]      stop re-notifying; the alert still resolves itself
 bivrotha alerts unack <id>                     take an acknowledgement or a snooze back
 bivrotha alerts snooze <id> (--minutes n | --until <time>)   quiet for 5 minutes to 7 days, then one notice if it still fires
+bivrotha alerts kinds [--category c] [--scope property|org]   every alert kind: severity, scope, default rule, example payload
 bivrotha alerts rules get [--property id]      every alert kind with its threshold, window, severity and mute
 bivrotha alerts rules set <kind> --data '{"threshold":10,"windowMinutes":60,"mutedUntil":"2026-12-20T00:00:00Z"}' [--property id]
 bivrotha alerts rules set --data '{"renotifyMinutes":30,"rules":[...]}'   several rules, or the org's re-notify default
@@ -76,6 +77,18 @@ export async function alerts(e: Env): Promise<unknown> {
       return c.mgmt("POST", `observability/alerts/${enc(id)}/snooze`, {
         body: u !== undefined ? { until: u } : { minutes: Number(m) },
       });
+    }
+    case "kinds": {
+      // the catalog is public and needs no credential, but the call carries one when there is one
+      const { kinds } = (await c.mgmt("GET", "observability/alert-kinds")) as {
+        kinds: { category: string; scope: string }[];
+      };
+      const [category, scope] = [str(a, "--category"), str(a, "--scope")];
+      return {
+        kinds: kinds.filter(
+          (k) => (!category || k.category === category) && (!scope || k.scope === scope),
+        ),
+      };
     }
     case "rules":
       return rules(e, c, property);
@@ -149,5 +162,5 @@ export const command: Command = {
   run: alerts,
   summary: "list|ack|snooze alerts, rules get|set, channels update|test",
   help: { alerts: ALERTS_HELP },
-  complete: { alerts: ["list", "get", "ack", "unack", "snooze", "rules", "channels"] },
+  complete: { alerts: ["list", "get", "ack", "unack", "snooze", "kinds", "rules", "channels"] },
 };

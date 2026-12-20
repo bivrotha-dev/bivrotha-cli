@@ -46,6 +46,21 @@ describe("bivrotha alerts (OP-77, OP-78, OP-80, OP-82)", () => {
     expect(c.query()).toMatchObject({ state: "all", kind: "volume_zero", limit: "5", orgId: "o1" });
   });
 
+  it("kinds lists the catalog and filters by category and scope (OP-81)", async () => {
+    const c = cli({
+      kinds: [
+        { kind: "key_unused", category: "security", scope: "org" },
+        { kind: "volume_zero", category: "pipeline", scope: "property" },
+        { kind: "lookup_latency", category: "api", scope: "org" },
+      ],
+    });
+    expect(await c.bv(["alerts", "kinds", "--scope", "org", "--category", "api"])).toBe(EXIT.OK);
+    expect(c.path()).toBe("/api/v1/observability/alert-kinds");
+    expect(JSON.parse(c.out.join(""))).toEqual({
+      kinds: [{ kind: "lookup_latency", category: "api", scope: "org" }],
+    });
+  });
+
   it("acknowledges with a note, takes it back, and snoozes by minutes or until", async () => {
     const c = cli();
     await c.bv(["alerts", "ack", "a1", "--comment", "on it"]);
