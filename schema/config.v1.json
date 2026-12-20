@@ -2892,15 +2892,6 @@
             "type": "integer",
             "minimum": 1
           },
-          "property_ids": {
-            "type": "array",
-            "maxItems": 20,
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "Train and score on these properties' events only (at most 20). Omit for every property."
-          },
           "unit": {
             "enum": [
               "person",
@@ -3088,6 +3079,15 @@
             "type": "string",
             "format": "uuid",
             "description": "Train and score on this property's events only. Joined with property_ids."
+          },
+          "property_ids": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Train and score on these properties' events only (at most 20). Omit for every property."
           },
           "aspect": {
             "type": "string",
@@ -5656,12 +5656,6 @@
                   }
                 }
               },
-              "aspect": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 200,
-                "description": "PF-88: the standard aspect key the result is written to as a derived value; the aspect's type must fit the aggregate."
-              },
               "groupBy": {
                 "type": "string",
                 "minLength": 1,
@@ -5713,6 +5707,12 @@
                   "maxLength": 128
                 },
                 "description": "PF-87: count only the events these sources sent (the credential's source name)."
+              },
+              "aspect": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "PF-88: the standard aspect key the result is written to as a derived value; the aspect's type must fit the aggregate (MK-25: a number, ratio or score aspect for agg expr)."
               },
               "unit": {
                 "enum": [
