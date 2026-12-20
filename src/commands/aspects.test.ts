@@ -200,6 +200,36 @@ describe("aspects", () => {
     expect(new URL(calls[1]?.url ?? "").searchParams.get("type")).toBe("map,object");
   });
 
+  it("sizes reads one domain and scale, or every domain without --domain (PF-59)", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/aspects/size-conversions": [200, { version: 1, domain: "footwear", rows: [] }],
+    });
+    const o = io();
+    expect(
+      await bv(["aspects", "sizes", "--domain", "footwear", "--scale", "mens", "--json"], f, o),
+    ).toBe(EXIT.OK);
+    const q = new URL(calls[0]?.url ?? "").searchParams;
+    expect([q.get("domain"), q.get("scale")]).toEqual(["footwear", "mens"]);
+    const all = io();
+    expect(await bv(["aspects", "sizes", "--json"], f, all)).toBe(EXIT.OK);
+    expect(Object.keys(JSON.parse(all.o.join("")))).toEqual([
+      "footwear",
+      "tops",
+      "bottoms",
+      "dresses",
+      "outerwear",
+      "vintage_offsets",
+    ]);
+    expect(calls).toHaveLength(7);
+  });
+
+  it("sizes rejects a scale the API does not know and --scale without --domain, before any call", async () => {
+    const { f, calls } = fakeFetch({});
+    for (const bad of [["--domain", "tops", "--scale", "giant"], ["--scale", "mens"]])
+      expect(await bv(["aspects", "sizes", ...bad], f, io())).toBe(EXIT.USAGE);
+    expect(calls).toHaveLength(0);
+  });
+
   it("version reads the release number from GET /aspects", async () => {
     const { f, calls } = fakeFetch({
       "GET /api/v1/aspects": [200, { version: 3, items: [], total: 0, nextCursor: null }],
