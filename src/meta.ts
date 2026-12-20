@@ -40,6 +40,8 @@ export const COMMANDS: Record<string, string[]> = {
     "events",
     "attributes",
     "explain",
+    "subscriptions",
+    "time-to-convert",
     "json",
   ],
   plan: [],

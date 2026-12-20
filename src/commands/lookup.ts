@@ -745,12 +745,17 @@ export function instant(v: string | undefined, fallback: number, now = Date.now(
 }
 
 const QUERY_USAGE =
-  "bivrotha query series|funnel|retention|paths|active|breakdown|content|attribution|attribution-paths|events|attributes|explain|json";
+  "bivrotha query series|funnel|retention|paths|active|breakdown|content|attribution|attribution-paths|events|attributes|explain|subscriptions|time-to-convert|json";
 const EXPLAIN_USAGE =
   "bivrotha query explain --report <id> [--from 7d --to now] [--compare-from 14d --compare-to 7d] [--dimensions country,utm_campaign] [--top 1..20]\n" +
   "bivrotha query explain --definition '{\"kind\":\"series\",\"params\":{\"event\":\"signup_completed\"}}' [same flags]\n" +
   "  Why a number changed: the report's figure for two periods (default: the equally long period just before),\n" +
   "  split by the values of each dimension. Contributors, the top two dimensions crossed, and what is left unexplained.";
+const SUBSCRIPTIONS_USAGE =
+  "bivrotha query subscriptions [--by plan|channel] [--grain month|week] [--from 180d --to now] [--currency USD] [--property <id>]\n" +
+  "  Subscription metrics from the subscription events: per currency, recurring revenue per period with its movements\n" +
+  "  (new, reactivated, expansion, contraction, churned), trial conversion and paid churn per cohort.";
+const UNIT_USAGE = "--unit is subject, or group:<kind> such as group:store";
 const CATALOGUE_USAGE =
   "bivrotha query events [--from 30d --to now] [--property <id>[,<id>]] [--limit n]\n" +
   "bivrotha query attributes <event> [--from 30d --to now] [--property <id>[,<id>]] [--top 1..25]\n" +
@@ -811,12 +816,19 @@ function scopeFlags(a: Env["args"], countBys: string[] = ["person", "subject"]) 
     // AJ-89, AJ-90, AJ-91: the zone days are cut in, what people figures count, point-in-time reads
     ...(str(a, "--tz") ? { tz: str(a, "--tz") } : {}),
     ...(str(a, "--count-by") ? { countBy: enumFlag(a, "--count-by", countBys) } : {}),
+    // AJ-107: count people (subject) or the groups of a kind (group:store)
+    ...(str(a, "--unit") ? { unit: unitFlag(str(a, "--unit") as string) } : {}),
     ...(str(a, "--trait-at") ? { traitAt: enumFlag(a, "--trait-at", ["event", "latest"]) } : {}),
     ...(str(a, "--segment-at") ? { segmentAt: enumFlag(a, "--segment-at", ["event", "latest"]) } : {}),
     // AJ-96, EV-67: events accepted without a profile; raw counts of sampled events
     ...(has(a, "--include-anonymous") ? { includeAnonymous: true } : {}),
     ...(has(a, "--unweighted") ? { weighted: false } : {}),
   };
+}
+
+function unitFlag(v: string): string {
+  if (!/^(subject|group:[a-z][a-z0-9_]{0,31})$/.test(v)) throw usage(UNIT_USAGE);
+  return v;
 }
 
 function enumFlag(a: Env["args"], flag: string, values: string[]): string {
@@ -991,6 +1003,36 @@ export async function query(e: Env): Promise<unknown> {
       to: str(a, "--to") ? to : undefined,
       propertyId: scope.propertyId,
       top: str(a, "--top"),
+    });
+  }
+  if (kind === "subscriptions") {
+    // AJ-99: recurring revenue and its movements, trial conversion and paid churn
+    const by = str(a, "--by");
+    if (by !== undefined && !["plan", "channel"].includes(by)) throw usage(SUBSCRIPTIONS_USAGE);
+    const grain = str(a, "--grain");
+    if (grain !== undefined && !["month", "week"].includes(grain)) throw usage(SUBSCRIPTIONS_USAGE);
+    return ask("GET", "analytics/subscriptions", {
+      by,
+      grain,
+      currency: str(a, "--currency"),
+      from: str(a, "--from") ? from : undefined,
+      to: str(a, "--to") ? to : undefined,
+      propertyId: scope.propertyId,
+    });
+  }
+  if (kind === "time-to-convert") {
+    // AJ-107: how long people (or groups, with --unit) take from one event to the goal
+    const start = str(a, "--start") ?? a.pos[2];
+    if (!start)
+      throw usage(
+        "bivrotha query time-to-convert <start-event> [--goal <event>] [--window 86400] [--unit subject|group:<kind>]",
+      );
+    return get("analytics/time-to-convert", {
+      start,
+      goal: str(a, "--goal") ?? a.pos[3],
+      windowSeconds: str(a, "--window"),
+      from,
+      to,
     });
   }
   if (kind === "explain") {
