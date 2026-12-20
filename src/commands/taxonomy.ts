@@ -10,6 +10,7 @@ export const TAXONOMY_HELP = `bivrotha taxonomy list [--search text]
 bivrotha taxonomy propose --file nodes.json|yaml     up to 500 nodes: [{parent, label, halfLifeDays?}] or {nodes: [...]}
 bivrotha taxonomy propose --parent <node> --label <text> [--half-life-days n]
 bivrotha taxonomy proposals [--state pending|approved|rejected] [--sort created_at|-created_at|id|-id] [--limit n] [--all]
+bivrotha taxonomy proposals <id>                     one proposal with its state and the reviewer's note
   The network taxonomy and the nodes your org proposed. A node's id is its parent, a dot and the label as
   a slug (never send one); a node can hang under an earlier node of the same file by that derived id.
   Each node answers pending, duplicate (already there or proposed) or rejected with an error. The
@@ -47,6 +48,8 @@ export async function taxonomy(e: Env): Promise<unknown> {
     return q ? nodes.filter((n) => `${n.id} ${n.label}`.toLowerCase().includes(q)) : nodes;
   }
   if (sub === "propose") return c.mgmt("POST", "taxonomy/proposals", { body: proposeBody(e) });
+  if (sub === "proposals" && a.pos[2])
+    return c.mgmt("GET", `taxonomy/proposals/${encodeURIComponent(a.pos[2])}`);
   if (sub === "proposals") {
     const q = { ...listQuery(a), state: str(a, "--state") };
     return has(a, "--all")
