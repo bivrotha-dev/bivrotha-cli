@@ -49,6 +49,8 @@ export const COMMAND_SINCE: Record<string, string> = {
   auth: "0.4.0",
   billing: "0.4.0",
   "billing-identity": "0.4.0",
+  "billing-portal": "unreleased",
+  "billing-profile": "unreleased",
   catalog: "unreleased",
   "catalog-category-map": "unreleased",
   "catalog-changes": "unreleased",

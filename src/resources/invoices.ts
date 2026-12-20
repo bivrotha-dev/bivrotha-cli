@@ -11,4 +11,8 @@ export const resource: Resource = {
   verbs: ["list", "get"],
   key: "id",
   why: READ_ONLY_BILLING,
+  note:
+    "issued by the hourly month close, never by this read; each carries number, currency, tax, " +
+    "billTo, poNumber, the plans the month was priced on (segments), documentUrl (print-ready HTML), " +
+    "pdfUrl and chargeStatus (computed: a statement, charged: a bill)",
 };
