@@ -43,7 +43,7 @@ bivrotha approval approve <id>
 ```
 
 <!-- facts:config-kinds:start -->
-82 config kinds: `include`, `defaults`, `codegen`, `properties`, `propertyOrigins`, `propertyAppClients`, `propertyWriteProof`, `org`, `sources`, `destinations`, `webhooks`, `audiences`, `vocabulary`, `schemas`, `transformations`, `flags`, `experiments`, `journeys`, `journeySettings`, `predictions`, `connectors`, `connectorInbound`, `catalog`, `recommendationSlots`, `catalogFeeds`, `catalogCategoryMap`, `catalogSynonyms`, `monitors`, `alertChannels`, `reports`, `dashboards`, `lookalike`, `lookalikeSeeds`, `identityRules`, `identityPropertyRules`, `memberPolicy`, `rightsPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraits`, `warehouseExports`, `groupBenchmarks`, `attributionTouchTypes`, `consentGroups`, `consent`, `consentKeys`, `consentCategoryMap`, `consentScope`, `retention`, `storeRetention`, `sdkConfig`, `conversions`, `eventPolicy`, `schemaSettings`, `recommend_settings`, `profileStateRules`, `profileFixtures`, `roles`, `users`, `serviceAccounts`, `teams`, `mappingValues`, `preferenceDefinitions`, `preferenceTopics`, `handoff`, `hostnames`, `mappings`, `keys`, `identityKinds`, `networkControls`, `profilePanel`, `customAspects`, `aspectMappings`, `aspectOverrides`, `milestones`, `explainTemplates`, `profileChanges`, `interestSettings`, `eventUnits`, `logDrains`, `propertyGroups`.
+83 config kinds: `include`, `defaults`, `codegen`, `properties`, `propertyOrigins`, `propertyAppClients`, `propertyWriteProof`, `org`, `sources`, `destinations`, `webhooks`, `audiences`, `vocabulary`, `schemas`, `transformations`, `flags`, `experiments`, `journeys`, `journeySettings`, `predictions`, `connectors`, `connectorInbound`, `catalog`, `recommendationSlots`, `catalogFeeds`, `catalogCategoryMap`, `catalogSynonyms`, `monitors`, `alertChannels`, `reports`, `dashboards`, `lookalike`, `lookalikeSeeds`, `identityRules`, `identityPropertyRules`, `memberPolicy`, `rightsPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraits`, `warehouseExports`, `groupBenchmarks`, `attributionTouchTypes`, `consentGroups`, `consent`, `consentKeys`, `consentCategoryMap`, `consentScope`, `retention`, `storeRetention`, `sdkConfig`, `conversions`, `eventPolicy`, `schemaSettings`, `recommend_settings`, `profileStateRules`, `profileFixtures`, `roles`, `users`, `serviceAccounts`, `teams`, `mappingValues`, `preferenceDefinitions`, `preferenceTopics`, `handoff`, `hostnames`, `mappings`, `keys`, `identityKinds`, `networkControls`, `profilePanel`, `customAspects`, `aspectMappings`, `aspectOverrides`, `milestones`, `explainTemplates`, `profileChanges`, `interestSettings`, `eventUnits`, `analyticsDimensions`, `logDrains`, `propertyGroups`.
 <!-- facts:config-kinds:end -->
 
 Environments overlay with `environments.<env>` or a sibling file `bivrotha.<env>.yaml`. Each apply records what it wrote, so the next plan flags dashboard edits as drift, and the server marks them as they happen (`bivrotha drift`). Without a terminal `apply` defaults to `--on-drift fail`. When an apply fails partway, what was applied stays applied and is recorded; the report ends with the `--resume` command that continues it. The JSON Schema ships in this package at `schema/config.v1.json`. Exit codes: 0 ok, 1 error, 2 changes, 7 approval needed. GitHub Action: `bivrotha-dev/bivrotha-action@v1`.
@@ -1043,6 +1043,10 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `destination-oauth` | next release |
 | `destinations` | 0.2.0 |
 | `dev` | 0.2.0 |
+| `dimensions` | next release |
+| `dimensions backfill` | ? |
+| `dimensions list` | ? |
+| `dimensions set` | ? |
 | `docs` | 0.4.0 |
 | `doctor` | 0.2.0 |
 | `drains` | next release |
@@ -1173,9 +1177,11 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `pull-sources` | next release |
 | `pulls` | next release |
 | `query` | 0.2.0 |
+| `query attributes` | ? |
 | `query attribution` | next release |
 | `query breakdown` | 0.3.0 |
 | `query content` | 0.3.0 |
+| `query events` | ? |
 | `query funnel` | 0.2.0 |
 | `query json` | 0.3.0 |
 | `query retention` | 0.2.0 |

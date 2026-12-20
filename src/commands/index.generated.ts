@@ -41,6 +41,7 @@ import { command as destinationPreviewCommand } from "./destination-preview.ts";
 import { command as devProfileFixtureCommand } from "./dev-profile-fixture.ts";
 import { command as devSeedCommand } from "./dev-seed.ts";
 import { command as devCommand } from "./dev.ts";
+import { command as dimensionsCommand } from "./dimensions.ts";
 import { command as docsCommand } from "./docs.ts";
 import { command as doctorCommand } from "./doctor.ts";
 import { command as dsrCommand } from "./dsr.ts";
@@ -171,6 +172,7 @@ export const COMMAND_LIST: Command[] = [
   devProfileFixtureCommand,
   devSeedCommand,
   devCommand,
+  dimensionsCommand,
   docsCommand,
   doctorCommand,
   dsrCommand,

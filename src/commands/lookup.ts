@@ -738,7 +738,14 @@ export function instant(v: string | undefined, fallback: number, now = Date.now(
   return d.toISOString();
 }
 
-const QUERY_USAGE = "bivrotha query series|funnel|retention|paths|breakdown|content|attribution|json";
+const QUERY_USAGE =
+  "bivrotha query series|funnel|retention|paths|breakdown|content|attribution|events|attributes|json";
+const CATALOGUE_USAGE =
+  "bivrotha query events [--from 30d --to now] [--property <id>[,<id>]] [--limit n]\n" +
+  "bivrotha query attributes <event> [--from 30d --to now] [--property <id>[,<id>]] [--top 1..25]\n" +
+  "  The events with count, first and last seen and a 7-day trend; and what one event carries: each\n" +
+  "  attribute's type, fill rate, distinct and most frequent values (only values 5 or more sampled events\n" +
+  "  carry), whether it is sensitive (no values kept) and whether the event's schema declares it.";
 const ATTRIBUTION_USAGE =
   "bivrotha query attribution [--touch marketing,partner] [--conversion <event>] [--group-by channel|touch_type|touch_id|campaign]\n" +
   "  [--model first|last|linear|position_based] [--window-days 1..90] [--days 1..90 | --from 7d --to now] [--property <id>[,<id>]]\n" +
@@ -790,6 +797,9 @@ function scopeFlags(a: Env["args"]) {
     ...(str(a, "--count-by") ? { countBy: enumFlag(a, "--count-by", ["person", "subject"]) } : {}),
     ...(str(a, "--trait-at") ? { traitAt: enumFlag(a, "--trait-at", ["event", "latest"]) } : {}),
     ...(str(a, "--segment-at") ? { segmentAt: enumFlag(a, "--segment-at", ["event", "latest"]) } : {}),
+    // AJ-96, EV-67: events accepted without a profile; raw counts of sampled events
+    ...(has(a, "--include-anonymous") ? { includeAnonymous: true } : {}),
+    ...(has(a, "--unweighted") ? { weighted: false } : {}),
   };
 }
 
@@ -842,10 +852,12 @@ export async function query(e: Env): Promise<unknown> {
   };
   /** A GET route: the scope goes in the query string, filters as JSON. */
   const get = (path: string, query: Record<string, string | undefined>) => {
-    const { filters, ...ids } = scope;
+    const { filters, includeAnonymous, weighted, ...ids } = scope;
     return ask("GET", path, {
       ...query,
       ...ids,
+      ...(includeAnonymous ? { includeAnonymous: "1" } : {}),
+      ...(weighted === false ? { weighted: "false" } : {}),
       ...(filters ? { filters: JSON.stringify(filters) } : {}),
     });
   };
@@ -918,6 +930,23 @@ export async function query(e: Env): Promise<unknown> {
       propertyId: scope.propertyId,
       group: scope.group,
     });
+  if (kind === "events")
+    return ask("GET", "analytics/events", {
+      from: str(a, "--from") ? from : undefined,
+      to: str(a, "--to") ? to : undefined,
+      propertyId: scope.propertyId,
+      limit: str(a, "--limit"),
+    });
+  if (kind === "attributes") {
+    const event = str(a, "--event") ?? a.pos[2];
+    if (!event) throw usage(CATALOGUE_USAGE);
+    return ask("GET", `analytics/events/${enc(event)}/attributes`, {
+      from: str(a, "--from") ? from : undefined,
+      to: str(a, "--to") ? to : undefined,
+      propertyId: scope.propertyId,
+      top: str(a, "--top"),
+    });
+  }
   if (kind === "attribution") {
     // MK-53, MK-54: conversions credited to touches. The route takes no group or filter; the default
     // range is its own (30 days), a range only when --from is given.
