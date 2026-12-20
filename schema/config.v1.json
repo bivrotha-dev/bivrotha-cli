@@ -390,8 +390,16 @@
     },
     "org": {
       "type": "object",
-      "description": "The org's settings kept as code: its notice contacts. A category left out is declared empty, so its notices go to the org owners.",
+      "description": "The org's settings kept as code: its notice contacts and reporting currency. A category left out is declared empty, so its notices go to the org owners.",
       "properties": {
+        "reportingCurrency": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Za-z]{3}$",
+          "description": "EV-52: the ISO 4217 currency events are also stored and reported in (400 unknown_currency when it has no daily rate). Left out clears it."
+        },
         "contacts": {
           "type": "object",
           "description": "Who Bivrotha emails: technical (deprecations, incidents, key expiry), billing (quota and invoices), security (incidents and breaches), privacy (breaches, sub-processors, DPA updates). Up to 10 addresses each.",
@@ -5450,6 +5458,81 @@
         }
       }
     },
+    "attributionTouchTypes": {
+      "type": "array",
+      "description": "Touch types attribution credits besides UTM, click-id and referrer touches (MK-53): a partner, a referral or affiliate code, a creator link. The id of a touch is read from a URL parameter, an event attribute or a named event; a `touch` event feeds any type.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "not": {
+              "enum": [
+                "marketing",
+                "exposure"
+              ]
+            }
+          },
+          "urlParam": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Za-z0-9_.-]{1,40}$"
+          },
+          "attribute": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "eventName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "idAttr": {
+            "type": "string",
+            "maxLength": 120,
+            "default": "id"
+          },
+          "campaignAttr": {
+            "type": "string",
+            "maxLength": 120,
+            "default": "campaign"
+          },
+          "lookbackDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365,
+            "default": 30
+          },
+          "weight": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "default": 1
+          },
+          "exposure": {
+            "type": "boolean",
+            "default": false
+          },
+          "profileTrait": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      }
+    },
     "consentGroups": {
       "type": "array",
       "description": "The org's own region groups (CS-8): PUT /consent/region-groups/{name}. A `consent` region row may name the group. Applied before `consent`. The built-in groups EU, EEA, UK and US_OPT_OUT_STATES are not listed here. Sensitive (CFG-8).",
@@ -6132,6 +6215,66 @@
             ],
             "maxLength": 2000,
             "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          }
+        }
+      }
+    },
+    "conversions": {
+      "type": "array",
+      "description": "The events that count as a conversion for one property (MK-54), in order; one is primary (the first when none is marked). PUT /analytics/conversions replaces the list and rewrites the stored conversions of the last 90 days. A property with no entry keeps the built-in list.",
+      "items": {
+        "type": "object",
+        "anyOf": [
+          {
+            "required": [
+              "property",
+              "conversions"
+            ]
+          },
+          {
+            "required": [
+              "propertyId",
+              "conversions"
+            ]
+          }
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "property": {
+            "$ref": "#/$defs/propertyRef"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversions": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "required": [
+                "event"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "event": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "valueAttr": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 120
+                },
+                "primary": {
+                  "type": "boolean"
+                }
+              }
+            }
           }
         }
       }

@@ -42,6 +42,7 @@ import { kind as warehouseModelsKind } from "./warehouseModels.ts";
 import { kind as computedTraitsKind } from "./computedTraits.ts";
 import { kind as warehouseExportsKind } from "./warehouseExports.ts";
 import { kind as groupBenchmarksKind } from "./groupBenchmarks.ts";
+import { kind as attributionTouchTypesKind } from "./attributionTouchTypes.ts";
 import { kind as consentGroupsKind } from "./consentGroups.ts";
 import { kind as consentKind } from "./consent.ts";
 import { kind as consentKeysKind } from "./consentKeys.ts";
@@ -50,6 +51,7 @@ import { kind as consentScopeKind } from "./consentScope.ts";
 import { kind as retentionKind } from "./retention.ts";
 import { kind as storeRetentionKind } from "./storeRetention.ts";
 import { kind as sdkConfigKind } from "./sdkConfig.ts";
+import { kind as conversionsKind } from "./conversions.ts";
 import { kind as eventPolicyKind } from "./eventPolicy.ts";
 import { kind as schemaSettingsKind } from "./schemaSettings.ts";
 import { kind as recommend_settingsKind } from "./recommend_settings.ts";
@@ -122,6 +124,7 @@ export const adapters = {
   computedTraits: computedTraitsKind,
   warehouseExports: warehouseExportsKind,
   groupBenchmarks: groupBenchmarksKind,
+  attributionTouchTypes: attributionTouchTypesKind,
   consentGroups: consentGroupsKind,
   consent: consentKind,
   consentKeys: consentKeysKind,
@@ -130,6 +133,7 @@ export const adapters = {
   retention: retentionKind,
   storeRetention: storeRetentionKind,
   sdkConfig: sdkConfigKind,
+  conversions: conversionsKind,
   eventPolicy: eventPolicyKind,
   schemaSettings: schemaSettingsKind,
   recommend_settings: recommend_settingsKind,

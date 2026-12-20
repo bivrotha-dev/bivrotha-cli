@@ -11,6 +11,7 @@ import { command as analyticsMrrCommand } from "./analytics-mrr.ts";
 import { command as apiCommand } from "./api.ts";
 import { command as appClientsCommand } from "./appClients.ts";
 import { command as aspectsCommand } from "./aspects.ts";
+import { command as attributionTouchTypesCommand } from "./attribution-touch-types.ts";
 import { command as audienceExportCommand } from "./audience-export.ts";
 import { command as audienceGroupsCommand } from "./audience-groups.ts";
 import { command as audienceMembersCommand } from "./audience-members.ts";
@@ -29,6 +30,7 @@ import { command as conformanceCommand } from "./conformance.ts";
 import { command as connectorsBackfillCommand } from "./connectors-backfill.ts";
 import { command as connectorsDiagnosisCommand } from "./connectors-diagnosis.ts";
 import { command as connectorsSettingsCommand } from "./connectors-settings.ts";
+import { command as conversionsCommand } from "./conversions.ts";
 import { command as debugTracesCommand } from "./debug-traces.ts";
 import { command as delegatedOriginsCommand } from "./delegated-origins.ts";
 import { command as deprecationsCommand } from "./deprecations.ts";
@@ -139,6 +141,7 @@ export const COMMAND_LIST: Command[] = [
   apiCommand,
   appClientsCommand,
   aspectsCommand,
+  attributionTouchTypesCommand,
   audienceExportCommand,
   audienceGroupsCommand,
   audienceMembersCommand,
@@ -157,6 +160,7 @@ export const COMMAND_LIST: Command[] = [
   connectorsBackfillCommand,
   connectorsDiagnosisCommand,
   connectorsSettingsCommand,
+  conversionsCommand,
   debugTracesCommand,
   delegatedOriginsCommand,
   deprecationsCommand,
