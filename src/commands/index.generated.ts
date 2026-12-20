@@ -18,6 +18,7 @@ import { command as attributionTouchTypesCommand } from "./attribution-touch-typ
 import { command as audienceExportCommand } from "./audience-export.ts";
 import { command as audienceGroupsCommand } from "./audience-groups.ts";
 import { command as audienceMembersCommand } from "./audience-members.ts";
+import { command as audiencesLintCommand } from "./audiences-lint.ts";
 import { command as audiencesSimilarInterestsCommand } from "./audiences-similar-interests.ts";
 import { command as authCommand } from "./auth.ts";
 import { command as billingLimitsCommand } from "./billing-limits.ts";
@@ -158,6 +159,7 @@ export const COMMAND_LIST: Command[] = [
   audienceExportCommand,
   audienceGroupsCommand,
   audienceMembersCommand,
+  audiencesLintCommand,
   audiencesSimilarInterestsCommand,
   authCommand,
   billingLimitsCommand,
