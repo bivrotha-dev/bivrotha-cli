@@ -97,7 +97,7 @@ bivrotha profile export [--updated-after iso|7d] [--audience id] [--include a,b]
   Every profile (or only those changed since a time, or one audience's) as ndjson; prints count and the asOf to pass next time.`,
   group: `bivrotha group list [--after cursor] [--limit 100] [--kind store] [--trait plan=pro]
   [--member account:42 [--role owner]]   filter by kind, a group trait (up to 3) or a person's groups
-bivrotha group get <groupId> [--purpose analytics] [--limit 50] [--cursor c] [--include traits,aspects,members,rollup,attributed,profile] [--wait-rollup]
+bivrotha group get <groupId> [--purpose analytics] [--limit 50] [--cursor c] [--include traits,aspects,members,rollup,attributed,profile,computed,interests,audiences,predictions,activity] [--wait-rollup]
   --include picks the sections (traits is the cheap read of a group of any size); --wait-rollup computes the
   roll-up inside the call (up to 2,000 members). The answer names memberCount, rollupStatus and rollupAsOf.
 bivrotha group delete <groupId>
