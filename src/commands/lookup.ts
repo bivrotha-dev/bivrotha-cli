@@ -242,7 +242,7 @@ export async function traits(e: Env): Promise<unknown> {
 export async function wearer(e: Env): Promise<unknown> {
   const a = e.args;
   const use =
-    "bivrotha wearer list <subject> | get|set|delete <subject> <wearerId> [--data '{\"label\":\"Mia\",\"relation\":\"child\",\"sizes\":{\"footwear.size_kids\":[\"3Y\"]}}']";
+    'bivrotha wearer list <subject> | get|set|delete <subject> <wearerId> [--data \'{"label":"Mia","relation":"child","sizes":{"footwear.size_kids":["3Y"]}}\']';
   const sub = a.pos[1];
   const c = client(e.ctx(), e.fetch);
   const subject = need(a, 2, use);

@@ -168,7 +168,15 @@ describe("account import", () => {
     });
     expect(
       await bv(
-        ["account-import", `--from=${CONN}/bk`, "--wait", "--timeout", "0.01", "--interval", "0.001"],
+        [
+          "account-import",
+          `--from=${CONN}/bk`,
+          "--wait",
+          "--timeout",
+          "0.01",
+          "--interval",
+          "0.001",
+        ],
         slow.f,
       ),
     ).toBe(EXIT.UNAVAILABLE);
@@ -176,7 +184,9 @@ describe("account import", () => {
 
   it("a refused import exits with the invalid code", async () => {
     const { f } = fakeFetch({
-      "POST /api/v1/account/imports": [[409, { error: "org_not_empty", message: "has properties" }]],
+      "POST /api/v1/account/imports": [
+        [409, { error: "org_not_empty", message: "has properties" }],
+      ],
     });
     expect(await bv(["account-import", `--from=${CONN}/bk`], f)).toBe(EXIT.INVALID);
   });

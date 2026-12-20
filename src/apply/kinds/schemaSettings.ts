@@ -13,7 +13,13 @@ export const order = 250;
 // sensitive fields and the fields that describe an item. No delete route.
 export const kind = {
   key: orgOrProperty,
-  compare: ["compatibility", "sensitive", "subjectMatter", "interestSignal", "interestSignalByRole"],
+  compare: [
+    "compatibility",
+    "sensitive",
+    "subjectMatter",
+    "interestSignal",
+    "interestSignalByRole",
+  ],
   list: (ctx, desired) => listScoped(ctx, "schemas/settings", desired, (r) => String(r.eventName)),
   view: (d) => ({ ...d, ...schemaSettingsView(d) }),
   create: (ctx, d) => schemaSettingsPut(ctx, d),

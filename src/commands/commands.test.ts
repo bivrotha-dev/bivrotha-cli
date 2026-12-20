@@ -802,7 +802,11 @@ describe("run (CLI-10, CLI-16)", () => {
       "group",
     ]);
     expect(
-      await run(["query", "json", '{"event":"x"}', "--group", "store-b", "--token", "t"], io().io, d),
+      await run(
+        ["query", "json", '{"event":"x"}', "--group", "store-b", "--token", "t"],
+        io().io,
+        d,
+      ),
     ).toBe(0);
     expect(calls[1]?.body).toMatchObject({ event: "x", groupId: "store-b" });
   });
@@ -902,8 +906,7 @@ describe("run (CLI-10, CLI-16)", () => {
     const row = { eventName: "login", subject: { accountId: "a" } };
     writeFileSync(file, `${JSON.stringify(row)}\n`);
     const base = ["events", "import", file, "--backfill", "--json"];
-    const run1 = (extra: string[]) =>
-      run([...base, ...extra], io().io, { ...deps, env, fetch: f });
+    const run1 = (extra: string[]) => run([...base, ...extra], io().io, { ...deps, env, fetch: f });
     expect(await run1(["--effects", "all"])).toBe(0);
     expect(calls[0]).toMatch(/\/v1\/import\?effects=all$/);
     expect(await run1([])).toBe(0);

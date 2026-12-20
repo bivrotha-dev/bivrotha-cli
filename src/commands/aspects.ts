@@ -209,7 +209,9 @@ export function graphQuery(a: Args): Record<string, string | undefined> {
 async function exportMap(e: Env): Promise<unknown> {
   const a = e.args;
   const index = has(a, "--index");
-  const path = index ? "aspects/index" : `aspects.ndjson${has(a, "--no-relations") ? "?relations=0" : ""}`;
+  const path = index
+    ? "aspects/index"
+    : `aspects.ndjson${has(a, "--no-relations") ? "?relations=0" : ""}`;
   const url = `${e.ctx().apiUrl}/api/v1/${path}`;
   const file = str(a, "--out");
   const tagFile = file ? `${file}.etag` : null;
@@ -220,11 +222,15 @@ async function exportMap(e: Env): Promise<unknown> {
   try {
     res = await e.fetch(url, { headers });
   } catch (err) {
-    throw new CliError(`GET ${url}: ${err instanceof Error ? err.message : String(err)}`, EXIT.UNAVAILABLE);
+    throw new CliError(
+      `GET ${url}: ${err instanceof Error ? err.message : String(err)}`,
+      EXIT.UNAVAILABLE,
+    );
   }
   if (res.status === 304) return { file, etag: headers["if-none-match"], changed: false };
   const text = await res.text();
-  if (!res.ok) throw new CliError(`GET ${url}: ${errorText(res.status, text)}`, exitFor(res.status));
+  if (!res.ok)
+    throw new CliError(`GET ${url}: ${errorText(res.status, text)}`, exitFor(res.status));
   if (!file || !tagFile) {
     e.io.out(text);
     return EXIT.OK;
@@ -291,11 +297,19 @@ export async function aspects(e: Env): Promise<unknown> {
       : c.mgmt("GET", "aspects/changes", { query: q });
   }
   if (sub === "show" || sub === "get") {
-    const key = need(a, 2, "bivrotha aspects show <key> [--depth 1|2] [--types a,b] [--min-weight 0..1]");
+    const key = need(
+      a,
+      2,
+      "bivrotha aspects show <key> [--depth 1|2] [--types a,b] [--min-weight 0..1]",
+    );
     return c.mgmt("GET", `aspects/${enc(key)}`, { query: graphQuery(a) });
   }
   if (sub === "relations") {
-    const key = need(a, 2, "bivrotha aspects relations <key> [--depth 1|2] [--types a,b] [--min-weight 0..1]");
+    const key = need(
+      a,
+      2,
+      "bivrotha aspects relations <key> [--depth 1|2] [--types a,b] [--min-weight 0..1]",
+    );
     const j = (await c.mgmt("GET", `aspects/${enc(key)}`, { query: graphQuery(a) })) as Rel;
     const edge = (direction: string, aspect: string, r: Edge) => ({
       direction,

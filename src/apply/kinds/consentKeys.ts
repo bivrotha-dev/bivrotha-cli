@@ -16,7 +16,9 @@ const keyView = (k: K): K => ({
   label: k.label ?? null,
 });
 const keysOf = (v: unknown): K[] =>
-  (Array.isArray(v) ? (v as K[]) : []).map(keyView).sort((a, b) => String(a.kid).localeCompare(String(b.kid)));
+  (Array.isArray(v) ? (v as K[]) : [])
+    .map(keyView)
+    .sort((a, b) => String(a.kid).localeCompare(String(b.kid)));
 
 // CS-24: the public keys that verify a property's consent webhooks, receipts and signed writes.
 export const kind = perProperty("consent/cmp-keys", "consent signing keys API (CS-24)", {
@@ -62,7 +64,8 @@ export const schema = {
             },
             use: {
               enum: ["cmp", "api", "any"],
-              description: "cmp: webhooks and receipts; api: signed PUT /v1/consent/{subject}; any (default): both.",
+              description:
+                "cmp: webhooks and receipts; api: signed PUT /v1/consent/{subject}; any (default): both.",
             },
             notBefore: { type: ["string", "null"], format: "date-time" },
             notAfter: {

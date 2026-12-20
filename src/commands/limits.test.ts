@@ -21,7 +21,13 @@ const BODY = {
         { method: "get", path: "/v1/profiles/{subject}", units: 1, blockedAtCap: true },
       ],
     },
-    { meter: "segment_evals", label: "Segment evaluations", billed: false, deprecated: true, routes: [] },
+    {
+      meter: "segment_evals",
+      label: "Segment evaluations",
+      billed: false,
+      deprecated: true,
+      routes: [],
+    },
   ],
   freeRoutes: [],
 };
@@ -106,7 +112,9 @@ describe("limits", () => {
 
   it("-o json carries the whole rateLimits object; --edge picks the host", async () => {
     const c = cli(200, RATES);
-    expect(await c.bv(["limits", "rates", "--edge", "http://edge.test", "-o", "json"])).toBe(EXIT.OK);
+    expect(await c.bv(["limits", "rates", "--edge", "http://edge.test", "-o", "json"])).toBe(
+      EXIT.OK,
+    );
     expect(c.calls).toEqual(["http://edge.test/v1/limits"]);
     const j = JSON.parse(c.out.join(""));
     expect(j.rateLimits.algorithm).toBe("token_bucket");

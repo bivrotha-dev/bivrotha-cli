@@ -44,7 +44,8 @@ export function history(e: Env): Promise<unknown> | unknown {
   const c = client(e.ctx(), e.fetch);
   const n = a.pos[3];
   if (n !== undefined) {
-    if (!/^[1-9]\d*$/.test(n)) throw usage("bivrotha history <kind> <id> <n>: n is a version number");
+    if (!/^[1-9]\d*$/.test(n))
+      throw usage("bivrotha history <kind> <id> <n>: n is a version number");
     return c.mgmt("GET", `${path(kind, name)}/${n}`, { query: { diff: str(a, "--diff") } });
   }
   const q = listQuery(a);

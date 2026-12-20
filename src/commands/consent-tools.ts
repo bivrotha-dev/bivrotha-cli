@@ -67,7 +67,8 @@ export function signedFields(
   const pem = str(e.args, "--sign-key");
   if (!pem) return {};
   const kid = str(e.args, "--kid");
-  if (!kid) throw usage("bivrotha consent set <subject> --purpose p --sign-key <key.pem> --kid <kid>");
+  if (!kid)
+    throw usage("bivrotha consent set <subject> --purpose p --sign-key <key.pem> --kid <kid>");
   const want = new Map<string, boolean>();
   for (const p of grant) want.set(p.toLowerCase(), true);
   for (const p of deny) want.set(p.toLowerCase(), false);

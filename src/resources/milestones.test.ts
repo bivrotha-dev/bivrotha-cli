@@ -20,7 +20,9 @@ describe("milestones (MK-18)", () => {
     ]);
   });
   it("delete without a key is a usage error", async () => {
-    await expect(call(["milestones", "delete"])).rejects.toThrow(/usage: bivrotha milestones delete/);
+    await expect(call(["milestones", "delete"])).rejects.toThrow(
+      /usage: bivrotha milestones delete/,
+    );
   });
   it("get with no key reads the list, update replaces it", async () => {
     expect((await call(["milestones", "get"]))?.slice(0, 2)).toEqual(["GET", "milestones"]);

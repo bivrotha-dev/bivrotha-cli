@@ -54,8 +54,7 @@ export function operators(a: Args): Record<string, unknown> {
     const m: Record<string, unknown> = {};
     for (const s of given) {
       const [k, v] = list ? listPair(flag, s) : pair(flag, s);
-      if (num && (typeof v !== "number" || !Number.isFinite(v)))
-        throw usage(`${flag} key=number`);
+      if (num && (typeof v !== "number" || !Number.isFinite(v))) throw usage(`${flag} key=number`);
       m[k] = v;
     }
     out[to] = m;

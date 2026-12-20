@@ -36,9 +36,9 @@ const bv = (argv: string[]) =>
 
 describe("integrations verify", () => {
   it("posts the org and the source to the verify route", async () => {
-    expect(await bv(["integrations", "verify", "example-product", "--org", ORG, "--source", "acme"])).toBe(
-      EXIT.OK,
-    );
+    expect(
+      await bv(["integrations", "verify", "example-product", "--org", ORG, "--source", "acme"]),
+    ).toBe(EXIT.OK);
     const c = calls.at(-1);
     expect(c?.method).toBe("POST");
     expect(c?.url).toMatch(/\/api\/v1\/integrations\/example-product\/verify/);

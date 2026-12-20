@@ -46,9 +46,9 @@ const bv = (argv: string[]) =>
 describe("events send --non-interactive (MK-22)", () => {
   it("sends interactive false, and nothing without the flag", async () => {
     calls.length = 0;
-    expect(await bv(["events", "send", "invoice_synced", "--subject", "u1", "--non-interactive"])).toBe(
-      EXIT.OK,
-    );
+    expect(
+      await bv(["events", "send", "invoice_synced", "--subject", "u1", "--non-interactive"]),
+    ).toBe(EXIT.OK);
     expect(calls.at(-1)?.body).toMatchObject({ eventName: "invoice_synced", interactive: false });
     calls.length = 0;
     expect(await bv(["events", "send", "page_view", "--subject", "u1"])).toBe(EXIT.OK);

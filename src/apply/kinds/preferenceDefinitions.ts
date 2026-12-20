@@ -113,7 +113,11 @@ export const schema = {
         description:
           "Required for a custom key. A standard key (size, brand, category, ...) may omit it or repeat its built-in type; it then holds presentation, maxItems and inference settings only.",
       },
-      label: { type: "string", maxLength: 120, description: "What the preference centre calls the key." },
+      label: {
+        type: "string",
+        maxLength: 120,
+        description: "What the preference centre calls the key.",
+      },
       labels: {
         type: "object",
         description: "BCP 47 language tag -> label (at most 50 languages).",
@@ -144,7 +148,11 @@ export const schema = {
           properties: {
             name: { type: "string", pattern: "^[a-z][a-z0-9_]{0,63}$" },
             type: { enum: ["string", "number", "boolean", "enum"] },
-            allowed: { type: "array", maxItems: 200, items: { type: "string", minLength: 1, maxLength: 256 } },
+            allowed: {
+              type: "array",
+              maxItems: 200,
+              items: { type: "string", minLength: 1, maxLength: 256 },
+            },
             required: { type: "boolean" },
             label: { type: "string", maxLength: 120 },
             labels: { type: "object", additionalProperties: { type: "string", maxLength: 120 } },

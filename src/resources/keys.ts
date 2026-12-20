@@ -23,6 +23,6 @@ export const resource: Resource = {
     "grant it) and takes eraseLimitPerHour (default 60), e.g. " +
     `create --property <id> --data '{"scopes":["consent:write","erase"],"eraseLimitPerHour":20}'\n  ` +
     "a key expires after 365 days unless --data sets expiresInDays (1 to 365); " +
-    '--data \'{"expiresInDays":null}\' makes one that never expires, which an org with ' +
+    "--data '{\"expiresInDays\":null}' makes one that never expires, which an org with " +
     "maxKeyLifetimeDays refuses; `security-policy-report` lists the keys without expiry",
 };

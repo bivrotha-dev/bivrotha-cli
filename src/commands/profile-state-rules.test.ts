@@ -17,7 +17,14 @@ const mem = (): Secrets => {
 };
 
 const PROP = "0198f2a0-0000-7000-8000-000000000001";
-const view = { source: "org", property: null, rules: {}, stored: {}, updatedAt: null, updatedBy: null };
+const view = {
+  source: "org",
+  property: null,
+  rules: {},
+  stored: {},
+  updatedAt: null,
+  updatedBy: null,
+};
 
 /** Records every call, answers `view`. */
 function fake() {
@@ -54,7 +61,9 @@ describe("profile state-rules", () => {
     const { f, calls } = fake();
     expect(await bv(["profile", "state-rules", "get"], f)).toBe(EXIT.OK);
     expect(await bv(["profile", "state-rules", "get", "--property", PROP], f)).toBe(EXIT.OK);
-    expect(calls.map((c) => `${c.method} ${new URL(c.url).pathname}${new URL(c.url).search}`)).toEqual([
+    expect(
+      calls.map((c) => `${c.method} ${new URL(c.url).pathname}${new URL(c.url).search}`),
+    ).toEqual([
       "GET /api/v1/profiles/state-rules",
       `GET /api/v1/profiles/state-rules?property=${PROP}`,
     ]);
@@ -64,9 +73,9 @@ describe("profile state-rules", () => {
     const { f, calls } = fake();
     const data = JSON.stringify({ intent: { windowDays: 14 } });
     expect(await bv(["profile", "state-rules", "set", "--data", data], f)).toBe(EXIT.OK);
-    expect(
-      await bv(["profile", "state-rules", "set", "--data", data, "--property", PROP], f),
-    ).toBe(EXIT.OK);
+    expect(await bv(["profile", "state-rules", "set", "--data", data, "--property", PROP], f)).toBe(
+      EXIT.OK,
+    );
     expect(calls.map((c) => c.body)).toEqual([
       { intent: { windowDays: 14 } },
       { intent: { windowDays: 14 }, property: PROP },

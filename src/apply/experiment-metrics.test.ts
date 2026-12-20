@@ -60,7 +60,9 @@ describe("guardrail checks (AJ-81)", () => {
     );
     expect(guardrailsError([{ event: "a", max_drop_pct: 101 }])).toMatch(/max_drop_pct/);
     expect(
-      guardrailsError([{ metric: { event: "a", kind: "funnel", after: { event: "b" } }, max_drop_pct: 5 }]),
+      guardrailsError([
+        { metric: { event: "a", kind: "funnel", after: { event: "b" } }, max_drop_pct: 5 },
+      ]),
     ).toMatch(/funnel/);
     expect(guardrailsError([{ event: "a", max_drop_pct: 5, min_exposed: 10 }])).toMatch(
       /min_exposed/,
@@ -77,7 +79,9 @@ describe("guardrail checks (AJ-81)", () => {
         { event: "a", direction: "rise", max_change_pct: 9 },
       ]),
     ).toBeNull();
-    expect(flagGuardrailError({ guardrails: [{ event: "a", max_drop_pct: 0 }] })).toMatch(/above 0/);
+    expect(flagGuardrailError({ guardrails: [{ event: "a", max_drop_pct: 0 }] })).toMatch(
+      /above 0/,
+    );
   });
 });
 
@@ -87,10 +91,24 @@ describe("experiments in the config file", () => {
     name: "t",
     flagKey: "f",
     primaryMetric: "listing_created",
-    primaryMetricSpec: { key: "listing_created", event: "listing_created", where: [], kind: "count", windowSecs: 604800 },
-    secondaryMetrics: [{ key: "session_start", event: "session_start", where: [], kind: "conversion" }],
+    primaryMetricSpec: {
+      key: "listing_created",
+      event: "listing_created",
+      where: [],
+      kind: "count",
+      windowSecs: 604800,
+    },
+    secondaryMetrics: [
+      { key: "session_start", event: "session_start", where: [], kind: "conversion" },
+    ],
     guardrails: [
-      { event: "refund", direction: "rise", maxChangePct: 10, minExposed: 100, metric: { key: "refund", event: "refund", where: [], kind: "count" } },
+      {
+        event: "refund",
+        direction: "rise",
+        maxChangePct: 10,
+        minExposed: 100,
+        metric: { key: "refund", event: "refund", where: [], kind: "count" },
+      },
       { event: "checkout", max_drop_pct: 5, maxDropPct: 5 },
     ],
   };
@@ -110,27 +128,35 @@ describe("experiments in the config file", () => {
       primaryMetric: { event: "listing_created", kind: "count", windowSecs: 604800 },
       secondaryMetrics: [{ event: "session_start" }],
       guardrails: [
-        { metric: { event: "refund", kind: "count" }, direction: "rise", maxChangePct: 10, minExposed: 100 },
+        {
+          metric: { event: "refund", kind: "count" },
+          direction: "rise",
+          maxChangePct: 10,
+          minExposed: 100,
+        },
         { event: "checkout", max_drop_pct: 5 },
       ],
     } as unknown as Item;
     const liveItem = { ...canonExperiment(live), name: "t" } as Item;
     expect(plan({ experiments: [desired] }, { experiments: [liveItem] })).toEqual([]);
-    const changed = { ...desired, primaryMetric: { event: "listing_created", kind: "count", windowSecs: 3600 } } as Item;
+    const changed = {
+      ...desired,
+      primaryMetric: { event: "listing_created", kind: "count", windowSecs: 3600 },
+    } as Item;
     const p = plan({ experiments: [changed] }, { experiments: [liveItem] });
     expect(p[0]?.op).toBe("update");
   });
   it("fails a bad metric before the plan", () => {
     const check = adapters.experiments.check as (r: Record<string, unknown>) => void;
-    expect(() => check({ primaryMetric: { event: "buy", kind: "sum", valueAttr: "revenue" } })).toThrow(
-      /where on currency/,
-    );
-    expect(() => check({ primaryMetric: "buy", guardrails: [{ event: "a", max_drop_pct: 0 }] })).toThrow(
-      /above 0/,
-    );
-    expect(() => check({ primaryMetric: "buy", secondaryMetrics: [{ event: "s", kind: "retention" }] })).toThrow(
-      /retention needs/,
-    );
+    expect(() =>
+      check({ primaryMetric: { event: "buy", kind: "sum", valueAttr: "revenue" } }),
+    ).toThrow(/where on currency/);
+    expect(() =>
+      check({ primaryMetric: "buy", guardrails: [{ event: "a", max_drop_pct: 0 }] }),
+    ).toThrow(/above 0/);
+    expect(() =>
+      check({ primaryMetric: "buy", secondaryMetrics: [{ event: "s", kind: "retention" }] }),
+    ).toThrow(/retention needs/);
     expect(() => check({ primaryMetric: "buy" })).not.toThrow();
   });
 });

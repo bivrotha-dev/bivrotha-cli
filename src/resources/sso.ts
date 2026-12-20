@@ -16,7 +16,7 @@ export const resource: Resource = {
     "the org's own identity provider (OIDC or SAML); list/get show it without the client secret, " +
     'update --data \'{"protocol":"oidc","issuer":"https://idp.example.com","clientId":"...",' +
     '"clientSecret":"...","emailDomains":["example.com"]}\' sets it; delete removes it. ' +
-    "Require SSO for those domains with --data '{...,\"enforce\":true,\"breakGlassUserId\":" +
+    'Require SSO for those domains with --data \'{...,"enforce":true,"breakGlassUserId":' +
     '"<owner userId>"}\': the break-glass owner needs MFA on and can still sign in with a ' +
     "password; enforce needs one sign-in through the provider first (409 sso_not_verified) and " +
     "ends the other password sessions of those domains. enforce and breakGlassUserId left out " +

@@ -48,7 +48,8 @@ export const schema = {
       label: { type: "string", maxLength: 120 },
       mayMerge: {
         type: "boolean",
-        description: "Two profiles holding the same id may merge (the identity rules must list external_id). Default false.",
+        description:
+          "Two profiles holding the same id may merge (the identity rules must list external_id). Default false.",
       },
       verifiedOnly: {
         type: "boolean",

@@ -110,9 +110,9 @@ describe("group list filters (PF-27)", () => {
     expect(await bv(["group", "list", "--role=staff"])).toBe(EXIT.USAGE);
     expect(await bv(["group", "list", "--trait=plan"])).toBe(EXIT.USAGE);
     expect(await bv(["group", "list", "--trait=plan="])).toBe(EXIT.USAGE);
-    expect(await bv(["group", "list", "--trait=a=1", "--trait=b=1", "--trait=c=1", "--trait=d=1"])).toBe(
-      EXIT.USAGE,
-    );
+    expect(
+      await bv(["group", "list", "--trait=a=1", "--trait=b=1", "--trait=c=1", "--trait=d=1"]),
+    ).toBe(EXIT.USAGE);
     expect(urls.length).toBe(before);
     expect(groupFilters(parseArgs(["group", "list"]))).toEqual({});
   });
@@ -138,7 +138,9 @@ describe("profile changes --kinds (CS-22)", () => {
 describe("read your own write flags (PF-7)", () => {
   it("--after-event and --wait-ms become afterEvent and waitMs", () => {
     expect(
-      sectionOptions(parseArgs(["profile", "get", "u1", "--after-event", "e1", "--wait-ms", "800"])),
+      sectionOptions(
+        parseArgs(["profile", "get", "u1", "--after-event", "e1", "--wait-ms", "800"]),
+      ),
     ).toEqual({ afterEvent: "e1", waitMs: "800" });
     expect(sectionOptions(parseArgs(["profile", "get", "u1", "--after-event", "e1"]))).toEqual({
       afterEvent: "e1",
@@ -150,7 +152,9 @@ describe("read your own write flags (PF-7)", () => {
       /--after-event/,
     );
     expect(() =>
-      sectionOptions(parseArgs(["profile", "get", "u1", "--after-event", "e", "--wait-ms", "2001"])),
+      sectionOptions(
+        parseArgs(["profile", "get", "u1", "--after-event", "e", "--wait-ms", "2001"]),
+      ),
     ).toThrow(/0..2000/);
   });
 });

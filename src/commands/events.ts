@@ -598,7 +598,7 @@ export async function events(e: Env): Promise<unknown> {
       2,
       "bivrotha events import <file.ndjson|file.json> [--limit 100] [--atomic] " +
         "[--backfill [--effects all|profile_only|none]]\n" +
-        "  a file {\"events\": [...], \"defaults\": {...}} (or NDJSON starting with {\"defaults\": {...}}) is sent with its defaults untouched; its events are sent as written",
+        '  a file {"events": [...], "defaults": {...}} (or NDJSON starting with {"defaults": {...}}) is sent with its defaults untouched; its events are sent as written',
     );
     // --backfill sends to /v1/import: real past times up to 395 days, its own rate limit.
     const backfill = has(a, "--backfill");
@@ -655,7 +655,9 @@ export async function events(e: Env): Promise<unknown> {
           "[--name <event>] [--source <name>] [--property <id>] [--dry-run]",
       );
     if (q.source && !q.subject && !(q.from && q.to))
-      throw usage("bivrotha events delete --source <name> needs --from <iso> --to <iso> or --subject <s>");
+      throw usage(
+        "bivrotha events delete --source <name> needs --from <iso> --to <iso> or --subject <s>",
+      );
     return c.mgmt("DELETE", "events", { query: q });
   }
   if (sub === "exclude") return excludeEvents(e); // MK-104: PATCH /events

@@ -19,7 +19,10 @@ export const command: Command = {
     const ctx = e.ctx();
     const id = need(e.args, 2, USE);
     if (!ctx.org)
-      throw new CliError("integrations verify needs an org: pass --org or set BIVROTHA_ORG", EXIT.USAGE);
+      throw new CliError(
+        "integrations verify needs an org: pass --org or set BIVROTHA_ORG",
+        EXIT.USAGE,
+      );
     const source = str(e.args, "--source");
     if (e.args.pos.length > 3) throw usage(USE);
     return client(ctx, e.fetch).mgmt("POST", `integrations/${encodeURIComponent(id)}/verify`, {

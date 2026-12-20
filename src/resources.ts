@@ -217,11 +217,9 @@ export async function runResource(
     return c.mgmt(m, [r.path, sub].filter(Boolean).join("/"), { query: { ...q, [r.key]: id } });
   }
   if (!(r.verbs as string[]).includes(verb)) {
-    const all = [
-      ...r.verbs,
-      ...Object.keys(r.actions ?? {}),
-      ...Object.keys(r.custom ?? {}),
-    ].join(", ");
+    const all = [...r.verbs, ...Object.keys(r.actions ?? {}), ...Object.keys(r.custom ?? {})].join(
+      ", ",
+    );
     const why = r.why?.[verb as Verb];
     throw usage(
       `bivrotha ${r.name} ${all.replace(/, /g, "|")} (no "${verb}" for ${r.name}${why ? `: ${why}` : ""})`,

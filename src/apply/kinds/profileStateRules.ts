@@ -55,12 +55,18 @@ export const kind = {
   remove: async (ctx, l) =>
     void (await ctx.call(
       "DELETE",
-      l.propertyId ? `profiles/state-rules?property=${enc(String(l.propertyId))}` : "profiles/state-rules",
+      l.propertyId
+        ? `profiles/state-rules?property=${enc(String(l.propertyId))}`
+        : "profiles/state-rules",
     )),
 } satisfies Adapter;
 
 const days = { type: "integer", minimum: 1, maximum: 366 };
-const events = { type: "array", maxItems: 50, items: { type: "string", minLength: 1, maxLength: 200 } };
+const events = {
+  type: "array",
+  maxItems: 50,
+  items: { type: "string", minLength: 1, maxLength: 200 },
+};
 const nullableEvents = { ...events, minItems: 1 };
 
 /** JSON Schema of the `profileStateRules` key of the config file (schema/config.v1.json is generated from these). */

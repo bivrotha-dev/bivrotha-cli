@@ -156,7 +156,18 @@ describe("aspects", () => {
     });
     const o = io();
     const code = await bv(
-      ["aspects", "relations", "a.b", "--depth", "2", "--types", "correlates_with", "--min-weight", "0.4", "--json"],
+      [
+        "aspects",
+        "relations",
+        "a.b",
+        "--depth",
+        "2",
+        "--types",
+        "correlates_with",
+        "--min-weight",
+        "0.4",
+        "--json",
+      ],
       f,
       o,
     );
@@ -181,7 +192,11 @@ describe("aspects", () => {
 
   it("rejects a depth or min-weight the API would refuse, before any call", async () => {
     const { f, calls } = fakeFetch({});
-    for (const bad of [["--depth", "3"], ["--depth", "abc"], ["--min-weight", "2"]]) {
+    for (const bad of [
+      ["--depth", "3"],
+      ["--depth", "abc"],
+      ["--min-weight", "2"],
+    ]) {
       const o = io();
       expect(await bv(["aspects", "show", "a.b", ...bad], f, o)).toBe(EXIT.USAGE);
     }
@@ -463,7 +478,11 @@ describe("lookalike score", () => {
     });
     const o = io();
     expect(
-      await bv(["aspects", "search", "reseller", "--limit", "5", "--domain", "a,b", "--json"], f, o),
+      await bv(
+        ["aspects", "search", "reseller", "--limit", "5", "--domain", "a,b", "--json"],
+        f,
+        o,
+      ),
     ).toBe(EXIT.OK);
     const q = new URL(calls[0]?.url ?? "").searchParams;
     expect([q.get("q"), q.get("limit"), q.get("domain")]).toEqual(["reseller", "5", "a,b"]);
@@ -526,17 +545,24 @@ describe("lookalike score", () => {
           });
     };
     const run1 = io();
-    expect(await run(["aspects", "export", "--out", file, "--json"], run1.io, { ...deps, fetch: f })).toBe(EXIT.OK);
+    expect(
+      await run(["aspects", "export", "--out", file, "--json"], run1.io, { ...deps, fetch: f }),
+    ).toBe(EXIT.OK);
     expect(seen[0]?.url).toMatch(/\/api\/v1\/aspects\.ndjson$/);
     expect(seen[0]?.inm).toBeNull();
     expect(readFileSync(file, "utf8")).toContain('"a.b"');
     expect(readFileSync(`${file}.etag`, "utf8").trim()).toBe('"2"');
     status = 304;
-    expect(await run(["aspects", "export", "--out", file, "--json"], io().io, { ...deps, fetch: f })).toBe(EXIT.OK);
+    expect(
+      await run(["aspects", "export", "--out", file, "--json"], io().io, { ...deps, fetch: f }),
+    ).toBe(EXIT.OK);
     expect(seen[1]?.inm).toBe('"2"');
     expect(readFileSync(file, "utf8")).toContain('"a.b"');
     status = 200;
-    await run(["aspects", "export", "--index", "--no-relations", "--json"], io().io, { ...deps, fetch: f });
+    await run(["aspects", "export", "--index", "--no-relations", "--json"], io().io, {
+      ...deps,
+      fetch: f,
+    });
     expect(seen[2]?.url).toMatch(/\/api\/v1\/aspects\/index$/);
   });
 });

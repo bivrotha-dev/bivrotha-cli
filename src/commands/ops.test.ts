@@ -42,7 +42,12 @@ const env = (argv: string[], f: typeof fetch) => {
     env: {},
     dir: "/nonexistent",
     fetch: f,
-    secrets: { kind: "memory", get: () => undefined, set: () => undefined, delete: () => undefined },
+    secrets: {
+      kind: "memory",
+      get: () => undefined,
+      set: () => undefined,
+      delete: () => undefined,
+    },
     tty: false,
     ctx: () =>
       ({
@@ -92,15 +97,21 @@ describe("audit tail (DX-63)", () => {
     expect(a.out.join("")).toContain("flag.create");
     const denied = server([() => reply({}, 403)]);
     const b = env(["audit", "tail"], denied.f);
-    await expect(auditTail(b.e, { sleep: async () => undefined, stop: () => false })).rejects.toThrow(
-      /403/,
-    );
+    await expect(
+      auditTail(b.e, { sleep: async () => undefined, stop: () => false }),
+    ).rejects.toThrow(/403/);
   });
 
   it("prints one JSON line per row with --json", async () => {
     const s = server([() => reply({ entries: [entry(1)], nextAfterSeq: null })]);
     const { e, out } = env(["audit", "tail", "--json"], s.f);
-    await auditTail(e, { sleep: async () => undefined, stop: (() => { let n = 0; return () => n++ >= 1; })() });
+    await auditTail(e, {
+      sleep: async () => undefined,
+      stop: (() => {
+        let n = 0;
+        return () => n++ >= 1;
+      })(),
+    });
     expect(JSON.parse(out.join("").trim())).toMatchObject({ seq: 1, action: "flag.create" });
   });
 });
@@ -122,7 +133,10 @@ describe("audit list and export (DX-63)", () => {
       () => reply({ entries: [entry(1)], nextAfterSeq: 1 }),
       () => reply({ entries: [entry(2)], nextAfterSeq: null }),
     ]);
-    const r = await go(["audit", "list", "--action", "flag.", "--since", "24h", "--all", "--json"], s.f);
+    const r = await go(
+      ["audit", "list", "--action", "flag.", "--since", "24h", "--all", "--json"],
+      s.f,
+    );
     expect(r.code).toBe(0);
     expect(s.urls[0]).toContain("action=flag.");
     expect(s.urls[0]).toMatch(/since=\d{4}-/);
@@ -132,7 +146,16 @@ describe("audit list and export (DX-63)", () => {
 
   it("exports the entries from --from up to --to with a chain proof", async () => {
     const row = (seq: number, at: string, prev: string, hash: string) =>
-      JSON.stringify({ type: "entry", seq, at, actor: "u1", action: "a.b", target: null, prevHash: prev, hash });
+      JSON.stringify({
+        type: "entry",
+        seq,
+        at,
+        actor: "u1",
+        action: "a.b",
+        target: null,
+        prevHash: prev,
+        hash,
+      });
     const page = [
       row(5, "2026-12-01T00:00:00.000Z", "p0", "h5"),
       row(6, "2026-12-02T00:00:00.000Z", "h5", "h6"),
@@ -152,7 +175,10 @@ describe("audit list and export (DX-63)", () => {
     expect(r.code).toBe(0);
     expect(s.urls[0]).toContain("since=2026-12-01");
     expect(s.urls[1]).toContain("afterSeq=4");
-    const lines = readFileSync(out, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    const lines = readFileSync(out, "utf8")
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l));
     expect(lines.map((l) => l.type)).toEqual(["entry", "entry", "chain_proof"]);
     expect(lines[2]).toMatchObject({
       count: 2,
@@ -167,7 +193,9 @@ describe("audit list and export (DX-63)", () => {
   it("flags a slice whose rows do not link", async () => {
     const row = (seq: number, prev: string, hash: string) =>
       JSON.stringify({ type: "entry", seq, at: "2026-12-01T00:00:00.000Z", prevHash: prev, hash });
-    const s = server([() => reply(`${row(1, "p", "h1")}\n${row(2, "zzz", "h2")}\n{"type":"chain_proof"}\n`)]);
+    const s = server([
+      () => reply(`${row(1, "p", "h1")}\n${row(2, "zzz", "h2")}\n{"type":"chain_proof"}\n`),
+    ]);
     const r = await go(["audit", "export"], s.f);
     const proof = JSON.parse(r.out.trim().split("\n").at(-1) as string);
     expect(proof).toMatchObject({ linked: false, brokenAtSeq: 2 });

@@ -197,12 +197,14 @@ export const schema = {
       baselineMean: {
         type: ["number", "null"],
         exclusiveMinimum: 0,
-        description: "AJ-78: count and sum primary metric: the control's per-person mean, for the sample size.",
+        description:
+          "AJ-78: count and sum primary metric: the control's per-person mean, for the sample size.",
       },
       baselineSd: {
         type: ["number", "null"],
         exclusiveMinimum: 0,
-        description: "AJ-78: count and sum primary metric: the control's per-person standard deviation.",
+        description:
+          "AJ-78: count and sum primary metric: the control's per-person standard deviation.",
       },
       analysis: {
         enum: ["sequential", "fixed"],

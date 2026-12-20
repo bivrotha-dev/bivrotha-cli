@@ -193,7 +193,8 @@ describe("plan/apply", () => {
       parseConfig(
         `transformations:\n  - name: strip\n    eventName: purchase\n    kind: dsl\n    spec: {ops: []}\n${extra}`,
       );
-    const same = "    sources: [shop-web]\n    connectors: []\n    propertyIds: []\n    order: 20\n";
+    const same =
+      "    sources: [shop-web]\n    connectors: []\n    propertyIds: []\n    order: 20\n";
     expect(await planAgainstLive(api, want(same), false)).toEqual([]);
     const moved = await planAgainstLive(api, want(same.replace("order: 20", "order: 10")), false);
     expect(moved).toHaveLength(1);

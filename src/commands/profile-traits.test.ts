@@ -62,7 +62,18 @@ describe("profile traits and panel (PF-12, PF-16)", () => {
   });
   it("get --panel asks the panel route with the layout flags", async () => {
     expect(
-      await bv(["profile", "get", "u1", "--panel", "--include", "computed", "--traits", "plan", "--top", "3"]),
+      await bv([
+        "profile",
+        "get",
+        "u1",
+        "--panel",
+        "--include",
+        "computed",
+        "--traits",
+        "plan",
+        "--top",
+        "3",
+      ]),
     ).toBe(EXIT.OK);
     const c = calls.at(-1);
     expect(c?.url).toMatch(/\/api\/v1\/profiles\/panel\?/);

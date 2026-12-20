@@ -242,7 +242,11 @@ export const requestApproval = async (api: Api, digest: string, changes: Change[
 export const requestWriteApproval = async (api: Api, kind: string, name: string, comment = "") => {
   const summary = [{ op: "update", kind, name, fields: [] as string[] }];
   const planDigest = createHash("sha256").update(JSON.stringify(summary)).digest("hex");
-  return (await call(api, "POST", "config/approvals", { planDigest, summary, comment })) as Approval;
+  return (await call(api, "POST", "config/approvals", {
+    planDigest,
+    summary,
+    comment,
+  })) as Approval;
 };
 
 export const decideApproval = async (

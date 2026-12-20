@@ -56,7 +56,10 @@ export const kind = {
     const top = (r.byCountry ?? [])
       .filter((c) => c.changedEvents > 0)
       .slice(0, 3)
-      .map((c) => `${c.country}${c.subdivision ? `-${c.subdivision}` : ""} ${Math.round(c.share * 100)}%`);
+      .map(
+        (c) =>
+          `${c.country}${c.subdivision ? `-${c.subdivision}` : ""} ${Math.round(c.share * 100)}%`,
+      );
     const pct = Math.round((r.share ?? 0) * 1000) / 10;
     return (
       `would change how ${r.changedEvents ?? 0} of ${r.totalEvents ?? 0} events (${pct}%) of the last ` +

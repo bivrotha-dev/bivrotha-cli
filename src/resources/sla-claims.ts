@@ -16,6 +16,6 @@ export const resource: Resource = {
     delete: "a claim cannot be withdrawn",
   },
   note:
-    "create --data '{\"period\":\"YYYY-MM\"}' claims the SLA credit for a closed month (owner " +
+    'create --data \'{"period":"YYYY-MM"}\' claims the SLA credit for a closed month (owner ' +
     "only, within 30 days after it ends): a negative line on the next open invoice",
 };

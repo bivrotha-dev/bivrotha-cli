@@ -40,8 +40,7 @@ export const warnDeprecated = (
   successor: string,
   write: (s: string) => void,
   env: Record<string, string | undefined> = process.env,
-): void =>
-  warnOnce(code, deprecationMessage(code, symbol, since, removeIn, successor), write, env);
+): void => warnOnce(code, deprecationMessage(code, symbol, since, removeIn, successor), write, env);
 
 /** BV-DEP-0008: `net` still works and prints this line (to stderr) when it is the name used. */
 export function warnIfNet(

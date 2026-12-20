@@ -27,9 +27,17 @@ describe("sources stats (EV-73)", () => {
     await runResource(
       c,
       sources!,
-      parseArgs(
-        ["sources", "stats", "s1", "--days", "2", "--grain", "hour", "--group-by", "eventName"],
-      ),
+      parseArgs([
+        "sources",
+        "stats",
+        "s1",
+        "--days",
+        "2",
+        "--grain",
+        "hour",
+        "--group-by",
+        "eventName",
+      ]),
     );
     expect(calls[0]).toEqual([
       "GET",
@@ -104,7 +112,8 @@ describe("verb coverage (CLI-4)", () => {
   it("every resource has all five verbs or says why one is missing", () => {
     for (const r of RESOURCES)
       for (const v of ALL)
-        if (!r.verbs.includes(v) && !r.custom?.[v]) expect(r.why?.[v], `${r.name} ${v}`).toBeTruthy();
+        if (!r.verbs.includes(v) && !r.custom?.[v])
+          expect(r.why?.[v], `${r.name} ${v}`).toBeTruthy();
   });
   const run = async (argv: string[]) => {
     const calls: unknown[][] = [];
@@ -297,33 +306,38 @@ describe("resources for webhooks, service accounts, roles, hostnames, monitors a
 
   // The CLI only calls routes the app serves: each resource path has a route file next to the CLI.
   const ROUTES = "../../app/src/app/api/v1";
-  it.skipIf(!existsSync(ROUTES))("every new resource path and action has a route in the app", () => {
-    for (const name of [
-      "webhook-endpoints",
-      "service-accounts",
-      "roles",
-      "hostnames",
-      "alert-channels",
-      "monitors",
-      "reports",
-      "dashboards",
-      "usage",
-      "data-health",
-    ]) {
-      const r = RESOURCES.find((x) => x.name === name);
-      expect(r, name).toBeDefined();
-      const dir = `${ROUTES}/${r?.path}`;
-      expect(existsSync(`${dir}/route.ts`), `${name}: ${dir}`).toBe(true);
-      const item = ["[id]", "[name]", "[hostname]"].some((p) => existsSync(`${dir}/${p}/route.ts`));
-      if (r?.getById) expect(item, `${name} item route`).toBe(true);
-      for (const [verb, [, sub]] of Object.entries(r?.actions ?? {}))
-        if (sub) expect(existsSync(`${dir}/[id]/${sub}/route.ts`), `${name} ${verb}`).toBe(true);
-    }
-    expect(existsSync(`${ROUTES}/webhooks/event-names/route.ts`)).toBe(true);
-    expect(existsSync(`${ROUTES}/webhooks/[id]/deliveries/route.ts`)).toBe(true);
-    expect(existsSync(`${ROUTES}/service-accounts/[id]/tokens/route.ts`)).toBe(true);
-    expect(existsSync(`${ROUTES}/observability/deliveries/route.ts`)).toBe(true);
-  });
+  it.skipIf(!existsSync(ROUTES))(
+    "every new resource path and action has a route in the app",
+    () => {
+      for (const name of [
+        "webhook-endpoints",
+        "service-accounts",
+        "roles",
+        "hostnames",
+        "alert-channels",
+        "monitors",
+        "reports",
+        "dashboards",
+        "usage",
+        "data-health",
+      ]) {
+        const r = RESOURCES.find((x) => x.name === name);
+        expect(r, name).toBeDefined();
+        const dir = `${ROUTES}/${r?.path}`;
+        expect(existsSync(`${dir}/route.ts`), `${name}: ${dir}`).toBe(true);
+        const item = ["[id]", "[name]", "[hostname]"].some((p) =>
+          existsSync(`${dir}/${p}/route.ts`),
+        );
+        if (r?.getById) expect(item, `${name} item route`).toBe(true);
+        for (const [verb, [, sub]] of Object.entries(r?.actions ?? {}))
+          if (sub) expect(existsSync(`${dir}/[id]/${sub}/route.ts`), `${name} ${verb}`).toBe(true);
+      }
+      expect(existsSync(`${ROUTES}/webhooks/event-names/route.ts`)).toBe(true);
+      expect(existsSync(`${ROUTES}/webhooks/[id]/deliveries/route.ts`)).toBe(true);
+      expect(existsSync(`${ROUTES}/service-accounts/[id]/tokens/route.ts`)).toBe(true);
+      expect(existsSync(`${ROUTES}/observability/deliveries/route.ts`)).toBe(true);
+    },
+  );
 });
 
 describe("requests get (DX-63)", () => {
@@ -434,9 +448,7 @@ describe("transformations failures, stats, shadow and test (IN-60)", () => {
     ]);
   });
   it("replays the ids it is given", async () => {
-    expect(
-      await call(["transformations", "replay", "t1", "--data", '{"ids":["4"]}']),
-    ).toEqual([
+    expect(await call(["transformations", "replay", "t1", "--data", '{"ids":["4"]}'])).toEqual([
       "POST",
       "transformations/t1/failures/replay",
       { query: {}, body: { orgId: "o1", ids: ["4"] } },
@@ -445,11 +457,7 @@ describe("transformations failures, stats, shadow and test (IN-60)", () => {
   it("starts, reads and stops a shadow run", async () => {
     expect(
       await call(["transformations", "shadow", "t1", "2", "start", "--minutes", "10"]),
-    ).toEqual([
-      "POST",
-      "transformations/t1/versions/2/shadow",
-      { body: { minutes: 10 } },
-    ]);
+    ).toEqual(["POST", "transformations/t1/versions/2/shadow", { body: { minutes: 10 } }]);
     expect(await call(["transformations", "shadow", "t1", "2"])).toEqual([
       "GET",
       "transformations/t1/versions/2/shadow",

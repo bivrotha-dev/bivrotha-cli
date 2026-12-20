@@ -72,9 +72,10 @@ describe("approval request --kind --name", () => {
 // network/internal/edge/errors.go).
 describe("every fix.cli names a known command", () => {
   const read = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
-  const sources = [read("app/src/server/http/problem.ts"), read("network/internal/edge/errors.go")].join(
-    "\n",
-  );
+  const sources = [
+    read("app/src/server/http/problem.ts"),
+    read("network/internal/edge/errors.go"),
+  ].join("\n");
   const found = [
     ...sources.matchAll(/(?:cli:|CLI:)\s*[`"]([^`"\n]*bivrotha [^`"\n]+)[`"]/g),
     ...sources.matchAll(/CLI: +`(bivrotha [^`\n]+)`/g),

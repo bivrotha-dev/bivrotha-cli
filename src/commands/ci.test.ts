@@ -228,7 +228,9 @@ describe("machine output carries schemaVersion and matches its schema (DX-64)", 
     expect(r.out).toMatch(
       /^::error file=.*next\/signup\.schema\.json,line=\d+,title=schema compat::signup: major change \(version bump insufficient\)/m,
     );
-    expect(r.out).toMatch(/^::error file=.*base\/gone\.schema\.json,line=1,title=schema compat::gone: removed/m);
+    expect(r.out).toMatch(
+      /^::error file=.*base\/gone\.schema\.json,line=1,title=schema compat::gone: removed/m,
+    );
   });
 
   it("generate --check --format github annotates the call that has no schema", async () => {

@@ -100,8 +100,6 @@ describe("bivrotha support", () => {
     ]);
     const get = env(["support", "get", "SUP-12"], ctx({ token: "t", org: "o1" }));
     await command.run(get.e, []);
-    expect(get.seen).toEqual([
-      "GET http://api.test/api/v1/support/tickets/SUP-12?org=o1&orgId=o1",
-    ]);
+    expect(get.seen).toEqual(["GET http://api.test/api/v1/support/tickets/SUP-12?org=o1&orgId=o1"]);
   });
 });

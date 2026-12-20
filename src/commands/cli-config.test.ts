@@ -181,7 +181,8 @@ describe("resources match config kinds (CLI-4a, CLI-4c)", () => {
     };
     for (const k of KINDS) {
       const served =
-        findResource(byKind[k] ?? k) ?? COMMAND_LIST.find((c) => c.names.includes(byCommand[k] ?? ""));
+        findResource(byKind[k] ?? k) ??
+        COMMAND_LIST.find((c) => c.names.includes(byCommand[k] ?? ""));
       expect(served, k).toBeDefined();
     }
   });

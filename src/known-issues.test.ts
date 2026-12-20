@@ -53,7 +53,8 @@ const ctx = () => ({
   apiKey: "bvk_bad",
 });
 
-const lastIssues = (cs: { check: string; detail?: string }[]) => cs.findLast((c) => c.check === "known-issues");
+const lastIssues = (cs: { check: string; detail?: string }[]) =>
+  cs.findLast((c) => c.check === "known-issues");
 
 describe("known issues in doctor (DX-102)", () => {
   it("asks for each package at its version and each failed area, once per issue", async () => {
