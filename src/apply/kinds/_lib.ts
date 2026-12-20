@@ -459,6 +459,10 @@ export const exportCreate = async (ctx: Ctx, d: Item) => {
 };
 
 export const savePrediction = async (ctx: Ctx, d: Item) => {
+  if (d.source === "external") {
+    await ctx.call("PUT", `predictions/${enc(String(d.name))}`, { orgId: ctx.org, ...d });
+    return;
+  }
   await ctx.call("POST", "predictions", { orgId: ctx.org, spec: d });
 };
 export const saveRules = async (ctx: Ctx, d: Item) => {
