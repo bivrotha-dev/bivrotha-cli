@@ -455,6 +455,26 @@ export function tailMatch(row: Record<string, unknown>, a: Args): boolean {
   return true;
 }
 
+/** `--groups store=981,business=12` as {store: "981", business: "12"}; at most 8 kinds, one id each. */
+function groupsOf(a: Args): Record<string, string> | undefined {
+  const raw = str(a, "--groups");
+  if (raw === undefined) return undefined;
+  const out: Record<string, string> = {};
+  for (const pair of raw.split(",")) {
+    const at = pair.indexOf("=");
+    const kind = pair.slice(0, at).trim();
+    const id = pair.slice(at + 1).trim();
+    if (at < 1 || !/^[a-z][a-z0-9_]{0,31}$/.test(kind) || id === "" || id.length > 256)
+      throw usage(
+        `--groups takes kind=id pairs: ${JSON.stringify(pair)} (a kind is a lower-case word, an id 1 to 256 characters)`,
+      );
+    if (kind in out) throw usage(`--groups names the kind ${kind} twice`);
+    out[kind] = id;
+  }
+  if (Object.keys(out).length > 8) throw usage("--groups takes at most 8 kinds");
+  return out;
+}
+
 export async function events(e: Env): Promise<unknown> {
   const a = e.args;
   const sub = need(a, 1, `bivrotha events ${EVENT_SUBS}`);
@@ -463,7 +483,7 @@ export async function events(e: Env): Promise<unknown> {
     const name = need(
       a,
       2,
-      "bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--purpose p] [--event-id id] [--dedupe-key k] [--country US [--subdivision CA]] [--gpc] [--actor-kind k [--actor-id id] [--actor-on-behalf-of who]] [--seq n] [--role r] [--for-self true|false] [--recipient who] [--wearer id] [--non-interactive] [--dry-run] [--wait [--timeout-ms n]]",
+      "bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--groups kind=id,kind=id] [--purpose p] [--event-id id] [--dedupe-key k] [--country US [--subdivision CA]] [--gpc] [--actor-kind k [--actor-id id] [--actor-on-behalf-of who]] [--seq n] [--role r] [--for-self true|false] [--recipient who] [--wearer id] [--non-interactive] [--dry-run] [--wait [--timeout-ms n]]",
     );
     const ev = toEnvelope(
       {
@@ -479,6 +499,9 @@ export async function events(e: Env): Promise<unknown> {
     // EV-18: one fact, one event: a later event with the same key is a duplicate of the first
     const dedupeKey = str(a, "--dedupe-key");
     if (dedupeKey !== undefined) (ev as Record<string, unknown>).dedupeKey = dedupeKey;
+    // EV-91: the groups the event is about, one per kind (`--groups store=981,business=12`)
+    const groups = groupsOf(a);
+    if (groups) (ev as Record<string, unknown>).groups = groups;
     const actor = actorOf(a);
     if (actor) (ev as Record<string, unknown>).actor = actor;
     // MK-22: not the customer acting (a script, a sync); a server key only
