@@ -46,7 +46,7 @@ function tsType(s: Schema, ind: string, strict = false): string {
       const req = new Set(s.required ?? []);
       const lines = props.map(
         ([k, v]) =>
-          `${v.deprecated ? docBlock(v, `${ind}  `) : ""}${ind}  ${/^[A-Za-z_]\w*$/.test(k) ? k : lit(k)}${req.has(k) ? "" : "?"}: ${tsType(v, `${ind}  `, strict)};`,
+          `${v.deprecated || v["x-bv-revenue"] ? docBlock(v, `${ind}  `) : ""}${ind}  ${/^[A-Za-z_]\w*$/.test(k) ? k : lit(k)}${req.has(k) ? "" : "?"}: ${tsType(v, `${ind}  `, strict)};`,
       );
       if (strict ? s.additionalProperties === true : s.additionalProperties !== false)
         lines.push(`${ind}  [key: string]: unknown;`);

@@ -40,9 +40,12 @@ export const command: Command = {
     const c = client(e.ctx(), e.fetch);
     const days = whole(a, "--days", 1, a.pos[2] === "preview" ? 90 : 3650);
     if (a.pos[2] === "preview") {
-      if (!str(a, "--file") && !str(a, "--data"))
+      // -f is --file's short form (the usage line says -f)
+      const short = str(a, "-f");
+      const withFile = short ? { ...a, flags: new Map(a.flags).set("--file", short) } : a;
+      if (!str(withFile, "--file") && !str(a, "--data"))
         throw new CliError("identity rules preview needs -f <rules.json>", EXIT.USAGE);
-      const { priority, limits } = readBody(a);
+      const { priority, limits } = readBody(withFile);
       if (!Array.isArray(priority))
         throw new CliError("the rules file needs a priority array", EXIT.USAGE);
       return c.mgmt("POST", "identity/rules/preview", {

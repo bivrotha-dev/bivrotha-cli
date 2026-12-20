@@ -25,7 +25,12 @@ const bv = (argv: string[], f: typeof fetch) =>
     [...argv, "--json", "--token", "t"],
     { out: () => {}, err: () => {} },
     {
-      env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" },
+      env: {
+        BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none",
+        CI: "1",
+        BIVROTHA_PROPERTY_ID: "p1",
+        BIVROTHA_API_KEY: "bvk_x",
+      },
       secrets: { kind: "memory", get: () => undefined, set: () => {}, delete: () => {} },
       tty: false,
       fetch: f,

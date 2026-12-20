@@ -583,7 +583,9 @@ export function parseArgs(argv: string[]): Args {
     else if (
       // `computed-trait-sets install --merge true`; everywhere else --merge is a switch
       (VALUED.has(k) ||
-        (k === "--merge" && /^(computed-trait-sets|trait-sets)$/.test(a.pos[0] ?? ""))) &&
+        (k === "--merge" && /^(computed-trait-sets|trait-sets)$/.test(a.pos[0] ?? "")) ||
+        // `identity review <subject> --merge 7` names the merge; `identity rekey --merge` is a switch
+        (k === "--merge" && a.pos[0] === "identity" && a.pos[1] === "review")) &&
       !(k === "--check" && a.pos[0] === "config") &&
       !(k === "--remove" && /^(audience-destinations?|bindings)$/.test(a.pos[0] ?? "")) &&
       // `generate --api` alone reads the tracking plan from the API (EV-64); `--api <url>` stays the API host
@@ -592,6 +594,8 @@ export function parseArgs(argv: string[]): Args {
       !(k === "--values" && a.pos[0] === "mappings") &&
       // `catalogs availability --available` is a switch (MK-73); `catalog-items list --available true` filters
       !(k === "--available" && a.pos[1] === "availability") &&
+      // `recommend batch --dedupe` is a switch (RC-48); `audience export --dedupe email` takes a value
+      !(k === "--dedupe" && a.pos[0] === "recommend") &&
       // `--version` alone prints the CLI version; `journeys ... --version 3` (AJ-42) takes a value
       !(k === "--version" && (argv[i + 1] ?? "-").startsWith("-"))
     ) {

@@ -281,7 +281,12 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean; then?: strin
     case "limits.increaseRequests":
       return call("GET", "/limits/increase-requests", pick(a, "orgId"));
     case "properties.create":
-      return call("POST", "/properties", {}, pick(a, "environment", "orgId"));
+      return call(
+        "POST",
+        "/properties",
+        {},
+        pick(a, "environment", "orgId", "sharingMode", "nicheNode"),
+      );
     case "connectors.backfill":
       return call("POST", `/connectors/${a.connector}/${enc(a.sourceKey)}/backfill`, {}, a.body);
     case "connectors.backfillStatus":

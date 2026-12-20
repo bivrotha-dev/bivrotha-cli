@@ -41,6 +41,7 @@ describe("recommend_settings (MK-45)", () => {
         signalWeights: { popularity: { offer_made: 10 } },
         sizeSystem: null,
         halfLifeDays: 7,
+        impressionMemory: false,
       },
     ]);
     const d = { name: "default", signalWeights: { popularity: { offer_made: 10 } } } as Item;
@@ -80,6 +81,7 @@ describe("recommend_settings (MK-45)", () => {
         signalWeights: { taste: { item_saved: 5 }, popularity: { offer_made: null } },
         sizeSystem: "US",
         halfLifeDays: null,
+        impressionMemory: false,
       },
     });
   });

@@ -62,7 +62,7 @@ describe("aspectMappings (PF-52)", () => {
     expect(plan({ aspectMappings: [changed] }, { aspectMappings: rows }).map((c) => c.op)).toEqual([
       "update",
     ]);
-    expect(plan({ aspectMappings: [] }, { aspectMappings: rows }).map((c) => c.op)).toEqual([
+    expect(plan({ aspectMappings: [] }, { aspectMappings: rows }, true).map((c) => c.op)).toEqual([
       "delete",
     ]);
     await a.remove(ctx, rows[0] as Item);

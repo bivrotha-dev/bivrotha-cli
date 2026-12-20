@@ -811,11 +811,15 @@ export async function audienceHistory(e: Env): Promise<unknown> {
 }
 
 /** The scope flags every `query` subcommand takes: `--property id[,id]` (repeatable), `--group id`, `--audience id`, `--filter`. */
-function scopeFlags(a: Env["args"], countBys: string[] = ["person", "subject"]) {
+function scopeFlags(
+  a: Env["args"],
+  countBys: string[] = ["person", "subject"],
+  dataSource = true,
+) {
   const property = (a.all.get("--property") ?? []).join(",");
   const filters = (a.all.get("--filter") ?? []).map(filterOf);
-  // EV-100: whether imported history counts
-  const source = str(a, "--source");
+  // EV-100: whether imported history counts (the attribution report's --source is its touch source)
+  const source = dataSource ? str(a, "--source") : undefined;
   if (source !== undefined && !["any", "live", "backfill"].includes(source))
     throw usage("--source is any, live or backfill");
   return {
@@ -881,6 +885,7 @@ export async function query(e: Env): Promise<unknown> {
   const scope = scopeFlags(
     a,
     kind === "funnel" ? ["person", "subject", "session", "group"] : ["person", "subject"],
+    !kind.startsWith("attribution"),
   );
   const ask = async (
     method: string,
