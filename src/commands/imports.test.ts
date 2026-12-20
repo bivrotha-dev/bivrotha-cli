@@ -105,7 +105,7 @@ describe("bivrotha imports (EV-96)", () => {
     const file = tmp("a.ndjson", '{"a":1}\n{"a":2}\n');
     const { f, calls } = fakeFetch({
       "POST /api/v1/imports": [[201, { id: ID, mode: "upload", status: "running" }]],
-      "GET /api/v1/imports/" + ID: [[200, { id: ID, status: "running", format: "ndjson", cursorRow: 0, propertyId: PROP }]],
+      ["GET /api/v1/imports/" + ID]: [[200, { id: ID, status: "running", format: "ndjson", cursorRow: 0, propertyId: PROP }]],
       ["POST /v1/imports/" + ID + "/rows"]: [
         [429, { error: "rate_limited" }, { "retry-after": "0" }],
         [202, { read: 2, accepted: 2, duplicate: 0, quarantined: 0, rejected: 0, anonymous: 0, skipped: 0, cursorRow: 2 }],
@@ -128,7 +128,7 @@ describe("bivrotha imports (EV-96)", () => {
     const note = `/tmp/__bv_cfg_none/imports/${ID}.json`;
     let seen = "";
     const { f } = fakeFetch({
-      "GET /api/v1/imports/" + ID: [[200, { id: ID, status: "running", format: "ndjson", cursorRow: 0, propertyId: PROP }]],
+      ["GET /api/v1/imports/" + ID]: [[200, { id: ID, status: "running", format: "ndjson", cursorRow: 0, propertyId: PROP }]],
       ["POST /v1/imports/" + ID + "/rows"]: [[202, { read: 1, accepted: 1, cursorRow: 1 }]],
       ["POST /v1/imports/" + ID + "/complete"]: [[200, {}]],
     });
@@ -145,7 +145,7 @@ describe("bivrotha imports (EV-96)", () => {
   it("continues after the run's cursor and refuses a run that is not open", async () => {
     const file = tmp("b.ndjson", '{"a":1}\n{"a":2}\n{"a":3}\n');
     const open = fakeFetch({
-      "GET /api/v1/imports/" + ID: [[200, { id: ID, status: "running", format: "ndjson", cursorRow: 2, propertyId: PROP }]],
+      ["GET /api/v1/imports/" + ID]: [[200, { id: ID, status: "running", format: "ndjson", cursorRow: 2, propertyId: PROP }]],
       ["POST /v1/imports/" + ID + "/rows"]: [[202, { read: 1, accepted: 1 }]],
       ["POST /v1/imports/" + ID + "/complete"]: [[200, {}]],
     });
@@ -154,7 +154,7 @@ describe("bivrotha imports (EV-96)", () => {
     expect(row?.url).toContain("offset=2");
     expect(row?.body).toBe('{"a":3}\n');
     const closed = fakeFetch({
-      "GET /api/v1/imports/" + ID: [[200, { id: ID, status: "failed", format: "ndjson", cursorRow: 0, propertyId: PROP }]],
+      ["GET /api/v1/imports/" + ID]: [[200, { id: ID, status: "failed", format: "ndjson", cursorRow: 0, propertyId: PROP }]],
     });
     expect(await bv(["imports", "upload", ID, "--file", file], closed.f)).toBe(EXIT.INVALID);
   });
