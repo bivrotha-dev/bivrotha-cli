@@ -339,6 +339,9 @@ const VALUED = new Set([
   "--emit",
   // aspects map set (PF-52)
   "--aspect",
+  // events about a group, and group roll-ups (EV-92, EV-93)
+  "--group-subject",
+  "--rollup",
 ]);
 
 export interface Args {
