@@ -3390,7 +3390,8 @@
               "bundle_with",
               "upcoming",
               "upcoming_for_you",
-              "visually_similar"
+              "visually_similar",
+              "next_best"
             ]
           },
           "filters": {
@@ -3487,7 +3488,8 @@
                 "bundle_with",
                 "upcoming",
                 "upcoming_for_you",
-                "visually_similar"
+                "visually_similar",
+                "next_best"
               ]
             }
           },
@@ -3598,6 +3600,7 @@
                     "upcoming",
                     "upcoming_for_you",
                     "visually_similar",
+                    "next_best",
                     "none"
                   ]
                 },
@@ -3660,7 +3663,8 @@
                     "bundle_with",
                     "upcoming",
                     "upcoming_for_you",
-                    "visually_similar"
+                    "visually_similar",
+                    "next_best"
                   ]
                 },
                 "share": {
