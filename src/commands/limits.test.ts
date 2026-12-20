@@ -121,6 +121,22 @@ describe("limits", () => {
     expect(j.items).toHaveLength(2);
   });
 
+  it("prints the limits of a profile, none for a cap that is not set (PF-112)", async () => {
+    const profile = [
+      { key: "traits_per_profile", max: 1000, per: "profile", past: "not stored", told: "warning" },
+      { key: "identities_per_method", max: null, per: "method", past: "none", told: "none" },
+    ];
+    const c = cli(200, { ...BODY, profile });
+    expect(await c.bv(["limits", "profile", "-o", "json"])).toBe(EXIT.OK);
+    expect(c.calls).toEqual(["https://app.bivrotha.com/api/v1/limits"]);
+    const rows = JSON.parse(c.out.join(""));
+    expect(rows.map((r: { key: string; max: unknown }) => [r.key, r.max])).toEqual([
+      ["traits_per_profile", 1000],
+      ["identities_per_method", "none"],
+    ]);
+    expect(await cli(200, BODY).bv(["limits", "profile"])).not.toBe(EXIT.OK);
+  });
+
   it("fails when the edge lists no buckets (an old edge)", async () => {
     const c = cli(200, { maxBatchEvents: 100 });
     expect(await c.bv(["limits", "rates"])).toBe(EXIT.UNAVAILABLE);
