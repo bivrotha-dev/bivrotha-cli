@@ -3592,5 +3592,61 @@ export const RULES: RuleEntry[] = [
     "retryable": true,
     "action": "retry",
     "fix": "The event's group has used its share of the organisation's rate (scope group): the event is not stored or billed. Send it again after the Retry-After of the 429, or send fewer events per group."
+  },
+  {
+    "code": "identity_token",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send a fresh identity token of an issuer registered for the property, with its audience and a valid signature, in the X-Bivrotha-Identity header."
+  },
+  {
+    "code": "identity_match",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send the account id the identity token proves as subject.accountId, or leave subject.accountId out."
+  },
+  {
+    "code": "reserved_trait",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The attribute is kept as an ordinary trait, but its name is reserved for scores (scores.<name> and predicted.<model>): rename it, or upload scores with PUT /api/v1/predictions/{name}/scores."
+  },
+  {
+    "code": "group_id_conflict",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send the group once: either the scope of an external subject or groupId, not two different ones."
   }
 ];
