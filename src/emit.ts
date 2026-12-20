@@ -143,7 +143,7 @@ function zodType(s: Schema, ind: string): string {
   }
   // EV-55: a quantity's `value` is `type: ["number", "string"]`
   if (Array.isArray(s.type))
-    return `z.union([${(s.type as string[]).map((t) => zodType({ type: t as Schema["type"] }, ind)).join(", ")}])`;
+    return `z.union([${(s.type as string[]).map((t) => zodType({ type: t as NonNullable<Schema["type"]> }, ind)).join(", ")}])`;
   switch (s.type) {
     case "string":
       return `z.string()${zodBounds(s, s.minLength, s.maxLength)}${s.pattern === undefined ? "" : `.regex(new RegExp(${lit(s.pattern)}))`}`;
