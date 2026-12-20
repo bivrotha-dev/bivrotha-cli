@@ -5152,11 +5152,34 @@
             "type": "object",
             "required": [
               "name",
-              "event",
+              "formula"
+            ],
+            "additionalProperties": false,
+            "description": "A formula (PF-82): + - * / and parentheses over the names of other number traits, such as `sales_30d / listings_30d`. No event, window or other setting; no value while a trait it reads has none.",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              },
+              "formula": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "agg": {
+                "const": "formula"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "name",
               "agg",
               "windowDays"
             ],
             "additionalProperties": false,
+            "description": "Counts one event (`event`) or several (`events`, 1 to 10 names counted together); give one of the two.",
             "properties": {
               "name": {
                 "type": "string",
@@ -5166,6 +5189,17 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 128
+              },
+              "events": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 10,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "description": "PF-82: count the events of these names together, instead of `event`."
               },
               "where": {
                 "type": "array",
@@ -5202,7 +5236,7 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 256,
-                "description": "Event field the aggregate reads; required unless agg is count or last_at."
+                "description": "Event field the aggregate reads; required unless agg is count, last_at, first_at, days_since_last or distinct_days."
               },
               "agg": {
                 "enum": [
@@ -5216,14 +5250,47 @@
                   "unique_count",
                   "last_at",
                   "most_frequent",
-                  "top_k"
+                  "top_k",
+                  "first_at",
+                  "days_since_last",
+                  "distinct_days"
                 ]
               },
               "windowDays": {
-                "type": "integer",
+                "type": [
+                  "integer",
+                  "null"
+                ],
                 "minimum": 0,
                 "maximum": 366,
-                "description": "Days 1 to 366; 0 is the lifetime total (not for unique_count, most_frequent, top_k)."
+                "description": "Days 1 to 366; null (or 0) is the lifetime: every event since the trait was defined, history included (PF-83)."
+              },
+              "groupBy": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "description": "F-P15: count, sum, avg, min or max per value of this event field; read one key as the trait `<name>.<key>`."
+              },
+              "maxKeys": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50,
+                "description": "Keys kept with groupBy (default 20); the rest add up under `_other`."
+              },
+              "k": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20,
+                "description": "top_k: values reported (default 5)."
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$",
+                "description": "MK-Q9: sum, avg, min, max, first, last over an amount: keep only this currency. Without it the value exists only while every event has one currency."
+              },
+              "convert": {
+                "type": "boolean",
+                "description": "With currency: convert other currencies at the stored rates (approximate)."
               },
               "unit": {
                 "enum": [
@@ -5260,33 +5327,6 @@
                     }
                   }
                 }
-              },
-              "groupBy": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 256,
-                "description": "F-P15: count, sum, avg, min or max per value of this event field; read one key as the trait `<name>.<key>`."
-              },
-              "maxKeys": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 50,
-                "description": "Keys kept with groupBy (default 20); the rest add up under `_other`."
-              },
-              "k": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 20,
-                "description": "top_k: values reported (default 5)."
-              },
-              "currency": {
-                "type": "string",
-                "pattern": "^[A-Z]{3}$",
-                "description": "MK-Q9: sum, avg, min, max, first, last over an amount: keep only this currency. Without it the value exists only while every event has one currency."
-              },
-              "convert": {
-                "type": "boolean",
-                "description": "With currency: convert other currencies at the stored rates (approximate)."
               }
             }
           },
