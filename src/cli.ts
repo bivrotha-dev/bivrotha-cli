@@ -74,7 +74,7 @@ bivrotha events exclude <eventId> --from popularity,reputation | --clear   keep 
 bivrotha events retract <eventId> [--replaced-by <eventId>] [--reason r] | --ids a,b,c   take events your property sent out of every report (needs the server secret); the id stays dead
 bivrotha events refund <eventId> [--amount 12.30] [--currency EUR] [--reason r]
 bivrotha events refunds [--event-id <id>]   status: applied, pending, rejected or expired
-bivrotha events revenue --from <iso> --to <iso> [--subject s] [--stream gmv | --by stream]   gross, refunded and net per currency; --stream one revenue stream, --by stream all of them side by side
+bivrotha events revenue --from <iso> --to <iso> [--subject s] [--stream gmv | --by stream]   gross, refunded and net per currency, and gmv, fees and takeRate when sale_made events carry them; --stream one revenue stream, --by stream all of them side by side
 bivrotha events revenue streams   every revenue stream and the money fields that feed it
 bivrotha events revenue --from <iso> --to <iso> --channel <slug> | --group-by channel   revenue of one sales channel, or one report per channel
 bivrotha events gmv --from <iso> --to <iso> [--subject s] [--group id] [--channel slug | --group-by channel]   sales volume per currency (sales, gross, fees, shipping, cost, refunded, net), apart from revenue
