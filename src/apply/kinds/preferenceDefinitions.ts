@@ -109,6 +109,7 @@ export const schema = {
           "number_range",
           "object_list",
           "price_band_list",
+          "size_list",
         ],
         description:
           "Required for a custom key. A standard key (size, brand, category, ...) may omit it or repeat its built-in type; it then holds presentation, maxItems and inference settings only.",

@@ -104,5 +104,5 @@ export const resource: Resource = {
   },
   note:
     "versions <id> lists the saved versions; rollback <id> <version> puts one back as a new version; overlap <id> <id>... compares audiences; rename <id> <name> changes the name and nothing else; templates [--vertical saas|ecommerce|any] lists the 11 templates, from-template <templateId> builds one and create --template <templateId> --name n --param k=v saves one; delete <id> --force deletes an audience something still uses. " +
-    "a preference rule's key is a standard key (size, brand, category, price_band, price_bands, condition, locale, channel_*, not_interested, hidden_brands, topics, paused_until) or a declared custom key (bivrotha preference-definitions list), optionally followed by a path into the value (price_band.max); an unknown key is a 422",
+    "a preference rule's key is a standard key (size, sizes, brand, category, price_band, price_bands, condition, locale, channel_*, not_interested, hidden_brands, topics, paused_until) or a declared custom key (bivrotha preference-definitions list), optionally followed by a path into the value (price_band.max, sizes.shoes); an unknown key is a 422",
 };
