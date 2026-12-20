@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `bivrotha analytics settings get|set [--min-cohort n] [--tz zone] [--week-start monday|sunday]` and the config kind `analyticsSettings` (AJ-89, MK-10): the org's analytics time zone, first day of the week and smallest group-scoped cohort.
 - `bivrotha interests settings get|set`, `properties update --interest-attributes`, `profiles changes settings set --interest-rules --score-deltas --kinds-disabled`, and the config kind `interestSettings` (PF-33, PF-34, PF-37, PF-106); the `profileChanges` kind takes `interestRules`, `scoreDeltas` and `kindsDisabled`.
 - `bivrotha consent import <file.ndjson|csv> [--dry-run] [--out rejected.ndjson]` (1,000 rows to a request, rejected rows saved, retries on `429`), `consent import --url <https> --wait` (a consent import job), `consent lookup --file ids.txt` and `consent proof <subject> [--out file] [--verify [--keys url|file]]` (checks the signature offline) (CS-17, CS-20).
 - `audiences versions|rollback|overlap|templates [--vertical v]|from-template`, `audiences create --template <id> --name n --param k=v`, `audiences rename <id> <name>`, `audiences update` sends PATCH, `audiences delete --force`, `audience history <id> [--from --to | --days]` (up to 800 days) and `audience members <id> --subject s --explain` (AJ-20 to AJ-24, AJ-31).

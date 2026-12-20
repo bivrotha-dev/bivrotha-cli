@@ -18,6 +18,7 @@ import { kind as flagsKind } from "./flags.ts";
 import { kind as experimentsKind } from "./experiments.ts";
 import { kind as journeysKind } from "./journeys.ts";
 import { kind as journeySettingsKind } from "./journeySettings.ts";
+import { kind as analyticsSettingsKind } from "./analyticsSettings.ts";
 import { kind as predictionsKind } from "./predictions.ts";
 import { kind as connectorsKind } from "./connectors.ts";
 import { kind as connectorInboundKind } from "./connectorInbound.ts";
@@ -104,6 +105,7 @@ export const adapters = {
   experiments: experimentsKind,
   journeys: journeysKind,
   journeySettings: journeySettingsKind,
+  analyticsSettings: analyticsSettingsKind,
   predictions: predictionsKind,
   connectors: connectorsKind,
   connectorInbound: connectorInboundKind,

@@ -2726,6 +2726,30 @@
         }
       }
     },
+    "analyticsSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Org-wide analytics settings (one document; a map). `tz` is the IANA zone days, weeks and months are cut in when a request names none (default UTC), `weekStart` the first day of the week in weekly buckets, `groupMinCohort` the fewest people a group-scoped answer may be about (2 to 1000, default 10). What a file leaves out keeps its value.",
+      "properties": {
+        "tz": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "weekStart": {
+          "type": "string",
+          "enum": [
+            "monday",
+            "sunday"
+          ]
+        },
+        "groupMinCohort": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 1000
+        }
+      }
+    },
     "predictions": {
       "type": "array",
       "items": {
