@@ -232,6 +232,7 @@ const VALUED = new Set([
   "--target-file",
   "--split",
   "--expires-days",
+  "--expires-in",
   "--actor",
   "--action",
   "--names",
