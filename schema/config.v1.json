@@ -3096,6 +3096,65 @@
               }
             }
           },
+          "vectors": {
+            "type": "object",
+            "maxProperties": 4,
+            "description": "Up to 4 named vector spaces (RC-62): client (you send `vectors.<name>` on items), computed (Bivrotha embeds the item's words) or endpoint (fetched from your https embedding endpoint). Not together with `vector`. Changing or removing a space that holds vectors is refused (409 vector_space_locked); empty it first with PUT /catalogs?resetVectors=<name>.",
+            "propertyNames": {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "dim",
+                "source"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "dim": {
+                  "type": "integer",
+                  "minimum": 8,
+                  "maximum": 1024
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "client",
+                    "computed",
+                    "endpoint"
+                  ]
+                },
+                "metric": {
+                  "type": "string",
+                  "enum": [
+                    "cosine",
+                    "dot",
+                    "l2"
+                  ]
+                },
+                "url": {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                "secretRef": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+                },
+                "input": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "image",
+                      "title",
+                      "description"
+                    ]
+                  }
+                }
+              }
+            }
+          },
           "soldRetentionDays": {
             "type": "integer",
             "minimum": 1,
@@ -3193,7 +3252,8 @@
               "more_from_owner",
               "bundle_with",
               "upcoming",
-              "upcoming_for_you"
+              "upcoming_for_you",
+              "visually_similar"
             ]
           },
           "filters": {
@@ -3289,7 +3349,8 @@
                 "more_from_owner",
                 "bundle_with",
                 "upcoming",
-                "upcoming_for_you"
+                "upcoming_for_you",
+                "visually_similar"
               ]
             }
           },
@@ -3399,6 +3460,7 @@
                     "bundle_with",
                     "upcoming",
                     "upcoming_for_you",
+                    "visually_similar",
                     "none"
                   ]
                 },
@@ -3460,7 +3522,8 @@
                     "more_from_owner",
                     "bundle_with",
                     "upcoming",
-                    "upcoming_for_you"
+                    "upcoming_for_you",
+                    "visually_similar"
                   ]
                 },
                 "share": {
