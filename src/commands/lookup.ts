@@ -738,7 +738,8 @@ export function instant(v: string | undefined, fallback: number, now = Date.now(
   return d.toISOString();
 }
 
-const QUERY_USAGE = "bivrotha query series|funnel|retention|paths|breakdown|content|attribution|json";
+const QUERY_USAGE =
+  "bivrotha query series|funnel|retention|paths|active|breakdown|content|attribution|json";
 const ATTRIBUTION_USAGE =
   "bivrotha query attribution [--touch marketing,partner] [--conversion <event>] [--group-by channel|touch_type|touch_id|campaign]\n" +
   "  [--model first|last|linear|position_based] [--window-days 1..90] [--days 1..90 | --from 7d --to now] [--property <id>[,<id>]]\n" +
@@ -772,7 +773,7 @@ export async function audienceHistory(e: Env): Promise<unknown> {
 }
 
 /** The scope flags every `query` subcommand takes: `--property id[,id]` (repeatable), `--group id`, `--audience id`, `--filter`. */
-function scopeFlags(a: Env["args"]) {
+function scopeFlags(a: Env["args"], countBys: string[] = ["person", "subject"]) {
   const property = (a.all.get("--property") ?? []).join(",");
   const filters = (a.all.get("--filter") ?? []).map(filterOf);
   // EV-100: whether imported history counts
@@ -787,7 +788,7 @@ function scopeFlags(a: Env["args"]) {
     ...(source ? { source } : {}),
     // AJ-89, AJ-90, AJ-91: the zone days are cut in, what people figures count, point-in-time reads
     ...(str(a, "--tz") ? { tz: str(a, "--tz") } : {}),
-    ...(str(a, "--count-by") ? { countBy: enumFlag(a, "--count-by", ["person", "subject"]) } : {}),
+    ...(str(a, "--count-by") ? { countBy: enumFlag(a, "--count-by", countBys) } : {}),
     ...(str(a, "--trait-at") ? { traitAt: enumFlag(a, "--trait-at", ["event", "latest"]) } : {}),
     ...(str(a, "--segment-at") ? { segmentAt: enumFlag(a, "--segment-at", ["event", "latest"]) } : {}),
   };
@@ -826,7 +827,11 @@ export async function query(e: Env): Promise<unknown> {
   const c = client(e.ctx(), e.fetch);
   const from = instant(str(a, "--from"), 7 * DAY);
   const to = instant(str(a, "--to"), 0);
-  const scope = scopeFlags(a);
+  // a funnel can also count sessions and groups (AJ-87)
+  const scope = scopeFlags(
+    a,
+    kind === "funnel" ? ["person", "subject", "session", "group"] : ["person", "subject"],
+  );
   const ask = async (
     method: string,
     path: string,
@@ -859,13 +864,20 @@ export async function query(e: Env): Promise<unknown> {
   }
   if (kind === "funnel") {
     const steps = (str(a, "--steps") ?? a.pos.slice(2).join(",")).split(",").filter(Boolean);
-    if (steps.length < 2 || steps.length > 5)
-      throw usage("bivrotha query funnel step1,step2[,..5] [--window 86400] [--by dim]");
+    if (steps.length < 2 || steps.length > 10)
+      throw usage(
+        "bivrotha query funnel step1,step2[,..10] [--window 86400] [--step-windows 3600,,600] [--order sequence|strict|any] [--exclude ev,..] [--match-on attr.key] [--interval day|week|month] [--count-by person|subject|session|group] [--by dim]",
+      );
     return get("analytics/funnel", {
       steps: steps.join(","),
       from,
       to,
       windowSeconds: str(a, "--window"),
+      stepWindows: str(a, "--step-windows"),
+      order: str(a, "--order"),
+      exclude: str(a, "--exclude"),
+      matchOn: str(a, "--match-on"),
+      interval: str(a, "--interval"),
       by: str(a, "--by"),
     });
   }
@@ -873,24 +885,43 @@ export async function query(e: Env): Promise<unknown> {
     return get("analytics/retention", {
       from: from.slice(0, 10),
       cohorts: str(a, "--limit"),
+      periods: str(a, "--periods"),
+      startEvent: str(a, "--start"),
+      returnEvent: str(a, "--return"),
+      grain: str(a, "--grain"),
+      mode: str(a, "--mode"),
+      cohortBy: str(a, "--cohort-by"),
       by: str(a, "--by"),
     });
   if (kind === "paths") {
     const event = str(a, "--event") ?? a.pos[2];
     if (!event)
       throw usage(
-        "bivrotha query paths <event> [--direction next|prev] [--steps 1..3] [--limit n] [--by dim]",
+        "bivrotha query paths <event> [--prev | --direction next|prev] [--steps 1..10] [--limit n] [--exclude page_view,..] [--label attr.key] [--within seconds] [--graph] [--by dim]",
       );
     return get("analytics/paths", {
       event,
-      direction: str(a, "--direction"),
+      direction: a.flags.has("--prev") ? "prev" : str(a, "--direction"),
       steps: str(a, "--steps"),
       limit: str(a, "--limit"),
+      exclude: str(a, "--exclude"),
+      label: str(a, "--label"),
+      withinSeconds: str(a, "--within"),
+      ...(a.flags.has("--graph") ? { format: "graph" } : {}),
       from,
       to,
       by: str(a, "--by"),
     });
   }
+  if (kind === "active")
+    // daily, weekly and monthly active people and their ratios; the default range is 28 days
+    return ask("GET", "analytics/active", {
+      events: str(a, "--events"),
+      from: str(a, "--from") ? from : undefined,
+      to: str(a, "--to") ? to : undefined,
+      windowDays: str(a, "--window-days"),
+      propertyId: scope.propertyId,
+    });
   if (kind === "breakdown") {
     const by = str(a, "--by");
     if (!by)

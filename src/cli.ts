@@ -120,9 +120,10 @@ bivrotha preferences list|update|delete ...      the definitions (preference-def
   consent:
     "bivrotha consent get <subject>\nbivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny p] [--notice v] [--region CA-QC] [--gpc|--no-gpc] [--age-band 13_15 [--guardian-ref g-77 --guardian-method email]]\nbivrotha consent revoke <subject> [--purpose p] [--erase [--scope property|org]]\nbivrotha consent import <file.ndjson|file.csv> [--dry-run] [--out rejected.ndjson] | --url <https url> [--property id] [--wait]\nbivrotha consent lookup <subject>... | --file ids.txt [--region CA-QC]\nbivrotha consent proof <subject> [--property id] [--out proof.json] [--verify [--keys url|file]]\nbivrotha consent tombstone get <subject>\nbivrotha consent tombstone lift <subject> --reason <text>\nbivrotha consent sensitive-terms [--list-version n]\nbivrotha consent sensitive-terms check [--event name] [--locale de] --data '{\"title\":\"Kids bike\"}'",
   query: `bivrotha query series <event> [--grain hour|day] [--from 7d] [--to now] [--by dim]
-bivrotha query funnel signup,activate,purchase [--window 86400] [--from 30d] [--by dim]
-bivrotha query retention [--from 2026-12-01] [--limit cohorts] [--by dim]
-bivrotha query paths <event> [--direction next|prev] [--steps 1..3] [--limit n] [--by dim]
+bivrotha query funnel signup,activate,purchase [--window 86400] [--step-windows 3600,,600] [--order sequence|strict|any] [--exclude ev,..] [--match-on attr.key] [--interval day|week|month] [--count-by person|subject|session|group] [--from 30d] [--by dim]   up to 10 steps, 366 days
+bivrotha query retention [--from 2026-12-01] [--limit cohorts] [--periods n] [--start ev] [--return ev] [--grain day|week|month] [--mode on|on_or_after] [--cohort-by first_seen|first_start_event] [--by dim]
+bivrotha query paths <event> [--prev] [--steps 1..10] [--limit n] [--exclude page_view,..] [--label attr.key] [--within seconds] [--graph] [--by dim]
+bivrotha query active [--events a,b] [--from 28d] [--window-days 28|30]   daily, weekly and monthly active people, stickiness
 bivrotha query breakdown [<event>] --by country|attr.plan|flag.key [--measure count|uniques|per_person|sum:revenue|avg:attr.x|min:|max:|median:|p90:|p99:|distinct:attr.x]
 bivrotha query content [<click event>] [--key post_id] [--conversion purchase] [--segments id,..]
 bivrotha query json '{"kind":"funnel","steps":["signup","purchase"],"by":"utm_source"}' | --file q.json
@@ -265,7 +266,7 @@ Data
   requests get|list, audit list|tail|export,
   lookalike query|score|budget|config|index|seeds|backtest, aspects list|search|show|relations|override,
   consent get|set|revoke, preferences get|history|set|clear,
-  query series|funnel|retention|paths|breakdown|content|json
+  query series|funnel|retention|paths|active|breakdown|content|json
 Resources (list|get|create|update|delete, plus actions)
   ${RESOURCES.map((r) => r.name).join(", ")}
   schemas vocabulary install [version] [--merge] [--property id], keys rotate|revoke <id>, tokens revoke <id>, properties verify <id>, destinations test <id> [--subject s], destinations resume <id>,
