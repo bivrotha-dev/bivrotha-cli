@@ -2884,6 +2884,24 @@
               }
             }
           },
+          "anchor": {
+            "type": "object",
+            "description": "Score each person from their own starting point: {event, observe_hours}. A person is scored once, observe_hours after their first `event`, from what happened in that window, and the score is kept until the horizon passes. Omit to score everyone continuously.",
+            "properties": {
+              "event": {
+                "type": "string"
+              },
+              "observe_hours": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 720
+              }
+            },
+            "required": [
+              "event",
+              "observe_hours"
+            ]
+          },
           "population": {
             "type": "object",
             "description": "The audience the model trains and scores on: {audience_id}, or {definition} (saved as the audience prediction.<name>.population). Training uses who was in it at the cut-off, scoring who is in it now. Omit for everyone with events.",
@@ -5153,8 +5171,7 @@
             "required": [
               "name",
               "event",
-              "agg",
-              "windowDays"
+              "agg"
             ],
             "additionalProperties": false,
             "properties": {
@@ -5191,10 +5208,17 @@
                         "lt",
                         "lte",
                         "contains",
-                        "exists"
+                        "exists",
+                        "not_exists",
+                        "known",
+                        "unknown"
                       ]
                     },
-                    "value": {}
+                    "value": {},
+                    "if_absent": {
+                      "type": "boolean",
+                      "description": "MK-Q10: what an event without this property means: true matches, false does not. Not with exists, not_exists, known, unknown."
+                    }
                   }
                 }
               },
@@ -5223,7 +5247,71 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 366,
-                "description": "Days 1 to 366; 0 is the lifetime total (not for unique_count, most_frequent, top_k)."
+                "description": "Days 1 to 366; 0 is the lifetime total (not for unique_count, most_frequent, top_k). Give this or window."
+              },
+              "window": {
+                "type": "object",
+                "description": "MK-25: the span counted in place of windowDays: {type: rolling, days}, {type: calendar_month, utc_offset_minutes?} (the month so far) or {type: period, start_trait} (since the date a trait holds, such as a billing period start). Counted in UTC day buckets, so at most 366 days back.",
+                "required": [
+                  "type"
+                ],
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "rolling",
+                      "calendar_month",
+                      "period"
+                    ]
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 366
+                  },
+                  "utc_offset_minutes": {
+                    "type": "integer",
+                    "minimum": -840,
+                    "maximum": 840
+                  },
+                  "start_trait": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                }
+              },
+              "aspect": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "MK-25: also write the value to this number, ratio or score aspect as a derived aspect."
+              },
+              "groupBy": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "description": "F-P15: count, sum, avg, min or max per value of this event field; read one key as the trait `<name>.<key>`."
+              },
+              "maxKeys": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50,
+                "description": "Keys kept with groupBy (default 20); the rest add up under `_other`."
+              },
+              "k": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20,
+                "description": "top_k: values reported (default 5)."
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$",
+                "description": "MK-Q9: sum, avg, min, max, first, last over an amount: keep only this currency. Without it the value exists only while every event has one currency."
+              },
+              "convert": {
+                "type": "boolean",
+                "description": "With currency: convert other currencies at the stored rates (approximate)."
               },
               "unit": {
                 "enum": [
@@ -5260,33 +5348,6 @@
                     }
                   }
                 }
-              },
-              "groupBy": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 256,
-                "description": "F-P15: count, sum, avg, min or max per value of this event field; read one key as the trait `<name>.<key>`."
-              },
-              "maxKeys": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 50,
-                "description": "Keys kept with groupBy (default 20); the rest add up under `_other`."
-              },
-              "k": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 20,
-                "description": "top_k: values reported (default 5)."
-              },
-              "currency": {
-                "type": "string",
-                "pattern": "^[A-Z]{3}$",
-                "description": "MK-Q9: sum, avg, min, max, first, last over an amount: keep only this currency. Without it the value exists only while every event has one currency."
-              },
-              "convert": {
-                "type": "boolean",
-                "description": "With currency: convert other currencies at the stored rates (approximate)."
               }
             }
           },
@@ -5326,8 +5387,191 @@
                 }
               }
             }
+          },
+          {
+            "type": "object",
+            "required": [
+              "name",
+              "agg",
+              "expr"
+            ],
+            "additionalProperties": false,
+            "description": "A formula (MK-25) over other computed traits and profile traits: `crossposts_this_period / trait:limits.crossposts`, `days_until(trait:billing.period_end)`, min(), max(). No value when an operand is missing or the divisor is 0.",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              },
+              "agg": {
+                "const": "expr"
+              },
+              "expr": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "aspect": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            }
           }
         ]
+      }
+    },
+    "scores": {
+      "type": "array",
+      "description": "Scores defined by a formula (MK-23): weighted terms over a trait, a computed trait, an audience or another score, each turned into 0..1; the score is the weighted mean and its band the first band it is below. At most 20 scores per org and 20 terms per score; the name is shared with predictions.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "terms",
+          "bands"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]{1,64}$"
+          },
+          "purpose": {
+            "$ref": "#/$defs/purpose"
+          },
+          "scope": {
+            "enum": [
+              "profile"
+            ],
+            "description": "What is scored: the person (groups are not available yet)."
+          },
+          "terms": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "weight",
+                "input",
+                "transform"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_]{1,64}$"
+                },
+                "weight": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "input": {
+                  "type": "object",
+                  "required": [
+                    "type"
+                  ],
+                  "description": "{type: trait, path} | {type: computed, name} | {type: audience, audienceId} | {type: prediction, model}",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "trait",
+                        "computed",
+                        "audience",
+                        "prediction"
+                      ]
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "audienceId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "model": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "transform": {
+                  "type": "object",
+                  "required": [
+                    "type"
+                  ],
+                  "description": "{type: linear, min, max} (min and below 0, max and above 1) | {type: step, op, value} | {type: present}",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "linear",
+                        "step",
+                        "present"
+                      ]
+                    },
+                    "min": {
+                      "type": "number"
+                    },
+                    "max": {
+                      "type": "number"
+                    },
+                    "op": {
+                      "type": "string"
+                    },
+                    "value": {}
+                  }
+                },
+                "invert": {
+                  "type": "boolean",
+                  "description": "The term counts as 1 minus its value."
+                },
+                "missing": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "The term's value when the input holds nothing (not inverted)."
+                }
+              }
+            }
+          },
+          "bands": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 7,
+            "description": "Ascending; a score below `below` is in the band; the last band has no `below`.",
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z_]{1,32}$"
+                },
+                "below": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1
+                }
+              }
+            }
+          },
+          "aspect": {
+            "type": "string",
+            "description": "An enum aspect the band fills as a derived value."
+          },
+          "bandValues": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Band name -> the aspect value it fills."
+          }
+        }
       }
     },
     "warehouseExports": {

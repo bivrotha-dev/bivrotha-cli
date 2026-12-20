@@ -149,6 +149,16 @@ export const schema = {
           absent: { type: "boolean" },
         },
       },
+      anchor: {
+        type: "object",
+        description:
+          "Score each person from their own starting point: {event, observe_hours}. A person is scored once, observe_hours after their first `event`, from what happened in that window, and the score is kept until the horizon passes. Omit to score everyone continuously.",
+        properties: {
+          event: { type: "string" },
+          observe_hours: { type: "integer", minimum: 1, maximum: 720 },
+        },
+        required: ["event", "observe_hours"],
+      },
       population: {
         type: "object",
         description:

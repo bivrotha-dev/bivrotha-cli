@@ -40,6 +40,7 @@ import { kind as preferenceCentreKind } from "./preferenceCentre.ts";
 import { kind as warehouseConnectionsKind } from "./warehouseConnections.ts";
 import { kind as warehouseModelsKind } from "./warehouseModels.ts";
 import { kind as computedTraitsKind } from "./computedTraits.ts";
+import { kind as scoresKind } from "./scores.ts";
 import { kind as warehouseExportsKind } from "./warehouseExports.ts";
 import { kind as groupBenchmarksKind } from "./groupBenchmarks.ts";
 import { kind as attributionTouchTypesKind } from "./attributionTouchTypes.ts";
@@ -122,6 +123,7 @@ export const adapters = {
   warehouseConnections: warehouseConnectionsKind,
   warehouseModels: warehouseModelsKind,
   computedTraits: computedTraitsKind,
+  scores: scoresKind,
   warehouseExports: warehouseExportsKind,
   groupBenchmarks: groupBenchmarksKind,
   attributionTouchTypes: attributionTouchTypesKind,
