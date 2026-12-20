@@ -994,6 +994,8 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `auth` | 0.4.0 |
 | `billing` | 0.4.0 |
 | `billing-identity` | 0.4.0 |
+| `billing-portal` | next release |
+| `billing-profile` | next release |
 | `catalog` | next release |
 | `catalog-category-map` | next release |
 | `catalog-changes` | next release |
