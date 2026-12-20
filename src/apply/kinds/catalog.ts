@@ -9,10 +9,36 @@ const sellScore = (s: unknown) => {
   const v = (s ?? {}) as { enabled?: unknown; horizonDays?: unknown };
   return { enabled: Boolean(v.enabled), horizonDays: Number(v.horizonDays ?? 30) };
 };
+/**
+ * RC-62: the declared vector spaces in the form both sides compare (the API adds the item count,
+ * the model and the last endpoint run, which are not config; a client space's metric defaults to
+ * cosine, an endpoint space's input to every field).
+ */
+const spaces = (v: unknown) => {
+  if (!v || typeof v !== "object") return undefined;
+  return Object.fromEntries(
+    Object.entries(v as Record<string, Record<string, unknown>>).map(([name, s]) => [
+      name,
+      {
+        dim: s.dim,
+        source: s.source,
+        metric: s.metric ?? "cosine",
+        ...(s.source === "endpoint"
+          ? {
+              url: s.url,
+              secretRef: s.secretRef,
+              input: s.input ?? ["image", "title", "description"],
+            }
+          : {}),
+      },
+    ]),
+  );
+};
 const body = (d: Item) => ({
   name: d.name,
   description: d.description ?? "",
   ...(d.vector ? { vector: d.vector } : {}),
+  ...(d.vectors ? { vectors: d.vectors } : {}),
   ...(d.sellScore === undefined ? {} : { sellScore: sellScore(d.sellScore) }),
   // RC-21, RC-23: left out keeps the stored value
   ...(d.soldRetentionDays === undefined ? {} : { soldRetentionDays: d.soldRetentionDays }),
@@ -34,6 +60,7 @@ export const kind = {
   compare: [
     "description",
     "vector",
+    "vectors",
     "sellScore",
     "soldRetentionDays",
     "stockFromEvents",
@@ -51,12 +78,17 @@ export const kind = {
         ...r,
         name: String(r.name),
         vector: r.vector ? vector : undefined,
+        vectors: spaces(r.vectors),
         // the live setting also carries status, auc and examples, which are not configuration
         ...(r.sellScore === undefined ? {} : { sellScore: sellScore(r.sellScore) }),
       };
     });
   },
-  view: (d) => (d.sellScore === undefined ? d : { ...d, sellScore: sellScore(d.sellScore) }),
+  view: (d) => ({
+    ...d,
+    ...(d.sellScore === undefined ? {} : { sellScore: sellScore(d.sellScore) }),
+    ...(d.vectors === undefined ? {} : { vectors: spaces(d.vectors) }),
+  }),
   // PUT upserts by name.
   create: async (ctx, d) => void (await ctx.call("PUT", "catalogs", body(d))),
   // PUT without `vector` keeps the declaration, so a vector removed from config is a DELETE of
@@ -96,6 +128,30 @@ export const schema = {
           name: { type: "string", pattern: "^[a-z0-9][a-z0-9_-]{0,63}$" },
           dimensions: { type: "integer", minimum: 8, maximum: 1024 },
           metric: { type: "string", enum: ["cosine", "dot", "l2"] },
+        },
+      },
+      vectors: {
+        type: "object",
+        maxProperties: 4,
+        description:
+          "Up to 4 named vector spaces (RC-62): client (you send `vectors.<name>` on items), computed (Bivrotha embeds the item's words) or endpoint (fetched from your https embedding endpoint). Not together with `vector`. Changing or removing a space that holds vectors is refused (409 vector_space_locked); empty it first with PUT /catalogs?resetVectors=<name>.",
+        propertyNames: { pattern: "^[a-z][a-z0-9_]{0,31}$" },
+        additionalProperties: {
+          type: "object",
+          required: ["dim", "source"],
+          additionalProperties: false,
+          properties: {
+            dim: { type: "integer", minimum: 8, maximum: 1024 },
+            source: { type: "string", enum: ["client", "computed", "endpoint"] },
+            metric: { type: "string", enum: ["cosine", "dot", "l2"] },
+            url: { type: "string", maxLength: 2048 },
+            secretRef: { type: "string", pattern: "^[a-z][a-z0-9_.-]{0,63}$" },
+            input: {
+              type: "array",
+              minItems: 1,
+              items: { type: "string", enum: ["image", "title", "description"] },
+            },
+          },
         },
       },
       soldRetentionDays: {
