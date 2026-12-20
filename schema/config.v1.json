@@ -1004,6 +1004,58 @@
         }
       }
     },
+    "webhooks": {
+      "type": "array",
+      "description": "Management webhooks (API-14), identified by their https url. The signing secret is issued by the server and never in the file; rotate it with `bivrotha webhooks rotate-secret`.",
+      "items": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Display name in the plan; defaults to the url."
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://",
+            "maxLength": 2000
+          },
+          "events": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Event types, exact or a prefix such as config.* or *; GET /webhooks/event-types lists them. Default: *."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "false pauses deliveries; true re-enables a webhook that was disabled after failures."
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          }
+        }
+      }
+    },
     "audiences": {
       "type": "array",
       "items": {
@@ -1096,14 +1148,6 @@
               "maxLength": 200
             },
             "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
-          },
-          "description": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 2000,
-            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
           }
         }
       }
@@ -2562,6 +2606,18 @@
             "$ref": "#/$defs/json",
             "description": "A changed definition publishes the next immutable version."
           },
+          "enrolExisting": {
+            "type": "boolean",
+            "description": "Only when the file sets status live: an audience entry that enrols on enter also enrols the members already in. Used for the change to live; never compared."
+          },
+          "onResume": {
+            "enum": [
+              "continue",
+              "skip_missed",
+              "shift"
+            ],
+            "description": "Only when a paused journey goes live: what its overdue enrolments do. Used for the change to live; never compared."
+          },
           "labels": {
             "type": "object",
             "maxProperties": 50,
@@ -2579,6 +2635,37 @@
             "maxLength": 2000,
             "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
           }
+        }
+      }
+    },
+    "journeySettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Org-wide journey settings (one document; a map). `frequencyCap` is the most messages one person gets across every journey in a window (null removes the cap); `journeyEvents: false` stops event-entry journeys, wait_event releases and exit_on for the org.",
+      "properties": {
+        "frequencyCap": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "max",
+            "perSecs"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "max": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "perSecs": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "journeyEvents": {
+          "type": "boolean"
         }
       }
     },
@@ -2982,6 +3069,12 @@
             "type": "boolean",
             "description": "Default false. When true, a server-authenticated purchase, order_completed or inventory_sold event lowers the stock of the items it names; an item at stock 0 becomes sold."
           },
+          "replaceMaxDeleteShare": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Default 0.5. The share of a catalog of 20 items or more that a replace (session commit, single-request replace or feed run) may delete without force; a bigger one is refused with 409 replace_would_delete_too_much."
+          },
           "sellScore": {
             "type": "object",
             "description": "Sell-through score (MK-38): a per-catalog model of each item's chance to sell within horizonDays. Off by default; trained weekly once the catalog has 500 listed items with sales.",
@@ -3048,7 +3141,8 @@
               "popular",
               "newest",
               "recently_updated",
-              "lookalike"
+              "lookalike",
+              "from_followed"
             ]
           },
           "filters": {
@@ -3138,7 +3232,8 @@
                 "popular",
                 "newest",
                 "recently_updated",
-                "lookalike"
+                "lookalike",
+                "from_followed"
               ]
             }
           },
@@ -3167,62 +3262,6 @@
           "topUp": {
             "type": "boolean",
             "description": "true fills a list shorter than limit from the fallbacks; each added item is marked fallback: true. A request's own topUp wins."
-          },
-          "paging": {
-            "type": "boolean",
-            "description": "true stores the ranked list of every first call (up to 1000 items) so nextCursor pages through it. A request's own paging wins (docs/recommendations.md, Paging)."
-          },
-          "mix": {
-            "type": "array",
-            "minItems": 2,
-            "maxItems": 5,
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "strategy",
-                "share"
-              ],
-              "properties": {
-                "strategy": {
-                  "type": "string",
-                  "enum": [
-                    "for_you",
-                    "similar",
-                    "bought_together",
-                    "viewed_together",
-                    "trending",
-                    "new_for_you",
-                    "recently_viewed",
-                    "popular_in_segment",
-                    "back_in_stock",
-                    "price_dropped",
-                    "popular",
-                    "newest",
-                    "recently_updated",
-                    "lookalike"
-                  ]
-                },
-                "share": {
-                  "type": "number",
-                  "exclusiveMinimum": 0
-                },
-                "itemId": {
-                  "type": "string"
-                },
-                "itemIds": {
-                  "type": "array",
-                  "maxItems": 50,
-                  "items": {
-                    "type": "string"
-                  }
-                },
-                "segmentId": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "2 to 5 weighted strategies interleaved into one list; replaces strategy as the slot's default. A flag variant that maps to a strategy replaces the mix. A request's own strategy or mix wins (docs/recommendations.md, Blending strategies)."
           },
           "attribution": {
             "type": "object",
@@ -3298,6 +3337,7 @@
                     "newest",
                     "recently_updated",
                     "lookalike",
+                    "from_followed",
                     "none"
                   ]
                 },
@@ -3320,6 +3360,63 @@
                 }
               }
             }
+          },
+          "paging": {
+            "type": "boolean",
+            "description": "true stores the ranked list of every first call (up to 1000 items) so nextCursor pages through it. A request's own paging wins (docs/recommendations.md, Paging)."
+          },
+          "mix": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "strategy",
+                "share"
+              ],
+              "properties": {
+                "strategy": {
+                  "type": "string",
+                  "enum": [
+                    "for_you",
+                    "similar",
+                    "bought_together",
+                    "viewed_together",
+                    "trending",
+                    "new_for_you",
+                    "recently_viewed",
+                    "popular_in_segment",
+                    "back_in_stock",
+                    "price_dropped",
+                    "popular",
+                    "newest",
+                    "recently_updated",
+                    "lookalike",
+                    "from_followed"
+                  ]
+                },
+                "share": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "itemId": {
+                  "type": "string"
+                },
+                "itemIds": {
+                  "type": "array",
+                  "maxItems": 50,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "segmentId": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "2 to 5 weighted strategies interleaved into one list; replaces strategy as the slot's default. A flag variant that maps to a strategy replaces the mix. A request's own strategy or mix wins (docs/recommendations.md, Blending strategies)."
           },
           "links": {
             "description": "Default of a recommend request's `links` (RC-91): every item gets a clickUrl (and imageUrl) that records the click and goes to the item, or to a similar one when it has sold. true is the defaults. Server callers only; a request's own links win and `links: false` turns it off.",
@@ -3411,7 +3508,7 @@
     },
     "monitors": {
       "type": "array",
-      "description": "Monitors (AN-7, RC-89), keyed by name. metric event_volume (the default) alerts when an event drops to zero or spikes; rec_fallback_share, rec_ctr_drop, catalog_stale and rec_fold_late watch recommendation quality and take params. Alerts go to the channels once, when the monitor changes into an alerting state.",
+      "description": "Monitors (AN-7, RC-89), keyed by name. metric event_volume (the default) alerts when an event drops to zero or spikes; rec_fallback_share, rec_ctr_drop, catalog_stale and rec_fold_late watch recommendation quality and take params; report_value watches a saved report's value and audience_size an audience's member count (give source). Alerts go to the channels once, when the monitor changes into an alerting state.",
       "items": {
         "type": "object",
         "required": [
@@ -3432,7 +3529,9 @@
               "rec_fallback_share",
               "rec_ctr_drop",
               "catalog_stale",
-              "rec_fold_late"
+              "rec_fold_late",
+              "report_value",
+              "audience_size"
             ]
           },
           "event": {
@@ -3460,26 +3559,63 @@
             "type": "string",
             "enum": [
               "drop_to_zero",
+              "drop",
               "spike",
               "both",
+              "any",
               "silent"
-            ]
+            ],
+            "description": "drop fires when the value is dropFactor or more below the baseline; any is drop_to_zero, drop or spike."
           },
           "factor": {
             "type": "number",
             "minimum": 1.1,
             "maximum": 100
           },
+          "dropFactor": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0,
+            "exclusiveMaximum": 1,
+            "description": "Rules drop and any: 0.4 fires at 40% or more below the baseline (default 0.4)."
+          },
+          "baseline": {
+            "type": "string",
+            "enum": [
+              "mean_7d",
+              "same_hour_weekday"
+            ],
+            "description": "mean_7d: the mean of the same-sized windows of the previous 7 days. same_hour_weekday: the same window on the same weekday over the previous 4 weeks."
+          },
+          "filters": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object"
+            },
+            "description": "Analytics query filters on the monitored event (event targets only)."
+          },
+          "notifyRecovery": {
+            "type": "boolean",
+            "description": "Send a message when the monitor returns to ok (default true)."
+          },
+          "source": {
+            "type": "object",
+            "description": "{kind: event} (default), {kind: report, reportId, value: total|conversion|uniques|revenue|size} or {kind: audience, audienceId}."
+          },
           "windowHours": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 24
+            "maximum": 168
           },
           "windowMinutes": {
             "type": "integer",
             "minimum": 5,
-            "maximum": 1440,
-            "multipleOf": 5
+            "maximum": 10080,
+            "multipleOf": 5,
+            "description": "At most 1440 for an event; up to 10080 for a report or an audience."
           },
           "silentMinutes": {
             "type": [
@@ -3568,6 +3704,353 @@
             ],
             "maxLength": 2000,
             "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          }
+        }
+      }
+    },
+    "alertChannels": {
+      "type": "array",
+      "description": "Alert channels, identified by name (what a monitor's alerts go to). `target` is write-only and given as a ${env:NAME} or ${vault:...} reference, because a webhook URL carries its own token; it is never compared, so a changed target is applied by removing and adding the channel. A channel that was never named is called `<kind>:<8 hex of sha256(target)>`.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "target"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "kind": {
+            "enum": [
+              "email",
+              "webhook"
+            ]
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/secretRef"
+              },
+              {
+                "type": "string",
+                "pattern": "^[^\\s@:/]+@[^\\s@]+$"
+              }
+            ],
+            "description": "An e-mail address, or an https webhook URL, which must be a ${env:...}, ${file:...} or ${vault:...} reference because the URL carries its own token."
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          }
+        }
+      }
+    },
+    "reports": {
+      "type": "array",
+      "description": "Saved analytics reports (AN-6, AJ-105), identified by name: a definition (as POST /analytics/reports takes it), an optional schedule that delivers it (null: never), and tags.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "definition"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "definition": {
+            "type": "object",
+            "description": "{kind: series|funnel|retention|breakdown|paths|attribution|content|time-to-convert|ltv, params: {...}} or {kind: query, query: {...}}.",
+            "required": [
+              "kind"
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "description": "Up to 10 tags; the dashboard groups reports by the first one."
+          },
+          "schedule": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Delivery: cadence daily|weekly|monthly, hourUtc, weekday, channels (email or https webhook), attach none|csv_link|csv (default csv_link).",
+            "required": [
+              "cadence",
+              "channels"
+            ],
+            "properties": {
+              "cadence": {
+                "type": "string",
+                "enum": [
+                  "daily",
+                  "weekly",
+                  "monthly"
+                ]
+              },
+              "hourUtc": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 23
+              },
+              "weekday": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 6
+              },
+              "attach": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "csv_link",
+                  "csv"
+                ],
+                "description": "csv_link adds a signed 7-day link to the CSV of the run; csv also attaches the file to emails (up to 5 MB)."
+              },
+              "channels": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 10,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "kind"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "email",
+                        "webhook"
+                      ]
+                    },
+                    "to": {
+                      "type": "string",
+                      "format": "email"
+                    },
+                    "url": {
+                      "type": "string",
+                      "pattern": "^https://"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          }
+        }
+      }
+    },
+    "dashboards": {
+      "type": "array",
+      "description": "Analytics dashboards (AN-6, AJ-105), identified by name: an ordered group of saved reports, with an optional range, time zone and property for all of them. Reports are named, not given by id; define them under `reports`.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "reports"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "reports": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 24,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Report names, in the order they appear."
+          },
+          "overrides": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "from": {
+                "type": "string",
+                "description": "YYYY-MM-DD, an ISO date-time, -30d, -12h, today or now."
+              },
+              "to": {
+                "type": "string"
+              },
+              "timezone": {
+                "type": "string",
+                "description": "An IANA time zone name, for example Europe/Oslo."
+              },
+              "propertyId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "viewerCanChange": {
+                "type": "boolean",
+                "description": "A reader of the public link may send their own from, to, timezone and propertyId."
+              }
+            }
+          }
+        }
+      }
+    },
+    "lookalike": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The lookalike settings of the org (one document; a map, not a list). PUT /lookalike/config: k at least 50, horizon 7 to 180 days, outcomes, block weights (partial and relative), differential-privacy epsilon, network opt-in (needs a property in network or collab sharing mode). A field the file leaves out keeps its live value. Changed block weights queue a rebuild of the index.",
+      "properties": {
+        "k": {
+          "type": "integer",
+          "minimum": 50
+        },
+        "horizonDays": {
+          "type": "integer",
+          "minimum": 7,
+          "maximum": 180
+        },
+        "outcomes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "networkOptIn": {
+          "type": "boolean"
+        },
+        "blockWeights": {
+          "type": "object",
+          "description": "Relative weights of the feature blocks; a block the file leaves out keeps its weight.",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "dpEpsilon": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "propertyIds": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": "Properties that get a site index of their own."
+        },
+        "interestContext": {
+          "type": "string"
+        }
+      }
+    },
+    "lookalikeSeeds": {
+      "type": "array",
+      "description": "Lookalike seeds, identified by `id` (default: the slug of the name). Give `audience: <name>` for an audience, or `source` and `ref` for an audience id, a list or a predicate. A seed needs at least 50 members and is built nightly; best_customers is built in.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "audience"
+            ]
+          },
+          {
+            "required": [
+              "source",
+              "ref"
+            ]
+          }
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{1,64}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "audience": {
+            "type": "string",
+            "description": "An audience of the file or the org, by name."
+          },
+          "source": {
+            "enum": [
+              "segment",
+              "audience",
+              "list",
+              "predicate"
+            ]
+          },
+          "ref": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "description": "The audience id, the list, or a v2 predicate definition."
+          },
+          "unit": {
+            "enum": [
+              "person",
+              "group"
+            ]
+          },
+          "groupKind": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
           }
         }
       }
@@ -4790,6 +5273,7 @@
               "debugger_traces",
               "request_log",
               "quarantined_events",
+              "journey_sends",
               "guest_profiles"
             ]
           },
@@ -5256,6 +5740,15 @@
             ],
             "description": "What a PII-shaped subject.accountId or propertyIdScoped does (EV-66): warn (default) or refuse the event."
           },
+          "aspectsMode": {
+            "enum": [
+              "auto",
+              "explicit",
+              "off"
+            ],
+            "default": "auto",
+            "description": "How the fields of this property's events are read as aspects (PF-38). auto reads full aspect keys, retired names and objects named after an aspect domain; explicit reads only full keys and the schema fields annotated x-aspect; off reads nothing, identify traits included. An event's own aspects setting (schemaSettings) wins."
+          },
           "neverSample": {
             "type": [
               "array",
@@ -5397,22 +5890,6 @@
             "default": "normal",
             "description": "How much events of this name build interest (PF-18). none keeps the event and builds no interest, session or action (a listing created by a seller, a crosspost sent); weak is a quarter of the weight, strong double."
           },
-          "interestSignalByRole": {
-            "type": "object",
-            "maxProperties": 20,
-            "description": "interestSignal per context.role. Roles staff and support build no interest unless set here.",
-            "propertyNames": {
-              "pattern": "^[a-z][a-z0-9_]{0,31}$"
-            },
-            "additionalProperties": {
-              "enum": [
-                "none",
-                "weak",
-                "normal",
-                "strong"
-              ]
-            }
-          },
           "deprecated": {
             "type": [
               "object",
@@ -5484,6 +5961,32 @@
                   "type": "string"
                 }
               }
+            }
+          },
+          "aspects": {
+            "enum": [
+              "auto",
+              "explicit",
+              "off",
+              null
+            ],
+            "default": null,
+            "description": "How this event's fields are read as aspects (PF-38): auto, explicit (full keys and x-aspect fields only) or off. null follows the property's aspectsMode."
+          },
+          "interestSignalByRole": {
+            "type": "object",
+            "maxProperties": 20,
+            "description": "interestSignal per context.role. Roles staff and support build no interest unless set here.",
+            "propertyNames": {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$"
+            },
+            "additionalProperties": {
+              "enum": [
+                "none",
+                "weak",
+                "normal",
+                "strong"
+              ]
             }
           }
         }
@@ -5803,6 +6306,39 @@
         }
       }
     },
+    "roles": {
+      "type": "array",
+      "description": "Custom roles, identified by name (members hold one as `custom:<name>`). POST /roles replaces the role, so a permission the file leaves out is removed. A role that members still hold cannot be removed (409 role_in_use). Sensitive (CFG-8).",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "permissions"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,47}$",
+            "description": "Lowercase letters, digits, - and _ (max 48)."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "permissions": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 32,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Permission names such as data.read; GET /roles lists them."
+          }
+        }
+      }
+    },
     "users": {
       "type": "array",
       "description": "Members and their role grants; identity is email plus property. Sensitive (CFG-8).",
@@ -5840,6 +6376,40 @@
               "staging",
               "prod"
             ]
+          }
+        }
+      }
+    },
+    "serviceAccounts": {
+      "type": "array",
+      "description": "Service accounts, identified by name: the account and its grant (role, property, environment). Apply issues no token, so no secret passes through the file; a role change updates the account in place and keeps its tokens. Removing one deletes its tokens. Sensitive (CFG-8).",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "role"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "role": {
+            "type": "string",
+            "description": "A built-in role other than owner, or custom:<name> (see `roles`)."
+          },
+          "property": {
+            "$ref": "#/$defs/propertyRef"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environment": {
+            "type": "string",
+            "description": "Limits the grant to the properties of one environment (dev, staging, prod)."
           }
         }
       }
@@ -5896,6 +6466,46 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "mappingValues": {
+      "type": "array",
+      "description": "Value maps (MK-52): your values of one field mapped to public taxonomy nodes, up to 5000 per field. The map replaces what the field holds. A field is an attribute of an event name (eventName + field) or a catalog item's category or brand (no eventName).",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "field",
+          "map"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "eventName": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.]{0,127}$"
+          },
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "category, or a JSON pointer such as /product/type; with no eventName: category or brand."
+          },
+          "map": {
+            "type": "object",
+            "maxProperties": 5000,
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": "Your value to a taxonomy node id (GET /taxonomy)."
           }
         }
       }
@@ -6170,6 +6780,173 @@
               "network"
             ],
             "description": "org (default): tokens reach other properties of this org only. network: also another org's property that has scope network, both in sharing mode network or collab; such a token carries the Network ID only."
+          }
+        }
+      }
+    },
+    "hostnames": {
+      "type": "array",
+      "description": "Custom hostnames (EDGE-10), identified by the hostname: your own subdomain pointed at the edge. Any change of property, region or purpose removes the hostname and registers it again, which issues a new certificate; point the CNAME again if the target changed. Verification and certificate status come from the provider and are not compared.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The hostname, e.g. data.example.com."
+          },
+          "hostname": {
+            "type": "string",
+            "description": "The hostname; same as name."
+          },
+          "property": {
+            "$ref": "#/$defs/propertyRef"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "region": {
+            "type": "string",
+            "pattern": "^[a-z]{2,8}$",
+            "description": "Edge region (default us)."
+          },
+          "purpose": {
+            "enum": [
+              "collection",
+              "preference_centre"
+            ]
+          },
+          "labels": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          }
+        }
+      }
+    },
+    "mappings": {
+      "type": "array",
+      "description": "Event-field to taxonomy mappings, identified by `eventName:sourcePath`. PUT /mappings upserts; --prune deletes the mapping of a field (DELETE /mappings) for the events the file names. A mapping with a `match` rule or a value map is not managed here.",
+      "items": {
+        "type": "object",
+        "required": [
+          "eventName",
+          "sourcePath",
+          "taxonomyNodeId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Display name in the plan; defaults to `eventName:sourcePath`."
+          },
+          "eventName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "sourcePath": {
+            "type": "string",
+            "pattern": "^(/[^/]+)+$",
+            "description": "JSON pointer, e.g. /category."
+          },
+          "taxonomyNodeId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "default": 1
+          }
+        }
+      }
+    },
+    "keys": {
+      "type": "array",
+      "description": "API keys, identified by name; an unnamed key is not manageable. The file sets the metadata of keys that exist and never creates one (the secret is shown once: `bivrotha keys issue`), never holds a secret. `rotateEveryDays` makes the plan print `rotation due` once the key is older; `apply --rotate-due --secrets-out <file>` rotates it and writes `NAME=secret` to the file (mode 0600), never to the log. --prune revokes a key the file leaves out. Sensitive (CFG-8).",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "property": {
+            "$ref": "#/$defs/propertyRef"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scopes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Key scopes (ingest, read, ..., or a source:/tag: label); a full scope needs an approval when the org gates keys.full_scope."
+          },
+          "allowedIps": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "string"
+            },
+            "description": "IP addresses or CIDR ranges the key may be used from; empty = any."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "testMode": {
+            "type": "boolean"
+          },
+          "rotateEveryDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650,
+            "description": "Rotation policy, read by the CLI: the plan says `rotation due` when the key is older."
+          },
+          "rotateOverlapHours": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 720,
+            "default": 24,
+            "description": "How long the old key stays valid after `--rotate-due` (0 revokes it at once)."
           }
         }
       }
@@ -6596,6 +7373,77 @@
         }
       }
     },
+    "aspectOverrides": {
+      "type": "array",
+      "description": "This org's overrides of standard aspects, identified by the aspect key (`name`, e.g. demographics.age_band). PUT /aspects/{key}/override replaces the whole override, so a field the file leaves out is back to the standard value. Sensitive (CFG-8): an override can change the consent basis of an aspect.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The aspect key."
+          },
+          "disabled": {
+            "type": "boolean",
+            "description": "Turn the aspect off for this org."
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "purposes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "security",
+                "analytics",
+                "personalization_site",
+                "personalization_network",
+                "network_contribution",
+                "network_linking",
+                "measurement",
+                "advertising",
+                "data_licensing"
+              ]
+            }
+          },
+          "explicitConsent": {
+            "type": "boolean"
+          },
+          "halfLifeDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650
+          },
+          "extraValues": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]{1,64}$"
+            }
+          },
+          "valueAliases": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          "inferable": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
     "milestones": {
       "type": "object",
       "description": "Milestones (MK-18): the first-time events of the org in stage order. The list replaces the saved one.",
@@ -6755,6 +7603,31 @@
           "exclusiveMinimum": 0,
           "maximum": 100,
           "description": "scoreMoveMode percentile: points of percentile (default 10)."
+        },
+        "models": {
+          "type": "object",
+          "description": "Per-model rules by model name (AJ-65), in place of the org's rule for that model: scoreDelta (the score moved by this much) and bands (1 to 4 ascending cut values; a change is also recorded when the score crosses one and names fromBand and toBand). Every name must be an active model (a prediction in the file or the org). Left out: no per-model rules.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "scoreDelta": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              },
+              "bands": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 4,
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            },
+            "additionalProperties": false
+          }
         }
       },
       "additionalProperties": false
@@ -6812,637 +7685,31 @@
         }
       }
     },
-    "webhooks": {
+    "propertyGroups": {
       "type": "array",
-      "description": "Management webhooks (API-14), identified by their https url. The signing secret is issued by the server and never in the file; rotate it with `bivrotha webhooks rotate-secret`.",
+      "description": "Property groups (OP-102): a named label selector over the org's properties, which makes a grant scope, a usage dimension, an alert filter and, with isolateProfiles, an identity space. Members follow the labels.",
       "items": {
         "type": "object",
         "required": [
-          "url"
+          "name",
+          "selector"
         ],
         "additionalProperties": false,
         "properties": {
           "name": {
             "type": "string",
-            "description": "Display name in the plan; defaults to the url."
+            "minLength": 1,
+            "maxLength": 80
           },
-          "url": {
+          "selector": {
             "type": "string",
-            "pattern": "^https://",
-            "maxLength": 2000
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "The label selector, e.g. `brand=acme` or `brand=acme,tier!=gold`."
           },
-          "events": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 50,
-            "items": {
-              "type": "string",
-              "minLength": 1
-            },
-            "description": "Event types, exact or a prefix such as config.* or *; GET /webhooks/event-types lists them. Default: *."
-          },
-          "description": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 500
-          },
-          "enabled": {
+          "isolateProfiles": {
             "type": "boolean",
-            "description": "false pauses deliveries; true re-enables a webhook that was disabled after failures."
-          },
-          "labels": {
-            "type": "object",
-            "maxProperties": 50,
-            "additionalProperties": {
-              "type": "string",
-              "maxLength": 200
-            },
-            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
-          }
-        }
-      }
-    },
-    "journeySettings": {
-      "type": "object",
-      "additionalProperties": false,
-      "description": "Org-wide journey settings (one document; a map). `frequencyCap` is the most messages one person gets across every journey in a window (null removes the cap); `journeyEvents: false` stops event-entry journeys, wait_event releases and exit_on for the org.",
-      "properties": {
-        "frequencyCap": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "required": [
-            "max",
-            "perSecs"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "max": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "perSecs": {
-              "type": "integer",
-              "minimum": 1
-            }
-          }
-        },
-        "journeyEvents": {
-          "type": "boolean"
-        }
-      }
-    },
-    "alertChannels": {
-      "type": "array",
-      "description": "Alert channels, identified by name (what a monitor's alerts go to). `target` is write-only and given as a ${env:NAME} or ${vault:...} reference, because a webhook URL carries its own token; it is never compared, so a changed target is applied by removing and adding the channel. A channel that was never named is called `<kind>:<8 hex of sha256(target)>`.",
-      "items": {
-        "type": "object",
-        "required": [
-          "name",
-          "kind",
-          "target"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "kind": {
-            "enum": [
-              "email",
-              "webhook"
-            ]
-          },
-          "target": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/secretRef"
-              },
-              {
-                "type": "string",
-                "pattern": "^[^\\s@:/]+@[^\\s@]+$"
-              }
-            ],
-            "description": "An e-mail address, or an https webhook URL, which must be a ${env:...}, ${file:...} or ${vault:...} reference because the URL carries its own token."
-          },
-          "labels": {
-            "type": "object",
-            "maxProperties": 50,
-            "additionalProperties": {
-              "type": "string",
-              "maxLength": 200
-            },
-            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
-          },
-          "description": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 2000,
-            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
-          }
-        }
-      }
-    },
-    "reports": {
-      "type": "array",
-      "description": "Saved analytics reports (AN-6), identified by name. `definition` is the report as POST /analytics/reports takes it; `schedule` sends it by email on a rhythm (null: never).",
-      "items": {
-        "type": "object",
-        "required": [
-          "name",
-          "definition"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 2000
-          },
-          "definition": {
-            "$ref": "#/$defs/json"
-          },
-          "schedule": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "description": "When and to whom the report is sent; null stops deliveries."
-          },
-          "labels": {
-            "type": "object",
-            "maxProperties": 50,
-            "additionalProperties": {
-              "type": "string",
-              "maxLength": 200
-            },
-            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
-          }
-        }
-      }
-    },
-    "dashboards": {
-      "type": "array",
-      "description": "Analytics dashboards (AN-6), identified by name: an ordered group of saved reports. Reports are named, not given by id; define them under `reports`.",
-      "items": {
-        "type": "object",
-        "required": [
-          "name",
-          "reports"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 2000
-          },
-          "reports": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 24,
-            "items": {
-              "type": "string",
-              "minLength": 1
-            },
-            "description": "Report names, in the order they appear."
-          }
-        }
-      }
-    },
-    "lookalike": {
-      "type": "object",
-      "additionalProperties": false,
-      "description": "The lookalike settings of the org (one document; a map, not a list). PUT /lookalike/config: k at least 50, horizon 7 to 180 days, outcomes, block weights (partial and relative), differential-privacy epsilon, network opt-in (needs a property in network or collab sharing mode). A field the file leaves out keeps its live value. Changed block weights queue a rebuild of the index.",
-      "properties": {
-        "k": {
-          "type": "integer",
-          "minimum": 50
-        },
-        "horizonDays": {
-          "type": "integer",
-          "minimum": 7,
-          "maximum": 180
-        },
-        "outcomes": {
-          "type": "array",
-          "minItems": 1,
-          "items": {
-            "type": "string"
-          }
-        },
-        "networkOptIn": {
-          "type": "boolean"
-        },
-        "blockWeights": {
-          "type": "object",
-          "description": "Relative weights of the feature blocks; a block the file leaves out keeps its weight.",
-          "additionalProperties": {
-            "type": "number",
-            "minimum": 0
-          }
-        },
-        "dpEpsilon": {
-          "type": [
-            "number",
-            "null"
-          ],
-          "exclusiveMinimum": 0
-        },
-        "propertyIds": {
-          "type": "array",
-          "maxItems": 20,
-          "items": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "description": "Properties that get a site index of their own."
-        },
-        "interestContext": {
-          "type": "string"
-        }
-      }
-    },
-    "lookalikeSeeds": {
-      "type": "array",
-      "description": "Lookalike seeds, identified by `id` (default: the slug of the name). Give `audience: <name>` for an audience, or `source` and `ref` for an audience id, a list or a predicate. A seed needs at least 50 members and is built nightly; best_customers is built in.",
-      "items": {
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "anyOf": [
-          {
-            "required": [
-              "audience"
-            ]
-          },
-          {
-            "required": [
-              "source",
-              "ref"
-            ]
-          }
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[a-z0-9_]{1,64}$"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "audience": {
-            "type": "string",
-            "description": "An audience of the file or the org, by name."
-          },
-          "source": {
-            "enum": [
-              "segment",
-              "audience",
-              "list",
-              "predicate"
-            ]
-          },
-          "ref": {
-            "type": [
-              "string",
-              "object"
-            ],
-            "description": "The audience id, the list, or a v2 predicate definition."
-          },
-          "unit": {
-            "enum": [
-              "person",
-              "group"
-            ]
-          },
-          "groupKind": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9_]{0,31}$"
-          }
-        }
-      }
-    },
-    "roles": {
-      "type": "array",
-      "description": "Custom roles, identified by name (members hold one as `custom:<name>`). POST /roles replaces the role, so a permission the file leaves out is removed. A role that members still hold cannot be removed (409 role_in_use). Sensitive (CFG-8).",
-      "items": {
-        "type": "object",
-        "required": [
-          "name",
-          "permissions"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,47}$",
-            "description": "Lowercase letters, digits, - and _ (max 48)."
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 500
-          },
-          "permissions": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 32,
-            "items": {
-              "type": "string",
-              "minLength": 1
-            },
-            "description": "Permission names such as data.read; GET /roles lists them."
-          }
-        }
-      }
-    },
-    "serviceAccounts": {
-      "type": "array",
-      "description": "Service accounts, identified by name: the account and its grant (role, property, environment). Apply issues no token, so no secret passes through the file; a role change updates the account in place and keeps its tokens. Removing one deletes its tokens. Sensitive (CFG-8).",
-      "items": {
-        "type": "object",
-        "required": [
-          "name",
-          "role"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "role": {
-            "type": "string",
-            "description": "A built-in role other than owner, or custom:<name> (see `roles`)."
-          },
-          "property": {
-            "$ref": "#/$defs/propertyRef"
-          },
-          "propertyId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "environment": {
-            "type": "string",
-            "description": "Limits the grant to the properties of one environment (dev, staging, prod)."
-          }
-        }
-      }
-    },
-    "hostnames": {
-      "type": "array",
-      "description": "Custom hostnames (EDGE-10), identified by the hostname: your own subdomain pointed at the edge. Any change of property, region or purpose removes the hostname and registers it again, which issues a new certificate; point the CNAME again if the target changed. Verification and certificate status come from the provider and are not compared.",
-      "items": {
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "The hostname, e.g. data.example.com."
-          },
-          "hostname": {
-            "type": "string",
-            "description": "The hostname; same as name."
-          },
-          "property": {
-            "$ref": "#/$defs/propertyRef"
-          },
-          "propertyId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "region": {
-            "type": "string",
-            "pattern": "^[a-z]{2,8}$",
-            "description": "Edge region (default us)."
-          },
-          "purpose": {
-            "enum": [
-              "collection",
-              "preference_centre"
-            ]
-          },
-          "labels": {
-            "type": "object",
-            "maxProperties": 50,
-            "additionalProperties": {
-              "type": "string",
-              "maxLength": 200
-            },
-            "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
-          },
-          "description": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 2000,
-            "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
-          }
-        }
-      }
-    },
-    "mappings": {
-      "type": "array",
-      "description": "Event-field to taxonomy mappings, identified by `eventName:sourcePath`. PUT /mappings upserts; --prune deletes the mapping of a field (DELETE /mappings) for the events the file names. A mapping with a `match` rule or a value map is not managed here.",
-      "items": {
-        "type": "object",
-        "required": [
-          "eventName",
-          "sourcePath",
-          "taxonomyNodeId"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Display name in the plan; defaults to `eventName:sourcePath`."
-          },
-          "eventName": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128
-          },
-          "sourcePath": {
-            "type": "string",
-            "pattern": "^(/[^/]+)+$",
-            "description": "JSON pointer, e.g. /category."
-          },
-          "taxonomyNodeId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "weight": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1,
-            "default": 1
-          }
-        }
-      }
-    },
-    "keys": {
-      "type": "array",
-      "description": "API keys, identified by name; an unnamed key is not manageable. The file sets the metadata of keys that exist and never creates one (the secret is shown once: `bivrotha keys issue`), never holds a secret. `rotateEveryDays` makes the plan print `rotation due` once the key is older; `apply --rotate-due --secrets-out <file>` rotates it and writes `NAME=secret` to the file (mode 0600), never to the log. --prune revokes a key the file leaves out. Sensitive (CFG-8).",
-      "items": {
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "property": {
-            "$ref": "#/$defs/propertyRef"
-          },
-          "propertyId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "scopes": {
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "type": "string",
-              "minLength": 1
-            },
-            "description": "Key scopes (ingest, read, ..., or a source:/tag: label); a full scope needs an approval when the org gates keys.full_scope."
-          },
-          "allowedIps": {
-            "type": "array",
-            "maxItems": 100,
-            "items": {
-              "type": "string"
-            },
-            "description": "IP addresses or CIDR ranges the key may be used from; empty = any."
-          },
-          "description": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 500
-          },
-          "labels": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string",
-              "maxLength": 200
-            }
-          },
-          "testMode": {
-            "type": "boolean"
-          },
-          "rotateEveryDays": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 3650,
-            "description": "Rotation policy, read by the CLI: the plan says `rotation due` when the key is older."
-          },
-          "rotateOverlapHours": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 720,
-            "default": 24,
-            "description": "How long the old key stays valid after `--rotate-due` (0 revokes it at once)."
-          }
-        }
-      }
-    },
-    "aspectOverrides": {
-      "type": "array",
-      "description": "This org's overrides of standard aspects, identified by the aspect key (`name`, e.g. demographics.age_band). PUT /aspects/{key}/override replaces the whole override, so a field the file leaves out is back to the standard value. Sensitive (CFG-8): an override can change the consent basis of an aspect.",
-      "items": {
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "description": "The aspect key."
-          },
-          "disabled": {
-            "type": "boolean",
-            "description": "Turn the aspect off for this org."
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "purposes": {
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "enum": [
-                "security",
-                "analytics",
-                "personalization_site",
-                "personalization_network",
-                "network_contribution",
-                "network_linking",
-                "measurement",
-                "advertising",
-                "data_licensing"
-              ]
-            }
-          },
-          "explicitConsent": {
-            "type": "boolean"
-          },
-          "halfLifeDays": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 3650
-          },
-          "extraValues": {
-            "type": "array",
-            "maxItems": 100,
-            "items": {
-              "type": "string",
-              "pattern": "^[a-z0-9_]{1,64}$"
-            }
-          },
-          "valueAliases": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 64
-            }
-          },
-          "inferable": {
-            "type": "boolean"
+            "description": "The group's properties are one identity space: its people are never merged with another group's. Refused once a member holds events."
           }
         }
       }
