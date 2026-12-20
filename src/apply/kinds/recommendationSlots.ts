@@ -85,7 +85,7 @@ export const schema = {
       filters: {
         type: "object",
         description:
-          "The slot's default filters (docs/recommendations.md, section 6): priceMin, priceMax, currency, categories, brands, owners (at most 1000), locale, attributes, inStock, excludeSeen, excludePurchased, excludeIds, knownOnly, strict.",
+          "The slot's default filters (docs/recommendations.md, section 6): priceMin, priceMax, currency, categories, brands, owners (at most 1000), locale, attributes, conditions, sizes (with sizeSystem), colors, materials, departments, genders, inStock, excludeSeen, excludePurchased, excludeIds, knownOnly, strict.",
         properties: {
           strict: {
             type: "boolean",
@@ -101,7 +101,7 @@ export const schema = {
       rules: {
         type: "object",
         description:
-          'Business rules: pin, boost, bury, diversity. A boost or bury entry is {field, value, weight} and may carry op: eq (default), lt or gt; lt and gt compare numerically on the fields sell_score, price and stock, e.g. bury [{field: sell_score, op: lt, value: "0.2", weight: 0.6}].',
+          'Business rules: pin, boost, bury, diversity. A boost or bury entry is {field, value, weight} and may carry op: eq (default), lt or gt; lt and gt compare numerically on the fields sell_score, price and stock, e.g. bury [{field: sell_score, op: lt, value: "0.2", weight: 0.6}]. A rule field is id, brand, category, owner, locale, currency, condition, size, sizeSystem, color, material, department, gender or attributes.<key>.',
       },
       preferences: {
         type: "object",
