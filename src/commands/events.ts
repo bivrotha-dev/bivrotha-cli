@@ -214,7 +214,7 @@ export function revenueQuery(a: Args, property?: string): Record<string, string>
   if (!from || !to)
     throw usage(
       "bivrotha events revenue --from <iso> --to <iso> [--subject s] [--property id] [--refunds-by purchase|refund] [--kind refund,return] " +
-        "[--by coupon|offer_id|channel|payment_method|owner|group]",
+        "[--stream revenue|gmv|fees|...] [--by coupon|offer_id|channel|payment_method|owner|group|stream]",
     );
   const by = str(a, "--refunds-by");
   if (by !== undefined && by !== "purchase" && by !== "refund")
@@ -226,7 +226,8 @@ export function revenueQuery(a: Args, property?: string): Record<string, string>
     ["propertyId", str(a, "--property") ?? property],
     ["refundsBy", by],
     ["kind", str(a, "--kind")],
-    ["by", str(a, "--by")], // EV-50: owner, group, channel, payment_method, coupon or offer_id
+    ["by", str(a, "--by")], // EV-50: owner, group, channel, payment_method, coupon or offer_id; EV-51: stream
+    ["stream", str(a, "--stream")], // EV-51: one revenue stream (default revenue)
   ];
   return Object.fromEntries(pairs.filter((p): p is [string, string] => !!p[1]));
 }
@@ -886,6 +887,13 @@ export async function events(e: Env): Promise<unknown> {
     });
   }
   if (sub === "revenue") {
+    // EV-51: `events revenue streams` lists every revenue stream with the fields that feed it
+    if (a.pos[2] === "streams") {
+      const property = str(a, "--property") ?? c.ctx.property;
+      return c.mgmt("GET", "events/revenue/streams", {
+        query: property ? { propertyId: property } : {},
+      });
+    }
     // EV-12: gross, refunded and net per currency; --subject takes any identifier.
     return c.mgmt("GET", "events/revenue", { query: revenueQuery(a, c.ctx.property) });
   }

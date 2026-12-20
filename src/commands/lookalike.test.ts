@@ -57,6 +57,10 @@ const bv = (argv: string[], f: typeof fetch, out = io()) =>
   run([...argv, "--json", "--token", "t"], out.io, { ...deps, fetch: f });
 
 describe("lookalike config", () => {
+  it("sets the revenue stream a customer's value is read from (EV-51)", () => {
+    expect(configBody(parseArgs(["x", "--ltv-stream", "gmv"]))).toEqual({ ltvStream: "gmv" });
+  });
+
   it("set builds the body from flags over --data and enforces the k floor", () => {
     const a = parseArgs([
       "lookalike",
