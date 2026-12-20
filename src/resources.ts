@@ -68,11 +68,23 @@ async function replaceCatalog(c: Client, a: Args, catalog: string): Promise<unkn
       upserted += r?.upserted ?? 0;
     }
     const done = (await c.mgmt("POST", "catalogs/items/replace/commit", {
-      body: { catalog, replaceId, ...(has(a, "--force") ? { force: true } : {}) },
+      body: {
+        catalog,
+        replaceId,
+        ...(has(a, "--force") ? { force: true } : {}),
+        ...(has(a, "--purge-signals") ? { purgeSignals: true } : {}),
+      },
     })) as {
       deleted?: number;
+      purged?: unknown;
     };
-    return { catalog, replaceId, upserted, deleted: done?.deleted ?? 0 };
+    return {
+      catalog,
+      replaceId,
+      upserted,
+      deleted: done?.deleted ?? 0,
+      ...(done?.purged ? { purged: done.purged } : {}),
+    };
   } catch (e) {
     await c
       .mgmt("DELETE", "catalogs/items/replace", { query: { replaceId } })

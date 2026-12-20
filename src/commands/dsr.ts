@@ -35,6 +35,9 @@ export const DSR_HELP = `bivrotha dsr create --subject <ref> [--kind ${KINDS.joi
   [--retain event[*]:basis:YYYY-MM-DD,...]   delete: records kept under a legal basis
   [--set key=value,...] [--unset key,...] [--remove-id type:value,...]   rectify
   [--purposes advertising,...]   object
+  [--include-owned [--owner <catalog owner id>]]   delete: also erase the catalog items owned by
+      the subject (or --owner); access: link the owner export. Without it the answer's ownedItems
+      says how many catalog items are under that id and none is erased.
       File a data-subject request (default kind: delete). <ref> is any subject reference:
       an id as sent on events, account:42, anon:..., email:a@b.co, hashed_email:<sha256>,
       phone:+15551234567, hashed_phone:<sha256>, a profile id or ext:<namespace>:<id>.
@@ -92,6 +95,7 @@ const OWN = [
   "--until",
   "--to",
   "--channel",
+  "--owner",
 ];
 
 /** Values of this command's flags, however they were written. `rest` is what remains positional. */
@@ -163,6 +167,8 @@ export function createBody(a: Args, org: string | undefined, now = new Date()) {
       return { type: p.slice(0, i), value: p.slice(i + 1), op: "remove" };
     });
   const purposes = v.get("--purposes")?.split(",").filter(Boolean);
+  const owner = v.get("--owner");
+  if (owner && !has(a, "--include-owned")) throw usage("--owner needs --include-owned");
   return {
     orgId: org,
     kind: oneOf("--kind", v.get("--kind") ?? "delete", KINDS),
@@ -181,6 +187,7 @@ export function createBody(a: Args, org: string | undefined, now = new Date()) {
         }
       : {}),
     ...(purposes?.length ? { purposes } : {}),
+    ...(has(a, "--include-owned") ? { includeOwned: true, ...(owner ? { owner } : {}) } : {}),
     ...(method
       ? {
           verified: {
