@@ -3520,5 +3520,33 @@ export const RULES: RuleEntry[] = [
     "retryable": false,
     "action": "fix_sender",
     "fix": "Send a JSON list."
+  },
+  {
+    "code": "unique",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Give every party of the event a role of its own: one party per role."
+  },
+  {
+    "code": "subject_in_parties",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send the event's subject as one of its parties, or leave subject out and the first party's is used."
   }
 ];
