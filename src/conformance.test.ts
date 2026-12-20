@@ -26,6 +26,33 @@ const qs = (u: URL) => {
 };
 const flag = (k: string, v: unknown) => (v === undefined ? [] : [`--${k}`, String(v)]);
 
+const enc = (v: unknown) => encodeURIComponent(String(v));
+const pick = (a: Record<string, unknown>, ...keys: string[]) =>
+  Object.fromEntries(keys.filter((k) => a[k] !== undefined).map((k) => [k, a[k]]));
+/** `bivrotha api METHOD /path?query --data body`: undefined query values are left out. */
+function call(
+  method: string,
+  path: string,
+  query: Record<string, unknown> = {},
+  body?: unknown,
+): { args: string[] } {
+  const q = new URLSearchParams(
+    Object.fromEntries(
+      Object.entries(query)
+        .filter(([, v]) => v !== undefined)
+        .map(([k, v]) => [k, String(v)]),
+    ),
+  ).toString();
+  return {
+    args: [
+      "api",
+      method,
+      q ? `${path}?${q}` : path,
+      ...(body ? ["--data", JSON.stringify(body)] : []),
+    ],
+  };
+}
+
 /** Conformance op -> CLI argv; `items` marks --all output (NDJSON items). */
 function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
   const a = c as Record<string, unknown>;
@@ -35,7 +62,7 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
         args: [
           "aspects",
           "list",
-          ...["search", "domain", "sensitivity", "origin", "limit", "cursor"].flatMap((k) =>
+          ...["search", "domain", "sensitivity", "origin", "type", "limit", "cursor"].flatMap((k) =>
             flag(k, a[k]),
           ),
         ],
@@ -57,13 +84,31 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
         ...(c.op === "aspects.allChanges" ? { ndjson: true } : {}),
       };
     case "aspects.get":
-      return { args: ["aspects", "show", String(a.key), ...flag("depth", a.depth)] };
+      // the CLI refuses a depth above 2 before sending; the case is about the server's answer
+      if (Number(a.depth) > 2) return call("GET", `/aspects/${a.key}`, pick(a, "depth"));
+      return {
+        args: [
+          "aspects",
+          "show",
+          String(a.key),
+          ...flag("depth", a.depth),
+          ...flag("types", a.types),
+          ...flag("min-weight", a.minWeight),
+        ],
+      };
     case "aspects.custom.put":
       return {
         args: ["aspects", "custom", "set", String(a.key), "--data", JSON.stringify(a.aspect)],
       };
     case "aspects.setOverride": {
-      const o = a.override as { label?: string; disabled?: boolean };
+      const o = a.override as {
+        label?: string;
+        disabled?: boolean;
+        halfLifeDays?: number;
+        extraValues?: string[];
+        valueAliases?: Record<string, string>;
+        inferable?: boolean;
+      };
       return {
         args: [
           "aspects",
@@ -72,6 +117,12 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
           String(a.key),
           ...flag("label", o.label),
           ...(o.disabled ? ["--disabled"] : []),
+          ...flag("half-life-days", o.halfLifeDays),
+          ...flag("extra-values", o.extraValues?.join(",")),
+          ...Object.entries(o.valueAliases ?? {}).flatMap(([k, v]) =>
+            flag("value-alias", `${k}=${v}`),
+          ),
+          ...flag("inferable", o.inferable),
         ],
       };
     }
@@ -164,16 +215,100 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
       };
     case "profile.stateRules.clear":
       return { args: ["profile", "state-rules", "clear", ...flag("property", c.property)] };
-    case "integration.verify":
-      return {
-        args: [
-          "integrations",
-          "verify",
-          String(a.id),
-          ...flag("org", a.orgId),
-          ...flag("source", a.sourceKey),
-        ],
-      };
+    case "integration.verify": // the command also puts the org in the query; the contract has it in the body only
+      return call("POST", `/integrations/${a.id}/verify`, {}, pick(a, "orgId", "sourceKey"));
+    // ops with no command of their own go through `bivrotha api`, the CLI's generic call
+    case "dsr.exportLink":
+      return call("POST", `/dsr/${a.id}/export`, {}, pick(a, "orgId", "format", "ttlSeconds"));
+    case "dsr.bulk":
+      return call("POST", "/dsr/bulk", {}, pick(a, "orgId", "kind", "subjects"));
+    case "dsr.bulkStatus":
+      return call("GET", `/dsr/bulk/${a.jobId}`, pick(a, "cursor", "limit"));
+    case "dsr.create":
+      return call(
+        "POST",
+        "/dsr",
+        {},
+        pick(a, "orgId", "kind", "subject", "jurisdiction", "rectify"),
+      );
+    case "dsr.jurisdictions":
+      return call("GET", "/dsr/jurisdictions", pick(a, "orgId"));
+    case "dsr.decide":
+      return call("POST", `/dsr/${a.id}/decision`, {}, pick(a, "orgId", "decision", "reasonCode"));
+    case "dsr.extend":
+      return call("PATCH", `/dsr/${a.id}`, {}, pick(a, "orgId", "extendedTo", "extensionReason"));
+    case "sensitiveTerms.get":
+      return call("GET", "/consent/sensitive-terms", pick(a, "version"));
+    case "schemaSettings.put":
+      return call("PUT", "/schemas/settings", {}, pick(a, "eventName", "subjectMatter"));
+    case "limits.get":
+      return call("GET", "/limits", pick(a, "orgId"));
+    case "limits.requestIncrease":
+      return call(
+        "POST",
+        "/limits/increase-requests",
+        {},
+        pick(a, "scope", "requested", "reason", "orgId"),
+      );
+    case "limits.increaseRequests":
+      return call("GET", "/limits/increase-requests", pick(a, "orgId"));
+    case "properties.create":
+      return call("POST", "/properties", {}, pick(a, "environment", "orgId"));
+    case "connectors.backfill":
+      return call("POST", `/connectors/${a.connector}/${enc(a.sourceKey)}/backfill`, {}, a.body);
+    case "connectors.backfillStatus":
+      return call(
+        "GET",
+        `/connectors/${a.connector}/${enc(a.sourceKey)}/backfill`,
+        pick(a, "jobId"),
+      );
+    case "profileChangeSettings.get":
+      return call("GET", "/profiles/change-settings");
+    case "profileChangeSettings.set":
+      return call("PUT", "/profiles/change-settings", {}, pick(a, "scoreDelta"));
+    case "support.report":
+      return call(
+        "POST",
+        "/support/tickets",
+        {},
+        pick(a, "subject", "description", "severity", "requestIds"),
+      );
+    case "support.get":
+      return call("GET", `/support/tickets/${a.id}`);
+    case "billing.sla":
+      return call("GET", "/billing/sla", pick(a, "period"));
+    case "billing.claimSla":
+      return call("POST", "/billing/sla/claims", {}, pick(a, "period"));
+    case "status.probes":
+      return call("GET", "/status/probes", pick(a, "component", "bucket"));
+    case "interests.aliases.set":
+      return call("PUT", "/interests/aliases", {}, pick(a, "kind", "from", "to"));
+    case "interests.aliases.list":
+      return call("GET", "/interests/aliases", pick(a, "kind", "search", "limit"));
+    case "interests.aliases.remove":
+      return call("DELETE", "/interests/aliases", pick(a, "kind", "from"));
+    case "interests.aliases.apply":
+      return call("POST", "/interests/aliases/apply");
+    case "interests.aliases.applyState":
+      return call("GET", `/interests/aliases/apply/${a.jobId}`);
+    case "interests.normalize":
+      return call("POST", "/interests/normalize", {}, pick(a, "kind", "values"));
+    case "aspects.types":
+      return { args: ["aspects", "types"] };
+    case "profiles.at":
+      return call("GET", "/profiles", {
+        subject: a.subject,
+        at: new Date(String(a.at)).toISOString(),
+        include: (a.include as string[] | undefined)?.join(","),
+        keys: (a.keys as string[] | undefined)?.join(","),
+      });
+    case "profiles.lookupAt":
+      return call(
+        "POST",
+        "/profiles/lookup",
+        {},
+        { subjects: a.subjects, at: new Date(String(a.at)).toISOString() },
+      );
   }
   throw new Error(`unmapped op ${c.op}`);
 }
