@@ -27,7 +27,7 @@ export const COMMANDS: Record<string, string[]> = {
   attribution: ["touch-types"],
   conversions: ["get", "set", "reset"],
   dimensions: ["list", "set", "backfill"],
-  query: ["series", "funnel", "retention", "breakdown", "content", "attribution", "events", "attributes", "json"],
+  query: ["series", "funnel", "retention", "breakdown", "content", "attribution", "events", "attributes", "explain", "json"],
   plan: [],
   apply: [],
   export: [],

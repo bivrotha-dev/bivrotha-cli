@@ -739,7 +739,12 @@ export function instant(v: string | undefined, fallback: number, now = Date.now(
 }
 
 const QUERY_USAGE =
-  "bivrotha query series|funnel|retention|paths|breakdown|content|attribution|events|attributes|json";
+  "bivrotha query series|funnel|retention|paths|breakdown|content|attribution|events|attributes|explain|json";
+const EXPLAIN_USAGE =
+  "bivrotha query explain --report <id> [--from 7d --to now] [--compare-from 14d --compare-to 7d] [--dimensions country,utm_campaign] [--top 1..20]\n" +
+  "bivrotha query explain --definition '{\"kind\":\"series\",\"params\":{\"event\":\"signup_completed\"}}' [same flags]\n" +
+  "  Why a number changed: the report's figure for two periods (default: the equally long period just before),\n" +
+  "  split by the values of each dimension. Contributors, the top two dimensions crossed, and what is left unexplained.";
 const CATALOGUE_USAGE =
   "bivrotha query events [--from 30d --to now] [--property <id>[,<id>]] [--limit n]\n" +
   "bivrotha query attributes <event> [--from 30d --to now] [--property <id>[,<id>]] [--top 1..25]\n" +
@@ -945,6 +950,30 @@ export async function query(e: Env): Promise<unknown> {
       to: str(a, "--to") ? to : undefined,
       propertyId: scope.propertyId,
       top: str(a, "--top"),
+    });
+  }
+  if (kind === "explain") {
+    // AJ-109: the change of a saved report (or a definition) between two periods, by dimension value
+    const report = str(a, "--report") ?? a.pos[2];
+    const definition = str(a, "--definition");
+    if (!report === !definition) throw usage(EXPLAIN_USAGE);
+    let def: unknown;
+    try {
+      def = definition === undefined ? undefined : JSON.parse(definition);
+    } catch {
+      throw new CliError("--definition needs a JSON object", EXIT.USAGE);
+    }
+    const dims = str(a, "--dimensions");
+    return c.mgmt("POST", "analytics/explain", {
+      body: {
+        report: report ?? { definition: def },
+        from,
+        to,
+        ...(str(a, "--compare-from") ? { compareFrom: instant(str(a, "--compare-from"), 0) } : {}),
+        ...(str(a, "--compare-to") ? { compareTo: instant(str(a, "--compare-to"), 0) } : {}),
+        ...(dims ? { dimensions: dims.split(",").filter(Boolean) } : {}),
+        ...(str(a, "--top") ? { top: Number(str(a, "--top")) } : {}),
+      },
     });
   }
   if (kind === "attribution") {
