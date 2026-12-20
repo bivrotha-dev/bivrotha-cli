@@ -8,6 +8,7 @@ import { run } from "../cli.ts";
 import { configDir, type Dpapi, dpapiSecrets, type Secrets } from "../ctx.ts";
 import { streamLine } from "../output.ts";
 import { findResource } from "../resources.ts";
+import { COMMAND_LIST } from "./index.generated.ts";
 import type { Env } from "./env.ts";
 import {
   bodyText,
@@ -128,7 +129,7 @@ describe("stream output (CLI-10)", () => {
     const { f } = rec({});
     const a = io();
     await run(["doctor", "-o", "yaml", "--timeout", "0"], a.io, deps(f));
-    expect(a.o.join("")).toMatch(/^ok: (true|false)\nchecks:/);
+    expect(a.o.join("")).toMatch(/^schemaVersion: 1\nok: (true|false)\nchecks:/);
   });
 });
 
@@ -161,8 +162,28 @@ describe("resources match config kinds (CLI-4a, CLI-4c)", () => {
       profilePanel: "profile-panel",
       eventPolicy: "event-policy",
       schemaSettings: "schema-settings",
+      org: "orgs",
+      identityKinds: "identity-kinds",
+      consentScope: "consent-settings",
+      recommend_settings: "recommend-settings",
+      customAspects: "custom-aspects",
+      // the property's own sub-documents are written through the properties resource
+      propertyWriteProof: "properties",
     };
-    for (const k of KINDS) expect(findResource(byKind[k] ?? k), k).toBeDefined();
+    // kinds the CLI serves with a command word (properties origins, profile state-rules, ...)
+    const byCommand: Record<string, string> = {
+      propertyOrigins: "properties",
+      propertyAppClients: "properties",
+      networkControls: "network",
+      profileStateRules: "profile",
+      profileChanges: "profile",
+      preferenceTopics: "preferences",
+    };
+    for (const k of KINDS) {
+      const served =
+        findResource(byKind[k] ?? k) ?? COMMAND_LIST.find((c) => c.names.includes(byCommand[k] ?? ""));
+      expect(served, k).toBeDefined();
+    }
   });
 
   it("catalog items are written in bulk with the catalog flag", async () => {

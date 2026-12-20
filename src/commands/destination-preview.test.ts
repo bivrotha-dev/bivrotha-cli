@@ -67,7 +67,7 @@ describe("destinations preview (IN-24)", () => {
   });
 
   it("refuses an event that is not an object with a name", () => {
-    expect(() => sampleEvent("[1]")).toThrow(/JSON/);
+    expect(() => sampleEvent("[1]")).toThrow(/object with a "name"/);
     expect(() => sampleEvent('{"attributes":{}}')).toThrow(/name/);
     expect(() => sampleEvent("{nope")).toThrow(/JSON/);
   });

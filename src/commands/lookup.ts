@@ -565,6 +565,7 @@ export async function consent(e: Env): Promise<unknown> {
   if (sub === "get") {
     const doc = (await c.edge("GET", path, {
       query: {
+        ...(str(a, "--property") ? { propertyId: str(a, "--property") } : {}),
         ...(str(a, "--region") ? { region: str(a, "--region") } : {}),
       },
     })) as { state?: Record<string, Record<string, unknown>> } | null;

@@ -27,7 +27,12 @@ const f = (async (url: string, init?: { method?: string }) => {
 const io = { out: () => undefined, err: () => undefined };
 const bv = (argv: string[]) =>
   run([...argv, "--json", "--token", "t", "--org", "o1"], io, {
-    env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" },
+    env: {
+        BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none",
+        CI: "1",
+        BIVROTHA_API_KEY: "bvk_x",
+        BIVROTHA_PROPERTY_ID: "p",
+      },
     secrets: mem(),
     tty: false,
     fetch: f,

@@ -41,7 +41,16 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
       lateEvents: {},
       neverSample: null,
     };
-    expect(live).toEqual([{ ...doc, name: P, propertyId: P }]);
+    // what the policy kinds added since (oversize, the PII guard, URL parameters) is read with its defaults
+    const guard = {
+      oversize: "reject",
+      piiRules: [],
+      piiAllow: [],
+      piiKinds: {},
+      urlStripParams: null,
+      piiSubjectIds: "warn",
+    };
+    expect(live).toEqual([{ ...doc, ...guard, name: P, propertyId: P }]);
     const dflt = fake({ [`GET events/policy?propertyId=${P}`]: { isDefault: true } });
     expect(await adapters.eventPolicy.list(dflt.ctx, [{ name: P } as Item])).toEqual([]);
     const d = { name: P, property: "web", piiMode: "block" };

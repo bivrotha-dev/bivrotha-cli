@@ -336,6 +336,8 @@ describe("events send --seq (EV-26)", () => {
     for (const bad of ["-1", "1.5", "abc", "", true]) expect(() => seqOf(bad)).toThrow(/seq/);
     expect(seqOf(undefined)).toBeUndefined();
   });
+});
+
 describe("events send --wait and batch files (EV-19, EV-20)", () => {
   it("maps --wait and --timeout-ms to the query; --timeout-ms alone is a usage error", async () => {
     const { sendQuery } = await import("./events.ts");

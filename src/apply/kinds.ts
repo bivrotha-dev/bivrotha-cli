@@ -3,8 +3,8 @@
  * `kind` (its adapter), `order` (its place in the apply order) and `schema` (its JSON Schema);
  * kinds/index.generated.ts lists them (scripts/gen-index.mjs), so adding a kind edits no shared file.
  */
-import type { Adapter } from "./kinds/_lib.ts";
-import { adapters } from "./kinds/index.generated.ts";
+import type { Adapter, Ctx, Item } from "./kinds/_lib.ts";
+import { adapters as generated } from "./kinds/index.generated.ts";
 
 export {
   type Adapter,
@@ -23,7 +23,12 @@ export {
   stable,
   traitBody,
 } from "./kinds/_lib.ts";
-export { adapters };
+/** A kind may declare fewer parameters than the Adapter interface passes; callers use the interface's. */
+type Callable<K> = Omit<K, "list" | "update"> & {
+  list(ctx: Ctx, desired?: Item[]): Promise<Item[]>;
+  update(ctx: Ctx, d: Item, live?: Item): Promise<void>;
+};
+export const adapters = generated as { [K in keyof typeof generated]: Callable<(typeof generated)[K]> };
 
 /** Apply order: properties first (others reference them), handoff last. */
 export const KINDS = Object.keys(adapters) as Kind[];

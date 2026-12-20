@@ -10,7 +10,7 @@ describe("destination health (IN-17)", () => {
     const c = { ctx: {}, mgmt: async (...a: unknown[]) => calls.push(a) } as unknown as Client;
     const d = RESOURCES.find((r) => r.name === "destinations");
     await runResource(c, d!, parseArgs(["destinations", "resume", "d1"]));
-    expect(calls[0]).toMatchObject(["POST", "destinations/d1/resume"]);
+    expect(calls[0]).toMatchObject(["POST", "destinations/d1/resume", { query: {} }]);
   });
 
   it("the list table has a HEALTH column with the state", () => {

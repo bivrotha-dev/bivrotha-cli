@@ -6,7 +6,7 @@ export const order = 12;
 const MODES = ["origin", "monitor", "visitor_token"];
 
 /** What a property that lists nothing has: the origin rule, no pixel without an origin. */
-const settings = (d: Item) => ({
+const settings = (d: Record<string, unknown>) => ({
   writeProof: String(d.writeProof ?? "origin"),
   pixelWithoutOrigin: d.pixelWithoutOrigin === true,
 });

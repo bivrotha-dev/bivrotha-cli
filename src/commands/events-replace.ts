@@ -15,7 +15,7 @@ export function replaceBody(
   file: Record<string, unknown>,
   property: string | undefined,
 ): Record<string, unknown> {
-  const body = { ...file, ...(property ? { propertyId: property } : {}) };
+  const body: Record<string, unknown> = { ...file, ...(property ? { propertyId: property } : {}) };
   if (!body.propertyId)
     throw usage(`needs a property (--property or "propertyId" in the file)\n${USE}`);
   if (typeof body.eventName !== "string" || !body.subject)

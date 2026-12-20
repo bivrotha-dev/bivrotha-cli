@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { adapters } from "./kinds.ts";
+import { adapters, type Item } from "./kinds.ts";
 
 const churn = { kind: "score_moved", name: "likely_to_churn", crosses: 0.7 };
 
 describe("destinations: profile change filters in events (IN-47)", () => {
-  const view = (d: Record<string, unknown>) => adapters.destinations.view?.(d) ?? d;
+  const view = (d: Item) => adapters.destinations.view?.(d) ?? d;
 
   it("shows the object entries of events as changeFilters, the way the API answers them", () => {
     expect(

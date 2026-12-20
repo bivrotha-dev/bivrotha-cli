@@ -53,6 +53,8 @@ const ctx = () => ({
   apiKey: "bvk_bad",
 });
 
+const lastIssues = (cs: { check: string; detail?: string }[]) => cs.findLast((c) => c.check === "known-issues");
+
 describe("known issues in doctor (DX-102)", () => {
   it("asks for each package at its version and each failed area, once per issue", async () => {
     const { f, urls } = fake((q) => {
@@ -77,7 +79,8 @@ describe("known issues in doctor (DX-102)", () => {
     const { f } = fake((q) => (q.get("area") === "management" ? [L3] : []));
     const checks = await runDoctor({ ...ctx(), token: undefined }, f, { roundTripMs: 10 });
     const last = checks.filter((c) => c.check === "known-issues");
-    expect(checks.at(-1)?.check).toBe("known-issues");
+    // the readiness checklist (OP-32) follows it as the last section
+    expect(checks.at(-2)?.check).toBe("known-issues");
     expect(last).toEqual([
       {
         check: "known-issues",
@@ -90,15 +93,15 @@ describe("known issues in doctor (DX-102)", () => {
 
   it("doctor reports pass when nothing applies and skip when the list is unreachable", async () => {
     const none = await runDoctor(ctx(), fake(() => []).f, { roundTripMs: 10 });
-    expect(none.at(-1)).toMatchObject({ check: "known-issues", status: "pass" });
+    expect(lastIssues(none)).toMatchObject({ check: "known-issues", status: "pass" });
     const offline = await runDoctor(ctx(), fake(() => new Error("ENOTFOUND")).f, {
       roundTripMs: 10,
     });
-    expect(offline.at(-1)).toMatchObject({ check: "known-issues", status: "skip" });
-    expect(offline.at(-1)?.detail).toContain("ENOTFOUND");
+    expect(lastIssues(offline)).toMatchObject({ check: "known-issues", status: "skip" });
+    expect(lastIssues(offline)?.detail).toContain("ENOTFOUND");
     // a server without the route (404) is a skip too, never a failure
     const old = await runDoctor(ctx(), fake(() => null).f, { roundTripMs: 10 });
-    expect(old.at(-1)).toMatchObject({ check: "known-issues", status: "skip" });
+    expect(lastIssues(old)).toMatchObject({ check: "known-issues", status: "skip" });
   });
 
   it("detects the @bivrotha packages of a project, installed version first", () => {

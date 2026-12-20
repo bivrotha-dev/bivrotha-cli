@@ -29,7 +29,7 @@ const normalise = (w: Weights): Weights => {
   const out: Weights = {};
   for (const c of CONSUMERS) {
     const t = w[c] ?? {};
-    const entries = EVENTS.filter((e) => typeof t[e] === "number").map((e) => [e, t[e]] as const);
+    const entries = EVENTS.filter((e) => typeof t[e] === "number").map((e) => [e, t[e] as number] as const);
     if (entries.length) out[c] = Object.fromEntries(entries);
   }
   return out;

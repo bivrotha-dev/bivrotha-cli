@@ -118,11 +118,11 @@ export function verdictOf(rs: EventReview[]): Verdict {
   return rs.some((r) => r.level === "minor" || r.status === "added") ? "minor" : "none";
 }
 
+type ImpactChange = { event: string; field?: string; change: "removed" | "type_changed" };
+
 /** The changes to ask POST /schemas/impact about: what removing or retyping could break. */
-export function impactChanges(
-  rs: EventReview[],
-): { event: string; field?: string; change: "removed" | "type_changed" }[] {
-  return rs.flatMap((r) =>
+export function impactChanges(rs: EventReview[]): ImpactChange[] {
+  return rs.flatMap<ImpactChange>((r) =>
     r.status === "removed"
       ? [{ event: r.event, change: "removed" as const }]
       : r.fields.flatMap((f) =>

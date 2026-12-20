@@ -9,6 +9,12 @@ export const resource: Resource = {
   path: "catalogs/vectors",
   verbs: ["delete"],
   key: "name",
+  why: {
+    list: "vectors belong to catalog items; read them with catalog-items",
+    get: "vectors belong to catalog items; read them with catalog-items",
+    create: "send vectors as `vector` on catalog-items",
+    update: "send vectors as `vector` on catalog-items",
+  },
   note:
     "delete <catalog> removes every item vector of a catalog (the items stay) so its vector " +
     "declaration can change; send vectors as `vector` on catalog-items, declare the space on `catalogs`",
