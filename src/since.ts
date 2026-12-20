@@ -91,6 +91,7 @@ export const COMMAND_SINCE: Record<string, string> = {
   "custom-aspects": "0.4.0",
   dashboards: "0.4.0",
   "data-health": "unreleased",
+  dimensions: "unreleased",
   debug: "unreleased",
   deprecations: "0.4.0",
   dest: "0.4.0",

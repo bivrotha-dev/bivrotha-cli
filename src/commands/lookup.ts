@@ -738,13 +738,28 @@ export function instant(v: string | undefined, fallback: number, now = Date.now(
   return d.toISOString();
 }
 
-const QUERY_USAGE = "bivrotha query series|funnel|retention|paths|breakdown|content|attribution|json";
+const QUERY_USAGE =
+  "bivrotha query series|funnel|retention|paths|active|breakdown|content|attribution|attribution-paths|events|attributes|explain|json";
+const EXPLAIN_USAGE =
+  "bivrotha query explain --report <id> [--from 7d --to now] [--compare-from 14d --compare-to 7d] [--dimensions country,utm_campaign] [--top 1..20]\n" +
+  "bivrotha query explain --definition '{\"kind\":\"series\",\"params\":{\"event\":\"signup_completed\"}}' [same flags]\n" +
+  "  Why a number changed: the report's figure for two periods (default: the equally long period just before),\n" +
+  "  split by the values of each dimension. Contributors, the top two dimensions crossed, and what is left unexplained.";
+const CATALOGUE_USAGE =
+  "bivrotha query events [--from 30d --to now] [--property <id>[,<id>]] [--limit n]\n" +
+  "bivrotha query attributes <event> [--from 30d --to now] [--property <id>[,<id>]] [--top 1..25]\n" +
+  "  The events with count, first and last seen and a 7-day trend; and what one event carries: each\n" +
+  "  attribute's type, fill rate, distinct and most frequent values (only values 5 or more sampled events\n" +
+  "  carry), whether it is sensitive (no values kept) and whether the event's schema declares it.";
 const ATTRIBUTION_USAGE =
-  "bivrotha query attribution [--touch marketing,partner] [--conversion <event>] [--group-by channel|touch_type|touch_id|campaign|link|meta.<key>]\n" +
+  "bivrotha query attribution [--touch marketing,partner] [--conversion <event>] [--where dim:op:value]... [--value-attr revenue|attr.<key>]\n" +
+  "  [--group-by channel|source|campaign|code|touch_type|touch_id|link|meta.<key>]\n" +
   "  [--link <ref>] [--source url|attribute|event|code|link] [--include-exposure]\n" +
   "  [--channel <sales-channel>] [--by channel]\n" +
-  "  [--model first|last|linear|position_based] [--window-days 1..90] [--days 1..90 | --from 7d --to now] [--property <id>[,<id>]]\n" +
-  "  [--currency EUR] [--tz America/New_York]";
+  "  [--model first|last|linear|position_based|time_decay] [--half-life-days 1..90]\n" +
+  "  [--window-days 1..90] [--days 1..90 | --from 7d --to now] [--property <id>[,<id>]] [--currency EUR] [--tz America/New_York]\n" +
+  "bivrotha query attribution-paths [the same] [--channel c] [--campaign c] [--limit 1..200]\n" +
+  "  Any event is a conversion; --where and --value-attr read the conversions from the events themselves.";
 
 /** `--filter dim:op:value` (repeatable): `country:eq:DE`, `utm_source:in:google,bing`, `attr.price:gt:10`, `attr.plan:exists`. */
 function filterOf(v: string): Record<string, unknown> {
@@ -774,7 +789,7 @@ export async function audienceHistory(e: Env): Promise<unknown> {
 }
 
 /** The scope flags every `query` subcommand takes: `--property id[,id]` (repeatable), `--group id`, `--audience id`, `--filter`. */
-function scopeFlags(a: Env["args"]) {
+function scopeFlags(a: Env["args"], countBys: string[] = ["person", "subject"]) {
   const property = (a.all.get("--property") ?? []).join(",");
   const filters = (a.all.get("--filter") ?? []).map(filterOf);
   // EV-100: whether imported history counts
@@ -789,9 +804,12 @@ function scopeFlags(a: Env["args"]) {
     ...(source ? { source } : {}),
     // AJ-89, AJ-90, AJ-91: the zone days are cut in, what people figures count, point-in-time reads
     ...(str(a, "--tz") ? { tz: str(a, "--tz") } : {}),
-    ...(str(a, "--count-by") ? { countBy: enumFlag(a, "--count-by", ["person", "subject"]) } : {}),
+    ...(str(a, "--count-by") ? { countBy: enumFlag(a, "--count-by", countBys) } : {}),
     ...(str(a, "--trait-at") ? { traitAt: enumFlag(a, "--trait-at", ["event", "latest"]) } : {}),
     ...(str(a, "--segment-at") ? { segmentAt: enumFlag(a, "--segment-at", ["event", "latest"]) } : {}),
+    // AJ-96, EV-67: events accepted without a profile; raw counts of sampled events
+    ...(has(a, "--include-anonymous") ? { includeAnonymous: true } : {}),
+    ...(has(a, "--unweighted") ? { weighted: false } : {}),
   };
 }
 
@@ -828,11 +846,15 @@ export async function query(e: Env): Promise<unknown> {
   const c = client(e.ctx(), e.fetch);
   const from = instant(str(a, "--from"), 7 * DAY);
   const to = instant(str(a, "--to"), 0);
-  const scope = scopeFlags(a);
+  // a funnel can also count sessions and groups (AJ-87)
+  const scope = scopeFlags(
+    a,
+    kind === "funnel" ? ["person", "subject", "session", "group"] : ["person", "subject"],
+  );
   const ask = async (
     method: string,
     path: string,
-    query: Record<string, string | undefined>,
+    query: Record<string, string | string[] | undefined>,
     body?: unknown,
   ) => {
     const out = await c.mgmt(method, path, {
@@ -844,10 +866,12 @@ export async function query(e: Env): Promise<unknown> {
   };
   /** A GET route: the scope goes in the query string, filters as JSON. */
   const get = (path: string, query: Record<string, string | undefined>) => {
-    const { filters, ...ids } = scope;
+    const { filters, includeAnonymous, weighted, ...ids } = scope;
     return ask("GET", path, {
       ...query,
       ...ids,
+      ...(includeAnonymous ? { includeAnonymous: "1" } : {}),
+      ...(weighted === false ? { weighted: "false" } : {}),
       ...(filters ? { filters: JSON.stringify(filters) } : {}),
     });
   };
@@ -861,13 +885,20 @@ export async function query(e: Env): Promise<unknown> {
   }
   if (kind === "funnel") {
     const steps = (str(a, "--steps") ?? a.pos.slice(2).join(",")).split(",").filter(Boolean);
-    if (steps.length < 2 || steps.length > 5)
-      throw usage("bivrotha query funnel step1,step2[,..5] [--window 86400] [--by dim]");
+    if (steps.length < 2 || steps.length > 10)
+      throw usage(
+        "bivrotha query funnel step1,step2[,..10] [--window 86400] [--step-windows 3600,,600] [--order sequence|strict|any] [--exclude ev,..] [--match-on attr.key] [--interval day|week|month] [--count-by person|subject|session|group] [--by dim]",
+      );
     return get("analytics/funnel", {
       steps: steps.join(","),
       from,
       to,
       windowSeconds: str(a, "--window"),
+      stepWindows: str(a, "--step-windows"),
+      order: str(a, "--order"),
+      exclude: str(a, "--exclude"),
+      matchOn: str(a, "--match-on"),
+      interval: str(a, "--interval"),
       by: str(a, "--by"),
     });
   }
@@ -875,24 +906,43 @@ export async function query(e: Env): Promise<unknown> {
     return get("analytics/retention", {
       from: from.slice(0, 10),
       cohorts: str(a, "--limit"),
+      periods: str(a, "--periods"),
+      startEvent: str(a, "--start"),
+      returnEvent: str(a, "--return"),
+      grain: str(a, "--grain"),
+      mode: str(a, "--mode"),
+      cohortBy: str(a, "--cohort-by"),
       by: str(a, "--by"),
     });
   if (kind === "paths") {
     const event = str(a, "--event") ?? a.pos[2];
     if (!event)
       throw usage(
-        "bivrotha query paths <event> [--direction next|prev] [--steps 1..3] [--limit n] [--by dim]",
+        "bivrotha query paths <event> [--prev | --direction next|prev] [--steps 1..10] [--limit n] [--exclude page_view,..] [--label attr.key] [--within seconds] [--graph] [--by dim]",
       );
     return get("analytics/paths", {
       event,
-      direction: str(a, "--direction"),
+      direction: a.flags.has("--prev") ? "prev" : str(a, "--direction"),
       steps: str(a, "--steps"),
       limit: str(a, "--limit"),
+      exclude: str(a, "--exclude"),
+      label: str(a, "--label"),
+      withinSeconds: str(a, "--within"),
+      ...(a.flags.has("--graph") ? { format: "graph" } : {}),
       from,
       to,
       by: str(a, "--by"),
     });
   }
+  if (kind === "active")
+    // daily, weekly and monthly active people and their ratios; the default range is 28 days
+    return ask("GET", "analytics/active", {
+      events: str(a, "--events"),
+      from: str(a, "--from") ? from : undefined,
+      to: str(a, "--to") ? to : undefined,
+      windowDays: str(a, "--window-days"),
+      propertyId: scope.propertyId,
+    });
   if (kind === "breakdown") {
     const by = str(a, "--by");
     if (!by)
@@ -920,25 +970,73 @@ export async function query(e: Env): Promise<unknown> {
       propertyId: scope.propertyId,
       group: scope.group,
     });
-  if (kind === "attribution") {
-    // MK-53, MK-54: conversions credited to touches. The route takes no group or filter; the default
-    // range is its own (30 days), a range only when --from is given.
+  if (kind === "events")
+    return ask("GET", "analytics/events", {
+      from: str(a, "--from") ? from : undefined,
+      to: str(a, "--to") ? to : undefined,
+      propertyId: scope.propertyId,
+      limit: str(a, "--limit"),
+    });
+  if (kind === "attributes") {
+    const event = str(a, "--event") ?? a.pos[2];
+    if (!event) throw usage(CATALOGUE_USAGE);
+    return ask("GET", `analytics/events/${enc(event)}/attributes`, {
+      from: str(a, "--from") ? from : undefined,
+      to: str(a, "--to") ? to : undefined,
+      propertyId: scope.propertyId,
+      top: str(a, "--top"),
+    });
+  }
+  if (kind === "explain") {
+    // AJ-109: the change of a saved report (or a definition) between two periods, by dimension value
+    const report = str(a, "--report") ?? a.pos[2];
+    const definition = str(a, "--definition");
+    if (!report === !definition) throw usage(EXPLAIN_USAGE);
+    let def: unknown;
+    try {
+      def = definition === undefined ? undefined : JSON.parse(definition);
+    } catch {
+      throw new CliError("--definition needs a JSON object", EXIT.USAGE);
+    }
+    const dims = str(a, "--dimensions");
+    return c.mgmt("POST", "analytics/explain", {
+      body: {
+        report: report ?? { definition: def },
+        from,
+        to,
+        ...(str(a, "--compare-from") ? { compareFrom: instant(str(a, "--compare-from"), 0) } : {}),
+        ...(str(a, "--compare-to") ? { compareTo: instant(str(a, "--compare-to"), 0) } : {}),
+        ...(dims ? { dimensions: dims.split(",").filter(Boolean) } : {}),
+        ...(str(a, "--top") ? { top: Number(str(a, "--top")) } : {}),
+      },
+    });
+  }
+  if (kind === "attribution" || kind === "attribution-paths") {
+    // MK-53, MK-54, AJ-98: conversions credited to touches. The route takes no group or filter; the
+    // default range is its own (30 days), a range only when --from is given. --where narrows the
+    // conversions (any event is one), so it is not the scope's --filter.
     const groupBy = str(a, "--group-by");
     if (
       groupBy &&
-      !["channel", "touch_type", "touch_id", "campaign", "link"].includes(groupBy) &&
+      !["channel", "source", "campaign", "code", "touch_type", "touch_id", "link"].includes(
+        groupBy,
+      ) &&
       !/^meta\.[A-Za-z0-9_.-]{1,64}$/.test(groupBy)
     )
       throw usage(ATTRIBUTION_USAGE);
     const split = str(a, "--by");
     if (split && split !== "channel") throw usage(ATTRIBUTION_USAGE);
-    return ask("GET", "analytics/attribution", {
+    const where = a.all.get("--where") ?? [];
+    const paths = kind === "attribution-paths";
+    return ask("GET", paths ? "analytics/attribution/paths" : "analytics/attribution", {
       model: str(a, "--model"),
-      channel: str(a, "--channel"),
+      halfLifeDays: str(a, "--half-life-days"),
       by: split,
       windowDays: str(a, "--window-days"),
       touch: str(a, "--touch"),
       conversion: str(a, "--conversion"),
+      ...(where.length ? { where } : {}),
+      valueAttr: str(a, "--value-attr"),
       groupBy,
       link: str(a, "--link"),
       source: str(a, "--source"),
@@ -948,6 +1046,8 @@ export async function query(e: Env): Promise<unknown> {
       propertyId: scope.propertyId,
       currency: str(a, "--currency"),
       tz: scope.tz,
+      channel: str(a, "--channel"),
+      ...(paths ? { campaign: str(a, "--campaign"), limit: str(a, "--limit") } : {}),
     });
   }
   if (kind === "json" || kind === "sql") {

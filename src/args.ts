@@ -404,6 +404,27 @@ VALUED.add("--destination");
 VALUED.add("--party");
 // risk flag keys (MK-102): --inert true|false
 VALUED.add("--inert");
+// funnel, retention, paths and active-people options (AJ-87, AJ-88, AJ-94, AJ-100)
+// and query attribution (MK-53, AJ-98): the model, its window, the touch types, the conversion's conditions and value
+for (const f of [
+  "--order",
+  "--match-on",
+  "--step-windows",
+  "--exclude",
+  "--periods",
+  "--return",
+  "--cohort-by",
+  "--within",
+  "--window-days",
+  "--events",
+  "--model",
+  "--touch",
+  "--where",
+  "--value-attr",
+  "--campaign",
+  "--code-params",
+])
+  VALUED.add(f);
 // events delete by order, source key, attribute or id list, and refunds by order (EV-102, EV-103, EV-105)
 for (const f of [
   "--order-id",

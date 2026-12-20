@@ -4,7 +4,8 @@ import { nextStep } from "./output.ts";
 import { quotaLine } from "./quota-line.ts";
 
 export type Fetch = typeof fetch;
-type Query = Record<string, string | number | undefined>;
+/** A value that is a list is repeated: `where=a&where=b`. */
+type Query = Record<string, string | number | string[] | undefined>;
 
 /** HTTP status -> stable exit code (CLI-10). */
 export function exitFor(status: number): number {
@@ -60,7 +61,9 @@ function retryAfterOf(text: string): number | undefined {
 }
 
 const qs = (q?: Query) => {
-  const e = Object.entries(q ?? {}).filter(([, v]) => v !== undefined && v !== "");
+  const e = Object.entries(q ?? {})
+    .filter(([, v]) => v !== undefined && v !== "")
+    .flatMap(([k, v]) => (Array.isArray(v) ? v.map((x) => [k, x] as const) : [[k, v] as const]));
   return e.length ? `?${e.map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join("&")}` : "";
 };
 
