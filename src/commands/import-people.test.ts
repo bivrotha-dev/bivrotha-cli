@@ -197,7 +197,7 @@ describe("import <tool> people (IN-66)", () => {
       ]),
     ).toBe(EXIT.OK);
     expect(
-      (c.calls.find((x) => x.method === "PUT")?.body as { mappings: unknown[] }).mappings,
+      (c.calls.find((x) => x.method === "PUT")?.body as { mappings: unknown[] })?.mappings,
     ).toEqual([{ namespace: "legacy", externalId: "u1", subject: "account:u1", verified: true }]);
     const rows = c.calls.find((x) => x.url.pathname.endsWith("/rows"));
     expect(JSON.parse((rows?.text ?? "").trim())).toMatchObject({

@@ -144,7 +144,7 @@ describe("campaign links, codes and exposure (MK-57, MK-59, MK-60)", () => {
     const r = await bv(["attribution", "codes", "import", file, "--json"], f);
     expect(r.code).toBe(EXIT.OK);
     expect(calls).toHaveLength(2);
-    const first = (calls[0]?.body as { codes: Record<string, string>[] }).codes;
+    const first = (calls[0]?.body as { codes: Record<string, string>[] })?.codes;
     expect(first).toHaveLength(1000);
     expect(first[0]).toEqual({
       code: "C0",
@@ -152,7 +152,7 @@ describe("campaign links, codes and exposure (MK-57, MK-59, MK-60)", () => {
       touchId: "cr_0",
       campaign: "spring, big",
     });
-    expect((calls[1]?.body as { codes: unknown[] }).codes).toHaveLength(1);
+    expect((calls[1]?.body as { codes: unknown[] })?.codes).toHaveLength(1);
   });
 
   it("refuses a CSV with no header or a row without an id", async () => {

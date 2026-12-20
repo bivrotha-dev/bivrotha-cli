@@ -137,7 +137,9 @@ const mem = (): Secrets => {
   return {
     kind: "memory",
     get: (k) => m[k],
-    set: (k, v) => void (m[k] = v),
+    set: (k, v) => {
+      m[k] = v;
+    },
     delete: (k) => void delete m[k],
   };
 };
@@ -178,7 +180,7 @@ describe("bivrotha consent import / lookup / proof (CS-20, CS-17)", () => {
     expect(await h.bv(["consent", "import", file, "--dry-run"])).toBe(EXIT.OK);
     expect(h.calls).toHaveLength(1);
     expect(h.calls[0]?.url).toMatch(/\/v1\/consent\/batch\?dryRun=1$/);
-    expect((h.calls[0]?.body as { rows: unknown[] }).rows).toHaveLength(2);
+    expect((h.calls[0]?.body as { rows: unknown[] })?.rows).toHaveLength(2);
   });
   it("writes the rejected rows to --out and exits non-zero", async () => {
     const file = join(dir, "d.ndjson");

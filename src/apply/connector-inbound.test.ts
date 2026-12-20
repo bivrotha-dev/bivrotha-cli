@@ -64,7 +64,7 @@ describe("connectorInbound config kind (IN-42)", () => {
     const { ctx, calls } = fake([]);
     await a.update(ctx, { ...src, inbound: {}, reads: ["panel"] }, { ...src, inbound: {} });
     await a.update(ctx, { ...src, inbound: {} }, { ...src, inbound: {} });
-    expect((calls[0]?.body as { reads?: unknown }).reads).toEqual(["panel"]);
+    expect((calls[0]?.body as { reads?: unknown })?.reads).toEqual(["panel"]);
     expect(calls[1]?.body).not.toHaveProperty("reads");
   });
 
