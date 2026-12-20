@@ -531,6 +531,20 @@ export const RULES: RuleEntry[] = [
     "fix": "Expected: the field needs a purpose the event does not carry; add the purpose or stop sending the field."
   },
   {
+    "code": "restricted_purposes",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "Expected: a lending or funding event is kept for analytics and security only; the other purposes were taken off it. Send it with those two purposes."
+  },
+  {
     "code": "unregistered_field",
     "kind": "rule",
     "origin": "edge",
