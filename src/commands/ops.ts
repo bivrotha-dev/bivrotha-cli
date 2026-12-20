@@ -18,7 +18,7 @@ const AUDIT_HELP = `${AUDIT_USE}
   list: the org's audit log, oldest first; --action takes an exact action or a prefix ending in "." (key.).
     --log data lists reads and decisions by the engine (who read which profile); --subject takes any
     subject id (email:a@b.co, account:42) and is hashed for you, the log never keeps it. --actor-type is
-    user, service_account, agent, key, visitor, operator or system.
+    user, service_account, agent, key, visitor, bivrotha_staff or system (operator and staff are read as bivrotha_staff).
   actions: every action the log records, in which log, who writes it and what it means.
   tail: polls every 2 s and prints new rows; Ctrl-C to stop.
   export: tamper-evident NDJSON (one entry per line, then a chain_proof line) of the entries from --from
@@ -93,7 +93,9 @@ const auditFilters = (a: Env["args"]) => ({
     "agent",
     "key",
     "visitor",
+    "bivrotha_staff",
     "operator",
+    "staff",
     "system",
   ]),
   tokenId: str(a, "--token-id"),
