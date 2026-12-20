@@ -137,6 +137,40 @@ export const schema = {
         description:
           "AJ-68: what the bucket is hashed on: `subject`, `first_seen_id` (the variant survives signup) or `group:<kind>`.",
       },
+      prerequisites: {
+        type: "array",
+        maxItems: 5,
+        description:
+          "AJ-74: flags of the property that must serve the listed variant to the same subject first; otherwise this flag serves its default with no exposure. No cycles, a chain at most 5 deep.",
+        items: {
+          type: "object",
+          required: ["flag", "variant"],
+          additionalProperties: false,
+          properties: {
+            flag: {
+              type: "string",
+              pattern: "^[a-z][a-z0-9_.-]{0,63}$",
+            },
+            variant: {
+              type: "string",
+              minLength: 1,
+            },
+          },
+        },
+      },
+      exclusion_group: {
+        type: ["string", "null"],
+        pattern: "^[a-z][a-z0-9_.-]{0,63}$",
+        description:
+          "AJ-74: flags of one exclusion group split the population, so nobody is assigned by two of them. Needs exclusion_share.",
+      },
+      exclusion_share: {
+        type: ["number", "null"],
+        exclusiveMinimum: 0,
+        maximum: 100,
+        description:
+          "AJ-74: percent of the exclusion group this flag owns; the server allocates the range and keeps it until the share changes.",
+      },
       guardrails: {
         type: "array",
         maxItems: 10,
