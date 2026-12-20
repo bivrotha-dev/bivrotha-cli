@@ -3455,7 +3455,7 @@
     },
     "catalogFeeds": {
       "type": "array",
-      "description": "Catalog pull feeds (REC-3), keyed by catalog and url. A change of format, mode, everyMinutes or fieldMap updates the feed in place and keeps its change-hook token; a changed url is a new feed. The url may carry {lastRunAt} or {lastRunAtUnix} (path and query only, mode upsert) for a delta feed.",
+      "description": "Catalog pull feeds (REC-3), keyed by catalog and url. A change of format, mode, layout, everyMinutes, fieldMap, headers, alertAfterFailures or maxDeleteShare updates the feed in place and keeps its change-hook token; a changed url is a new feed. The url may carry {lastRunAt} or {lastRunAtUnix} (path and query only, mode upsert) for a delta feed.",
       "items": {
         "type": "object",
         "required": [
@@ -3502,6 +3502,39 @@
               "minLength": 1,
               "maxLength": 128
             }
+          },
+          "layout": {
+            "type": "string",
+            "enum": [
+              "single",
+              "index"
+            ],
+            "description": "single: url is the file. index: url returns the part files (JSON {parts:[{url}]} or one https url per line, at most 1000)."
+          },
+          "headers": {
+            "type": "object",
+            "description": "Request headers sent with every fetch (at most 10), for example Authorization. Values only by reference (${env:NAME}); they are sealed server-side and never read back, so they are not compared.",
+            "maxProperties": 10,
+            "propertyNames": {
+              "pattern": "^[A-Za-z0-9-]{1,64}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "alertAfterFailures": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Failed runs in a row before the catalog_feed_failing alert (default 3)."
+          },
+          "maxDeleteShare": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Mode replace: a run that would delete a larger share of a catalog of 20 items or more is paused (default 0.5)."
           }
         }
       }
