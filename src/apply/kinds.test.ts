@@ -625,6 +625,44 @@ describe("org singletons (K1, PREF-4)", () => {
     });
   });
 
+  it("preferenceCentre sends the consent and language keys only when the file has them (CS-50)", async () => {
+    const live = {
+      orgId: "o",
+      name: "Org",
+      title: null,
+      logoUrl: null,
+      accent: null,
+      background: null,
+      text: null,
+      theme: "auto",
+      frameAncestors: [],
+      consentMode: "handoff",
+      strings: { fr: { title: "Vos données" } },
+    };
+    const { ctx, calls } = fake({ "GET consent/preference-centre": live });
+    const have = await adapters.preferenceCentre.list(ctx);
+    // a file that leaves them out is in sync with a server that has them
+    const bare = { name: "default" } as Item;
+    expect(plan({ preferenceCentre: [bare] }, { preferenceCentre: have })).toEqual([]);
+    await adapters.preferenceCentre.update(ctx, { ...bare, accent: "#112233" });
+    const body = calls.at(-1)?.body as Record<string, unknown>;
+    expect(body).toMatchObject({ accent: "#112233" });
+    for (const k of [
+      "consentMode",
+      "consentHandoffUrl",
+      "defaultLocale",
+      "strings",
+      "purposeLabels",
+    ])
+      expect(body).not.toHaveProperty(k);
+    await adapters.preferenceCentre.update(ctx, {
+      ...bare,
+      consentMode: "toggles",
+      defaultLocale: "fr",
+    } as Item);
+    expect(calls.at(-1)?.body).toMatchObject({ consentMode: "toggles", defaultLocale: "fr" });
+  });
+
   it("profilePanel fills defaults so a partial YAML map is in sync (PF-16)", async () => {
     const { ctx, calls } = fake({
       "GET profiles/panel/layout": { orgId: "o", include: ["groups"], traits: [], top: 5 },

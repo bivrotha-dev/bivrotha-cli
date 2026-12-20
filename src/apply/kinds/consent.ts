@@ -200,6 +200,13 @@ export const schema = {
               description:
                 "Days an answer given under this row counts, from the time it was given; past it the grant is expired. Omit or null for no expiry.",
             },
+            ageOfConsent: {
+              type: ["integer", "null"],
+              minimum: 12,
+              maximum: 18,
+              description:
+                "Below this age a person needs a parental receipt for every purpose that needs consent (CS-62). null or absent: the built-in table (a country's own age, 16 where it lists none).",
+            },
           },
         },
       },

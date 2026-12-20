@@ -15,5 +15,6 @@ export const resource: Resource = {
   why: { update: "delete the hostname and register it again" },
   note:
     'create --data \'{"hostname":"data.example.com","propertyId":"<id>"}\' registers a CNAME on the edge; ' +
+    '"purpose":"preference_centre" serves the hosted preference centre on the host instead of collection; ' +
     "verify <hostname> re-checks DNS and the certificate",
 };

@@ -258,6 +258,7 @@ export function consentRegions(v: unknown): Record<string, unknown>[] {
       dntRemoves: signalList(r.dntRemoves),
       verifyConsentRef: r.verifyConsentRef ?? false,
       maxAgeDays: r.maxAgeDays ?? null,
+      ageOfConsent: r.ageOfConsent ?? null,
     }))
     .sort((a, b) => (a.region < b.region ? -1 : a.region > b.region ? 1 : 0));
 }

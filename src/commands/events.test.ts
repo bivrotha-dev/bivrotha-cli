@@ -56,6 +56,9 @@ describe("events delete query", () => {
       ["events", "delete", "--source", "seller-server", "--from", "a", "--to", "b"],
     );
     expect(deleteQuery(bySource)).toEqual({ source: "seller-server", from: "a", to: "b" });
+    // CS-73: a delete by range carries the count of a dry run
+    const confirmed = parseArgs(["events", "delete", "--from", "a", "--to", "b", "--confirm=42"]);
+    expect(deleteQuery(confirmed)).toEqual({ from: "a", to: "b", confirm: "42" });
   });
 });
 
