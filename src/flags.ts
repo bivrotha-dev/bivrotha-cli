@@ -4,7 +4,15 @@ import { outputMode, render } from "./output.ts";
 
 /** Help lines for `bivrotha flags` and `bivrotha experiments` (FLG-8). */
 export const FLAGS_HELP = `  bivrotha flags list --property <id>             flags of a property (ruleset v2)
+  bivrotha flags list --stale [--stale-days <n>] --property <id>
+                                       only flags that are stale (default window 30 days)
   bivrotha flags get <key> --property <id>        one flag
+  bivrotha flags history <key> --property <id> [--limit <n>] [--cursor <c>]
+                                       who changed what, newest first
+  bivrotha flags stats <key> --property <id> [--days <n>]
+                                       evaluations and exposures per variant (default 30 days)
+  bivrotha flags copy <key> --property <id> --to <id> [--enable] [--overwrite] [--confirm-prod]
+                                       copy a flag to another property of the org (off unless --enable)
   bivrotha flags kill <key> --property <id> --reason <text> [--confirm-prod]
                                        kill switch: off now; SDKs serve the default on refresh
   bivrotha experiments list [--property <id>] [--flag <key>]
@@ -27,6 +35,11 @@ const VALUED = new Set([
   "--reason",
   "--flag",
   "--ship",
+  "--to",
+  "--days",
+  "--stale-days",
+  "--limit",
+  "--cursor",
   "--api",
   "--org",
   "--output",
@@ -179,7 +192,12 @@ export async function runFlags(
   if (cmd === "flags") {
     const p = () => `flags?propertyId=${enc(need(prop, `bivrotha flags ${sub} --property <id>`))}`;
     if (sub === "list") {
-      const rows = ((await call(a, "GET", p())) as Row[] | null) ?? [];
+      const q = args.includes("--stale") ? "&stale=true" : "";
+      const days = opt(args, "--stale-days");
+      const rows =
+        ((await call(a, "GET", `${p()}${q}${days ? `&staleDays=${enc(days)}` : ""}`)) as
+          | Row[]
+          | null) ?? [];
       if (json) print(rows);
       else io.out(rows.length ? `${rows.map(flagLine).join("\n")}\n` : "no flags\n");
       return 0;
@@ -189,6 +207,35 @@ export async function runFlags(
       const id = enc(need(prop, "bivrotha flags get <key> --property <id>"));
       // the flag as the API returns it: prerequisites, exclusionGroup, exclusionShare and the range
       print(await call(a, "GET", `flags/${enc(key)}?propertyId=${id}`));
+      return 0;
+    }
+    if (sub === "history" || sub === "stats") {
+      const usage = `bivrotha flags ${sub} <key> --property <id>`;
+      const key = need(pos[0], usage);
+      const q = new URLSearchParams({ propertyId: need(prop, usage) });
+      for (const [flag, name] of [
+        ["--limit", "limit"],
+        ["--cursor", "cursor"],
+        ["--days", "days"],
+      ] as const) {
+        const v = opt(args, flag);
+        if (v) q.set(name, v);
+      }
+      print(await call(a, "GET", `flags/${enc(key)}/${sub}?${q}`));
+      return 0;
+    }
+    if (sub === "copy") {
+      const usage = "bivrotha flags copy <key> --property <id> --to <id> [--enable] [--overwrite]";
+      const key = need(pos[0], usage);
+      const id = enc(need(prop, usage));
+      const toPropertyId = need(opt(args, "--to"), usage);
+      print(
+        await call(a, "POST", `flags/${enc(key)}/copy?propertyId=${id}`, {
+          toPropertyId,
+          enabled: args.includes("--enable"),
+          overwrite: args.includes("--overwrite"),
+        }),
+      );
       return 0;
     }
     if (sub === "kill") {

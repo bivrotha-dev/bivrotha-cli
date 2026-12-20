@@ -262,6 +262,10 @@ export const FLAG_READ_ONLY = [
   "guardrail_result",
   "exclusion_lo",
   "exclusion_hi",
+  "rollout_step",
+  "rollout_step_at",
+  "stale",
+  "stale_reason",
 ];
 export const flagBody = (d: Item) => ({
   ...FLAG_DEFAULTS,

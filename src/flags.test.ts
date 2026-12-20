@@ -152,6 +152,43 @@ describe("bivrotha flags / experiments", () => {
     expect(kill?.headers["x-confirm-environment"]).toBe("prod");
     await expect(runFlags("flags", ["kill", "new_nav"], o.io, f.api)).rejects.toThrow(/usage/);
   });
+  it("lists stale flags, reads history and stats and copies a flag (AJ-75)", async () => {
+    const f = fake();
+    const o = io();
+    const Q = "22222222-2222-4222-8222-222222222222";
+    const stale = ["list", "--stale", "--stale-days", "60", "--property", P];
+    await runFlags("flags", stale, o.io, f.api);
+    expect(f.log.at(-1)?.path).toBe(`flags?propertyId=${P}&stale=true&staleDays=60`);
+    await runFlags("flags", ["list", "--property", P], o.io, f.api);
+    expect(f.log.at(-1)?.path).toBe(`flags?propertyId=${P}`);
+
+    await runFlags(
+      "flags",
+      ["history", "new_nav", "--property", P, "--limit", "5", "--cursor", "abc"],
+      o.io,
+      f.api,
+    );
+    expect(f.log.at(-1)?.path).toBe(`flags/new_nav/history?propertyId=${P}&limit=5&cursor=abc`);
+    await runFlags("flags", ["stats", "new_nav", "--property", P, "--days", "7"], o.io, f.api);
+    expect(f.log.at(-1)?.path).toBe(`flags/new_nav/stats?propertyId=${P}&days=7`);
+
+    await runFlags(
+      "flags",
+      ["copy", "new_nav", "--property", P, "--to", Q, "--enable", "--overwrite", "--confirm-prod"],
+      o.io,
+      f.api,
+    );
+    const copy = f.log.at(-1);
+    expect(copy?.method).toBe("POST");
+    expect(copy?.path).toBe(`flags/new_nav/copy?propertyId=${P}`);
+    expect(copy?.body).toEqual({ toPropertyId: Q, enabled: true, overwrite: true });
+    expect(copy?.headers["x-confirm-environment"]).toBe("prod");
+    await runFlags("flags", ["copy", "new_nav", "--property", P, "--to", Q], o.io, f.api);
+    expect(f.log.at(-1)?.body).toEqual({ toPropertyId: Q, enabled: false, overwrite: false });
+    expect(f.log.at(-1)?.headers["x-confirm-environment"]).toBeUndefined();
+    const noTarget = runFlags("flags", ["copy", "new_nav", "--property", P], o.io, f.api);
+    await expect(noTarget).rejects.toThrow(/usage/);
+  });
   it("prints a readable readout and stops with a shipped variant", async () => {
     const f = fake();
     const o = io();
