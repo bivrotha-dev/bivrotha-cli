@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { has, need, str, usage } from "../args.ts";
 import { onOffBody, readBody } from "../resources.ts";
 import type { Resource } from "./_types.ts";
@@ -13,6 +14,21 @@ function guestDays(v: string): number | null {
   const n = Number(v);
   if (!/^\d+$/.test(v) || n < 1 || n > 395) throw usage(GUEST_USE);
   return n;
+}
+
+const ATTRS_USE = "--interest-attributes <json | @file.json | default>";
+
+/** `--interest-attributes @attrs.json` (a JSON list); `default` hands the property back to the org's list (null). */
+export function interestAttributes(v: string): unknown[] | null {
+  if (v === "default" || v === "inherit" || v === "null") return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(v.startsWith("@") ? readFileSync(v.slice(1), "utf8") : v);
+  } catch {
+    throw usage(ATTRS_USE);
+  }
+  if (!Array.isArray(parsed)) throw usage(ATTRS_USE);
+  return parsed;
 }
 
 export const resource: Resource = {
@@ -95,13 +111,16 @@ export const resource: Resource = {
     },
     // the generic update plus --guest-retention-days (PF-21)
     update: (c, a) => {
-      const id = need(a, 2, `bivrotha properties update <id> --data '{...}' ${GUEST_USE}`);
+      const id = need(a, 2, `bivrotha properties update <id> --data '{...}' ${GUEST_USE} ${ATTRS_USE}`);
       const days = str(a, "--guest-retention-days");
       if (days === undefined && has(a, "--guest-retention-days")) throw usage(GUEST_USE);
+      const attrs = str(a, "--interest-attributes");
+      if (attrs === undefined && has(a, "--interest-attributes")) throw usage(ATTRS_USE);
       const body = {
         ...readBody(a),
         ...onOffBody(a, resource),
         ...(days !== undefined ? { guestRetentionDays: guestDays(days) } : {}),
+        ...(attrs !== undefined ? { interestAttributes: interestAttributes(attrs) } : {}),
       };
       return c.mgmt("PUT", `properties/${encodeURIComponent(id)}`, { body });
     },
@@ -113,5 +132,7 @@ export const resource: Resource = {
     "region-move <id> --to eu moves its data to another region's cell (no --to shows the status); " +
     'reset <id> --data \'{"confirm":"<name>"}\' and seed <id> work on non-production properties only (job <id> reset|seed shows progress). ' +
     "update <id> --guest-retention-days <1..395|default> keeps anonymous visitors that long after their last " +
-    "event (default 30; above 30 only while the visitor's consent receipt is live)",
+    "event (default 30; above 30 only while the visitor's consent receipt is live); " +
+    "update <id> --interest-attributes @file.json sets the event attributes that become this property's private interests " +
+    "([{attribute, kind?, bands?, weight?}], at most 12; `default` follows the org's list from `interests settings`)",
 };

@@ -8,6 +8,7 @@ const FIELDS = [
   "k",
   "horizonDays",
   "outcomes",
+  "outcomeEvents",
   "networkOptIn",
   "blockWeights",
   "dpEpsilon",
@@ -77,6 +78,13 @@ export const schema = {
     k: { type: "integer", minimum: 50 },
     horizonDays: { type: "integer", minimum: 7, maximum: 180 },
     outcomes: { type: "array", minItems: 1, items: { type: "string" } },
+    outcomeEvents: {
+      type: "array",
+      maxItems: 10,
+      items: { type: "string", minLength: 1, maxLength: 64 },
+      description:
+        "Events whose rate among the similar visitors an answer reports as eventRates (outcome event_rates), at most 10, each once. Changing the list queues a rebuild.",
+    },
     networkOptIn: { type: "boolean" },
     blockWeights: {
       type: "object",

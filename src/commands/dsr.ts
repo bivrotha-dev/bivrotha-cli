@@ -29,7 +29,7 @@ const METHODS = [
   "other",
 ];
 
-export const DSR_HELP = `bivrotha dsr create --subject <ref> [--kind ${KINDS.join("|")}] [--property <id>]
+export const DSR_HELP = `bivrotha dsr create --subject <ref> [--kind ${KINDS.join("|")}] [--property <id>] [--group <id>]
   [--jurisdiction gdpr|us_ca|ca_qc_law25|...] [--verified-method ${METHODS.join("|")}]
   [--verified-by <who>] [--verified-at <ISO time>] [--due-at <ISO time>] [--hold]
   [--retain event[*]:basis:YYYY-MM-DD,...]   delete: records kept under a legal basis
@@ -41,6 +41,8 @@ export const DSR_HELP = `bivrotha dsr create --subject <ref> [--kind ${KINDS.joi
       File a data-subject request (default kind: delete). <ref> is any subject reference:
       an id as sent on events, account:42, anon:..., email:a@b.co, hashed_email:<sha256>,
       phone:+15551234567, hashed_phone:<sha256>, a profile id or ext:<namespace>:<id>.
+      --group files it about a group (a store): alone, the whole group (access or delete); with
+      --subject, that person in that group only. Same as \`bivrotha group export|erase\`.
       One case is filed with one request per property the person is known on. You have
       verified the person: nobody is contacted. --verified-by defaults to "cli",
       --verified-at to now.
@@ -75,6 +77,7 @@ bivrotha dsr bulk-status [<jobId>] [--limit n] [--cursor c]   progress and resul
 // flag order; `--kind=delete` already parses. Inert once the flags are added to VALUED.
 const OWN = [
   "--kind",
+  "--group",
   "--jurisdiction",
   "--verified-method",
   "--verified-by",
@@ -121,7 +124,9 @@ export function createBody(a: Args, org: string | undefined, now = new Date()) {
   const { v, rest } = dsrFlags(a, 2);
   if (rest.length) throw usage(`unexpected argument: ${rest[0]}\n${DSR_HELP}`);
   const subject = str(a, "--subject");
-  if (!subject) throw usage("bivrotha dsr create --subject <ref> [--kind delete]");
+  const group = v.get("--group");
+  if (!subject && !group)
+    throw usage("bivrotha dsr create --subject <ref> [--kind delete] | --group <id>");
   if (!org) throw new CliError("no org: pass --org or set one in the profile", EXIT.USAGE);
   const method = v.get("--verified-method");
   const by = v.get("--verified-by");
@@ -172,7 +177,8 @@ export function createBody(a: Args, org: string | undefined, now = new Date()) {
   return {
     orgId: org,
     kind: oneOf("--kind", v.get("--kind") ?? "delete", KINDS),
-    subject,
+    ...(subject ? { subject } : {}),
+    ...(group ? { group } : {}),
     ...(property ? { propertyId: property } : {}),
     ...(jurisdiction ? { jurisdiction } : {}),
     ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {}),

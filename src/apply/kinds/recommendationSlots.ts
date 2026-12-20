@@ -70,6 +70,7 @@ const STRATEGIES = [
   "from_followed",
   "ending_soon",
   "more_from_owner",
+  "bundle_with",
 ];
 
 /** The strategies `fallbacks` may name (the app's FALLBACK_STRATEGIES). */
