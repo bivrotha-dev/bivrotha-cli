@@ -45,6 +45,33 @@ export const resource: Resource = {
         body: { vocabulary: "v1", ...body },
       });
     },
+    // OP-21: move to another org (the target's owner accepts); dry run by default is not assumed
+    move: (c, a) => {
+      const U = "bivrotha properties move <id> --to <org id> [--dry-run] [--accept] [--replay [--delete-source]]";
+      const id = need(a, 2, U);
+      const to = str(a, "--to");
+      if (!to) throw usage(U);
+      return c.mgmt("POST", `properties/${encodeURIComponent(id)}/move`, {
+        body: {
+          toOrgId: to,
+          ...(has(a, "--dry-run") ? { dryRun: true } : {}),
+          ...(has(a, "--accept") ? { accept: true } : {}),
+          ...(has(a, "--replay") ? { history: "replay" } : {}),
+          ...(has(a, "--delete-source") ? { deleteSource: true } : {}),
+        },
+      });
+    },
+    // OP-Q9: move the data to another region's cell (--to <region>), or read the latest move
+    "region-move": (c, a) => {
+      const id = need(a, 2, "bivrotha properties region-move <id> [--to <region> [--window <iso time>]]");
+      const path = `properties/${encodeURIComponent(id)}/region-move`;
+      const to = str(a, "--to");
+      if (!to) return c.mgmt("GET", path);
+      const from = str(a, "--window");
+      return c.mgmt("POST", path, {
+        body: { toRegion: to, ...(from ? { window: { from } } : {}) },
+      });
+    },
     // the state of the latest reset or seed job
     job: (c, a) => {
       const id = need(a, 2, "bivrotha properties job <id> reset|seed");
@@ -77,6 +104,8 @@ export const resource: Resource = {
   note:
     "delete keeps the property 30 days (restore <id> brings it back; list --deleted shows them); " +
     "delete <id> --purge removes the data at once (owners); deletion-record <id> reads the signed record of a purged one; " +
+    "move <id> --to <org> asks to move it to another org (--dry-run shows what moves; the target's owner runs `moves accept <id>`); " +
+    "region-move <id> --to eu moves its data to another region's cell (no --to shows the status); " +
     "reset <id> --data '{\"confirm\":\"<name>\"}' and seed <id> work on non-production properties only (job <id> reset|seed shows progress). " +
     "update <id> --guest-retention-days <1..395|default> keeps anonymous visitors that long after their last " +
     "event (default 30; above 30 only while the visitor's consent receipt is live)",

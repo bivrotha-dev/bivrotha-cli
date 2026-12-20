@@ -4,6 +4,7 @@
 import type { Resource } from "./_types.ts";
 import { resource as orgsResource } from "./orgs.ts";
 import { resource as propertiesResource } from "./properties.ts";
+import { resource as movesResource } from "./moves.ts";
 import { resource as keysResource } from "./keys.ts";
 import { resource as tokensResource } from "./tokens.ts";
 import { resource as sourcesResource } from "./sources.ts";
@@ -94,6 +95,7 @@ import { resource as propertyGroupsResource } from "./property-groups.ts";
 export const RESOURCES: Resource[] = [
   orgsResource,
   propertiesResource,
+  movesResource,
   keysResource,
   tokensResource,
   sourcesResource,
