@@ -22,6 +22,7 @@ const DESIGN = [
   "include",
   "includeDerived",
   "csvFormulaGuard",
+  "kinds",
 ] as const;
 
 // PRO-13 / WH-2: scheduled exports (profiles, events, audience membership, consent receipts).
@@ -60,7 +61,7 @@ export const kind = {
 export const schema = {
   type: "array",
   description:
-    "Scheduled warehouse exports (PRO-13, WH-2): profiles, events, audience membership or consent receipts to a warehouse connection. Only `active` and `contractVersion` change in place; any other change replaces the export.",
+    "Scheduled warehouse exports (PRO-13, WH-2): profiles, events, audience membership, consent receipts or the change feed (profile_changes) to a warehouse connection. Only `active` and `contractVersion` change in place; any other change replaces the export.",
   items: {
     type: "object",
     required: ["name", "connection", "dataset"],
@@ -76,7 +77,7 @@ export const schema = {
         description: "Name or id of a warehouseConnections item.",
       },
       dataset: {
-        enum: ["events", "profiles", "audience_membership", "consent_receipts", "event_changes", "identity_changes", "prediction_scores", "identity_links", "groups", "group_memberships", "preferences", "preference_history", "refunds", "recommendation_events", "flag_exposures", "destination_deliveries", "catalog_items", "deletions"],
+        enum: ["events", "profiles", "audience_membership", "consent_receipts", "event_changes", "identity_changes", "prediction_scores", "identity_links", "groups", "group_memberships", "preferences", "preference_history", "refunds", "recommendation_events", "flag_exposures", "destination_deliveries", "catalog_items", "deletions", "profile_changes"],
       },
       format: {
         enum: ["ndjson.gz", "csv", "parquet"],
@@ -127,6 +128,14 @@ export const schema = {
           ],
         },
         uniqueItems: true,
+      },
+      kinds: {
+        type: "array",
+        description:
+          "profile_changes only: the change kinds to export, such as consent_changed or state_changed (the kinds of the change feed). Left out, every kind. The dataset keeps the feed past the 7 days it keeps itself. Changing it replaces the export.",
+        items: { type: "string" },
+        uniqueItems: true,
+        maxItems: 40,
       },
       includeDerived: {
         type: "boolean",
