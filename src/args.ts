@@ -336,6 +336,7 @@ const VALUED = new Set([
   "--top",
   "--traits",
   "--ttl-days",
+  "--ttl-hours",
   "--unit",
   // read your own write (PF-7)
   "--uses",
