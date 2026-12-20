@@ -20,10 +20,16 @@ export interface Change {
   live?: Item;
   /** The live resource differs from what the last apply wrote: someone edited it outside the file (CFG-5). */
   drift?: boolean;
+  /** OP-30: who edited the live resource outside the file, and when (from the server's drift marks). */
+  driftBy?: string;
+  driftAt?: string;
 }
 
 /** Resource digests recorded by the last apply, by `${kind}/${key}`. */
 export type State = Map<string, string>;
+
+/** OP-30: the server's drift marks by `${kind}/${key}`: who edited the resource outside the file and when. */
+export type DriftMarks = Map<string, { by: string; at: string }>;
 
 export function parseConfig(text: string): Config {
   const t = text.trimStart();
@@ -137,14 +143,17 @@ export function redactItem(v: unknown): unknown {
   return v;
 }
 
-const DRIFT = "  [drift: edited outside config]";
+const driftNote = (c: Change) =>
+  c.drift
+    ? `  [drift: edited outside config${c.driftBy ? ` by ${c.driftBy}` : ""}${c.driftAt ? ` at ${c.driftAt}` : ""}]`
+    : "";
 
 /** `origin` names the file an item came from when the config is split over files (include). */
 export function formatPlan(changes: Change[], origin?: (c: Change) => string | undefined): string {
   if (!changes.length) return "No changes. Live state matches config.\n";
   const sym = { create: "+", update: "~", delete: "-" };
   const lines = changes.flatMap((c) => [
-    `${sym[c.op]} ${c.kind}/${c.name}${origin?.(c) ? ` (${origin(c)})` : ""} (${c.op})${c.drift ? DRIFT : ""}`,
+    `${sym[c.op]} ${c.kind}/${c.name}${origin?.(c) ? ` (${origin(c)})` : ""} (${c.op})${driftNote(c)}`,
     ...Object.entries(c.fields ?? {}).map(
       ([k, [a, b]]) => `    ${k}: ${redact(k, a)} -> ${redact(k, b)}`,
     ),

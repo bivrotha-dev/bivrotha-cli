@@ -15,6 +15,7 @@ import {
   type Change,
   type Config,
   comparedFields,
+  type DriftMarks,
   plan,
   resourceDigest,
   type State,
@@ -360,13 +361,18 @@ export async function fetchStateRows(api: Api) {
   const rows = rowsOf(await optional404(call(api, "GET", "config/state"), []));
   const state: State = new Map();
   const foreign = new Map<string, string>();
+  const marks: DriftMarks = new Map();
   for (const r of rows) {
     const key = `${String(r.kind)}/${String(r.name)}`;
     const tool = foreignTool(String(r.source ?? ""));
     if (tool) foreign.set(key, tool);
     else state.set(key, String(r.digest));
+    // OP-30: who edited the resource outside the file, and when (set by the server at write time)
+    const by = r.driftedBy ?? r.editedBy;
+    const at = r.driftedAt ?? r.editedAt;
+    if (by || at) marks.set(key, { by: by ? String(by) : "", at: at ? String(at) : "" });
   }
-  return { state, foreign };
+  return { state, foreign, marks };
 }
 
 export async function fetchState(api: Api): Promise<State> {
