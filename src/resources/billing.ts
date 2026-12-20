@@ -11,5 +11,6 @@ export const resource: Resource = {
   key: "path",
   singleton: true,
   why: READ_ONLY_BILLING,
-  note: "plan, usage against quota and the month-end forecast",
+  note:
+    "plan, usage against quota and the month-end forecast; `charged` says whether the org's invoices are bills (a payment account exists) or statements, and `planChanges` lists this month's plan changes",
 };

@@ -80,6 +80,8 @@ const RESOURCE_NAMES = [
   "billing-identity",
   "group-token-policy",
   "invoices",
+  "billing-profile",
+  "billing-portal",
   "sla",
   "sla-claims",
   "status-probes",

@@ -64,6 +64,8 @@ import { resource as labelsResource } from "./labels.ts";
 import { resource as billingIdentityResource } from "./billing-identity.ts";
 import { resource as groupTokenPolicyResource } from "./group-token-policy.ts";
 import { resource as invoicesResource } from "./invoices.ts";
+import { resource as billingProfileResource } from "./billing-profile.ts";
+import { resource as billingPortalResource } from "./billing-portal.ts";
 import { resource as slaResource } from "./sla.ts";
 import { resource as slaClaimsResource } from "./sla-claims.ts";
 import { resource as statusProbesResource } from "./status-probes.ts";
@@ -174,6 +176,8 @@ export const RESOURCES: Resource[] = [
   billingIdentityResource,
   groupTokenPolicyResource,
   invoicesResource,
+  billingProfileResource,
+  billingPortalResource,
   slaResource,
   slaClaimsResource,
   statusProbesResource,
