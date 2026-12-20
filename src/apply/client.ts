@@ -306,9 +306,47 @@ const optional404 = async <T>(p: Promise<T>, fallback: T): Promise<T> => {
   }
 };
 
-export async function fetchState(api: Api): Promise<State> {
+/** DX-71: the tool named by a state row's `source` when it is Terraform or Pulumi, else "". */
+const foreignTool = (source: string) => {
+  const t = source.split(":", 1)[0]?.trim().toLowerCase();
+  return t === "terraform" || t === "pulumi" ? t : "";
+};
+
+/**
+ * The managed-resource rows: `state` holds the digests of what `bivrotha apply` wrote (the drift
+ * check); `foreign` the rows Terraform and Pulumi registered (`kind/key` to tool). Their digests are
+ * their own, so they never count as drift of a file.
+ */
+export async function fetchStateRows(api: Api) {
   const rows = rowsOf(await optional404(call(api, "GET", "config/state"), []));
-  return new Map(rows.map((r) => [`${String(r.kind)}/${String(r.name)}`, String(r.digest)]));
+  const state: State = new Map();
+  const foreign = new Map<string, string>();
+  for (const r of rows) {
+    const key = `${String(r.kind)}/${String(r.name)}`;
+    const tool = foreignTool(String(r.source ?? ""));
+    if (tool) foreign.set(key, tool);
+    else state.set(key, String(r.digest));
+  }
+  return { state, foreign };
+}
+
+export async function fetchState(api: Api): Promise<State> {
+  return (await fetchStateRows(api)).state;
+}
+
+/** One line for each item the file defines that Terraform or Pulumi manages (DX-71). */
+export function foreignNotes(desired: Config, foreign: Map<string, string>): string[] {
+  const out: string[] = [];
+  for (const kind of KINDS)
+    for (const d of desired[kind] ?? []) {
+      const key = `${kind}/${adapter(kind).key(d)}`;
+      const tool = foreign.get(key);
+      if (tool)
+        out.push(
+          `${key} is managed by ${tool}: the file also defines it; apply takes it over from ${tool}, which then reports a difference`,
+        );
+    }
+  return out;
 }
 
 export interface Policy {
