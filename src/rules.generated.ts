@@ -3577,5 +3577,20 @@ export const RULES: RuleEntry[] = [
     "retryable": false,
     "action": "fix_sender",
     "fix": "Send the event's subject as one of its parties, or leave subject out and the first party's is used."
+  },
+  {
+    "code": "rate_limited",
+    "kind": "reason",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "receipt.reason"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": true,
+    "action": "retry",
+    "fix": "The event's group has used its share of the organisation's rate (scope group): the event is not stored or billed. Send it again after the Retry-After of the 429, or send fewer events per group."
   }
 ];
