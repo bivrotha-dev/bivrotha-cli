@@ -104,6 +104,7 @@ const VALUED = new Set([
   "--trace-id",
   "--receipt",
   "--catalog",
+  "--preset",
   "--check",
   "--call",
   "--var",
