@@ -1,4 +1,4 @@
-import { type Adapter, byName, enc, type Ctx, type Item } from "./_lib.ts";
+import { type Adapter, byName, type Ctx, enc, type Item } from "./_lib.ts";
 
 /** Position in the apply order (after the properties and schemas the events come from). */
 export const order = 265;

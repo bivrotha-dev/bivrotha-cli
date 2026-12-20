@@ -18,8 +18,7 @@ export const kind = {
         rules?: Item;
         inherited?: boolean;
       } | null;
-      if (j?.rules && !j.inherited)
-        out.push({ ...j.rules, name: p, propertyId: p });
+      if (j?.rules && !j.inherited) out.push({ ...j.rules, name: p, propertyId: p });
     }
     return out;
   },

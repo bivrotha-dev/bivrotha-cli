@@ -17,7 +17,8 @@ const num = (a: Env["args"], flag: string, lo: number, hi: number): number | und
   const v = str(a, flag);
   if (v === undefined) return undefined;
   const n = Number(v);
-  if (!Number.isFinite(n) || n <= lo || n > hi) throw usage(`${flag} must be above ${lo} and at most ${hi}`);
+  if (!Number.isFinite(n) || n <= lo || n > hi)
+    throw usage(`${flag} must be above ${lo} and at most ${hi}`);
   return n;
 };
 
@@ -48,13 +49,15 @@ export function modelRuleOf(
     return undefined;
   }
   if (has(a, "--model-clear")) {
-    if (delta !== undefined || bands !== undefined) throw usage("--model-clear takes no other model flag");
+    if (delta !== undefined || bands !== undefined)
+      throw usage("--model-clear takes no other model flag");
     return { name, rule: null };
   }
   const rule: { scoreDelta?: number; bands?: number[] } = {};
   if (delta !== undefined) {
     const n = Number(delta);
-    if (!Number.isFinite(n) || n <= 0 || n > 1) throw usage("--model-delta must be above 0 and at most 1");
+    if (!Number.isFinite(n) || n <= 0 || n > 1)
+      throw usage("--model-delta must be above 0 and at most 1");
     rule.scoreDelta = n;
   }
   if (bands !== undefined) {
@@ -62,7 +65,9 @@ export function modelRuleOf(
     if (
       cuts.length < 1 ||
       cuts.length > 4 ||
-      cuts.some((x, i) => !Number.isFinite(x) || x < 0 || x > 1 || (i > 0 && x <= (cuts[i - 1] as number)))
+      cuts.some(
+        (x, i) => !Number.isFinite(x) || x < 0 || x > 1 || (i > 0 && x <= (cuts[i - 1] as number)),
+      )
     )
       throw usage("--model-bands is 1 to 4 ascending values from 0 to 1, e.g. 0.3,0.7");
     rule.bands = cuts;

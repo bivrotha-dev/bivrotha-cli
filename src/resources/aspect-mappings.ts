@@ -23,7 +23,11 @@ export const resource: Resource = {
   custom: {
     delete: (c, a) =>
       c.mgmt("DELETE", "aspects/mappings", {
-        query: { event: need(a, 2, USAGE), sourcePath: need(a, 3, USAGE), aspect: need(a, 4, USAGE) },
+        query: {
+          event: need(a, 2, USAGE),
+          sourcePath: need(a, 3, USAGE),
+          aspect: need(a, 4, USAGE),
+        },
       }),
     // set <event|*> <sourcePath> <aspect> [--data '{"valueMap":{...},"unit":"inch"}']
     set: (c, a) => {

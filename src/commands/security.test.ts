@@ -51,7 +51,10 @@ describe("security vault-key", () => {
     expect(await bv(["security", "vault-key", "revoke", "--release"])).toBe(EXIT.OK);
     expect(calls.map((c) => c.method)).toEqual(["GET", "PUT", "DELETE", "DELETE"]);
     expect(calls.every((c) => c.url.includes("/api/v1/security/vault-key"))).toBe(true);
-    expect(JSON.parse(calls[1]?.body ?? "{}")).toMatchObject({ orgId: org, wrapUrl: "https://k.example/w" });
+    expect(JSON.parse(calls[1]?.body ?? "{}")).toMatchObject({
+      orgId: org,
+      wrapUrl: "https://k.example/w",
+    });
     expect(calls[2]?.url).not.toContain("release");
     expect(calls[3]?.url).toContain("release=true");
   });

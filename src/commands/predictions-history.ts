@@ -19,7 +19,11 @@ export async function history(e: Env): Promise<unknown> {
     throw usage("--limit 1..400");
   const c = client(e.ctx(), e.fetch);
   const path = `predictions/${encodeURIComponent(name)}/scores/history`;
-  const q = { subject, limit: limit ?? (has(a, "--all") ? "400" : undefined), cursor: str(a, "--cursor") };
+  const q = {
+    subject,
+    limit: limit ?? (has(a, "--all") ? "400" : undefined),
+    cursor: str(a, "--cursor"),
+  };
   return has(a, "--all")
     ? listAll(c, path, q, a, e.io.out)
     : c.mgmt("GET", path, { query: q, list: true });

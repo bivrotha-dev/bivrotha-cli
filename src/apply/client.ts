@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import {
-  adapter,
   APPLY_ORDER,
   type ApiRequest,
+  adapter,
   type Ctx,
   type Item,
   KINDS,
@@ -257,7 +257,8 @@ export async function applyChanges(
           withoutMeta(a, d as Item),
           c.live ?? ({ name: c.name, id: c.id } as Item),
         );
-      if (c.op !== "delete") await writeMeta(ctx, a, d as Item, c.op === "update" ? c.live : undefined);
+      if (c.op !== "delete")
+        await writeMeta(ctx, a, d as Item, c.op === "update" ? c.live : undefined);
     } catch (e) {
       throw new ApplyError(e, ordered.slice(0, i), c, ordered.slice(i + 1));
     }
@@ -453,7 +454,11 @@ export const requestApproval = async (api: Api, digest: string, changes: Change[
 export const requestWriteApproval = async (api: Api, kind: string, name: string, comment = "") => {
   const summary = [{ op: "update", kind, name, fields: [] as string[] }];
   const planDigest = createHash("sha256").update(JSON.stringify(summary)).digest("hex");
-  return (await call(api, "POST", "config/approvals", { planDigest, summary, comment })) as Approval;
+  return (await call(api, "POST", "config/approvals", {
+    planDigest,
+    summary,
+    comment,
+  })) as Approval;
 };
 
 export const decideApproval = async (

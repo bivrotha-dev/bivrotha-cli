@@ -3,10 +3,12 @@ import { has, str, usage } from "../args.ts";
 import type { Resource } from "./_types.ts";
 
 const USE =
-  "bivrotha catalog-items patch [--catalog <name>] --data '{\"id\":..,\"price\":..}' | --file patches.json|ndjson";
+  'bivrotha catalog-items patch [--catalog <name>] --data \'{"id":..,"price":..}\' | --file patches.json|ndjson';
 
 /** The patches of --data/--file: one item object, {items: [...]}, a JSON array, or one object per ndjson line. */
-async function patches(a: Parameters<NonNullable<Resource["custom"]>[string]>[1]): Promise<unknown[]> {
+async function patches(
+  a: Parameters<NonNullable<Resource["custom"]>[string]>[1],
+): Promise<unknown[]> {
   const f = str(a, "--file");
   if (f && /\.(ndjson|jsonl)$/.test(f))
     return readFileSync(f, "utf8")
@@ -36,7 +38,12 @@ export const resource: Resource = {
   getQuery: true,
   create: "PUT",
   update: "PUT-collection",
-  flagQuery: { "--catalog": "catalog", "--cursor": "cursor", "--limit": "limit", "--fields": "fields" },
+  flagQuery: {
+    "--catalog": "catalog",
+    "--cursor": "cursor",
+    "--limit": "limit",
+    "--fields": "fields",
+  },
   bulk: "items",
   custom: {
     // list: RC-35 filters (--owner, --category, --brand, --available true|false, --taxonomy-source auto|manual|none,
@@ -70,7 +77,8 @@ export const resource: Resource = {
       const f = str(a, "--filter");
       if (!f) {
         const id = a.pos[2];
-        if (!id) throw usage("bivrotha catalog-items delete <id> | --filter owner=seller-12 [--dry-run]");
+        if (!id)
+          throw usage("bivrotha catalog-items delete <id> | --filter owner=seller-12 [--dry-run]");
         return c.mgmt("DELETE", "catalogs/items", { body: { catalog, ids: [id] } });
       }
       const filter: Record<string, unknown> = {};

@@ -53,8 +53,18 @@ describe("profile why-not and the explain page flags (PF-100, PF-101, PF-103)", 
   it("profile get passes the explain page and locale to the edge", async () => {
     expect(
       await bv([
-        "profile", "get", "u1", "--explain", "--keys", "interest.private/brand/nike",
-        "--explain-after", "ab12", "--explain-limit", "5", "--explain-locale", "fr",
+        "profile",
+        "get",
+        "u1",
+        "--explain",
+        "--keys",
+        "interest.private/brand/nike",
+        "--explain-after",
+        "ab12",
+        "--explain-limit",
+        "5",
+        "--explain-locale",
+        "fr",
       ]),
     ).toBe(EXIT.OK);
     const u = calls.at(-1)?.url ?? "";
@@ -66,7 +76,9 @@ describe("profile why-not and the explain page flags (PF-100, PF-101, PF-103)", 
   it("the explain page flags need --explain and a limit of 1..100", async () => {
     const before = calls.length;
     expect(await bv(["profile", "get", "u1", "--explain-limit", "5"])).not.toBe(EXIT.OK);
-    expect(await bv(["profile", "get", "u1", "--explain", "--explain-limit", "101"])).not.toBe(EXIT.OK);
+    expect(await bv(["profile", "get", "u1", "--explain", "--explain-limit", "101"])).not.toBe(
+      EXIT.OK,
+    );
     expect(calls).toHaveLength(before);
   });
 });

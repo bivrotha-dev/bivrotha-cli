@@ -13,10 +13,18 @@ const rows = [
       properties: { order_id: { type: "string" }, coupon: { type: "string" } },
       required: ["order_id"],
     },
-    deprecated: { since: "2026-12-19T00:00:00Z", sunset: "2027-03-01T00:00:00Z", replacement: "checkout_started" },
+    deprecated: {
+      since: "2026-12-19T00:00:00Z",
+      sunset: "2027-03-01T00:00:00Z",
+      replacement: "checkout_started",
+    },
     deprecatedFields: { coupon: { since: "2026-12-19T00:00:00Z", replacement: "discount_code" } },
   },
-  { eventName: "page_seen", version: 1, jsonSchema: { type: "object", properties: { url: { type: "string" } } } },
+  {
+    eventName: "page_seen",
+    version: 1,
+    jsonSchema: { type: "object", properties: { url: { type: "string" } } },
+  },
 ];
 const schemas = registryToSchemas(rows);
 
@@ -28,19 +36,26 @@ describe("deprecated events and fields in generated code (EV-60)", () => {
       "x-bv-sunset": "2027-03-01T00:00:00Z",
       "x-bv-replacement": "checkout_started",
     });
-    expect(old?.properties?.coupon).toMatchObject({ deprecated: true, "x-bv-replacement": "discount_code" });
+    expect(old?.properties?.coupon).toMatchObject({
+      deprecated: true,
+      "x-bv-replacement": "discount_code",
+    });
     expect(old?.properties?.order_id?.deprecated).toBeUndefined();
     expect(schemas.find((s) => s.title === "page_seen")?.deprecated).toBeUndefined();
   });
 
   it("writes @deprecated doc comments in TypeScript", () => {
     const ts = emitTypeScript(schemas);
-    expect(ts).toContain("@deprecated Use checkout_started instead. Stops being accepted after 2027-03-01.");
+    expect(ts).toContain(
+      "@deprecated Use checkout_started instead. Stops being accepted after 2027-03-01.",
+    );
     expect(ts).toContain("@deprecated Use discount_code instead.");
     const augment = emitAugment(schemas);
     expect(augment).toContain("@deprecated Use checkout_started instead.");
     expect(augment).toContain("@deprecated Use discount_code instead.");
-    expect(emitTypeScript(schemas.filter((s) => s.title === "page_seen"))).not.toContain("@deprecated");
+    expect(emitTypeScript(schemas.filter((s) => s.title === "page_seen"))).not.toContain(
+      "@deprecated",
+    );
   });
 
   it("uses each language's own marker", () => {

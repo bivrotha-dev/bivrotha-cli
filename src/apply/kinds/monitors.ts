@@ -98,7 +98,8 @@ export const schema = {
         type: ["number", "null"],
         exclusiveMinimum: 0,
         exclusiveMaximum: 1,
-        description: "Rules drop and any: 0.4 fires at 40% or more below the baseline (default 0.4).",
+        description:
+          "Rules drop and any: 0.4 fires at 40% or more below the baseline (default 0.4).",
       },
       baseline: {
         type: "string",
@@ -133,11 +134,13 @@ export const schema = {
         type: ["integer", "null"],
         minimum: 5,
         maximum: 1440,
-        description: "Alert when the target has had no event for this long (rule silent, or beside a recommendation metric).",
+        description:
+          "Alert when the target has had no event for this long (rule silent, or beside a recommendation metric).",
       },
       activeHours: {
         type: ["object", "null"],
-        description: "UTC hours {fromHour, toHour} inside which the monitor is checked, for any metric.",
+        description:
+          "UTC hours {fromHour, toHour} inside which the monitor is checked, for any metric.",
         required: ["fromHour", "toHour"],
         properties: {
           fromHour: { type: "integer", minimum: 0, maximum: 23 },

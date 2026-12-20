@@ -51,7 +51,11 @@ async function replaceCatalog(c: Client, a: Args, catalog: string): Promise<unkn
   const items = readItems(f);
   const owner = str(a, "--owner");
   const { replaceId } = (await c.mgmt("POST", "catalogs/items/replace", {
-    body: { catalog, ...(owner ? { owner } : {}), ...(has(a, "--takeover") ? { takeover: true } : {}) },
+    body: {
+      catalog,
+      ...(owner ? { owner } : {}),
+      ...(has(a, "--takeover") ? { takeover: true } : {}),
+    },
   })) as {
     replaceId: string;
   };
@@ -128,10 +132,7 @@ export async function* pages(c: Client, path: string, query: Query = {}): AsyncG
     const j = (await c.mgmt("GET", path, {
       query: cursor ? { ...query, cursor } : query,
       list: true,
-    })) as
-      | Record<string, unknown>
-      | unknown[]
-      | null;
+    })) as Record<string, unknown> | unknown[] | null;
     const list = Array.isArray(j) ? j : (PAGE_KEYS.map((k) => j?.[k]).find(Array.isArray) ?? []);
     yield* list as unknown[];
     cursor = Array.isArray(j) ? undefined : ((j?.nextCursor as string | null) ?? undefined);

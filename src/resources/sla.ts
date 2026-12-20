@@ -11,7 +11,7 @@ export const resource: Resource = {
   singleton: true,
   flagQuery: { "--period": "period" },
   why: {
-    create: "claim a credit with `bivrotha sla-claims create --data '{\"period\":\"YYYY-MM\"}'`",
+    create: 'claim a credit with `bivrotha sla-claims create --data \'{"period":"YYYY-MM"}\'`',
     update: "the SLA month is computed from the external prober's measurements",
     delete: "the SLA month is computed from the external prober's measurements",
   },

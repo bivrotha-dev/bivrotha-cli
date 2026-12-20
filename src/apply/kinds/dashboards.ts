@@ -67,13 +67,20 @@ export const schema = {
         type: "object",
         additionalProperties: false,
         properties: {
-          from: { type: "string", description: "YYYY-MM-DD, an ISO date-time, -30d, -12h, today or now." },
+          from: {
+            type: "string",
+            description: "YYYY-MM-DD, an ISO date-time, -30d, -12h, today or now.",
+          },
           to: { type: "string" },
-          timezone: { type: "string", description: "An IANA time zone name, for example Europe/Oslo." },
+          timezone: {
+            type: "string",
+            description: "An IANA time zone name, for example Europe/Oslo.",
+          },
           propertyId: { type: "string", format: "uuid" },
           viewerCanChange: {
             type: "boolean",
-            description: "A reader of the public link may send their own from, to, timezone and propertyId.",
+            description:
+              "A reader of the public link may send their own from, to, timezone and propertyId.",
           },
         },
       },

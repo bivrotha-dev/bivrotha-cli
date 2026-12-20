@@ -14,7 +14,7 @@ export const resource: Resource = {
   why: {
     delete:
       "the policy is always there; `update --data '{\"enabled\":false}'` turns group tokens off, " +
-      "and `update --data '{\"enabled\":true,\"revokedBefore\":\"<now>\"}'` revokes every outstanding token",
+      'and `update --data \'{"enabled":true,"revokedBefore":"<now>"}\'` revokes every outstanding token',
   },
   note:
     "list shows what a group-bound read token (the edge's POST /v1/group-tokens) may see: enabled, " +

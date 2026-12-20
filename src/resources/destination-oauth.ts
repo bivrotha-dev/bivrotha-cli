@@ -36,7 +36,8 @@ export const resource: Resource = {
           oauth?: { connected?: boolean; mode?: string };
         };
         if (d.oauth?.connected && d.oauth.mode !== "static_token") return d;
-        if (Date.now() > until) throw new Error("not connected before the link expired; run connect again");
+        if (Date.now() > until)
+          throw new Error("not connected before the link expired; run connect again");
         await sleep(2000);
       }
     },

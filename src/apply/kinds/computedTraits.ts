@@ -80,7 +80,8 @@ export const schema = {
             type: "string",
             minLength: 1,
             maxLength: 256,
-            description: "Event field the aggregate reads; required unless agg is count or last_at.",
+            description:
+              "Event field the aggregate reads; required unless agg is count or last_at.",
           },
           agg: {
             enum: [

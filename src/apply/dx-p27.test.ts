@@ -71,7 +71,9 @@ describe("plan warns about an item Terraform manages", () => {
       const path = (url.split("/api/v1/")[1] ?? "").split("?")[0];
       const ok = (j: unknown) => ({ ok: true, status: 200, json: async () => j });
       if (path === "config/state")
-        return ok([{ kind: "sources", name: "web", digest: "not-the-cli-digest", source: "terraform" }]);
+        return ok([
+          { kind: "sources", name: "web", digest: "not-the-cli-digest", source: "terraform" },
+        ]);
       if (path === "sources") return ok([{ id: "s1", name: "web" }]);
       if (path === "config/policy") return ok({ requireApproval: false, sensitiveKinds: [] });
       return ok([]);

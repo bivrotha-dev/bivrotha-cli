@@ -11,7 +11,9 @@ function fake(live: string[]) {
     props: new Map(),
     call: async (method, path, body) => {
       calls.push({ method, path, body });
-      return method === "GET" ? { fixtures: live.map((subject) => ({ subject })), nextCursor: null } : null;
+      return method === "GET"
+        ? { fixtures: live.map((subject) => ({ subject })), nextCursor: null }
+        : null;
     },
   };
   return { ctx, calls };
@@ -46,7 +48,11 @@ describe("profileFixtures (PF-123)", () => {
         path: `profiles/fixtures?property=${P}`,
         body: { subject: "account:new", profile: { preset: "buyer" } },
       },
-      { method: "DELETE", path: `profiles/fixtures?property=${P}&subject=account%3Aold`, body: undefined },
+      {
+        method: "DELETE",
+        path: `profiles/fixtures?property=${P}&subject=account%3Aold`,
+        body: undefined,
+      },
     ]);
   });
 });

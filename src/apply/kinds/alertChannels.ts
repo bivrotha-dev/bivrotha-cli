@@ -59,7 +59,10 @@ export const schema = {
       name: { type: "string", minLength: 1, maxLength: 200 },
       kind: { enum: ["email", "webhook"] },
       target: {
-        anyOf: [{ $ref: "#/$defs/secretRef" }, { type: "string", pattern: "^[^\\s@:/]+@[^\\s@]+$" }],
+        anyOf: [
+          { $ref: "#/$defs/secretRef" },
+          { type: "string", pattern: "^[^\\s@:/]+@[^\\s@]+$" },
+        ],
         description:
           "An e-mail address, or an https webhook URL, which must be a ${env:...}, ${file:...} or ${vault:...} reference because the URL carries its own token.",
       },

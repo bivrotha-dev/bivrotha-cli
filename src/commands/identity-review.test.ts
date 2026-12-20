@@ -36,7 +36,16 @@ const bv = (argv: string[]) =>
 describe("identity conflicts, frozen, review (EV-80, EV-83)", () => {
   it("lists conflicts and frozen profiles with their filters", async () => {
     calls.length = 0;
-    await bv(["identity", "conflicts", "--since", "2026-12-01", "--reason", "limit_reached", "--limit", "5"]);
+    await bv([
+      "identity",
+      "conflicts",
+      "--since",
+      "2026-12-01",
+      "--reason",
+      "limit_reached",
+      "--limit",
+      "5",
+    ]);
     const u = new URL(calls[0]?.url ?? "");
     expect(u.pathname).toMatch(/\/identity\/conflicts$/);
     expect(Object.fromEntries(u.searchParams)).toMatchObject({
@@ -53,10 +62,25 @@ describe("identity conflicts, frozen, review (EV-80, EV-83)", () => {
 
   it("review posts the decision", async () => {
     calls.length = 0;
-    await bv(["identity", "review", "acct_1", "--action", "unfreeze", "--cap", "200", "--note", "household"]);
+    await bv([
+      "identity",
+      "review",
+      "acct_1",
+      "--action",
+      "unfreeze",
+      "--cap",
+      "200",
+      "--note",
+      "household",
+    ]);
     expect(calls[0]?.method).toBe("POST");
     expect(new URL(calls[0]?.url ?? "").pathname).toMatch(/\/identity\/review$/);
-    expect(calls[0]?.body).toEqual({ subject: "acct_1", action: "unfreeze", cap: 200, note: "household" });
+    expect(calls[0]?.body).toEqual({
+      subject: "acct_1",
+      action: "unfreeze",
+      cap: 200,
+      note: "household",
+    });
     calls.length = 0;
     await bv(["identity", "review", "acct_1", "--action", "split", "--merge", "7"]);
     expect(calls[0]?.body).toEqual({ subject: "acct_1", action: "split", mergeId: 7 });

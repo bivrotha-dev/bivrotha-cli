@@ -6,7 +6,10 @@ import { run } from "../cli.ts";
 function fakeFetch() {
   const calls: { path: string; body: Record<string, unknown> }[] = [];
   const f = async (url: string, init?: { body?: string }) => {
-    calls.push({ path: url.replace(/^https?:\/\/[^/]+/, ""), body: JSON.parse(init?.body ?? "{}") });
+    calls.push({
+      path: url.replace(/^https?:\/\/[^/]+/, ""),
+      body: JSON.parse(init?.body ?? "{}"),
+    });
     return {
       ok: true,
       status: 200,

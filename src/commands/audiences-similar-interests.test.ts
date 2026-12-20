@@ -42,7 +42,16 @@ describe("audiences similar-interests (RC-15)", () => {
   it("POSTs the flags to the new route", async () => {
     calls.length = 0;
     expect(
-      await bv(["audiences", "similar-interests", "a1", "--min-cosine", "0.9", "--top", "5", "--network"]),
+      await bv([
+        "audiences",
+        "similar-interests",
+        "a1",
+        "--min-cosine",
+        "0.9",
+        "--top",
+        "5",
+        "--network",
+      ]),
     ).toBe(EXIT.OK);
     const c = calls.at(-1);
     expect(c?.method).toBe("POST");

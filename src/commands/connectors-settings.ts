@@ -48,9 +48,15 @@ async function update(e: Env): Promise<unknown> {
 
 export const command: Command = {
   names: ["connectors", "connector"],
-  when: (a) => a.pos[1] === "update" && (has(a, "--inbound") || has(a, "--unmapped") || has(a, "--trust-person-id") || has(a, "--consent-basis")),
+  when: (a) =>
+    a.pos[1] === "update" &&
+    (has(a, "--inbound") ||
+      has(a, "--unmapped") ||
+      has(a, "--trust-person-id") ||
+      has(a, "--consent-basis")),
   run: update,
-  summary: "connectors update <connector> <sourceKey> --inbound|--unmapped|--trust-person-id|--consent-basis",
+  summary:
+    "connectors update <connector> <sourceKey> --inbound|--unmapped|--trust-person-id|--consent-basis",
   help: { connectors: HELP },
   complete: { connectors: ["update"] },
 };

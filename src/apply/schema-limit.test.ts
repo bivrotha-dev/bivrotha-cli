@@ -20,9 +20,13 @@ describe("config as code: schemas and the custom-schema limit", () => {
       return { ok: true, status: 200, json: async () => [] };
     };
     const api = { base: "http://x", org: "o1", http: http as never };
-    const cfg = configFromRaw({ schemas: [{ name: "wishlist_shared", jsonSchema: { type: "object" } }] });
+    const cfg = configFromRaw({
+      schemas: [{ name: "wishlist_shared", jsonSchema: { type: "object" } }],
+    });
     const changes = await planAgainstLive(api, cfg, false);
-    await expect(applyChanges(api, changes)).rejects.toThrow(/PUT schemas: HTTP 402 plan_limit_reached/);
+    await expect(applyChanges(api, changes)).rejects.toThrow(
+      /PUT schemas: HTTP 402 plan_limit_reached/,
+    );
     expect(puts).toEqual(["wishlist_shared"]);
   });
 });

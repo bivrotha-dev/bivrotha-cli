@@ -18,9 +18,11 @@ describe("quotaLine (OP-45)", () => {
     );
   });
   it("reads a nested error object and ignores other errors", () => {
-    expect(quotaLine({ error: { code: "quota_exceeded", meter: "activation_calls", limit: 5, used: 4 } })).toBe(
-      "quota used up for activation_calls (4 of 5)",
-    );
+    expect(
+      quotaLine({
+        error: { code: "quota_exceeded", meter: "activation_calls", limit: 5, used: 4 },
+      }),
+    ).toBe("quota used up for activation_calls (4 of 5)");
     expect(quotaLine({ error: "rate_limited" })).toBeUndefined();
     expect(quotaLine("x")).toBeUndefined();
   });
@@ -28,7 +30,14 @@ describe("quotaLine (OP-45)", () => {
 
 describe("errorText on a quota stop (OP-45)", () => {
   it("leads with the quota line", () => {
-    const body = JSON.stringify({ error: "quota_exceeded", meter: "accepted_events", used: 5, limit: 5 });
-    expect(errorText(429, body)).toContain("HTTP 429 quota_exceeded: quota used up for accepted_events (5 of 5)");
+    const body = JSON.stringify({
+      error: "quota_exceeded",
+      meter: "accepted_events",
+      used: 5,
+      limit: 5,
+    });
+    expect(errorText(429, body)).toContain(
+      "HTTP 429 quota_exceeded: quota used up for accepted_events (5 of 5)",
+    );
   });
 });

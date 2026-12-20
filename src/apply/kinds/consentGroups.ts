@@ -5,7 +5,11 @@ export const order = 219;
 
 /** Members upper-case, without repeats, sorted: the form the list answers in, so YAML and live compare equal. */
 const membersOf = (v: unknown): string[] =>
-  [...new Set((Array.isArray(v) ? (v as unknown[]) : []).map((m) => String(m).trim().toUpperCase()))].sort();
+  [
+    ...new Set(
+      (Array.isArray(v) ? (v as unknown[]) : []).map((m) => String(m).trim().toUpperCase()),
+    ),
+  ].sort();
 
 const orgOf = (ctx: { org?: string | undefined }) => {
   if (!ctx.org) throw new Error("consentGroups needs an org: pass --org or set BIVROTHA_ORG");
@@ -39,7 +43,10 @@ export const kind = {
   update: put,
   // refused with 409 group_in_use while a consent row still names the group
   remove: async (ctx, live) =>
-    void (await ctx.call("DELETE", `consent/region-groups/${enc(live.name)}?orgId=${enc(orgOf(ctx))}`)),
+    void (await ctx.call(
+      "DELETE",
+      `consent/region-groups/${enc(live.name)}?orgId=${enc(orgOf(ctx))}`,
+    )),
   view: (d) => ({ ...d, members: membersOf(d.members), description: String(d.description ?? "") }),
 } satisfies Adapter;
 
@@ -56,7 +63,8 @@ export const schema = {
       name: {
         type: "string",
         pattern: "^[A-Z][A-Z0-9_]{3,31}$",
-        description: "4 to 32 characters: A-Z, 0-9 and _, starting with a letter. Not a built-in group name.",
+        description:
+          "4 to 32 characters: A-Z, 0-9 and _, starting with a letter. Not a built-in group name.",
       },
       members: {
         type: "array",
@@ -66,7 +74,8 @@ export const schema = {
         items: {
           type: "string",
           pattern: "^([A-Z]{2}(-[A-Z0-9]{1,3})?|EU|EEA|UK|US_OPT_OUT_STATES)$",
-          description: "A country (DE), a subdivision (CA-QC) or a built-in group (EEA). Groups do not nest.",
+          description:
+            "A country (DE), a subdivision (CA-QC) or a built-in group (EEA). Groups do not nest.",
         },
       },
       description: { type: "string", maxLength: 200 },

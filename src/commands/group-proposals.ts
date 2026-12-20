@@ -1,7 +1,7 @@
 import type { Command } from "../command.ts";
 import { client } from "../http.ts";
-import { runResource } from "../resources.ts";
 import { resource } from "../resources/group-proposals.ts";
+import { runResource } from "../resources.ts";
 import type { Env } from "./env.ts";
 
 export const GROUP_PROPOSALS_HELP = `bivrotha group proposals list [--kind household] [--status proposed|accepted|dismissed|all] [--limit n] [--cursor c]

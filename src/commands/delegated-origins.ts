@@ -39,9 +39,12 @@ async function delegate(e: Env): Promise<unknown> {
   if (sub === "remove" || sub === "rm") {
     const domains = a.pos.slice(4);
     if (!domains.length) throw usage(USE);
-    return c.mgmt("DELETE", `${path}?orgId=${encodeURIComponent(ctx.org)}&${domains
-      .map((d) => `domain=${encodeURIComponent(d)}`)
-      .join("&")}`);
+    return c.mgmt(
+      "DELETE",
+      `${path}?orgId=${encodeURIComponent(ctx.org)}&${domains
+        .map((d) => `domain=${encodeURIComponent(d)}`)
+        .join("&")}`,
+    );
   }
   const target = str(a, "--target");
   const file = str(a, "--file");

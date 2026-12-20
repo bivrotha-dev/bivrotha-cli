@@ -29,9 +29,13 @@ export async function similarInterests(e: Env): Promise<unknown> {
     top: num(e, "--top", 1, 100, true),
     ...(has(e.args, "--network") && { network: true }),
   };
-  return client(e.ctx(), e.fetch).mgmt("POST", `audiences/${encodeURIComponent(id)}/similar-interests`, {
-    body: Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined)),
-  });
+  return client(e.ctx(), e.fetch).mgmt(
+    "POST",
+    `audiences/${encodeURIComponent(id)}/similar-interests`,
+    {
+      body: Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined)),
+    },
+  );
 }
 
 export const command: Command = {

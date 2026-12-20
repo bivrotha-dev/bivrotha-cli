@@ -45,14 +45,19 @@ export function nextQuestionsQuery(a: Env["args"]): Record<string, string> {
 export async function nextQuestions(e: Env): Promise<unknown> {
   if (has(e.args, "--help")) throw usage(USE);
   const subject = need(e.args, 1, USE);
-  return client(e.ctx(), e.fetch).edge("GET", `v1/profiles/${encodeURIComponent(subject)}/next-questions`, {
-    query: nextQuestionsQuery(e.args),
-  });
+  return client(e.ctx(), e.fetch).edge(
+    "GET",
+    `v1/profiles/${encodeURIComponent(subject)}/next-questions`,
+    {
+      query: nextQuestionsQuery(e.args),
+    },
+  );
 }
 
 export const command: Command = {
   names: ["next-questions"],
   run: nextQuestions,
-  summary: "next-questions <subject> [--domain d] [--limit n]  the aspects worth asking a person next",
+  summary:
+    "next-questions <subject> [--domain d] [--limit n]  the aspects worth asking a person next",
   help: { "next-questions": USE },
 };

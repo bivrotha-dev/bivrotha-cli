@@ -19,10 +19,19 @@ const src = { name: "x", connector: "envelope", sourceKey: "ws_1" } as Item;
 describe("connectorInbound config kind (IN-42)", () => {
   it("lists only sources with rules or unmapped keep", async () => {
     const rows = [
-      { connector: "envelope", sourceKey: "ws_1", inbound: { "order.created": { event: "purchase" } } },
+      {
+        connector: "envelope",
+        sourceKey: "ws_1",
+        inbound: { "order.created": { event: "purchase" } },
+      },
       { connector: "envelope", sourceKey: "ws_2", inbound: {}, unmapped: "drop" },
       { connector: "envelope", sourceKey: "ws_3", inbound: {}, unmapped: "keep" },
-      { connector: "envelope", sourceKey: "ws_4", inbound: { "a.b": { event: "x" } }, disabled: true },
+      {
+        connector: "envelope",
+        sourceKey: "ws_4",
+        inbound: { "a.b": { event: "x" } },
+        disabled: true,
+      },
     ];
     const got = await a.list(fake(rows).ctx);
     expect(got.map((r) => r.name)).toEqual(["envelope/ws_1", "envelope/ws_3"]);
@@ -33,7 +42,10 @@ describe("connectorInbound config kind (IN-42)", () => {
     await a.update(
       ctx,
       { ...src, inbound: { "order.created": { event: "purchase" } }, unmapped: "keep" },
-      { ...src, inbound: { "order.created": { event: "order" }, "order.refunded": { event: "refund" } } },
+      {
+        ...src,
+        inbound: { "order.created": { event: "order" }, "order.refunded": { event: "refund" } },
+      },
     );
     expect(calls).toEqual([
       {

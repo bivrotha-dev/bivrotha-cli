@@ -29,11 +29,13 @@ export async function groupToken(e: Env): Promise<unknown> {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  if (!scopes.length) throw usage("group token <group> --scopes group:relationship,group:analytics");
+  if (!scopes.length)
+    throw usage("group token <group> --scopes group:relationship,group:analytics");
   const body: Record<string, unknown> = { group, scopes };
   if (has(a, "--ttl")) {
     const ttl = Number(str(a, "--ttl"));
-    if (!Number.isInteger(ttl) || ttl < 60 || ttl > 86400) throw usage("--ttl is seconds, 60..86400");
+    if (!Number.isInteger(ttl) || ttl < 60 || ttl > 86400)
+      throw usage("--ttl is seconds, 60..86400");
     body.ttlSeconds = ttl;
   }
   return c.edge("POST", "v1/group-tokens", { body });

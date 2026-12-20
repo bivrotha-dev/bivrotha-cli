@@ -60,12 +60,26 @@ describe("aspects usage", () => {
       "GET /api/v1/aspects/usage": [200, { items: [], total: 0, nextCursor: null }],
     });
     const code = await bv(
-      ["aspects", "usage", "--event", "page_view", "--outcome", "type_rejected", "--days", "7", "--json"],
+      [
+        "aspects",
+        "usage",
+        "--event",
+        "page_view",
+        "--outcome",
+        "type_rejected",
+        "--days",
+        "7",
+        "--json",
+      ],
       f,
     );
     expect(code).toBe(EXIT.OK);
     const q = new URL(calls[0]?.url ?? "").searchParams;
-    expect([q.get("event"), q.get("outcome"), q.get("days")]).toEqual(["page_view", "type_rejected", "7"]);
+    expect([q.get("event"), q.get("outcome"), q.get("days")]).toEqual([
+      "page_view",
+      "type_rejected",
+      "7",
+    ]);
   });
   it("scan posts the days, 30 by default", async () => {
     const { f, calls } = fakeFetch({
@@ -184,7 +198,18 @@ describe("aspects", () => {
     });
     const o = io();
     const code = await bv(
-      ["aspects", "relations", "a.b", "--depth", "2", "--types", "correlates_with", "--min-weight", "0.4", "--json"],
+      [
+        "aspects",
+        "relations",
+        "a.b",
+        "--depth",
+        "2",
+        "--types",
+        "correlates_with",
+        "--min-weight",
+        "0.4",
+        "--json",
+      ],
       f,
       o,
     );
@@ -209,7 +234,11 @@ describe("aspects", () => {
 
   it("rejects a depth or min-weight the API would refuse, before any call", async () => {
     const { f, calls } = fakeFetch({});
-    for (const bad of [["--depth", "3"], ["--depth", "abc"], ["--min-weight", "2"]]) {
+    for (const bad of [
+      ["--depth", "3"],
+      ["--depth", "abc"],
+      ["--min-weight", "2"],
+    ]) {
       const o = io();
       expect(await bv(["aspects", "show", "a.b", ...bad], f, o)).toBe(EXIT.USAGE);
     }
@@ -253,7 +282,10 @@ describe("aspects", () => {
 
   it("sizes rejects a scale the API does not know and --scale without --domain, before any call", async () => {
     const { f, calls } = fakeFetch({});
-    for (const bad of [["--domain", "tops", "--scale", "giant"], ["--scale", "mens"]])
+    for (const bad of [
+      ["--domain", "tops", "--scale", "giant"],
+      ["--scale", "mens"],
+    ])
       expect(await bv(["aspects", "sizes", ...bad], f, io())).toBe(EXIT.USAGE);
     expect(calls).toHaveLength(0);
   });
@@ -521,7 +553,11 @@ describe("lookalike score", () => {
     });
     const o = io();
     expect(
-      await bv(["aspects", "search", "reseller", "--limit", "5", "--domain", "a,b", "--json"], f, o),
+      await bv(
+        ["aspects", "search", "reseller", "--limit", "5", "--domain", "a,b", "--json"],
+        f,
+        o,
+      ),
     ).toBe(EXIT.OK);
     const q = new URL(calls[0]?.url ?? "").searchParams;
     expect([q.get("q"), q.get("limit"), q.get("domain")]).toEqual(["reseller", "5", "a,b"]);
@@ -584,17 +620,24 @@ describe("lookalike score", () => {
           });
     };
     const run1 = io();
-    expect(await run(["aspects", "export", "--out", file, "--json"], run1.io, { ...deps, fetch: f })).toBe(EXIT.OK);
+    expect(
+      await run(["aspects", "export", "--out", file, "--json"], run1.io, { ...deps, fetch: f }),
+    ).toBe(EXIT.OK);
     expect(seen[0]?.url).toMatch(/\/api\/v1\/aspects\.ndjson$/);
     expect(seen[0]?.inm).toBeNull();
     expect(readFileSync(file, "utf8")).toContain('"a.b"');
     expect(readFileSync(`${file}.etag`, "utf8").trim()).toBe('"2"');
     status = 304;
-    expect(await run(["aspects", "export", "--out", file, "--json"], io().io, { ...deps, fetch: f })).toBe(EXIT.OK);
+    expect(
+      await run(["aspects", "export", "--out", file, "--json"], io().io, { ...deps, fetch: f }),
+    ).toBe(EXIT.OK);
     expect(seen[1]?.inm).toBe('"2"');
     expect(readFileSync(file, "utf8")).toContain('"a.b"');
     status = 200;
-    await run(["aspects", "export", "--index", "--no-relations", "--json"], io().io, { ...deps, fetch: f });
+    await run(["aspects", "export", "--index", "--no-relations", "--json"], io().io, {
+      ...deps,
+      fetch: f,
+    });
     expect(seen[2]?.url).toMatch(/\/api\/v1\/aspects\/index$/);
   });
 
@@ -611,13 +654,18 @@ describe("lookalike score", () => {
     const id = "0b9f3c1e-5d2a-4a57-9a43-1c6f0e8d7b21";
     const { f, calls } = fakeFetch({
       "POST /api/v1/aspects/proposals": [201, { id, status: "pending" }],
-      "GET /api/v1/aspects/proposals": [200, { items: [{ id, status: "pending" }], nextCursor: null }],
+      "GET /api/v1/aspects/proposals": [
+        200,
+        { items: [{ id, status: "pending" }], nextCursor: null },
+      ],
       [`GET /api/v1/aspects/proposals/${id}`]: [200, { id, status: "rejected", answer: "covered" }],
       [`DELETE /api/v1/aspects/proposals/${id}`]: [200, { id, status: "withdrawn" }],
     });
     expect(await bv(["aspects", "propose", "--file", file, "--json"], f)).toBe(EXIT.OK);
     expect(calls[0]).toMatchObject({ method: "POST", body: proposal });
-    expect(await bv(["aspects", "proposals", "list", "--status", "pending", "--json"], f)).toBe(EXIT.OK);
+    expect(await bv(["aspects", "proposals", "list", "--status", "pending", "--json"], f)).toBe(
+      EXIT.OK,
+    );
     expect(new URL(calls[1]?.url ?? "").searchParams.get("status")).toBe("pending");
     expect(await bv(["aspects", "proposals", "show", id, "--json"], f)).toBe(EXIT.OK);
     expect(await bv(["aspects", "proposals", "withdraw", id, "--json"], f)).toBe(EXIT.OK);
@@ -632,9 +680,9 @@ describe("lookalike score", () => {
     const { f, calls } = fakeFetch({
       "GET /api/v1/aspects/questions": [200, { locale: "en", items: [] }],
     });
-    expect(
-      await bv(["aspects", "question", "a.b", "c.d", "--locale", "fr", "--json"], f),
-    ).toBe(EXIT.OK);
+    expect(await bv(["aspects", "question", "a.b", "c.d", "--locale", "fr", "--json"], f)).toBe(
+      EXIT.OK,
+    );
     const q = new URL(calls[0]?.url ?? "").searchParams;
     expect([q.get("keys"), q.get("locale")]).toEqual(["a.b,c.d", "fr"]);
     expect(await bv(["aspects", "question", "--json"], f)).toBe(EXIT.USAGE);
@@ -649,21 +697,21 @@ describe("lookalike score", () => {
       EXIT.OK,
     );
     expect(calls[0]?.body).toEqual({ event: "listing_created" });
-    expect(
-      await bv(["aspects", "suggest", "--fields", file, "--limit", "5", "--json"], f),
-    ).toBe(EXIT.OK);
+    expect(await bv(["aspects", "suggest", "--fields", file, "--limit", "5", "--json"], f)).toBe(
+      EXIT.OK,
+    );
     expect(calls[1]?.body).toEqual({
       fields: [{ name: "shipMode", sampleValues: ["self"] }],
       limit: 5,
     });
     // exactly one of the two, and a limit in range
     expect(await bv(["aspects", "suggest", "--json"], f)).toBe(EXIT.USAGE);
-    expect(
-      await bv(["aspects", "suggest", "--event", "e", "--fields", file, "--json"], f),
-    ).toBe(EXIT.USAGE);
-    expect(
-      await bv(["aspects", "suggest", "--event", "e", "--limit", "11", "--json"], f),
-    ).toBe(EXIT.USAGE);
+    expect(await bv(["aspects", "suggest", "--event", "e", "--fields", file, "--json"], f)).toBe(
+      EXIT.USAGE,
+    );
+    expect(await bv(["aspects", "suggest", "--event", "e", "--limit", "11", "--json"], f)).toBe(
+      EXIT.USAGE,
+    );
     expect(calls).toHaveLength(2);
   });
 
@@ -706,7 +754,15 @@ describe("lookalike score", () => {
     });
     expect(
       await bv(
-        ["aspects", "map", "rm", "*", "/shipMode", "marketplace_seller.fulfilment_method", "--json"],
+        [
+          "aspects",
+          "map",
+          "rm",
+          "*",
+          "/shipMode",
+          "marketplace_seller.fulfilment_method",
+          "--json",
+        ],
         f,
       ),
     ).toBe(EXIT.OK);

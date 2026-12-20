@@ -1,5 +1,5 @@
-import { CliError, EXIT, has, need, str, usage } from "../args.ts";
 import { adapters, type Ctx, type Item, type Kind, rowsOf } from "../apply/kinds.ts";
+import { CliError, EXIT, has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { client } from "../http.ts";
 import type { Env } from "./env.ts";

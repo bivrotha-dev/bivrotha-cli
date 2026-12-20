@@ -4,7 +4,7 @@ import type { Command } from "../command.ts";
 import { client, envelope } from "../http.ts";
 import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
-import { actorOf, seqOf, sendNotes, sendQuery } from "./events.ts";
+import { actorOf, sendNotes, sendQuery, seqOf } from "./events.ts";
 
 const USAGE = `bivrotha traits set <subject> [--data '{"plan":"pro","old":null}'] [--set-once k=v]...
     [--inc k=n]... [--append k=v[,v]]... [--remove k=v[,v]]... [--unset k]...
@@ -67,8 +67,7 @@ export function operators(a: Args): Record<string, unknown> {
     const m: Record<string, unknown> = {};
     for (const s of given) {
       const [k, v] = list ? listPair(flag, s) : pair(flag, s);
-      if (num && (typeof v !== "number" || !Number.isFinite(v)))
-        throw usage(`${flag} key=number`);
+      if (num && (typeof v !== "number" || !Number.isFinite(v))) throw usage(`${flag} key=number`);
       m[k] = v;
     }
     out[to] = m;
@@ -224,7 +223,8 @@ async function traits(e: Env): Promise<unknown> {
 
 export const command: Command = {
   names: ["traits"],
-  summary: "write traits: one person with operators (`traits set <subject> --inc k=1`), or many from a file (`traits import file.csv`)",
+  summary:
+    "write traits: one person with operators (`traits set <subject> --inc k=1`), or many from a file (`traits import file.csv`)",
   help: { traits: USAGE },
   complete: { traits: ["set", "import"] },
   run: traits,

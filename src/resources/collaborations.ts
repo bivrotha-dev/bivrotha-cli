@@ -17,7 +17,8 @@ export const resource: Resource = {
   getById: true,
   why: {
     create: "propose with the dashboard or POST /api/v1/collaborations",
-    update: "an agreement is decided, not edited: bivrotha collaborations decide <id> approved|rejected|revoked",
+    update:
+      "an agreement is decided, not edited: bivrotha collaborations decide <id> approved|rejected|revoked",
     delete: "revoke it: bivrotha collaborations decide <id> revoked",
   },
   custom: {
@@ -42,7 +43,11 @@ export const resource: Resource = {
       c.mgmt(
         "POST",
         `collaborations/${enc(need(a, 2, "bivrotha collaborations decide <id> approved|rejected|revoked"))}/decision`,
-        { body: { decision: need(a, 3, "bivrotha collaborations decide <id> approved|rejected|revoked") } },
+        {
+          body: {
+            decision: need(a, 3, "bivrotha collaborations decide <id> approved|rejected|revoked"),
+          },
+        },
       ),
   },
   note:

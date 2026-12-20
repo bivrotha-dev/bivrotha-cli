@@ -45,8 +45,7 @@ export function groupHierarchy(e: Env): Promise<unknown> {
     return c.edge("PUT", `v1/groups/${enc(id)}`, { body });
   }
   const rollup = val(e, "--rollup");
-  if (rollup !== "self" && rollup !== "descendants")
-    throw usage("--rollup is self or descendants");
+  if (rollup !== "self" && rollup !== "descendants") throw usage("--rollup is self or descendants");
   const query = {
     rollup,
     ...(str(a, "--purpose") ? { purpose: str(a, "--purpose") } : {}),

@@ -57,8 +57,7 @@ export const kind = {
   },
   create: async (ctx, d) => void (await ctx.call("POST", "lookalike/seeds", await body(ctx, d))),
   update: async (ctx, d) => void (await ctx.call("POST", "lookalike/seeds", await body(ctx, d))),
-  remove: async (ctx, l) =>
-    void (await ctx.call("DELETE", `lookalike/seeds/${enc(String(l.id))}`)),
+  remove: async (ctx, l) => void (await ctx.call("DELETE", `lookalike/seeds/${enc(String(l.id))}`)),
 } satisfies Adapter;
 
 /** JSON Schema of the `lookalikeSeeds` key of the config file (schema/config.v1.json is generated from these). */

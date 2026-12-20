@@ -82,7 +82,8 @@ export const resource: Resource = {
       const src = body.source as { kind?: string } | undefined;
       const sourced = src?.kind === "report" || src?.kind === "audience";
       const volume = (body.metric ?? "event_volume") === "event_volume" && !sourced;
-      if (!body.name || (volume && !(body.target || body.event)) || !body.channels) throw usage(USE);
+      if (!body.name || (volume && !(body.target || body.event)) || !body.channels)
+        throw usage(USE);
       return c.mgmt("POST", "analytics/monitors", { query: {}, body });
     },
   },
@@ -93,8 +94,8 @@ export const resource: Resource = {
     "recommendation quality instead (--source or --key then adds a silence check). --active-hours " +
     "limits any of them to some UTC hours. --rule drop|any with --data '{\"dropFactor\":0.4}' fires " +
     "when the value is 40% below its baseline; --data also takes baseline (mean_7d|same_hour_weekday), " +
-    "filters, notifyRecovery and source ({\"kind\":\"report\",\"reportId\":\"...\",\"value\":\"total\"} or " +
-    "{\"kind\":\"audience\",\"audienceId\":\"...\"}, windows up to 10080 minutes). " +
+    'filters, notifyRecovery and source ({"kind":"report","reportId":"...","value":"total"} or ' +
+    '{"kind":"audience","audienceId":"..."}, windows up to 10080 minutes). ' +
     "update <id> --data '{\"paused\":true}' pauses one; alerts <id> lists what it fired, newest first " +
     "(including `recovered`)",
 };

@@ -12,11 +12,11 @@ import {
   idsFromFile,
   listQuery,
   revenueQuery,
+  schemaSettingsBody,
   seqOf,
   sinceTime,
   toEnvelope,
   violationsQuery,
-  schemaSettingsBody,
 } from "./events.ts";
 
 describe("events violations query (EV-62)", () => {
@@ -56,9 +56,16 @@ describe("events delete query", () => {
     });
     expect(deleteQuery(parseArgs(["events", "delete"]))).toEqual({});
     // EV-72: delete everything one source sent in a window
-    const bySource = parseArgs(
-      ["events", "delete", "--source", "seller-server", "--from", "a", "--to", "b"],
-    );
+    const bySource = parseArgs([
+      "events",
+      "delete",
+      "--source",
+      "seller-server",
+      "--from",
+      "a",
+      "--to",
+      "b",
+    ]);
     expect(deleteQuery(bySource)).toEqual({ source: "seller-server", from: "a", to: "b" });
     // CS-73: a delete by range carries the count of a dry run
     const confirmed = parseArgs(["events", "delete", "--from", "a", "--to", "b", "--confirm=42"]);
@@ -240,7 +247,15 @@ describe("events schema-settings set (CS-59)", () => {
   it("--aspects sets the event's mapping mode and inherit clears it", () => {
     const set = (m: string) =>
       schemaSettingsBody(
-        parseArgs(["events", "schema-settings", "set", "--data", '{"eventName":"x"}', "--aspects", m]),
+        parseArgs([
+          "events",
+          "schema-settings",
+          "set",
+          "--data",
+          '{"eventName":"x"}',
+          "--aspects",
+          m,
+        ]),
       );
     expect(set("explicit")).toEqual({ eventName: "x", aspects: "explicit" });
     expect(set("inherit")).toEqual({ eventName: "x", aspects: null });
@@ -402,14 +417,18 @@ describe("events explain and record (DX-95, DX-96)", () => {
   };
   const bv = async (argv: string[]) => {
     const out: string[] = [];
-    const code = await run([...argv, "--token", "t", "--org", "o1"], {
-      out: (s: string) => void out.push(s),
-      err: () => undefined,
-    }, {
-      env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" },
-      tty: false,
-      fetch: reply as unknown as typeof fetch,
-    });
+    const code = await run(
+      [...argv, "--token", "t", "--org", "o1"],
+      {
+        out: (s: string) => void out.push(s),
+        err: () => undefined,
+      },
+      {
+        env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" },
+        tty: false,
+        fetch: reply as unknown as typeof fetch,
+      },
+    );
     return { code, out: out.join("") };
   };
 

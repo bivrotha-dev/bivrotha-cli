@@ -331,4 +331,8 @@ function safeExists(p: string): boolean {
   }
 }
 
-export const command: Command = { names: ["dev"], when: (a) => a.pos[1] !== "seed" && a.pos[1] !== "fixture", run: dev };
+export const command: Command = {
+  names: ["dev"],
+  when: (a) => a.pos[1] !== "seed" && a.pos[1] !== "fixture",
+  run: dev,
+};

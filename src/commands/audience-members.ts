@@ -52,7 +52,10 @@ export const command: Command = {
     }
     const ctx = e.ctx();
     if (!ctx.token)
-      throw new CliError("not logged in: run `bivrotha login`, pass --token, or set BIVROTHA_TOKEN", EXIT.AUTH);
+      throw new CliError(
+        "not logged in: run `bivrotha login`, pass --token, or set BIVROTHA_TOKEN",
+        EXIT.AUTH,
+      );
     const q = new URLSearchParams({ ...(ctx.org ? { orgId: ctx.org } : {}) });
     for (const [flag, name] of [
       ["--type", "type"],

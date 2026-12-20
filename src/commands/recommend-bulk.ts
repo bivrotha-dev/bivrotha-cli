@@ -33,7 +33,8 @@ export function bulkBody(e: Env): Record<string, unknown> {
   }
   const slot = str(a, "--slot");
   const limit = str(a, "--limit");
-  if (limit !== undefined && !/^\d+$/.test(limit)) throw usage(`--limit <whole number>\n${BULK_USE}`);
+  if (limit !== undefined && !/^\d+$/.test(limit))
+    throw usage(`--limit <whole number>\n${BULK_USE}`);
   const purpose = str(a, "--purpose");
   request = {
     ...request,
@@ -62,7 +63,9 @@ export function bulkBody(e: Env): Record<string, unknown> {
     request,
     ...(audience ? { audienceId: audience } : { subjects }),
     ...(has(a, "--skip-non-personal") ? { skipNonPersonal: true } : {}),
-    ...(connection ? { destination: { connectionId: connection, ...(prefix ? { prefix } : {}) } } : {}),
+    ...(connection
+      ? { destination: { connectionId: connection, ...(prefix ? { prefix } : {}) } }
+      : {}),
     ...(key ? { idempotencyKey: key } : {}),
   };
 }
@@ -121,7 +124,8 @@ export async function recommendBulk(e: Env): Promise<unknown> {
   if (verb === "cancel") return c.mgmt("DELETE", `recommend/bulk/${enc(need())}`);
   if (verb === "download") {
     const r = (await c.mgmt("GET", `recommend/bulk/${enc(need())}`)) as Run;
-    if (!r.resultUrl) throw new CliError(`bulk run ${r.id} is ${r.status}: it has no result yet`, EXIT.ERROR);
+    if (!r.resultUrl)
+      throw new CliError(`bulk run ${r.id} is ${r.status}: it has no result yet`, EXIT.ERROR);
     // the link is its own credential: no token goes to it
     const res = await e.fetch(r.resultUrl, { headers: { "accept-encoding": "gzip" } });
     if (!res.ok) throw new CliError(`result download: HTTP ${res.status}`, EXIT.ERROR);

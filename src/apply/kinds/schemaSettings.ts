@@ -136,7 +136,8 @@ export const schema = {
       fieldAliases: {
         type: "object",
         maxProperties: 50,
-        description: "EV-60: old attribute -> new attribute, moved by the edge when the new one is absent.",
+        description:
+          "EV-60: old attribute -> new attribute, moved by the edge when the new one is absent.",
         propertyNames: { pattern: "^[A-Za-z_][A-Za-z0-9_]{0,63}$" },
         additionalProperties: { type: "string", pattern: "^[A-Za-z_][A-Za-z0-9_]{0,63}$" },
       },

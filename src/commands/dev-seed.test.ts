@@ -43,14 +43,16 @@ describe("dev seed (RC-88)", () => {
   });
 
   it("writes the catalog, consent, events and the fold on a dev property", async () => {
-    const { e, calls } = env(
-      ["dev", "seed", "--items", "10", "--sessions", "3", "--seed", "7"],
-      { environment: "dev", testMode: false },
-    );
+    const { e, calls } = env(["dev", "seed", "--items", "10", "--sessions", "3", "--seed", "7"], {
+      environment: "dev",
+      testMode: false,
+    });
     const out = (await devSeed(e, 0)) as { items: number; sessions: number; next: string[] };
     expect(out.items).toBe(10);
     expect(out.sessions).toBe(3);
-    expect(out.next[0]).toMatch(/^bivrotha recommend seed-7-0001 --catalog seed --strategy for_you/);
+    expect(out.next[0]).toMatch(
+      /^bivrotha recommend seed-7-0001 --catalog seed --strategy for_you/,
+    );
     const urls = calls.map((c) => `${c.method} ${c.url.replace(/^http:\/\/[ae]/, "")}`);
     expect(urls).toContain("PUT /api/v1/catalogs/items");
     expect(urls.filter((u) => u.startsWith("PUT /v1/consent/"))).toHaveLength(3);
@@ -75,7 +77,9 @@ describe("dev seed (RC-88)", () => {
   it("waits the 429's structured retryAfter and folds again", async () => {
     vi.useFakeTimers();
     try {
-      const { e, calls } = env(["dev", "seed", "--items", "5", "--sessions", "1"], { environment: "dev" });
+      const { e, calls } = env(["dev", "seed", "--items", "5", "--sessions", "1"], {
+        environment: "dev",
+      });
       const inner = e.fetch;
       let folds = 0;
       (e as { fetch: unknown }).fetch = vi.fn(async (u: string, i?: RequestInit) => {

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
-import { CliError, EXIT, has, str, usage } from "../args.ts";
 import { parseText } from "../apply/load.ts";
+import { CliError, EXIT, has, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { client } from "../http.ts";
 import type { Env } from "./env.ts";

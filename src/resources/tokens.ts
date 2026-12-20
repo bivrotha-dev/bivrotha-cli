@@ -17,7 +17,7 @@ export const resource: Resource = {
     'catalogs also takes one catalog: --data \'{"name":"sync","scopes":["catalogs/shop:write"]}\' reaches only the catalog shop. ' +
     'update <id> --data \'{"name":"ci"}\' renames; scopes and read-only are fixed (create a new token). ' +
     'allowedIps pins a token to source addresses: create --data \'{"allowedIps":["203.0.113.7"]}\' ' +
-    'or update <id> --data \'{"allowedIps":[]}\' (empty = anywhere); an org with ' +
+    "or update <id> --data '{\"allowedIps\":[]}' (empty = anywhere); an org with " +
     "maxTokenLifetimeDays refuses a longer expiresInDays",
   actions: { revoke: ["DELETE", ""] },
 };

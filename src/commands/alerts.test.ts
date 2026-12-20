@@ -39,9 +39,9 @@ function cli(body: unknown = { ok: true }) {
 describe("bivrotha alerts (OP-77, OP-78, OP-80, OP-82)", () => {
   it("lists with the filters", async () => {
     const c = cli({ items: [], nextCursor: null });
-    expect(await c.bv(["alerts", "list", "--state", "all", "--kind", "volume_zero", "--limit", "5"])).toBe(
-      EXIT.OK,
-    );
+    expect(
+      await c.bv(["alerts", "list", "--state", "all", "--kind", "volume_zero", "--limit", "5"]),
+    ).toBe(EXIT.OK);
     expect(c.path()).toBe("/api/v1/observability/alerts");
     expect(c.query()).toMatchObject({ state: "all", kind: "volume_zero", limit: "5", orgId: "o1" });
   });
@@ -63,20 +63,41 @@ describe("bivrotha alerts (OP-77, OP-78, OP-80, OP-82)", () => {
   it("snooze needs exactly one of --minutes and --until", async () => {
     const c = cli();
     expect(await c.bv(["alerts", "snooze", "a1"])).toBe(EXIT.USAGE);
-    expect(await c.bv(["alerts", "snooze", "a1", "--minutes", "5", "--until", "x"])).toBe(EXIT.USAGE);
+    expect(await c.bv(["alerts", "snooze", "a1", "--minutes", "5", "--until", "x"])).toBe(
+      EXIT.USAGE,
+    );
     expect(c.calls).toHaveLength(0);
   });
 
   it("gets and sets rules, for the org or a property, and resets a kind", async () => {
     const c = cli();
     await c.bv(["alerts", "rules", "get", "--property", "p1"]);
-    await c.bv(["alerts", "rules", "set", "volume_zero", "--data", '{"threshold":10}', "--property", "p1"]);
-    await c.bv(["alerts", "rules", "set", "--data", '{"renotifyMinutes":30,"rules":[{"kind":"cmp_down"}]}']);
+    await c.bv([
+      "alerts",
+      "rules",
+      "set",
+      "volume_zero",
+      "--data",
+      '{"threshold":10}',
+      "--property",
+      "p1",
+    ]);
+    await c.bv([
+      "alerts",
+      "rules",
+      "set",
+      "--data",
+      '{"renotifyMinutes":30,"rules":[{"kind":"cmp_down"}]}',
+    ]);
     await c.bv(["alerts", "rules", "reset", "volume_zero", "--property", "p1"]);
     expect(c.calls.map((x) => [x.method, c.path(c.calls.indexOf(x)), x.body])).toEqual([
       ["GET", "/api/v1/observability/rules", undefined],
       ["PUT", "/api/v1/observability/rules", { rules: [{ kind: "volume_zero", threshold: 10 }] }],
-      ["PUT", "/api/v1/observability/rules", { renotifyMinutes: 30, rules: [{ kind: "cmp_down" }] }],
+      [
+        "PUT",
+        "/api/v1/observability/rules",
+        { renotifyMinutes: 30, rules: [{ kind: "cmp_down" }] },
+      ],
       ["DELETE", "/api/v1/observability/rules", undefined],
     ]);
     expect(c.query(0).propertyId).toBe("p1");
@@ -86,9 +107,31 @@ describe("bivrotha alerts (OP-77, OP-78, OP-80, OP-82)", () => {
 
   it("updates a channel's filter and on/off, and tests it", async () => {
     const c = cli();
-    await c.bv(["alerts", "channels", "update", "c1", "--filter", '{"environments":["prod"]}', "--disable"]);
-    await c.bv(["alerts", "channels", "test", "c1", "--kind", "volume_zero", "--severity", "critical", "--property", "p1"]);
-    expect(c.calls[0]).toMatchObject({ method: "PATCH", body: { filter: { environments: ["prod"] }, active: false } });
+    await c.bv([
+      "alerts",
+      "channels",
+      "update",
+      "c1",
+      "--filter",
+      '{"environments":["prod"]}',
+      "--disable",
+    ]);
+    await c.bv([
+      "alerts",
+      "channels",
+      "test",
+      "c1",
+      "--kind",
+      "volume_zero",
+      "--severity",
+      "critical",
+      "--property",
+      "p1",
+    ]);
+    expect(c.calls[0]).toMatchObject({
+      method: "PATCH",
+      body: { filter: { environments: ["prod"] }, active: false },
+    });
     expect(c.path(0)).toBe("/api/v1/observability/channels/c1");
     expect(c.calls[1]).toMatchObject({
       method: "POST",

@@ -43,17 +43,19 @@ const env = {
   BIVROTHA_PROPERTY_ID: "p1",
   BIVROTHA_API_KEY: "bvk_x",
 };
-const bv = (argv: string[]) =>
-  run(argv, io, { env, secrets: mem(), tty: false, fetch: f });
+const bv = (argv: string[]) => run(argv, io, { env, secrets: mem(), tty: false, fetch: f });
 
 describe("consent scope, wait and state (CS-13, CS-15, CS-16)", () => {
   it("set sends the scope in the body and waits with ?wait=1&waitMs", async () => {
     calls.length = 0;
     expect(
       await bv(
-        ["consent", "set", "u1", "--purpose", "analytics", "--scope", "org"].concat(
-          ["--wait", "--timeout", "3", "--json"],
-        ),
+        ["consent", "set", "u1", "--purpose", "analytics", "--scope", "org"].concat([
+          "--wait",
+          "--timeout",
+          "3",
+          "--json",
+        ]),
       ),
     ).toBe(EXIT.OK);
     expect(calls[0]?.url).toContain("wait=1");
@@ -64,7 +66,10 @@ describe("consent scope, wait and state (CS-13, CS-15, CS-16)", () => {
     calls.length = 0;
     expect(
       await bv(
-        ["consent", "revoke", "u1", "--scope", "property", "--all-properties"].concat(["--wait", "--json"]),
+        ["consent", "revoke", "u1", "--scope", "property", "--all-properties"].concat([
+          "--wait",
+          "--json",
+        ]),
       ),
     ).toBe(EXIT.OK);
     expect(calls[0]?.url).toContain("scope=property");

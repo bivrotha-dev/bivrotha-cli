@@ -14,6 +14,6 @@ export const resource: Resource = {
   actions: { properties: ["GET", "properties"] },
   note:
     "a property group is a label selector over the org's properties; create takes " +
-    "--data '{\"name\":\"acme\",\"selector\":\"brand=acme\",\"isolateProfiles\":true}'. isolateProfiles makes its " +
+    '--data \'{"name":"acme","selector":"brand=acme","isolateProfiles":true}\'. isolateProfiles makes its ' +
     "properties one identity space (409 group_has_profiles once a member holds events); properties <id> lists the members",
 };

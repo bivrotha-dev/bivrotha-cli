@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { adapters } from "./apply/kinds.ts";
 import { camelDefinition } from "./apply/kinds/journeys.ts";
+import { adapters } from "./apply/kinds.ts";
 import { parseArgs } from "./args.ts";
 import type { Client } from "./http.ts";
 import { RESOURCES, runResource } from "./resources.ts";
@@ -10,14 +10,15 @@ const journeys = RESOURCES.find((r) => r.name === "journeys");
 describe("journeys status flags (AJ-37)", () => {
   const send = async (...argv: string[]) => {
     const calls: unknown[] = [];
-    const c = { ctx: { org: "o1" }, mgmt: async (...a: unknown[]) => calls.push(a) } as unknown as Client;
+    const c = {
+      ctx: { org: "o1" },
+      mgmt: async (...a: unknown[]) => calls.push(a),
+    } as unknown as Client;
     await runResource(c, journeys!, parseArgs(["journeys", "status", "j1", ...argv]));
     return calls[0];
   };
   it("sends --enrol-existing and --on-resume in the body", async () => {
-    expect(
-      await send("--status", "live", "--enrol-existing", "--on-resume", "shift"),
-    ).toEqual([
+    expect(await send("--status", "live", "--enrol-existing", "--on-resume", "shift")).toEqual([
       "POST",
       "journeys/j1/status",
       { query: {}, body: { orgId: "o1", status: "live", onResume: "shift", enrolExisting: true } },

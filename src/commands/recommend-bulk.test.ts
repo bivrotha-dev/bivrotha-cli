@@ -30,7 +30,8 @@ const answer = (url: string, method: string) => {
     done: 2,
     skipped: 0,
     error: status === "failed" ? "boom" : null,
-    resultUrl: status === "done" ? "https://app/api/v1/recommend/bulk/r1/results?org=o1&exp=1&sig=s" : null,
+    resultUrl:
+      status === "done" ? "https://app/api/v1/recommend/bulk/r1/results?org=o1&exp=1&sig=s" : null,
   });
 };
 const f = (async (url: string, init?: { method?: string; body?: string }) => {
@@ -60,7 +61,23 @@ describe("recommend bulk (RC-49)", () => {
     calls.length = 0;
     const p = subjects("acct-1\n\n acct-2 \n");
     expect(
-      await bv(["recommend", "bulk", "create", "--slot", "digest", "--limit", "5", "--purpose", "marketing", "--subjects", p, "--skip-non-personal", "--key", "k1", "--json"]),
+      await bv([
+        "recommend",
+        "bulk",
+        "create",
+        "--slot",
+        "digest",
+        "--limit",
+        "5",
+        "--purpose",
+        "marketing",
+        "--subjects",
+        p,
+        "--skip-non-personal",
+        "--key",
+        "k1",
+        "--json",
+      ]),
     ).toBe(EXIT.OK);
     const c = calls.at(-1);
     expect(c?.method).toBe("POST");
@@ -75,7 +92,20 @@ describe("recommend bulk (RC-49)", () => {
 
   it("sends an audience and a destination instead of subjects", async () => {
     calls.length = 0;
-    await bv(["recommend", "bulk", "create", "--slot", "digest", "--audience", "a-1", "--destination", "c-1", "--prefix", "out", "--json"]);
+    await bv([
+      "recommend",
+      "bulk",
+      "create",
+      "--slot",
+      "digest",
+      "--audience",
+      "a-1",
+      "--destination",
+      "c-1",
+      "--prefix",
+      "out",
+      "--json",
+    ]);
     expect(calls.at(-1)?.body).toEqual({
       request: { slot: "digest" },
       audienceId: "a-1",
@@ -86,17 +116,55 @@ describe("recommend bulk (RC-49)", () => {
   it("needs exactly one of --audience and --subjects", async () => {
     calls.length = 0;
     expect(await bv(["recommend", "bulk", "create", "--slot", "digest"])).toBe(EXIT.USAGE);
-    expect(await bv(["recommend", "bulk", "create", "--slot", "d", "--audience", "a", "--subjects", subjects("x")])).toBe(EXIT.USAGE);
+    expect(
+      await bv([
+        "recommend",
+        "bulk",
+        "create",
+        "--slot",
+        "d",
+        "--audience",
+        "a",
+        "--subjects",
+        subjects("x"),
+      ]),
+    ).toBe(EXIT.USAGE);
     expect(calls).toHaveLength(0);
   });
 
   it("--wait polls until done and exits 1 when the run failed", async () => {
     statuses = ["queued", "running", "done"];
     out.length = 0;
-    expect(await bv(["recommend", "bulk", "create", "--slot", "d", "--audience", "a", "--wait", "--interval", "0"])).toBe(EXIT.OK);
+    expect(
+      await bv([
+        "recommend",
+        "bulk",
+        "create",
+        "--slot",
+        "d",
+        "--audience",
+        "a",
+        "--wait",
+        "--interval",
+        "0",
+      ]),
+    ).toBe(EXIT.OK);
     expect(out.join("")).toContain("2 rows, 0 skipped of 2");
     statuses = ["running", "failed"];
-    expect(await bv(["recommend", "bulk", "create", "--slot", "d", "--audience", "a", "--wait", "--interval", "0"])).toBe(EXIT.ERROR);
+    expect(
+      await bv([
+        "recommend",
+        "bulk",
+        "create",
+        "--slot",
+        "d",
+        "--audience",
+        "a",
+        "--wait",
+        "--interval",
+        "0",
+      ]),
+    ).toBe(EXIT.ERROR);
   });
 
   it("download prints the NDJSON of the result link and sends no token to it", async () => {

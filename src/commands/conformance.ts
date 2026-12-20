@@ -52,13 +52,21 @@ export function verify(events: Fate[]) {
     ...(failing.length ? { why, events: failing.slice(0, 5), count: failing.length } : {}),
   });
   return [
-    check("eventId", "not a UUIDv7", bad((e) => !idRe.test(e.id))),
+    check(
+      "eventId",
+      "not a UUIDv7",
+      bad((e) => !idRe.test(e.id)),
+    ),
     check(
       "purpose",
       `claimed purposes do not include ${INVARIANTS.purpose}`,
       bad((e) => !(e.purposes?.claimed ?? []).some(analytics)),
     ),
-    check("sdk", "the client did not name itself (provenance.sdk)", bad((e) => !e.sdk)),
+    check(
+      "sdk",
+      "the client did not name itself (provenance.sdk)",
+      bad((e) => !e.sdk),
+    ),
     check(
       "schemaVersion",
       "the client sent a schemaVersion; the suite expects none unless the client pins one",

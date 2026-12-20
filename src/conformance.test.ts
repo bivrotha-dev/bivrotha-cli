@@ -63,7 +63,9 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
         args: ["aspects", "custom", "set", String(a.key), "--data", JSON.stringify(a.aspect)],
       };
     case "aspects.question":
-      return { args: ["aspects", "question", ...(a.keys as string[]), ...flag("locale", a.locale)] };
+      return {
+        args: ["aspects", "question", ...(a.keys as string[]), ...flag("locale", a.locale)],
+      };
     case "aspects.proposals.create":
       return { args: ["aspects", "propose", "--data", JSON.stringify(a.proposal)] };
     case "aspects.setOverride": {
@@ -187,7 +189,13 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
       return { args: ["profile", "state-rules", "clear", ...flag("property", c.property)] };
     case "properties.reset":
       return {
-        args: ["properties", "reset", String(a.id), "--data", JSON.stringify({ confirm: a.confirm })],
+        args: [
+          "properties",
+          "reset",
+          String(a.id),
+          "--data",
+          JSON.stringify({ confirm: a.confirm }),
+        ],
       };
     case "properties.seed":
       return {

@@ -40,7 +40,16 @@ const deps = {
 describe("aspects: what the platform computes (PF-44, PF-Q10)", () => {
   it("list --computed and --auto send the filters", async () => {
     const { f, calls } = fakeFetch();
-    const argv = ["aspects", "list", "--computed", "rule,event", "--auto", "--json", "--token", "t"];
+    const argv = [
+      "aspects",
+      "list",
+      "--computed",
+      "rule,event",
+      "--auto",
+      "--json",
+      "--token",
+      "t",
+    ];
     expect(await run(argv, out(), { ...deps, fetch: f })).toBe(EXIT.OK);
     const q = new URL(calls[0] ?? "").searchParams;
     expect(q.get("computed")).toBe("rule,event");
@@ -49,9 +58,9 @@ describe("aspects: what the platform computes (PF-44, PF-Q10)", () => {
 
   it("folds reads GET /aspects/folds", async () => {
     const { f, calls } = fakeFetch();
-    expect(await run(["aspects", "folds", "--json", "--token", "t"], out(), { ...deps, fetch: f })).toBe(
-      EXIT.OK,
-    );
+    expect(
+      await run(["aspects", "folds", "--json", "--token", "t"], out(), { ...deps, fetch: f }),
+    ).toBe(EXIT.OK);
     expect(new URL(calls[0] ?? "").pathname).toBe("/api/v1/aspects/folds");
   });
 });

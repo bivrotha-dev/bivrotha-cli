@@ -27,7 +27,11 @@ export const DEFAULT_OVERLAP_HOURS = 24;
  * `createdAt`, which a rotation resets (the new key carries the name on). A key the file names but
  * the org does not have is not due: the apply refuses to create it.
  */
-export function dueRotations(desired: Item[] | undefined, live: Item[] | undefined, now = Date.now()): Due[] {
+export function dueRotations(
+  desired: Item[] | undefined,
+  live: Item[] | undefined,
+  now = Date.now(),
+): Due[] {
   const out: Due[] = [];
   for (const d of desired ?? []) {
     const every = d.rotateEveryDays;

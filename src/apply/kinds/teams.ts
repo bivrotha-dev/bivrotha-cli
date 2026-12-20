@@ -31,12 +31,7 @@ async function userIds(ctx: Parameters<Adapter["create"]>[0], emails: string[]) 
 }
 
 /** Brings members and grants of team `id` to the file's, touching only the lists the file names. */
-async function converge(
-  ctx: Parameters<Adapter["create"]>[0],
-  id: unknown,
-  d: Item,
-  live?: Item,
-) {
+async function converge(ctx: Parameters<Adapter["create"]>[0], id: unknown, d: Item, live?: Item) {
   const scim = live?.source === "scim"; // the IdP owns the people of its teams
   if (d.members !== undefined && !scim) {
     const want = canonEmails(d.members);
@@ -45,7 +40,8 @@ async function converge(
       ctx,
       want.filter((e) => !have.has(e)),
     );
-    for (const [, userId] of ids) await ctx.call("POST", `${path(id)}/members`, { orgId: ctx.org, userId });
+    for (const [, userId] of ids)
+      await ctx.call("POST", `${path(id)}/members`, { orgId: ctx.org, userId });
     const drop = [...have].filter((e) => !want.includes(e));
     if (drop.length)
       for (const [, userId] of await userIds(ctx, drop))
@@ -61,7 +57,8 @@ async function converge(
       if (!wantKeys.has(gkey(canonGrants([g])[0] as Grant)) && g.source !== "scim")
         await ctx.call("DELETE", `${path(id)}/grants/${enc(String(g.id))}`);
     for (const g of want)
-      if (!haveKeys.has(gkey(g))) await ctx.call("POST", `${path(id)}/grants`, { orgId: ctx.org, ...g });
+      if (!haveKeys.has(gkey(g)))
+        await ctx.call("POST", `${path(id)}/grants`, { orgId: ctx.org, ...g });
   }
 }
 
@@ -69,7 +66,8 @@ export const kind = {
   key: (i) => i.name.toLowerCase(),
   check(raw) {
     for (const g of (Array.isArray(raw.grants) ? raw.grants : []) as Record<string, unknown>[])
-      if (g.role === "owner") throw new Error(`team "${String(raw.name)}": a team never grants owner`);
+      if (g.role === "owner")
+        throw new Error(`team "${String(raw.name)}": a team never grants owner`);
   },
   compare: ["description", "members", "grants"],
   view: (d) => ({
@@ -87,7 +85,9 @@ export const kind = {
         name: String(full.name),
         members: canonEmails(members.map((m) => m.email)),
         // a grant a SCIM group gets from its name is not the file's to manage
-        grants: canonGrants(((full.grants ?? []) as Record<string, unknown>[]).filter((g) => g.source !== "scim")),
+        grants: canonGrants(
+          ((full.grants ?? []) as Record<string, unknown>[]).filter((g) => g.source !== "scim"),
+        ),
       });
     }
     return out;

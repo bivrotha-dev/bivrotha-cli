@@ -172,7 +172,10 @@ async function main() {
       kinds.map(async (k) => {
         const m = await load(k);
         const meta = m.kind?.metaKind ? m.kind : META[k];
-        return [k, withMeta(m.schema, meta ? (meta.metaFields ?? ["labels", "description"]) : null)];
+        return [
+          k,
+          withMeta(m.schema, meta ? (meta.metaFields ?? ["labels", "description"]) : null),
+        ];
       }),
     ),
   );

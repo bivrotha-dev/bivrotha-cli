@@ -78,7 +78,17 @@ describe("consent test-webhook, snippet and signed set (CS-24, CS-25, CS-23)", (
     const pem = join(dir, "key.pem");
     writeFileSync(pem, privateKey.export({ type: "pkcs8", format: "pem" }));
     answer = { status: "accepted" };
-    const set = ["consent", "set", "u1", "--purpose", "analytics", "--sign-key", pem, "--kid", "k1"];
+    const set = [
+      "consent",
+      "set",
+      "u1",
+      "--purpose",
+      "analytics",
+      "--sign-key",
+      pem,
+      "--kid",
+      "k1",
+    ];
     expect(await bv(set)).toBe(EXIT.OK);
     const b = calls.at(-1)?.body as Record<string, unknown>;
     const msg = `${b.receiptId}\nu1\napi\ng:analytics\nt:${b.issuedAtMs}\n`;

@@ -30,7 +30,7 @@ export const resource: Resource = {
       }),
   },
   note:
-    "create -f function.js --allowed-host api.vendor.example [--allowed-host ...] --name n --data '{\"consentPurpose\":\"analytics\",\"events\":[\"*\"]}' " +
+    'create -f function.js --allowed-host api.vendor.example [--allowed-host ...] --name n --data \'{"consentPurpose":"analytics","events":["*"]}\' ' +
     "makes a destination whose request your JavaScript builds (catalog id custom.function; try the code first with `destination-function-preview create -f ...`); " +
     "test <id> sends one event: synthetic by default (personal data in a --data sample is redacted); " +
     "--subject <subject> sends that person's latest event (--data '{\"event\":{\"name\":...}}' picks the name) only if they consent to the destination's purpose (409 consent_required otherwise)",

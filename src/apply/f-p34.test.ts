@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { run } from "../cli.ts";
 import { type Api, ApplyError, applyChanges, inApplyOrder } from "./client.ts";
-import { adapter, adapters, APPLY_ORDER, KINDS } from "./kinds.ts";
+import { APPLY_ORDER, adapter, adapters, KINDS } from "./kinds.ts";
 import { type Change, resourceDigest } from "./plan.ts";
 
 /** DX-68 (drift marks, non-terminal default), DX-69 (order, partial failure, resume, atomic), DX-Q6. */
@@ -72,7 +72,8 @@ function fake(o: Opts = {}) {
       return ok(q.get("status") === a.status ? [a] : []);
     }
     if (path === "config/drift") return ok({ items: o.drift ?? [], nextCursor: null });
-    if (path === "batch") return ok(o.batch ?? { ok: true, atomic: true, committed: true, results: [] });
+    if (path === "batch")
+      return ok(o.batch ?? { ok: true, atomic: true, committed: true, results: [] });
     return ok([]);
   };
   return { http, calls };
@@ -99,7 +100,8 @@ const stub = (o: Opts = {}) => {
   vi.stubGlobal("fetch", f.http);
   return f;
 };
-const puts = (calls: Call[]) => calls.filter((c) => c.method === "PUT" && c.path === "config/state");
+const puts = (calls: Call[]) =>
+  calls.filter((c) => c.method === "PUT" && c.path === "config/state");
 const posts = (calls: Call[]) => calls.filter((c) => c.method === "POST" && c.path === "sources");
 
 afterEach(() => vi.unstubAllGlobals());
@@ -110,15 +112,20 @@ describe("apply order (DX-69)", () => {
     for (const k of KINDS)
       for (const dep of adapter(k).after ?? []) {
         expect(KINDS, `${k} runs after ${dep}`).toContain(dep);
-        expect(APPLY_ORDER.indexOf(dep as (typeof KINDS)[number]), `${dep} before ${k}`).toBeLessThan(
-          APPLY_ORDER.indexOf(k),
-        );
+        expect(
+          APPLY_ORDER.indexOf(dep as (typeof KINDS)[number]),
+          `${dep} before ${k}`,
+        ).toBeLessThan(APPLY_ORDER.indexOf(k));
       }
     expect(adapters.warehouseExports.after).toContain("warehouseConnections");
   });
 
   it("creates and updates go in APPLY_ORDER, then deletes in the reverse order", () => {
-    const c = (op: Change["op"], kind: Change["kind"], name: string): Change => ({ op, kind, name });
+    const c = (op: Change["op"], kind: Change["kind"], name: string): Change => ({
+      op,
+      kind,
+      name,
+    });
     const out = inApplyOrder([
       c("delete", "sources", "old-s"),
       c("create", "audiences", "a"),
@@ -139,7 +146,12 @@ describe("apply order (DX-69)", () => {
 
   it("every write carries x-config-apply: the plan digest, else `cli`", async () => {
     const f = fake();
-    const api = (extra: Partial<Api> = {}): Api => ({ base: "http://x", org: "o1", http: f.http, ...extra });
+    const api = (extra: Partial<Api> = {}): Api => ({
+      base: "http://x",
+      org: "o1",
+      http: f.http,
+      ...extra,
+    });
     const ch: Change[] = [{ op: "create", kind: "sources", name: "s1", desired: { name: "s1" } }];
     await applyChanges(api(), ch);
     await applyChanges(api({ applyDigest: "d1" }), ch);
@@ -175,9 +187,11 @@ describe("a failed apply (DX-69, DX-Q6)", () => {
     const { io, err } = sink();
     expect(await run(args("--yes"), io)).toBe(1);
     const text = err.join("");
-    expect(text).toMatch(/applied 2 of 5; failed at sources\/s3 \(POST sources: HTTP 422 invalid_request\); not attempted: 2/);
-    expect(text).toMatch(/applied:\n  \+ sources\/s1\n  \+ sources\/s2\n/);
-    expect(text).toMatch(/not attempted:\n  \+ sources\/s4\n  \+ sources\/s5\n/);
+    expect(text).toMatch(
+      /applied 2 of 5; failed at sources\/s3 \(POST sources: HTTP 422 invalid_request\); not attempted: 2/,
+    );
+    expect(text).toMatch(/applied:\n {2}\+ sources\/s1\n {2}\+ sources\/s2\n/);
+    expect(text).toMatch(/not attempted:\n {2}\+ sources\/s4\n {2}\+ sources\/s5\n/);
     expect(text).toMatch(new RegExp(`Resume: bivrotha apply ${cfg} --resume [0-9a-f]{64}\\n`));
     const [put, ...more] = puts(f.calls);
     expect(more).toHaveLength(0);
@@ -203,7 +217,10 @@ describe("a failed apply (DX-69, DX-Q6)", () => {
     // the plan document is printed first (as before), the failure report is the last document
     const j = JSON.parse(out.at(-1) ?? "") as Record<string, unknown>;
     expect(j).toMatchObject({
-      applied: [{ kind: "sources", name: "s1" }, { kind: "sources", name: "s2" }],
+      applied: [
+        { kind: "sources", name: "s1" },
+        { kind: "sources", name: "s2" },
+      ],
       failed: { kind: "sources", name: "s3", status: 422, code: "invalid_request" },
       pending: [{ name: "s4" }, { name: "s5" }],
     });
@@ -231,7 +248,12 @@ describe("a failed apply (DX-69, DX-Q6)", () => {
     expect(await run(args("--yes"), a.io)).toBe(1);
     const digest = /--resume ([0-9a-f]{64})/.exec(a.err.join(""))?.[1] as string;
     // the same fake API, the rows it now holds, and no failure this time
-    const second = stub({ live: [{ id: "i1", name: "s1" }, { id: "i2", name: "s2" }] });
+    const second = stub({
+      live: [
+        { id: "i1", name: "s1" },
+        { id: "i2", name: "s2" },
+      ],
+    });
     const b = sink();
     expect(await run(args("--yes", "--resume", digest), b.io)).toBe(0);
     expect(posts(second.calls).map((c) => c.body?.name)).toEqual(["s3", "s4", "s5"]);
@@ -254,7 +276,9 @@ describe("a failed apply (DX-69, DX-Q6)", () => {
     stub({ approval, policy: { requireApproval: false, sensitiveKinds: [] } });
     const a = sink();
     expect(await run(args("--yes", "--resume", digest), a.io)).toBe(1);
-    expect(a.err.join("")).toMatch(/--resume: create sources\/s1, .* not part of plan aaaaaaaaaaaa/);
+    expect(a.err.join("")).toMatch(
+      /--resume: create sources\/s1, .* not part of plan aaaaaaaaaaaa/,
+    );
     const b = sink();
     expect(await run(args("--yes", "--resume", "xyz"), b.io)).toBe(1);
     expect(b.err.join("")).toMatch(/--resume: expected/);
@@ -277,10 +301,17 @@ describe("a failed apply (DX-69, DX-Q6)", () => {
     const second = stub({
       approval,
       policy,
-      live: [{ id: "i1", name: "s1" }, { id: "i2", name: "s2" }],
+      live: [
+        { id: "i1", name: "s1" },
+        { id: "i2", name: "s2" },
+      ],
     });
     expect(await run(args("--yes"), sink().io)).toBe(0);
-    expect(posts(second.calls).map((c) => c.headers["x-config-approval"])).toEqual(["a1", "a1", "a1"]);
+    expect(posts(second.calls).map((c) => c.headers["x-config-approval"])).toEqual([
+      "a1",
+      "a1",
+      "a1",
+    ]);
     expect(puts(second.calls)[0]?.body).toMatchObject({ approvalId: "a1" });
   });
 });
@@ -288,7 +319,11 @@ describe("a failed apply (DX-69, DX-Q6)", () => {
 describe("drift (DX-68)", () => {
   const live = [{ id: "i1", name: "web", tags: ["dashboard"] }];
   const state = [
-    { kind: "sources", name: "web", digest: resourceDigest("sources", ["tags"], { tags: ["old"] }) },
+    {
+      kind: "sources",
+      name: "web",
+      digest: resourceDigest("sources", ["tags"], { tags: ["old"] }),
+    },
   ];
   const write = () => writeFileSync(cfg, "sources:\n  - name: web\n    tags: [new]\n");
 
@@ -330,14 +365,20 @@ describe("drift (DX-68)", () => {
     const f = stub({ drift: [item] });
     const a = sink();
     expect(await run(["drift", "--api", "http://x", "--org", "o1", "--exit-code"], a.io)).toBe(2);
-    expect(a.out.join("")).toMatch(/audiences\/vip {2}edited outside config by u1 \(token\) at 2026-12-19/);
+    expect(a.out.join("")).toMatch(
+      /audiences\/vip {2}edited outside config by u1 \(token\) at 2026-12-19/,
+    );
     expect(f.calls[0]?.path).toBe("config/drift");
     const j = sink();
     expect(await run(["drift", "--api", "http://x", "--org", "o1", "--json"], j.io)).toBe(0);
-    expect(JSON.parse(j.out.join(""))).toMatchObject({ drifted: [{ kind: "audiences", name: "vip" }] });
+    expect(JSON.parse(j.out.join(""))).toMatchObject({
+      drifted: [{ kind: "audiences", name: "vip" }],
+    });
     stub({ drift: [] });
     const none = sink();
-    expect(await run(["drift", "--api", "http://x", "--org", "o1", "--exit-code"], none.io)).toBe(0);
+    expect(await run(["drift", "--api", "http://x", "--org", "o1", "--exit-code"], none.io)).toBe(
+      0,
+    );
     expect(none.out.join("")).toMatch(/No resource was edited outside config/);
   });
 
@@ -345,7 +386,9 @@ describe("drift (DX-68)", () => {
     write();
     stub({ live, state, drift: [] });
     const { io, out } = sink();
-    expect(await run(["drift", cfg, "--api", "http://x", "--org", "o1", "--exit-code"], io)).toBe(2);
+    expect(await run(["drift", cfg, "--api", "http://x", "--org", "o1", "--exit-code"], io)).toBe(
+      2,
+    );
     expect(out.join("")).toMatch(/sources\/web/);
   });
 });

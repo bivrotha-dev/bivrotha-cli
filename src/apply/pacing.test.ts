@@ -67,7 +67,9 @@ describe("call", () => {
   it("does not wait once the window has ended, or without the headers", async () => {
     let n = 0;
     const http: Api["http"] = async () =>
-      n++ === 0 ? answer(200, { "ratelimit-remaining": "0", "ratelimit-reset": "5" }) : answer(200, {});
+      n++ === 0
+        ? answer(200, { "ratelimit-remaining": "0", "ratelimit-reset": "5" })
+        : answer(200, {});
     const a = api(http);
     await call(a, "GET", "flags");
     now += 6000;
@@ -79,7 +81,9 @@ describe("call", () => {
   it("waits out a 429 and sends the call again, twice at most", async () => {
     let n = 0;
     const http: Api["http"] = async () =>
-      n++ < 2 ? answer(429, { "retry-after": "3" }, { error: "rate_limited" }) : answer(200, {}, { ok: 1 });
+      n++ < 2
+        ? answer(429, { "retry-after": "3" }, { error: "rate_limited" })
+        : answer(200, {}, { ok: 1 });
     expect(await call(api(http), "GET", "flags")).toEqual({ ok: 1 });
     expect(slept).toEqual([3000, 3000]);
     n = -5;

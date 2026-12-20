@@ -48,7 +48,17 @@ describe("search (RC-72, RC-Q10)", () => {
     calls.length = 0;
     const argv = ["search", "acct-1", "--query", " trail shoe ", "--catalog", "shop"];
     expect(
-      await bv([...argv, "--search-id", "s-1", "--offset", "20", "--limit", "10", "--weight", "0.3"]),
+      await bv([
+        ...argv,
+        "--search-id",
+        "s-1",
+        "--offset",
+        "20",
+        "--limit",
+        "10",
+        "--weight",
+        "0.3",
+      ]),
     ).toBe(EXIT.OK);
     const c = calls.at(-1);
     expect(c?.method).toBe("POST");
@@ -68,9 +78,9 @@ describe("search (RC-72, RC-Q10)", () => {
   it("refuses a missing query, a bad number and a limit over 100 before any call", async () => {
     calls.length = 0;
     expect(await bv(["search", "acct-1", "--catalog", "shop"])).toBe(EXIT.USAGE);
-    expect(await bv(["search", "acct-1", "--query", "x", "--catalog", "c", "--offset", "901"])).toBe(
-      EXIT.USAGE,
-    );
+    expect(
+      await bv(["search", "acct-1", "--query", "x", "--catalog", "c", "--offset", "901"]),
+    ).toBe(EXIT.USAGE);
     expect(await bv(["search", "acct-1", "--query", "x", "--catalog", "c", "--weight", "2"])).toBe(
       EXIT.USAGE,
     );

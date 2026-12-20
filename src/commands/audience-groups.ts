@@ -48,7 +48,8 @@ export const command: Command[] = [
     when: (a) => a.pos[1] === "groups",
     run: audienceGroups,
     help: {
-      audience: "bivrotha audience groups <audienceId> [--limit n]   the groups with the most members",
+      audience:
+        "bivrotha audience groups <audienceId> [--limit n]   the groups with the most members",
     },
   },
   {

@@ -27,7 +27,9 @@ export const kind = {
   metaId: (l) => String(l.hostname ?? l.name),
   compare: ["propertyId", "region", "purpose"],
   async list(ctx) {
-    const j = (await ctx.call("GET", "hostnames")) as { hostnames?: Record<string, unknown>[] } | null;
+    const j = (await ctx.call("GET", "hostnames")) as {
+      hostnames?: Record<string, unknown>[];
+    } | null;
     return (j?.hostnames ?? []).map((r) => ({ ...r, name: String(r.hostname) }));
   },
   create: add,

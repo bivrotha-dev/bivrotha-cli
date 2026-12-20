@@ -33,8 +33,8 @@ import {
   redactItem,
 } from "./plan.ts";
 import { dueRotations, formatDue, rotateDue } from "./rotation.ts";
-import { formatWarning, planWarnings } from "./warnings.ts";
 import { formatProblem, type Problem, validateConfig } from "./validate.ts";
+import { formatWarning, planWarnings } from "./warnings.ts";
 import { stringifyYaml } from "./yaml.ts";
 
 /**
@@ -264,12 +264,11 @@ async function prepare(
   if (problems.length) throw new InvalidConfig(problems);
   const { config: desired, loaded } = await loadWithOrigins(file, lo);
   const { state, foreign } = await fetchStateRows(api);
-  const { changes: all, desired: resolved, live } = await planWithState(
-    api,
-    desired,
-    args.includes("--prune"),
-    state,
-  );
+  const {
+    changes: all,
+    desired: resolved,
+    live,
+  } = await planWithState(api, desired, args.includes("--prune"), state);
   const rootRel = (loaded.parts[0] as { rel: string }).rel;
   // the file an item is defined in, only when it is not the root file
   const origin = (c: Change) => {
@@ -368,7 +367,8 @@ async function runConfigChecked(
     if (adoption.files.length) p = await prepare(rest, file, defaults, interactive);
   }
   // a resumed apply may differ from the plan it was saved with: it is the rest of it
-  if (savedText && !(resume && savedDigest(savedText) === resume)) checkSavedPlan(savedText, p.digest);
+  if (savedText && !(resume && savedDigest(savedText) === resume))
+    checkSavedPlan(savedText, p.digest);
   const mode = outputMode(parseArgs(rest));
   const github = githubFormat(opt(rest, "--format"));
   let approvalNote: string | undefined;
@@ -778,7 +778,9 @@ async function drift(rest: string[], io: IO, defaults: Partial<Api> = {}): Promi
               i.editedVia ? ` (${i.editedVia})` : ""
             }${i.editedAt ? ` at ${i.editedAt}` : ""}${i.source ? `  [${i.source}]` : ""}`,
         )
-        .join("\n")}\n\n${items.length} resource(s) edited outside config. \`bivrotha apply\` overwrites the edits; ` +
+        .join(
+          "\n",
+        )}\n\n${items.length} resource(s) edited outside config. \`bivrotha apply\` overwrites the edits; ` +
         "`--on-drift adopt` keeps them.\n",
     );
   return rest.includes("--exit-code") && items.length ? EXIT.USAGE : 0;

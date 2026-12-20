@@ -144,9 +144,12 @@ export async function mappings(e: Env): Promise<unknown> {
     const eventName = str(a, "--event");
     const sourcePath = str(a, "--source-path");
     if (!eventName || !sourcePath)
-      throw usage("bivrotha mappings apply --event <name> --source-path </pointer> [--min-score n]");
+      throw usage(
+        "bivrotha mappings apply --event <name> --source-path </pointer> [--min-score n]",
+      );
     const m = str(a, "--min-score");
-    if (m !== undefined && !(Number(m) >= 0.05 && Number(m) <= 1)) throw usage("--min-score 0.05..1");
+    if (m !== undefined && !(Number(m) >= 0.05 && Number(m) <= 1))
+      throw usage("--min-score 0.05..1");
     return c.mgmt("POST", "mappings/suggestions/apply", {
       body: { eventName, sourcePath, ...(m !== undefined ? { minScore: Number(m) } : {}) },
     });
@@ -158,5 +161,7 @@ export const command: Command = {
   names: ["mappings", "mapping"],
   run: mappings,
   help: { mappings: MAPPINGS_HELP },
-  complete: { mappings: ["list", "put", "bulk", "coverage", "interest-contexts", "suggest", "apply"] },
+  complete: {
+    mappings: ["list", "put", "bulk", "coverage", "interest-contexts", "suggest", "apply"],
+  },
 };

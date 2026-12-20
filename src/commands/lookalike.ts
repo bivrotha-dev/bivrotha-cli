@@ -257,7 +257,11 @@ export async function lookalike(e: Env): Promise<unknown> {
     a.pos[1] ??
     (a.flags.size
       ? "query"
-      : need(a, 1, "bivrotha lookalike query|score|item-audience|budget|config|index|seeds|backtest|tune"));
+      : need(
+          a,
+          1,
+          "bivrotha lookalike query|score|item-audience|budget|config|index|seeds|backtest|tune",
+        ));
   const verb = a.pos[2];
   if (sub === "config") {
     if (verb === "get") return c().mgmt("GET", "lookalike/config");
@@ -265,7 +269,9 @@ export async function lookalike(e: Env): Promise<unknown> {
     throw usage("bivrotha lookalike config get|set");
   }
   if (sub === "index")
-    return c().mgmt("GET", "lookalike/index", { query: has(a, "--no-history") ? { history: "0" } : {} });
+    return c().mgmt("GET", "lookalike/index", {
+      query: has(a, "--no-history") ? { history: "0" } : {},
+    });
   if (sub === "seeds" || sub === "seed") {
     if (verb === "ls" || verb === "list") return c().mgmt("GET", "lookalike/seeds");
     if (verb === "add" || verb === "create") {

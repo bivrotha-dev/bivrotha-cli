@@ -19,7 +19,7 @@ export const resource: Resource = {
   },
   flagBody: functionBody,
   note:
-    "create -f function.js --allowed-host api.vendor.example [--data '{\"event\":{\"name\":\"order_completed\"}}']: the same without a body file. " +
+    'create -f function.js --allowed-host api.vendor.example [--data \'{"event":{"name":"order_completed"}}\']: the same without a body file. ' +
     "create --file preview.json runs destination function code on a sample event and shows the request it builds, secrets " +
     'masked, or why nothing would be sent. Body: {"function":{"source":"function request(e,c){...}","allowedHosts":["api.vendor.example"]},' +
     '"event":{"name":"order_completed","attributes":{...}},"config":{"API_KEY":"x"}}. A source that does not compile is a 400 with line and column. ' +

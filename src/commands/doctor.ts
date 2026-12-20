@@ -57,9 +57,7 @@ export function whoamiRow(w: Whoami, localMs: number): { status: Status; detail:
   const skew = Number.isNaN(server)
     ? ""
     : `, clock ${Math.round((localMs - server) / 1000)}s from the edge`;
-  const who = w.keyId
-    ? `key ${w.keyId} (${w.keyType})`
-    : `${w.keyType ?? "key"} without a key id`;
+  const who = w.keyId ? `key ${w.keyId} (${w.keyType})` : `${w.keyType ?? "key"} without a key id`;
   const detail = [
     `${who}, scopes ${w.scopes?.length ? w.scopes.join(" ") : "none listed"}`,
     `${w.environment ?? "env ?"}${w.testMode ? " (test mode)" : ""}`,

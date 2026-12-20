@@ -85,7 +85,12 @@ export function seedItems(n: number, seed: number): SeedItem[] {
  * the cart and a third of those buy it. A person keeps to one or two categories, so there is a
  * taste to rank by.
  */
-export function seedSessions(items: SeedItem[], n: number, seed: number, now: number): SeedSession[] {
+export function seedSessions(
+  items: SeedItem[],
+  n: number,
+  seed: number,
+  now: number,
+): SeedSession[] {
   const r = rng(seed ^ 0x9e3779b9);
   const cats = [...new Set(items.map((i) => i.category))];
   return Array.from({ length: n }, (_, s) => {
@@ -100,7 +105,12 @@ export function seedSessions(items: SeedItem[], n: number, seed: number, now: nu
       const it = pick(r, r() < 0.8 && pool.length ? pool : items);
       at += 1000 + Math.floor(r() * 120_000);
       seen.push(it);
-      events.push({ subject, name: "item_viewed", at, attributes: { item_id: it.id, brand: it.brand, category: it.category } });
+      events.push({
+        subject,
+        name: "item_viewed",
+        at,
+        attributes: { item_id: it.id, brand: it.brand, category: it.category },
+      });
     }
     if (r() < 0.35) {
       const it = pick(r, seen);
@@ -109,7 +119,12 @@ export function seedSessions(items: SeedItem[], n: number, seed: number, now: nu
         subject,
         name: "item_added",
         at,
-        attributes: { item_id: it.id, brand: it.brand, price: money(it.price, it.currency), quantity: 1 },
+        attributes: {
+          item_id: it.id,
+          brand: it.brand,
+          price: money(it.price, it.currency),
+          quantity: 1,
+        },
       });
       if (r() < 0.35) {
         at += 60_000;

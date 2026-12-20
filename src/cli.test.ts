@@ -274,8 +274,7 @@ describe("exit codes are one table everywhere (DX-8)", () => {
       // @ts-expect-error a plain .mjs of the monorepo, outside this package
       const { parseChanges } = await import("../../../tools/docs-apply.mjs");
       const changes = parseChanges(readFileSync(list, "utf8"), list) as Change[];
-      for (const c of changes)
-        if (c.page === name) text = text.replace(c.find, c.replace);
+      for (const c of changes) if (c.page === name) text = text.replace(c.find, c.replace);
     }
     return text;
   };

@@ -56,7 +56,8 @@ export async function asyncQuery(
 ): Promise<unknown> {
   const a = e.args;
   const format = str(a, "--format") ?? "csv";
-  if (format !== "csv" && format !== "ndjson") throw usage("--format is csv or ndjson with --async");
+  if (format !== "csv" && format !== "ndjson")
+    throw usage("--format is csv or ndjson with --async");
   const num = (flag: string, d: number) => {
     const v = str(a, flag);
     if (v === undefined) return d;

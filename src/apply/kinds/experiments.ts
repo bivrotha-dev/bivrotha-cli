@@ -1,9 +1,9 @@
 import { type Adapter, byName, enc, type Item, pid, rowsOf, without } from "./_lib.ts";
 import {
   canonExperiment,
+  experimentMetricSchema,
   guardrailProperties,
   guardrailsError,
-  experimentMetricSchema,
   metricError,
 } from "./_metric.ts";
 
@@ -197,12 +197,14 @@ export const schema = {
       baselineMean: {
         type: ["number", "null"],
         exclusiveMinimum: 0,
-        description: "AJ-78: count and sum primary metric: the control's per-person mean, for the sample size.",
+        description:
+          "AJ-78: count and sum primary metric: the control's per-person mean, for the sample size.",
       },
       baselineSd: {
         type: ["number", "null"],
         exclusiveMinimum: 0,
-        description: "AJ-78: count and sum primary metric: the control's per-person standard deviation.",
+        description:
+          "AJ-78: count and sum primary metric: the control's per-person standard deviation.",
       },
       analysis: {
         enum: ["sequential", "fixed"],

@@ -18,7 +18,8 @@ export const resource: Resource = {
     get: "a link is named by its report or dashboard: use `reports get <id>` or `dashboards get <id>`",
     create: "make a link with `reports share <id>` or `dashboards share <id>`",
     update: "links are not edited: `reports share <id>` replaces the link",
-    delete: "revoke one with `reports unshare <id>` or `dashboards unshare <id>`, all with `revoke-all`",
+    delete:
+      "revoke one with `reports unshare <id>` or `dashboards unshare <id>`, all with `revoke-all`",
   },
   note:
     "list shows every public report and dashboard link (who made it, when, expiry, passcode; " +

@@ -1,7 +1,7 @@
 import { has, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
-import type { Env } from "./env.ts";
 import { client } from "../http.ts";
+import type { Env } from "./env.ts";
 
 const USAGE = `bivrotha schemas learned [--property id] [--event name]
 bivrotha schemas approve <event> [--version n] [--property id] [--keep-on-property] [--reject]
@@ -17,7 +17,9 @@ bivrotha schemas [list]                    the registry; a line on stderr says "
   standard vocabulary, EV-Q7) the plan allows and the org uses.`;
 
 const usageLine = (u: { used: number; limit: number | null }) =>
-  u.limit === null ? `Custom schemas ${u.used}, no limit` : `Custom schemas ${u.used} of ${u.limit}`;
+  u.limit === null
+    ? `Custom schemas ${u.used}, no limit`
+    : `Custom schemas ${u.used} of ${u.limit}`;
 
 async function listSchemas(e: Env) {
   const out = (await client(e.ctx(), e.fetch).mgmt("GET", "schemas", {
@@ -30,7 +32,11 @@ async function listSchemas(e: Env) {
 /** `schemas learned` and `schemas approve <event>`: learn mode drafts; `schemas list` adds the custom-schema line. Every other `schemas ...` is the schemas resource. */
 export const command: Command = {
   names: ["schemas"],
-  when: (a) => a.pos[1] === "learned" || a.pos[1] === "approve" || a.pos[1] === "list" || a.pos[1] === undefined,
+  when: (a) =>
+    a.pos[1] === "learned" ||
+    a.pos[1] === "approve" ||
+    a.pos[1] === "list" ||
+    a.pos[1] === undefined,
   help: { "schemas learned": USAGE, "schemas approve": USAGE },
   complete: { schemas: ["learned", "approve"] },
   run(e) {
@@ -38,11 +44,14 @@ export const command: Command = {
     const c = client(e.ctx(), e.fetch);
     if (a.pos[1] === "list" || a.pos[1] === undefined) return listSchemas(e);
     if (a.pos[1] === "learned")
-      return c.mgmt("GET", "learn", { query: { propertyId: e.ctx().property, event: str(a, "--event") } });
+      return c.mgmt("GET", "learn", {
+        query: { propertyId: e.ctx().property, event: str(a, "--event") },
+      });
     const eventName = a.pos[2];
     if (!eventName) throw usage(USAGE);
     const version = Number(str(a, "--version") ?? 1);
-    if (!Number.isInteger(version) || version < 1) throw usage("--version is the draft's major, 1 or more");
+    if (!Number.isInteger(version) || version < 1)
+      throw usage("--version is the draft's major, 1 or more");
     return c.mgmt("POST", "learn", {
       body: {
         eventName,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EXIT } from "../args.ts";
 import type { Client } from "../http.ts";
-import { REKEY_CHUNK, parseRekeyPairs, rekeyFile } from "./identity-rekey.ts";
+import { parseRekeyPairs, REKEY_CHUNK, rekeyFile } from "./identity-rekey.ts";
 
 describe("parseRekeyPairs (EV-81)", () => {
   it("reads CSV and NDJSON, and writes both ids as account subjects", () => {

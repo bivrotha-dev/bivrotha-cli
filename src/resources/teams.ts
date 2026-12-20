@@ -45,7 +45,7 @@ export const resource: Resource = {
     "remove-grant": drop("grants", "bivrotha teams remove-grant <teamId> <grantId>"),
   },
   note:
-    "create --data '{\"name\":\"growth\"}'; add-member <id> --user <userId>; " +
+    'create --data \'{"name":"growth"}\'; add-member <id> --user <userId>; ' +
     "add-grant <id> --role developer [--environment dev] [--property-id <id>]; members <id> and " +
     "grants <id> list them; remove-member <id> <userId>, remove-grant <id> <grantId>; " +
     "delete <id> [--reassign-to <team>] removes the team (409 team_in_use while a " +

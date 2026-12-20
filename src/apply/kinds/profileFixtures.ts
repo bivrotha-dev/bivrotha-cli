@@ -63,7 +63,12 @@ export const schema = {
       name: { type: "string", description: "Display name in the plan; defaults to the subject." },
       property: { $ref: "#/$defs/propertyRef", description: "The development property." },
       propertyId: { type: "string", format: "uuid" },
-      subject: { type: "string", minLength: 1, maxLength: 256, description: "The subject as a read names it, e.g. `account:test_buyer_1`." },
+      subject: {
+        type: "string",
+        minLength: 1,
+        maxLength: 256,
+        description: "The subject as a read names it, e.g. `account:test_buyer_1`.",
+      },
       profile: {
         type: "object",
         description:

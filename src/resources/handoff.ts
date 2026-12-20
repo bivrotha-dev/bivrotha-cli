@@ -14,6 +14,6 @@ export const resource: Resource = {
   orgBody: true,
   note:
     "update <propertyId> --data '{\"enabled\":true}' turns the Network-ID handoff on or off; " +
-    "add \"scope\":\"network\" to let tokens reach another org's member (default \"org\": your own " +
+    'add "scope":"network" to let tokens reach another org\'s member (default "org": your own ' +
     "properties only); delete <propertyId> turns it off",
 };

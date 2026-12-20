@@ -32,7 +32,12 @@ const normalise = (v: unknown): Templates => {
 };
 
 /** The body that makes the stored texts equal `want`: null removes a code the file no longer names. */
-function body(ctx: { org?: string | undefined }, locale: string, want: Templates, live?: Templates) {
+function body(
+  ctx: { org?: string | undefined },
+  locale: string,
+  want: Templates,
+  live?: Templates,
+) {
   const templates: Record<string, Text | null> = { ...want };
   for (const code of Object.keys(live ?? {})) if (!(code in templates)) templates[code] = null;
   return { orgId: ctx.org, locale, templates };
@@ -68,7 +73,8 @@ export const kind = {
         const x = t.override ? plain(t.override) : undefined;
         if (x !== undefined) templates[t.code] = x;
       }
-      if (Object.keys(templates).length) out.push({ name: locale, templates: normalise(templates) });
+      if (Object.keys(templates).length)
+        out.push({ name: locale, templates: normalise(templates) });
     }
     return out;
   },

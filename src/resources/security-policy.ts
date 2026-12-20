@@ -18,6 +18,6 @@ export const resource: Resource = {
     '\'{"maxKeyLifetimeDays":90,"maxTokenLifetimeDays":30,"allowedIps":["198.51.100.0/24"]}\' ' +
     "sets the fields sent (owners only; null clears a cap, [] clears the list; an allow list " +
     "that excludes your own address is refused). Keys then default to 365 days; " +
-    '--data \'{"expiresInDays":null}\' on keys create asks for a key that never expires, which ' +
+    "--data '{\"expiresInDays\":null}' on keys create asks for a key that never expires, which " +
     "an org with maxKeyLifetimeDays refuses",
 };

@@ -32,12 +32,14 @@ export function byName(
   const given = new Map<string, string>();
   for (const w of words) {
     const at = w.indexOf("=");
-    if (at <= 0) throw new CliError(`${w}: give path and query parameters as key=value`, EXIT.USAGE);
+    if (at <= 0)
+      throw new CliError(`${w}: give path and query parameters as key=value`, EXIT.USAGE);
     given.set(w.slice(0, at), w.slice(at + 1));
   }
   const path = template.replace(/\{(\w+)\}/g, (_, k: string) => {
     const v = given.get(k);
-    if (v === undefined) throw new CliError(`${name} needs ${k}=<value> (${method} ${template})`, EXIT.USAGE);
+    if (v === undefined)
+      throw new CliError(`${name} needs ${k}=<value> (${method} ${template})`, EXIT.USAGE);
     given.delete(k);
     return encodeURIComponent(v);
   });

@@ -13,11 +13,20 @@ export function functionBody(a: Args): Record<string, unknown> {
   const file = a.flags.get("-f");
   const hosts = a.all.get("--allowed-host") ?? [];
   if (file === undefined && !hosts.length) return {};
-  if (typeof file !== "string") throw usage("-f <function.js> --allowed-host <host> (-f needs the file of the function's source)");
-  if (!hosts.length) throw usage("--allowed-host <host> (repeat it, 1 to 5 hosts): the function may only reach the hosts you list");
+  if (typeof file !== "string")
+    throw usage(
+      "-f <function.js> --allowed-host <host> (-f needs the file of the function's source)",
+    );
+  if (!hosts.length)
+    throw usage(
+      "--allowed-host <host> (repeat it, 1 to 5 hosts): the function may only reach the hosts you list",
+    );
   if (hosts.length > MAX_HOSTS) throw usage(`--allowed-host: at most ${MAX_HOSTS} hosts`);
   for (const h of hosts)
-    if (!HOST.test(h)) throw usage(`--allowed-host ${h}: an exact hostname (no scheme, port, path, IP address or wildcard)`);
+    if (!HOST.test(h))
+      throw usage(
+        `--allowed-host ${h}: an exact hostname (no scheme, port, path, IP address or wildcard)`,
+      );
   let source: string;
   try {
     source = readFileSync(file, "utf8");

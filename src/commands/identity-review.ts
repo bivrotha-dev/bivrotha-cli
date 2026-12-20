@@ -23,7 +23,8 @@ export const command: Command = {
   when: (a) => ["conflicts", "frozen", "review"].includes(a.pos[1] ?? ""),
   complete: { identity: ["conflicts", "frozen", "review"] },
   help: { "identity conflicts": USE, "identity frozen": USE, "identity review": USE },
-  summary: "identity conflicts, identity frozen, identity review: refused merges and frozen profiles",
+  summary:
+    "identity conflicts, identity frozen, identity review: refused merges and frozen profiles",
   async run(e) {
     const a = e.args;
     const c = client(e.ctx(), e.fetch);
@@ -39,7 +40,10 @@ export const command: Command = {
     const subject = a.pos[2];
     const action = str(a, "--action");
     if (!subject || !action || !ACTIONS.includes(action))
-      throw new CliError(`identity review needs a subject and --action unfreeze|split|keep\n${USE}`, EXIT.USAGE);
+      throw new CliError(
+        `identity review needs a subject and --action unfreeze|split|keep\n${USE}`,
+        EXIT.USAGE,
+      );
     const num = (flag: string, min: number, max: number): number | undefined => {
       const v = str(a, flag);
       if (v === undefined) return undefined;
@@ -50,8 +54,10 @@ export const command: Command = {
     };
     const cap = num("--cap", 2, 1000);
     const mergeId = num("--merge", 0, Number.MAX_SAFE_INTEGER);
-    if (cap !== undefined && action !== "unfreeze") throw usage(`--cap goes with --action unfreeze\n${USE}`);
-    if (mergeId !== undefined && action !== "split") throw usage(`--merge goes with --action split\n${USE}`);
+    if (cap !== undefined && action !== "unfreeze")
+      throw usage(`--cap goes with --action unfreeze\n${USE}`);
+    if (mergeId !== undefined && action !== "split")
+      throw usage(`--merge goes with --action split\n${USE}`);
     const note = str(a, "--note");
     return c.mgmt("POST", "identity/review", {
       body: {

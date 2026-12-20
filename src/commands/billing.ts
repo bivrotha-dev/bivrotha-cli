@@ -25,7 +25,8 @@ export const command: Command = {
     // --dry-run is the global flag: the client adds ?dryRun=1 to the write.
     return api.mgmt("POST", "billing", { body: { plan } });
   },
-  summary: "billing entitlements | change --plan <id> [--dry-run]  what the plan includes, and a plan change preview",
+  summary:
+    "billing entitlements | change --plan <id> [--dry-run]  what the plan includes, and a plan change preview",
   help: { billing: USE },
   complete: { billing: ["entitlements", "change"] },
 };

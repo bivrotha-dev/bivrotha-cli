@@ -14,5 +14,5 @@ export const resource: Resource = {
   create: "PUT",
   update: "PUT-collection",
   why: { get: "list shows every kind, there are few of them" },
-  note: "update <name> --data '{\"mayMerge\":true,\"verifiedOnly\":true}' upserts; delete is 409 kind_in_use while its ids are stored",
+  note: 'update <name> --data \'{"mayMerge":true,"verifiedOnly":true}\' upserts; delete is 409 kind_in_use while its ids are stored',
 };

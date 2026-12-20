@@ -10,7 +10,8 @@ type Field = "labels" | "description";
 const ALL: readonly Field[] = ["labels", "description"];
 
 /** The fields of the kind that the labels route owns. */
-export const metaFieldsOf = (a: Adapter): readonly Field[] => (a.metaKind ? (a.metaFields ?? ALL) : []);
+export const metaFieldsOf = (a: Adapter): readonly Field[] =>
+  a.metaKind ? (a.metaFields ?? ALL) : [];
 
 /** The item without the fields the labels route owns, for the kind's own create and update. */
 export function withoutMeta(a: Adapter, d: Item): Item {
@@ -32,7 +33,12 @@ const pathOf = (a: Adapter, live: Item) =>
  * Puts the live labels and description on the live items the file states them for, so the plan
  * compares them (one GET per such item; items that state neither cost nothing).
  */
-export async function attachMeta(ctx: Ctx, a: Adapter, desired: Item[], live: Item[]): Promise<void> {
+export async function attachMeta(
+  ctx: Ctx,
+  a: Adapter,
+  desired: Item[],
+  live: Item[],
+): Promise<void> {
   if (!a.metaKind || !desired.length) return;
   const wanted = new Map<string, Field[]>();
   for (const d of desired) {
@@ -75,7 +81,10 @@ export async function writeMeta(ctx: Ctx, a: Adapter, d: Item, live?: Item): Pro
     const key = a.key(d);
     at = (await a.list(ctx, [d])).find((l) => a.key(l) === key);
   }
-  if (!at) throw new Error(`${a.metaKind}/${d.name}: not found after the write, so its ${fs.join(" and ")} cannot be set`);
+  if (!at)
+    throw new Error(
+      `${a.metaKind}/${d.name}: not found after the write, so its ${fs.join(" and ")} cannot be set`,
+    );
   const path = pathOf(a, at);
   const cur = (await ctx.call("GET", path)) as {
     labels?: Record<string, string>;

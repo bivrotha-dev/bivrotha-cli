@@ -63,11 +63,18 @@ export async function alerts(e: Env): Promise<unknown> {
     case "get":
       return c.mgmt("GET", `observability/alerts/${enc(need(a, 2, "bivrotha alerts get <id>"))}`);
     case "ack":
-      return c.mgmt("POST", `observability/alerts/${enc(need(a, 2, "bivrotha alerts ack <id>"))}/ack`, {
-        body: str(a, "--comment") ? { note: str(a, "--comment") } : {},
-      });
+      return c.mgmt(
+        "POST",
+        `observability/alerts/${enc(need(a, 2, "bivrotha alerts ack <id>"))}/ack`,
+        {
+          body: str(a, "--comment") ? { note: str(a, "--comment") } : {},
+        },
+      );
     case "unack":
-      return c.mgmt("POST", `observability/alerts/${enc(need(a, 2, "bivrotha alerts unack <id>"))}/unack`);
+      return c.mgmt(
+        "POST",
+        `observability/alerts/${enc(need(a, 2, "bivrotha alerts unack <id>"))}/unack`,
+      );
     case "snooze": {
       const id = need(a, 2, "bivrotha alerts snooze <id> (--minutes n | --until <time>)");
       const [m, u] = [str(a, "--minutes"), str(a, "--until")];

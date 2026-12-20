@@ -21,9 +21,21 @@ const run = async (argv: string[]) => {
 
 describe("-f and --allowed-host (IN-96)", () => {
   it("builds function: {source, allowedHosts}, repeated hosts lower-cased", () => {
-    const b = functionBody(parseArgs(["-f", file, "--allowed-host", "Api.Vendor.example", "--allowed-host", "b.example.com"]));
+    const b = functionBody(
+      parseArgs([
+        "-f",
+        file,
+        "--allowed-host",
+        "Api.Vendor.example",
+        "--allowed-host",
+        "b.example.com",
+      ]),
+    );
     expect(b).toEqual({
-      function: { source: "function request(e){ return null }\n", allowedHosts: ["api.vendor.example", "b.example.com"] },
+      function: {
+        source: "function request(e){ return null }\n",
+        allowedHosts: ["api.vendor.example", "b.example.com"],
+      },
     });
   });
   it("is empty without either flag", () => {
@@ -32,13 +44,33 @@ describe("-f and --allowed-host (IN-96)", () => {
   it("needs a host with -f, a file with a host, and exact hostnames", () => {
     expect(() => functionBody(parseArgs(["-f", file]))).toThrow(/allowed-host/);
     expect(() => functionBody(parseArgs(["--allowed-host", "a.example"]))).toThrow(/-f/);
-    for (const bad of ["https://a.example", "a.example:443", "*.example.com", "10.0.0.1", "a.example/x"])
-      expect(() => functionBody(parseArgs(["-f", file, "--allowed-host", bad]))).toThrow(/exact hostname/);
-    const six = ["a", "b", "c", "d", "e", "f"].flatMap((h) => ["--allowed-host", `${h}.example.com`]);
+    for (const bad of [
+      "https://a.example",
+      "a.example:443",
+      "*.example.com",
+      "10.0.0.1",
+      "a.example/x",
+    ])
+      expect(() => functionBody(parseArgs(["-f", file, "--allowed-host", bad]))).toThrow(
+        /exact hostname/,
+      );
+    const six = ["a", "b", "c", "d", "e", "f"].flatMap((h) => [
+      "--allowed-host",
+      `${h}.example.com`,
+    ]);
     expect(() => functionBody(parseArgs(["-f", file, ...six]))).toThrow(/at most 5/);
   });
   it("destinations create makes a custom.function destination", async () => {
-    const [call] = await run(["destinations", "create", "--name", "orders", "-f", file, "--allowed-host", "api.vendor.example"]);
+    const [call] = await run([
+      "destinations",
+      "create",
+      "--name",
+      "orders",
+      "-f",
+      file,
+      "--allowed-host",
+      "api.vendor.example",
+    ]);
     expect(call?.[0]).toBe("POST");
     expect(call?.[1]).toBe("destinations");
     expect((call?.[2] as { body: Record<string, unknown> }).body).toMatchObject({
@@ -50,8 +82,14 @@ describe("-f and --allowed-host (IN-96)", () => {
   });
   it("destinations preview posts the code and the sample event, nothing else", async () => {
     const [call] = await run([
-      "destinations", "preview", "-f", file, "--allowed-host", "api.vendor.example",
-      "--data", '{"event":{"name":"order_completed"}}',
+      "destinations",
+      "preview",
+      "-f",
+      file,
+      "--allowed-host",
+      "api.vendor.example",
+      "--data",
+      '{"event":{"name":"order_completed"}}',
     ]);
     expect(call?.[1]).toBe("destinations/functions/preview");
     expect((call?.[2] as { body: Record<string, unknown> }).body).toMatchObject({

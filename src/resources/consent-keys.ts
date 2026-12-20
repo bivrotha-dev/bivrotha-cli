@@ -16,6 +16,6 @@ export const resource: Resource = {
   deleteAs: (id, org) => ({ body: { orgId: org, propertyId: id, keys: [] } }),
   note:
     "list/get --property <id> show the public keys that verify the property's consent webhooks, " +
-    "receipts and signed writes; update --data '{\"propertyId\":\"...\",\"keys\":[{\"kid\":\"k1\",\"kty\":\"OKP\",\"crv\":\"Ed25519\",\"x\":\"<base64url>\"}]}' " +
+    'receipts and signed writes; update --data \'{"propertyId":"...","keys":[{"kid":"k1","kty":"OKP","crv":"Ed25519","x":"<base64url>"}]}\' ' +
     "replaces the set; delete <propertyId> removes them (the deployment key applies again)",
 };

@@ -17,10 +17,10 @@ export async function allRows(
   let cursor = "";
   for (let n = 0; n < 1000; n++) {
     const sep = path.includes("?") ? "&" : "?";
-    const j = (await ctx.call("GET", `${path}${cursor ? `${sep}cursor=${encodeURIComponent(cursor)}` : ""}`)) as
-      | Record<string, unknown>
-      | Record<string, unknown>[]
-      | null;
+    const j = (await ctx.call(
+      "GET",
+      `${path}${cursor ? `${sep}cursor=${encodeURIComponent(cursor)}` : ""}`,
+    )) as Record<string, unknown> | Record<string, unknown>[] | null;
     if (Array.isArray(j)) return [...out, ...j];
     const rows = (j?.[field] ?? j?.items ?? []) as Record<string, unknown>[];
     out.push(...rows);

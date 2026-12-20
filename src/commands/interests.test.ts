@@ -89,7 +89,10 @@ describe("interests", () => {
     const j = (status: string) => ({ jobId: "j1", id: "j1", status });
     const { f, calls } = fakeFetch({
       "POST /api/v1/interests/aliases/apply": [[202, j("queued")]],
-      "GET /api/v1/interests/aliases/apply/j1": [[200, j("running")], [200, j("succeeded")]],
+      "GET /api/v1/interests/aliases/apply/j1": [
+        [200, j("running")],
+        [200, j("succeeded")],
+      ],
     });
     const o = io();
     expect(await bv(["interests", "aliases", "apply", "--wait", "--json"], f, o)).toBe(EXIT.OK);

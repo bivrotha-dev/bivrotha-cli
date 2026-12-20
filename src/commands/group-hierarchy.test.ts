@@ -31,12 +31,16 @@ const env = {
   BIVROTHA_API_KEY: "bvk_x",
 };
 const bv = (argv: string[]) =>
-  run([...argv, "--json", "--token", "t"], { out: () => undefined, err: () => undefined }, {
-    env,
-    secrets: mem(),
-    tty: false,
-    fetch: f,
-  });
+  run(
+    [...argv, "--json", "--token", "t"],
+    { out: () => undefined, err: () => undefined },
+    {
+      env,
+      secrets: mem(),
+      tty: false,
+      fetch: f,
+    },
+  );
 const last = () => calls.at(-1) ?? { method: "", url: "http://x" };
 
 describe("group hierarchy (EV-93)", () => {
@@ -50,9 +54,7 @@ describe("group hierarchy (EV-93)", () => {
   });
 
   it("list --kind --parent filters both", async () => {
-    expect(await bv(["group", "list", "--kind", "store", "--parent", "business:12"])).toBe(
-      EXIT.OK,
-    );
+    expect(await bv(["group", "list", "--kind", "store", "--parent", "business:12"])).toBe(EXIT.OK);
     const q = new URL(last().url).searchParams;
     expect([q.get("kind"), q.get("parent")]).toEqual(["store", "business:12"]);
   });

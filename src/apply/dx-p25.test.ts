@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { toConfig } from "../commands/config.ts";
 import { type Api, applyChanges, fetchLive } from "./client.ts";
-import { adapter, adapters, APPLY_ORDER, type Ctx, type Item, KINDS } from "./kinds.ts";
+import { APPLY_ORDER, adapter, adapters, type Ctx, type Item, KINDS } from "./kinds.ts";
 import { configFromRaw, plan, summarize } from "./plan.ts";
 import { dueRotations, formatDue, rotateDue, secretName } from "./rotation.ts";
 
@@ -59,7 +59,13 @@ describe("DX-67 kinds are in the table, in dependency order", () => {
 describe("webhooks (stage 1)", () => {
   it("lists by url, creates enabled and then pauses, patches by id, never sends a secret", async () => {
     const live = [
-      { id: "w1", url: "https://a.example/h", events: ["z.*", "a.*"], description: null, enabled: true },
+      {
+        id: "w1",
+        url: "https://a.example/h",
+        events: ["z.*", "a.*"],
+        description: null,
+        enabled: true,
+      },
     ];
     const { ctx, calls } = fake({ "GET webhooks": live, "POST webhooks": { id: "w2" } });
     const l = await adapters.webhooks.list(ctx, []);
@@ -80,10 +86,18 @@ describe("webhooks (stage 1)", () => {
       "POST webhooks",
       "PATCH webhooks/w2",
     ]);
-    expect(calls[0]?.body).toEqual({ orgId: ORG, url: "https://b.example/h", events: ["config.*"] });
+    expect(calls[0]?.body).toEqual({
+      orgId: ORG,
+      url: "https://b.example/h",
+      events: ["config.*"],
+    });
     expect(calls[1]?.body).toEqual({ enabled: false });
     await adapters.webhooks.update(ctx, { ...d, events: ["b.*"] }, l[0] as Item);
-    expect(last(calls)).toMatchObject({ method: "PATCH", path: "webhooks/w1", body: { events: ["b.*"] } });
+    expect(last(calls)).toMatchObject({
+      method: "PATCH",
+      path: "webhooks/w1",
+      body: { events: ["b.*"] },
+    });
     await adapters.webhooks.remove?.(ctx, l[0] as Item);
     expect(last(calls)).toMatchObject({ method: "DELETE", path: "webhooks/w1" });
   });
@@ -92,18 +106,33 @@ describe("webhooks (stage 1)", () => {
 describe("monitors, reports and dashboards (stage 1)", () => {
   it("monitors send the property as propertyId only", async () => {
     const { ctx, calls } = fake();
-    await adapters.monitors.create(
-      ctx,
-      { name: "m", property: "web", propertyId: P, event: "buy", channels: [] } as Item,
-    );
-    expect(last(calls)?.body).toEqual({ name: "m", propertyId: P, event: "buy", channels: [], orgId: ORG });
+    await adapters.monitors.create(ctx, {
+      name: "m",
+      property: "web",
+      propertyId: P,
+      event: "buy",
+      channels: [],
+    } as Item);
+    expect(last(calls)?.body).toEqual({
+      name: "m",
+      propertyId: P,
+      event: "buy",
+      channels: [],
+      orgId: ORG,
+    });
   });
 
   it("reports create, patch and delete by id", async () => {
-    const { ctx, calls } = fake({ "GET analytics/reports": [{ id: "r1", name: "sales", description: "" }] });
+    const { ctx, calls } = fake({
+      "GET analytics/reports": [{ id: "r1", name: "sales", description: "" }],
+    });
     await adapters.reports.create(ctx, { name: "sales", definition: { a: 1 } });
     expect(last(calls)).toMatchObject({ method: "POST", path: "analytics/reports" });
-    await adapters.reports.update(ctx, { name: "sales", description: "d" }, { name: "sales", id: "r1" });
+    await adapters.reports.update(
+      ctx,
+      { name: "sales", description: "d" },
+      { name: "sales", id: "r1" },
+    );
     expect(last(calls)).toMatchObject({
       method: "PATCH",
       path: "analytics/reports/r1",
@@ -120,7 +149,9 @@ describe("monitors, reports and dashboards (stage 1)", () => {
     ];
     const { ctx, calls } = fake({
       "GET analytics/reports": reports,
-      "GET analytics/dashboards": [{ id: "d1", name: "board", description: "", reportIds: ["r2", "r1"] }],
+      "GET analytics/dashboards": [
+        { id: "d1", name: "board", description: "", reportIds: ["r2", "r1"] },
+      ],
     });
     const live = await adapters.dashboards.list(ctx, []);
     expect(live[0]?.reports).toEqual(["churn", "sales"]);
@@ -142,7 +173,12 @@ describe("roles and serviceAccounts (stage 1)", () => {
       "GET roles": {
         roles: [
           { name: "owner", builtIn: true, permissions: ["*"] },
-          { name: "custom:auditor", builtIn: false, description: "", permissions: ["data.read", "audit.read"] },
+          {
+            name: "custom:auditor",
+            builtIn: false,
+            description: "",
+            permissions: ["data.read", "audit.read"],
+          },
         ],
       },
     });
@@ -156,7 +192,11 @@ describe("roles and serviceAccounts (stage 1)", () => {
         { roles: live },
       ),
     ).toEqual([]);
-    await adapters.roles.update(ctx, { name: "auditor", permissions: ["data.read"] }, live[0] as Item);
+    await adapters.roles.update(
+      ctx,
+      { name: "auditor", permissions: ["data.read"] },
+      live[0] as Item,
+    );
     expect(last(calls)).toMatchObject({
       method: "POST",
       path: "roles",
@@ -192,8 +232,18 @@ describe("roles and serviceAccounts (stage 1)", () => {
   });
 
   it("an approval for a service account change also covers its users gate", () => {
-    const s = summarize([{ op: "create", kind: "serviceAccounts", name: "ci", desired: { name: "ci", role: "viewer" } }]);
-    expect(s.map((x) => `${x.kind}/${x.name}`)).toEqual(["serviceAccounts/ci", "users/service-account:ci"]);
+    const s = summarize([
+      {
+        op: "create",
+        kind: "serviceAccounts",
+        name: "ci",
+        desired: { name: "ci", role: "viewer" },
+      },
+    ]);
+    expect(s.map((x) => `${x.kind}/${x.name}`)).toEqual([
+      "serviceAccounts/ci",
+      "users/service-account:ci",
+    ]);
   });
 });
 
@@ -211,7 +261,10 @@ describe("hostnames, alertChannels, lookalike, mappings, aspectOverrides (stage 
     expect(live[0]?.name).toBe("data.example.com");
     // status is the provider's: not compared
     expect(
-      plan({ hostnames: [{ name: "data.example.com", propertyId: P, region: "us" }] }, { hostnames: live }),
+      plan(
+        { hostnames: [{ name: "data.example.com", propertyId: P, region: "us" }] },
+        { hostnames: live },
+      ),
     ).toEqual([]);
     const ch = plan(
       { hostnames: [{ name: "data.example.com", propertyId: P, region: "eu" }] },
@@ -219,12 +272,20 @@ describe("hostnames, alertChannels, lookalike, mappings, aspectOverrides (stage 
     );
     expect(ch[0]?.fields).toEqual({ region: ["us", "eu"] });
     calls.length = 0;
-    await adapters.hostnames.update(ctx, { name: "data.example.com", propertyId: P, region: "eu" }, live[0] as Item);
+    await adapters.hostnames.update(
+      ctx,
+      { name: "data.example.com", propertyId: P, region: "eu" },
+      live[0] as Item,
+    );
     expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual([
       "DELETE hostnames/data.example.com",
       "POST hostnames",
     ]);
-    expect(last(calls)?.body).toEqual({ hostname: "data.example.com", propertyId: P, region: "eu" });
+    expect(last(calls)?.body).toEqual({
+      hostname: "data.example.com",
+      propertyId: P,
+      region: "eu",
+    });
   });
 
   it("alertChannels are named by label or by a hash of the target, never the target", async () => {
@@ -241,10 +302,17 @@ describe("hostnames, alertChannels, lookalike, mappings, aspectOverrides (stage 
     expect(live[1]?.name).not.toContain("secret-token");
     // the target is write-only: never compared
     expect(
-      plan({ alertChannels: [{ name: "ops", kind: "email", target: "other@example.com" }] }, { alertChannels: live }),
+      plan(
+        { alertChannels: [{ name: "ops", kind: "email", target: "other@example.com" }] },
+        { alertChannels: live },
+      ),
     ).toEqual([]);
     calls.length = 0;
-    await adapters.alertChannels.create(ctx, { name: "pager", kind: "webhook", target: "https://x.example/t" });
+    await adapters.alertChannels.create(ctx, {
+      name: "pager",
+      kind: "webhook",
+      target: "https://x.example/t",
+    });
     expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual([
       "POST observability/channels",
       "PATCH labels/alert-channels/c3",
@@ -266,7 +334,11 @@ describe("hostnames, alertChannels, lookalike, mappings, aspectOverrides (stage 
     const live = await adapters.lookalike.list(ctx, [{ name: "default", blockWeights: { a: 5 } }]);
     // only the blocks the file names are compared
     expect(live[0]?.blockWeights).toEqual({ a: 1 });
-    await adapters.lookalike.update(ctx, { name: "default", k: 200, blockWeights: { a: 5 } }, live[0] as Item);
+    await adapters.lookalike.update(
+      ctx,
+      { name: "default", k: 200, blockWeights: { a: 5 } },
+      live[0] as Item,
+    );
     expect(last(calls)).toMatchObject({ method: "PUT", path: "lookalike/config" });
     expect(last(calls)?.body).toEqual({
       orgId: ORG,
@@ -304,8 +376,22 @@ describe("hostnames, alertChannels, lookalike, mappings, aspectOverrides (stage 
   it("mappings list once per event, keep the plain ones, and delete by event and path", async () => {
     const { ctx, calls } = fake({
       "GET mappings?event=product_viewed": [
-        { id: "m1", eventName: "product_viewed", sourcePath: "/category", taxonomyNodeId: "n1", weight: 1, match: null },
-        { id: "m2", eventName: "product_viewed", sourcePath: "/brand", taxonomyNodeId: "n2", weight: 1, match: { equals: "x" } },
+        {
+          id: "m1",
+          eventName: "product_viewed",
+          sourcePath: "/category",
+          taxonomyNodeId: "n1",
+          weight: 1,
+          match: null,
+        },
+        {
+          id: "m2",
+          eventName: "product_viewed",
+          sourcePath: "/brand",
+          taxonomyNodeId: "n2",
+          weight: 1,
+          match: { equals: "x" },
+        },
       ],
     });
     const d = [
@@ -339,7 +425,10 @@ describe("hostnames, alertChannels, lookalike, mappings, aspectOverrides (stage 
     const { ctx, calls } = fake({
       "GET aspects?overridden=true&limit=200": {
         items: [
-          { key: "demographics.age_band", override: { disabled: true, label: null, updatedAt: "x" } },
+          {
+            key: "demographics.age_band",
+            override: { disabled: true, label: null, updatedAt: "x" },
+          },
           { key: "x.y", override: null },
         ],
       },
@@ -357,30 +446,47 @@ describe("hostnames, alertChannels, lookalike, mappings, aspectOverrides (stage 
       body: { explicitConsent: true },
     });
     await adapters.aspectOverrides.remove?.(ctx, live[0] as Item);
-    expect(last(calls)).toMatchObject({ method: "DELETE", path: "aspects/demographics.age_band/override" });
+    expect(last(calls)).toMatchObject({
+      method: "DELETE",
+      path: "aspects/demographics.age_band/override",
+    });
   });
 });
 
 describe("journeySettings, networkControls, labels (stage 3)", () => {
   it("journeySettings read the cap as perSecs and keep a cap the file does not name", async () => {
     const { ctx, calls } = fake({
-      "GET journeys/settings": { frequencyCap: { max: 3, per_secs: 86400, perSecs: 86400 }, journeyEvents: true },
+      "GET journeys/settings": {
+        frequencyCap: { max: 3, per_secs: 86400, perSecs: 86400 },
+        journeyEvents: true,
+      },
     });
     const live = await adapters.journeySettings.list(ctx, []);
-    expect(live[0]).toMatchObject({ frequencyCap: { max: 3, perSecs: 86400 }, journeyEvents: true });
+    expect(live[0]).toMatchObject({
+      frequencyCap: { max: 3, perSecs: 86400 },
+      journeyEvents: true,
+    });
     expect(
       plan(
         { journeySettings: [{ name: "default", frequencyCap: { max: 3, per_secs: 86400 } }] },
         { journeySettings: live },
       ),
     ).toEqual([]);
-    await adapters.journeySettings.update(ctx, { name: "default", journeyEvents: false }, live[0] as Item);
+    await adapters.journeySettings.update(
+      ctx,
+      { name: "default", journeyEvents: false },
+      live[0] as Item,
+    );
     expect(last(calls)).toMatchObject({
       method: "PUT",
       path: "journeys/settings",
       body: { orgId: ORG, frequencyCap: { max: 3, perSecs: 86400 }, journeyEvents: false },
     });
-    await adapters.journeySettings.update(ctx, { name: "default", frequencyCap: null }, live[0] as Item);
+    await adapters.journeySettings.update(
+      ctx,
+      { name: "default", frequencyCap: null },
+      live[0] as Item,
+    );
     expect(last(calls)?.body).toMatchObject({ frequencyCap: null });
   });
 
@@ -395,12 +501,18 @@ describe("journeySettings, networkControls, labels (stage 3)", () => {
       org: ORG,
       http: async (url, init) => {
         const path = url.replace("http://x/api/v1/", "").replace(/[?&]org(Id)?=[^&]*/g, "");
-        calls.push({ method: init?.method ?? "GET", path, body: init?.body ? JSON.parse(init.body) : undefined });
+        calls.push({
+          method: init?.method ?? "GET",
+          path,
+          body: init?.body ? JSON.parse(init.body) : undefined,
+        });
         const a = answers[`${init?.method ?? "GET"} ${path}` as keyof typeof answers];
         return { ok: true, status: 200, json: async () => a ?? null };
       },
     };
-    const desired = { audiences: [{ name: "vips", definition: {}, labels: { team: "sales" }, description: "d" }] };
+    const desired = {
+      audiences: [{ name: "vips", definition: {}, labels: { team: "sales" }, description: "d" }],
+    };
     const live = await fetchLive(api, ["audiences"], desired as never);
     // the live labels are read so the plan can compare them
     expect(live.audiences?.[0]).toMatchObject({ labels: { team: "growth" }, description: null });
@@ -422,9 +534,20 @@ describe("journeySettings, networkControls, labels (stage 3)", () => {
   });
 
   it("a file may state labels on every kind with an API-11 resource", () => {
-    for (const k of ["audiences", "flags", "destinations", "webhooks", "monitors", "reports", "hostnames", "alertChannels"] as const)
+    for (const k of [
+      "audiences",
+      "flags",
+      "destinations",
+      "webhooks",
+      "monitors",
+      "reports",
+      "hostnames",
+      "alertChannels",
+    ] as const)
       expect(adapter(k).metaKind, k).toBeTruthy();
-    expect(configFromRaw({ audiences: [{ name: "a", labels: { x: "y" } }] }).audiences?.[0]?.labels).toEqual({ x: "y" });
+    expect(
+      configFromRaw({ audiences: [{ name: "a", labels: { x: "y" } }] }).audiences?.[0]?.labels,
+    ).toEqual({ x: "y" });
   });
 });
 
@@ -432,8 +555,20 @@ describe("keys (stage 3): metadata, rotation policy and never a secret", () => {
   const now = Date.parse("2026-12-19T00:00:00Z");
   const day = 86_400_000;
   const live = [
-    { id: "k-old", name: "ci", propertyId: P, scopes: ["ingest"], allowedIps: [], createdAt: new Date(now - 2 * day).toISOString() },
-    { id: "k-gone", name: "ci", revokedAt: "x", createdAt: new Date(now - 200 * day).toISOString() },
+    {
+      id: "k-old",
+      name: "ci",
+      propertyId: P,
+      scopes: ["ingest"],
+      allowedIps: [],
+      createdAt: new Date(now - 2 * day).toISOString(),
+    },
+    {
+      id: "k-gone",
+      name: "ci",
+      revokedAt: "x",
+      createdAt: new Date(now - 200 * day).toISOString(),
+    },
     { id: "k-none", name: null, createdAt: "x" },
   ];
 
@@ -451,7 +586,14 @@ describe("keys (stage 3): metadata, rotation policy and never a secret", () => {
     const [l] = await adapters.keys.list(ctx, []);
     await adapters.keys.update(
       ctx,
-      { name: "ci", description: "CI", labels: { team: "ops" }, rotateEveryDays: 30, rotateOverlapHours: 1, propertyId: P },
+      {
+        name: "ci",
+        description: "CI",
+        labels: { team: "ops" },
+        rotateEveryDays: 30,
+        rotateOverlapHours: 1,
+        propertyId: P,
+      },
       l as Item,
     );
     expect(last(calls)).toMatchObject({
@@ -461,7 +603,11 @@ describe("keys (stage 3): metadata, rotation policy and never a secret", () => {
     });
     expect(last(calls)?.body).not.toHaveProperty("rotateEveryDays");
     await expect(
-      adapters.keys.update(ctx, { name: "ci", propertyId: "33333333-3333-3333-3333-333333333333" }, l as Item),
+      adapters.keys.update(
+        ctx,
+        { name: "ci", propertyId: "33333333-3333-3333-3333-333333333333" },
+        l as Item,
+      ),
     ).rejects.toThrow(/cannot move to another property/);
     // the policy is not a diff
     expect(plan({ keys: [{ name: "ci", rotateEveryDays: 1 }] }, { keys: [l as Item] })).toEqual([]);
@@ -472,7 +618,9 @@ describe("keys (stage 3): metadata, rotation policy and never a secret", () => {
     const due = dueRotations(desired, [live[0] as Item], now);
     expect(due).toEqual([{ name: "ci", id: "k-old", ageDays: 2, everyDays: 1, overlapHours: 24 }]);
     expect(formatDue(due)).toBe("! keys/ci rotation due (age 2d > 1d)");
-    expect(dueRotations([{ name: "ci", rotateEveryDays: 3 } as Item], [live[0] as Item], now)).toEqual([]);
+    expect(
+      dueRotations([{ name: "ci", rotateEveryDays: 3 } as Item], [live[0] as Item], now),
+    ).toEqual([]);
     expect(dueRotations([{ name: "ci" } as Item], [live[0] as Item], now)).toEqual([]);
   });
 
@@ -482,7 +630,11 @@ describe("keys (stage 3): metadata, rotation policy and never a secret", () => {
       http: async (url, init) => {
         expect(init?.method).toBe("POST");
         expect(url).toContain("/api/v1/keys/k-old/rotate?overlapHours=6");
-        return { ok: true, status: 201, json: async () => ({ id: "k-new", secret: "bvk_secret_value" }) };
+        return {
+          ok: true,
+          status: 201,
+          json: async () => ({ id: "k-new", secret: "bvk_secret_value" }),
+        };
       },
     };
     const dir = mkdtempSync(join(tmpdir(), "dx67-"));
@@ -503,17 +655,46 @@ describe("keys (stage 3): metadata, rotation policy and never a secret", () => {
 describe("export of the new kinds", () => {
   it("keeps only what the schema lists, turns an alert target into a reference, keeps propertyId", () => {
     const { config, secrets } = toConfig({
-      webhooks: [{ name: "https://a.example/h", id: "w1", url: "https://a.example/h", events: ["*"], lastStatus: 200, failures: 0 }],
-      alertChannels: [{ name: "ops", id: "c1", kind: "webhook", target: "https://hooks.example/token" }],
-      keys: [{ name: "ci", id: "k", propertyId: P, scopes: ["ingest"], prefix: "bvk_abc", createdAt: "x" }],
-      journeySettings: [{ name: "default", frequencyCap: { max: 3, perSecs: 60 }, journeyEvents: true }],
+      webhooks: [
+        {
+          name: "https://a.example/h",
+          id: "w1",
+          url: "https://a.example/h",
+          events: ["*"],
+          lastStatus: 200,
+          failures: 0,
+        },
+      ],
+      alertChannels: [
+        { name: "ops", id: "c1", kind: "webhook", target: "https://hooks.example/token" },
+      ],
+      keys: [
+        {
+          name: "ci",
+          id: "k",
+          propertyId: P,
+          scopes: ["ingest"],
+          prefix: "bvk_abc",
+          createdAt: "x",
+        },
+      ],
+      journeySettings: [
+        { name: "default", frequencyCap: { max: 3, perSecs: 60 }, journeyEvents: true },
+      ],
     });
-    expect(config.webhooks).toEqual([{ name: "https://a.example/h", url: "https://a.example/h", events: ["*"] }]);
-    expect(config.alertChannels).toEqual([{ name: "ops", kind: "webhook", target: "${env:ALERTCHANNELS_OPS_TARGET}" }]);
+    expect(config.webhooks).toEqual([
+      { name: "https://a.example/h", url: "https://a.example/h", events: ["*"] },
+    ]);
+    expect(config.alertChannels).toEqual([
+      { name: "ops", kind: "webhook", target: "${env:ALERTCHANNELS_OPS_TARGET}" },
+    ]);
     expect(secrets).toEqual(["ALERTCHANNELS_OPS_TARGET"]);
     expect(JSON.stringify(config)).not.toContain("token");
     expect(config.keys).toEqual([{ name: "ci", propertyId: P, scopes: ["ingest"] }]);
     // a singleton is one map
-    expect(config.journeySettings).toEqual({ frequencyCap: { max: 3, perSecs: 60 }, journeyEvents: true });
+    expect(config.journeySettings).toEqual({
+      frequencyCap: { max: 3, perSecs: 60 },
+      journeyEvents: true,
+    });
   });
 });

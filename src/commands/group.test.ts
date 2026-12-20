@@ -50,9 +50,9 @@ describe("group subject, token and policy (MK-7, MK-8)", () => {
     expect(calls.at(-1)?.method).toBe("GET");
     expect(calls.at(-1)?.url).toContain("/v1/groups/store-a/subjects/b1");
     expect(calls.at(-1)?.url).toContain("purpose=analytics");
-    expect(await bv(["group", "subject", "store-a", "b1", "set", "--data", '{"tier":"gold"}'])).toBe(
-      EXIT.OK,
-    );
+    expect(
+      await bv(["group", "subject", "store-a", "b1", "set", "--data", '{"tier":"gold"}']),
+    ).toBe(EXIT.OK);
     expect(calls.at(-1)).toMatchObject({ method: "PUT", body: { traits: { tier: "gold" } } });
     expect(await bv(["group", "subject", "store-a", "b1", "clear"])).toBe(EXIT.OK);
     expect(calls.at(-1)?.method).toBe("DELETE");
@@ -62,16 +62,28 @@ describe("group subject, token and policy (MK-7, MK-8)", () => {
   it("mints a token for one group with its scopes and ttl", async () => {
     calls.length = 0;
     expect(
-      await bv(["group", "token", "store-a", "--scopes", "group:relationship,group:analytics", "--ttl", "900"]),
+      await bv([
+        "group",
+        "token",
+        "store-a",
+        "--scopes",
+        "group:relationship,group:analytics",
+        "--ttl",
+        "900",
+      ]),
     ).toBe(EXIT.OK);
     expect(calls.at(-1)).toMatchObject({
       method: "POST",
-      body: { group: "store-a", scopes: ["group:relationship", "group:analytics"], ttlSeconds: 900 },
+      body: {
+        group: "store-a",
+        scopes: ["group:relationship", "group:analytics"],
+        ttlSeconds: 900,
+      },
     });
     expect(await bv(["group", "token", "store-a"])).not.toBe(EXIT.OK);
-    expect(await bv(["group", "token", "store-a", "--scopes", "group:read", "--ttl", "5"])).not.toBe(
-      EXIT.OK,
-    );
+    expect(
+      await bv(["group", "token", "store-a", "--scopes", "group:read", "--ttl", "5"]),
+    ).not.toBe(EXIT.OK);
   });
 
   it("gets and sets the org policy through the group-token-policy resource", async () => {

@@ -249,7 +249,16 @@ const SIGNAL_REMOVES = ["advertising", "clean_room", "research"];
 /** A list of purposes in the form the API answers: short names, no repeats, sorted; the built-in three when absent. */
 const signalList = (v: unknown): string[] =>
   Array.isArray(v)
-    ? [...new Set(v.map((p) => String(p).trim().toLowerCase().replace(/^purpose_/, "")))].sort()
+    ? [
+        ...new Set(
+          v.map((p) =>
+            String(p)
+              .trim()
+              .toLowerCase()
+              .replace(/^purpose_/, ""),
+          ),
+        ),
+      ].sort()
     : SIGNAL_REMOVES;
 
 /** Consent region policy with the API's defaults filled in and a stable order, so YAML and live compare equal. */
@@ -360,7 +369,12 @@ export const flagBody = (d: Item) => ({
 });
 export const flagWrite = async (ctx: Ctx, d: Item) => {
   const h = ctx.confirmEnv ? { "x-confirm-environment": ctx.confirmEnv } : undefined;
-  await ctx.call("PUT", `flags/${enc(String(d.name))}?propertyId=${enc(pid(ctx, d))}`, flagBody(d), h);
+  await ctx.call(
+    "PUT",
+    `flags/${enc(String(d.name))}?propertyId=${enc(pid(ctx, d))}`,
+    flagBody(d),
+    h,
+  );
 };
 
 export const connectorKey = (i: Record<string, unknown>) =>

@@ -100,7 +100,8 @@ export const schema = {
         minimum: 0,
         maximum: 720,
         default: 24,
-        description: "How long the old key stays valid after `--rotate-due` (0 revokes it at once).",
+        description:
+          "How long the old key stays valid after `--rotate-due` (0 revokes it at once).",
       },
     },
   },

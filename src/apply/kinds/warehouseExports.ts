@@ -76,7 +76,15 @@ export const schema = {
         description: "Name or id of a warehouseConnections item.",
       },
       dataset: {
-        enum: ["events", "profiles", "audience_membership", "consent_receipts", "event_changes", "identity_changes", "prediction_scores"],
+        enum: [
+          "events",
+          "profiles",
+          "audience_membership",
+          "consent_receipts",
+          "event_changes",
+          "identity_changes",
+          "prediction_scores",
+        ],
       },
       format: {
         enum: ["ndjson.gz", "csv", "parquet"],

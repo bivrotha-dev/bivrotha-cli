@@ -52,7 +52,9 @@ describe("dev fixture (PF-123)", () => {
   });
 
   it("needs exactly one of --file and --preset", async () => {
-    await expect(devFixture(env(["dev", "fixture", "put", "u1"]).e)).rejects.toMatchObject({ code: 2 });
+    await expect(devFixture(env(["dev", "fixture", "put", "u1"]).e)).rejects.toMatchObject({
+      code: 2,
+    });
     await expect(
       devFixture(env(["dev", "fixture", "put", "u1", "--preset", "cold", "--file", "x"]).e),
     ).rejects.toMatchObject({ code: 2 });
@@ -61,14 +63,22 @@ describe("dev fixture (PF-123)", () => {
   it("lists, and removes one or all", async () => {
     const l = env(["dev", "fixture", "list", "--limit", "5"]);
     await devFixture(l.e);
-    expect(l.calls[0]).toMatchObject({ method: "GET", url: "http://e/v1/profiles/fixtures?limit=5" });
+    expect(l.calls[0]).toMatchObject({
+      method: "GET",
+      url: "http://e/v1/profiles/fixtures?limit=5",
+    });
     const one = env(["dev", "fixture", "rm", "account:u1"]);
     await devFixture(one.e);
-    expect(one.calls[0]).toMatchObject({ method: "DELETE", url: "http://e/v1/profiles/fixtures?subject=account%3Au1" });
+    expect(one.calls[0]).toMatchObject({
+      method: "DELETE",
+      url: "http://e/v1/profiles/fixtures?subject=account%3Au1",
+    });
     const all = env(["dev", "fixture", "rm", "--all"]);
     await devFixture(all.e);
     expect(all.calls[0]?.url).toBe("http://e/v1/profiles/fixtures?all=1");
     await expect(devFixture(env(["dev", "fixture", "rm"]).e)).rejects.toMatchObject({ code: 2 });
-    await expect(devFixture(env(["dev", "fixture", "rm", "u1", "--all"]).e)).rejects.toMatchObject({ code: 2 });
+    await expect(devFixture(env(["dev", "fixture", "rm", "u1", "--all"]).e)).rejects.toMatchObject({
+      code: 2,
+    });
   });
 });

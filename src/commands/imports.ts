@@ -47,7 +47,11 @@ export function records(text: string): string[] {
 }
 
 /** The chunks of a file: for a CSV the first one starts with the header; `skip` data rows are left out. */
-export function chunks(text: string, format: string, skip: number): { offset: number; rows: number; body: string }[] {
+export function chunks(
+  text: string,
+  format: string,
+  skip: number,
+): { offset: number; rows: number; body: string }[] {
   const recs = records(text);
   const header = format === "csv" ? recs.shift() : undefined;
   if (format === "csv" && header === undefined) return [];
@@ -65,7 +69,8 @@ export function chunks(text: string, format: string, skip: number): { offset: nu
     i += take.length;
   }
   // a CSV with a header and no rows still needs the header to reach the run
-  if (!out.length && header !== undefined && skip === 0) out.push({ offset: 0, rows: 0, body: `${header}\n` });
+  if (!out.length && header !== undefined && skip === 0)
+    out.push({ offset: 0, rows: 0, body: `${header}\n` });
   return out;
 }
 
@@ -110,10 +115,24 @@ export async function upload(
     propertyId: string;
   };
   if (run.status !== "running")
-    throw new CliError(`import ${id} is ${run.status}: only a running upload run takes rows`, EXIT.INVALID);
+    throw new CliError(
+      `import ${id} is ${run.status}: only a running upload run takes rows`,
+      EXIT.INVALID,
+    );
   if (run.propertyId !== ctx.property)
-    throw new CliError(`import ${id} writes to property ${run.propertyId}, but the credential is for ${ctx.property}`, EXIT.INVALID);
-  const totals: Totals = { read: 0, accepted: 0, duplicate: 0, quarantined: 0, rejected: 0, anonymous: 0, skipped: 0 };
+    throw new CliError(
+      `import ${id} writes to property ${run.propertyId}, but the credential is for ${ctx.property}`,
+      EXIT.INVALID,
+    );
+  const totals: Totals = {
+    read: 0,
+    accepted: 0,
+    duplicate: 0,
+    quarantined: 0,
+    rejected: 0,
+    anonymous: 0,
+    skipped: 0,
+  };
   const base = `${ctx.edgeUrl}/v1/imports/${encodeURIComponent(id)}`;
   const headers = {
     "x-bivrotha-property": ctx.property,
@@ -121,9 +140,17 @@ export async function upload(
     "user-agent": "bivrotha-cli",
     ...pin(ctx),
   };
-  const send = async (url: string, body: string | undefined, type: string): Promise<Record<string, unknown>> => {
+  const send = async (
+    url: string,
+    body: string | undefined,
+    type: string,
+  ): Promise<Record<string, unknown>> => {
     for (let n = 0; ; n++) {
-      const r = await e.fetch(url, { method: "POST", headers: { ...headers, "content-type": type }, ...(body === undefined ? {} : { body }) });
+      const r = await e.fetch(url, {
+        method: "POST",
+        headers: { ...headers, "content-type": type },
+        ...(body === undefined ? {} : { body }),
+      });
       const text = await r.text();
       if (r.ok) return JSON.parse(text) as Record<string, unknown>;
       if ((r.status === 429 || r.status === 503) && n < MAX_RETRIES) {
@@ -147,10 +174,17 @@ export async function upload(
   return { importId: id, sent, totals };
 }
 
-async function waitFor(e: Env, id: string, wait: (ms: number) => Promise<void> = sleep): Promise<unknown> {
+async function waitFor(
+  e: Env,
+  id: string,
+  wait: (ms: number) => Promise<void> = sleep,
+): Promise<unknown> {
   const c = client(e.ctx(), e.fetch);
   for (;;) {
-    const r = (await c.mgmt("GET", `imports/${encodeURIComponent(id)}`)) as { status: string; error?: string | null };
+    const r = (await c.mgmt("GET", `imports/${encodeURIComponent(id)}`)) as {
+      status: string;
+      error?: string | null;
+    };
     if (r.status === "completed") return r;
     if (r.status === "failed" || r.status === "cancelled")
       throw new CliError(`import ${id} ${r.status}${r.error ? `: ${r.error}` : ""}`);
@@ -165,12 +199,17 @@ export function createBody(e: Env): Record<string, unknown> {
   const source = str(a, "--url") ?? str(a, "--source");
   const file = str(a, "--file");
   if (!source === !file) throw usage(IMPORTS_HELP);
-  const format = str(a, "--format") ?? (/\.csv(\.gz)?$/i.test(source ?? file ?? "") ? "csv" : "ndjson");
+  const format =
+    str(a, "--format") ?? (/\.csv(\.gz)?$/i.test(source ?? file ?? "") ? "csv" : "ndjson");
   if (format !== "csv" && format !== "ndjson") throw usage("--format csv|ndjson");
   const map = str(a, "--map");
   const mapping = map ? (JSON.parse(readFileSync(map, "utf8")) as unknown) : undefined;
   if (format === "csv" && !mapping) throw usage("a csv needs --map mapping.json\n" + IMPORTS_HELP);
-  if (!ctx.property) throw new CliError("--property (or BIVROTHA_PROPERTY_ID) names the property to import into", EXIT.USAGE);
+  if (!ctx.property)
+    throw new CliError(
+      "--property (or BIVROTHA_PROPERTY_ID) names the property to import into",
+      EXIT.USAGE,
+    );
   const label = str(a, "--name");
   const effects = str(a, "--effects");
   return {
@@ -191,14 +230,19 @@ export async function imports(e: Env): Promise<unknown> {
   const c = client({ ...e.ctx(), dryRun: false }, e.fetch);
   const idOf = (what: string) => encodeURIComponent(need(a, 2, `bivrotha imports ${what} <id>`));
   if (sub === "create") {
-    const created = (await c.mgmt("POST", "imports", { body: createBody(e) })) as { id: string; mode: string };
+    const created = (await c.mgmt("POST", "imports", { body: createBody(e) })) as {
+      id: string;
+      mode: string;
+    };
     if (created.mode === "upload") {
       const file = str(a, "--file") as string;
       try {
         const up = await upload(e, created.id, file);
         return has(a, "--wait") ? { ...up, run: await waitFor(e, created.id) } : up;
       } catch (err) {
-        e.io.err(`the run ${created.id} stays open: continue with 'bivrotha imports upload ${created.id} --file ${file}'\n`);
+        e.io.err(
+          `the run ${created.id} stays open: continue with 'bivrotha imports upload ${created.id} --file ${file}'\n`,
+        );
         throw err;
       }
     }
@@ -212,18 +256,34 @@ export async function imports(e: Env): Promise<unknown> {
   if (sub === "get" || sub === "show") return c.mgmt("GET", `imports/${idOf("get")}`);
   if (sub === "list" || sub === "ls")
     return c.mgmt("GET", "imports", {
-      query: { status: str(a, "--status"), propertyId: str(a, "--property"), limit: str(a, "--limit"), cursor: str(a, "--cursor") },
+      query: {
+        status: str(a, "--status"),
+        propertyId: str(a, "--property"),
+        limit: str(a, "--limit"),
+        cursor: str(a, "--cursor"),
+      },
     });
   if (sub === "cancel") return c.mgmt("POST", `imports/${idOf("cancel")}/cancel`);
   if (sub === "resume") return c.mgmt("POST", `imports/${idOf("resume")}/resume`);
   if (sub === "rejected") {
     const ctx = e.ctx();
     const id = idOf("rejected");
-    const r = await e.fetch(`${ctx.apiUrl}/api/v1/imports/${id}/rejected${ctx.org ? `?orgId=${encodeURIComponent(ctx.org)}` : ""}`, {
-      headers: { authorization: `Bearer ${ctx.token ?? ""}`, "user-agent": "bivrotha-cli", ...pin(ctx) },
-    });
+    const r = await e.fetch(
+      `${ctx.apiUrl}/api/v1/imports/${id}/rejected${ctx.org ? `?orgId=${encodeURIComponent(ctx.org)}` : ""}`,
+      {
+        headers: {
+          authorization: `Bearer ${ctx.token ?? ""}`,
+          "user-agent": "bivrotha-cli",
+          ...pin(ctx),
+        },
+      },
+    );
     const text = await r.text();
-    if (!r.ok) throw new CliError(`GET imports/${id}/rejected: ${errorText(r.status, text)}`, exitFor(r.status));
+    if (!r.ok)
+      throw new CliError(
+        `GET imports/${id}/rejected: ${errorText(r.status, text)}`,
+        exitFor(r.status),
+      );
     const out = str(a, "--out");
     if (out) {
       writeFileSync(out, text);
@@ -238,7 +298,8 @@ export async function imports(e: Env): Promise<unknown> {
 export const command: Command = {
   names: ["imports"],
   run: imports,
-  summary: "imports create|upload|get|list|cancel|resume|rejected: import a CSV or NDJSON file of history",
+  summary:
+    "imports create|upload|get|list|cancel|resume|rejected: import a CSV or NDJSON file of history",
   help: { imports: IMPORTS_HELP },
   complete: { imports: ["create", "upload", "get", "list", "cancel", "resume", "rejected"] },
 };
