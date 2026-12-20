@@ -975,6 +975,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `alerts` | next release |
 | `analytics` | 0.4.0 |
 | `analytics-jobs` | next release |
+| `annotations` | next release |
 | `api` | 0.3.0 |
 | `apply` | 0.2.0 |
 | `approval` | 0.4.0 |
