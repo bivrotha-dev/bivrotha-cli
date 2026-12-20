@@ -212,12 +212,16 @@ export function revenueQuery(a: Args, property?: string): Record<string, string>
   const from = str(a, "--from");
   const to = str(a, "--to");
   if (!from || !to)
-    throw usage("bivrotha events revenue --from <iso> --to <iso> [--subject s] [--property id]");
+    throw usage(
+      "bivrotha events revenue --from <iso> --to <iso> [--subject s] [--property id] " +
+        "[--by coupon|offer_id|channel|payment_method|owner|group]",
+    );
   const pairs: [string, string | undefined][] = [
     ["from", from],
     ["to", to],
     ["subject", str(a, "--subject")],
     ["propertyId", str(a, "--property") ?? property],
+    ["by", str(a, "--by")], // EV-50: owner, group, channel, payment_method, coupon or offer_id
   ];
   return Object.fromEntries(pairs.filter((p): p is [string, string] => !!p[1]));
 }
