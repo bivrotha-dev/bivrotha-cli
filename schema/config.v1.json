@@ -2694,7 +2694,7 @@
     },
     "recommendationSlots": {
       "type": "array",
-      "description": "Recommendation slots (REC-4): PUT /catalogs/slots upserts by name. A flagKey binds an experiment: its variants pick the strategy (variantStrategies).",
+      "description": "Recommendation slots (REC-4): PUT /catalogs/slots upserts by name. A flagKey binds an experiment: `variants` holds the configuration of each of its variants (strategy, filters, rules, limit, ...; strategy none shows nothing). variantStrategies is the deprecated form that only sets the strategy.",
       "items": {
         "type": "object",
         "required": [
@@ -2799,6 +2799,8 @@
           },
           "variantStrategies": {
             "type": "object",
+            "deprecated": true,
+            "description": "Deprecated: send `variants`. Flag variant key -> strategy; read as variants.<key>.strategy. Sending both for one key with different strategies is a 400.",
             "additionalProperties": {
               "type": "string",
               "enum": [
@@ -2894,6 +2896,52 @@
             "minLength": 1,
             "maxLength": 120,
             "description": "The goal the report's lift is computed on: click (default), purchase or the event of one of the goals."
+          },
+          "variants": {
+            "type": "object",
+            "description": "Per flag variant (RC-85): what that arm changes in the slot. A variant sets only the fields it changes; filters and rules replace key by key (an empty list switches the slot's own list off). strategy none is a holdout: the subject gets no items and the answer says so.",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "strategy": {
+                  "type": "string",
+                  "enum": [
+                    "for_you",
+                    "similar",
+                    "bought_together",
+                    "viewed_together",
+                    "trending",
+                    "new_for_you",
+                    "recently_viewed",
+                    "popular_in_segment",
+                    "back_in_stock",
+                    "price_dropped",
+                    "popular",
+                    "newest",
+                    "lookalike",
+                    "none"
+                  ]
+                },
+                "filters": {
+                  "type": "object"
+                },
+                "rules": {
+                  "type": "object"
+                },
+                "preferences": {
+                  "type": "object"
+                },
+                "weights": {
+                  "type": "object"
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                }
+              }
+            }
           }
         }
       }

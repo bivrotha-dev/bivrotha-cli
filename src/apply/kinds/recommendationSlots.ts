@@ -23,6 +23,7 @@ export const kind = {
     "attribution",
     "goals",
     "primaryGoal",
+    "variants",
   ],
   // The API fills these defaults; without them a partial attribution or a goal with no match shows drift.
   view: (d) => ({
@@ -73,12 +74,14 @@ const FALLBACK_STRATEGIES = [
   "back_in_stock",
   "price_dropped",
 ];
+/** What a variant may name as its strategy: a strategy, or `none` (show nothing: a holdout). */
+const VARIANT_STRATEGIES = [...STRATEGIES, "none"];
 
 /** JSON Schema of the `recommendationSlots` key of the config file (schema/config.v1.json is generated from these). */
 export const schema = {
   type: "array",
   description:
-    "Recommendation slots (REC-4): PUT /catalogs/slots upserts by name. A flagKey binds an experiment: its variants pick the strategy (variantStrategies).",
+    "Recommendation slots (REC-4): PUT /catalogs/slots upserts by name. A flagKey binds an experiment: `variants` holds the configuration of each of its variants (strategy, filters, rules, limit, ...; strategy none shows nothing). variantStrategies is the deprecated form that only sets the strategy.",
   items: {
     type: "object",
     required: ["name", "catalog"],
@@ -150,6 +153,9 @@ export const schema = {
       },
       variantStrategies: {
         type: "object",
+        deprecated: true,
+        description:
+          "Deprecated: send `variants`. Flag variant key -> strategy; read as variants.<key>.strategy. Sending both for one key with different strategies is a 400.",
         additionalProperties: {
           type: "string",
           enum: STRATEGIES,
@@ -205,6 +211,23 @@ export const schema = {
         maxLength: 120,
         description:
           "The goal the report's lift is computed on: click (default), purchase or the event of one of the goals.",
+      },
+      variants: {
+        type: "object",
+        description:
+          "Per flag variant (RC-85): what that arm changes in the slot. A variant sets only the fields it changes; filters and rules replace key by key (an empty list switches the slot's own list off). strategy none is a holdout: the subject gets no items and the answer says so.",
+        additionalProperties: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            strategy: { type: "string", enum: VARIANT_STRATEGIES },
+            filters: { type: "object" },
+            rules: { type: "object" },
+            preferences: { type: "object" },
+            weights: { type: "object" },
+            limit: { type: "integer", minimum: 1, maximum: 100 },
+          },
+        },
       },
     },
   },

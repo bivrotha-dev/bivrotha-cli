@@ -14,9 +14,12 @@ export const EXIT = {
 
 export class CliError extends Error {
   readonly code: number;
-  constructor(message: string, code: number = EXIT.ERROR) {
+  /** Seconds the server asked the caller to wait (a 429's retryAfter), when it said. */
+  readonly retryAfter?: number;
+  constructor(message: string, code: number = EXIT.ERROR, retryAfter?: number) {
     super(message);
     this.code = code;
+    if (retryAfter !== undefined) this.retryAfter = retryAfter;
   }
 }
 export const usage = (m: string) => new CliError(`usage: ${m}`, EXIT.USAGE);
@@ -306,6 +309,10 @@ const VALUED = new Set([
   "--wait-ms",
   // aspects list --computed rule,event,none (PF-44)
   "--computed",
+  // dev seed and recommend --simulate (RC-88)
+  "--items",
+  "--sessions",
+  "--simulate",
 ]);
 
 export interface Args {
