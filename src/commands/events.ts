@@ -668,7 +668,8 @@ export async function events(e: Env): Promise<unknown> {
       a,
       2,
       "bivrotha events import <file.ndjson|file.json> [--limit 100] [--atomic] [--dry-run] " +
-        "[--backfill [--effects all|profile_only|none] [--import-id <label>]]\n" +
+        "[--backfill [--effects all|profile_only|none] [--import-id <label>]] [--from <tool> [--account-ids] [--purpose-column <name>]]\n" +
+        "  purposes: a row's own purposes (a purposes list or comma text, or the column --purpose-column names) win over --purpose\n" +
         "  a file {\"events\": [...], \"defaults\": {...}} (or NDJSON starting with {\"defaults\": {...}}) is sent with its defaults untouched; its events are sent as written",
     );
     // --backfill sends to /v1/import: real past times up to 395 days, its own rate limit.
@@ -698,7 +699,7 @@ export async function events(e: Env): Promise<unknown> {
     const lines = rowLines(text, defaults !== undefined);
     const origin: number[] = []; // the place in the file of every row that is sent
     const raw = parsed.events.flatMap((r, i) => {
-      const ev = from ? fromHistory(from as HistorySource, r, has(a, "--account-ids")) : r;
+      const ev = from ? fromHistory(from as HistorySource, r, has(a, "--account-ids"), str(a, "--purpose-column")) : r;
       if (typeof ev === "string") {
         failures.push({ row: i + 1, error: ev });
         return [];

@@ -68,7 +68,7 @@ bivrotha events held [--state quarantined|failed] [--reason r] [--name e] [--sou
 bivrotha events replay <eventId...> | --ids a,b | [--state s] [--reason r] [--name e] [--source s] [--from t] [--to t] | --all [--dry-run] [--include-bot]
 bivrotha events discard <eventId...> | --ids a,b | [--state s] [--reason r] [--name e] ... [--dry-run]
 bivrotha events import <file.ndjson|.json> [--limit 100] [--purpose p] [--atomic]   short form: {"event","properties","subject"}; --atomic: all or nothing per request; a file with "defaults" sends them once, its events as written
-bivrotha events import <file> --backfill [--from mixpanel|posthog|amplitude] [--account-ids]
+bivrotha events import <file> --backfill [--from mixpanel|posthog|amplitude|segment|rudderstack] [--account-ids] [--purpose-column <name>]   a row's own purposes win over --purpose
 bivrotha events delete --event-id <id> | --subject <s> | --from <iso> --to <iso> [--name e] [--dry-run] [--approval=<id>]   a range is at most 31 days; it is counted first and sent with that count (--confirm=<n> to name it); --approval=<id> when the org requires a second approver (events.delete)
 bivrotha events exclude <eventId> --from popularity,reputation | --clear   keep a stored event out of aggregates (or --subject s [--since iso --until iso] for many)
 bivrotha events refund <eventId> [--amount 12.30] [--currency EUR] [--reason r]
