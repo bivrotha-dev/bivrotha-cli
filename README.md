@@ -425,6 +425,7 @@ bivrotha aspects list [--search age] [--domain demographics,parenting] [--sensit
 bivrotha aspects search "how often someone sells used clothes" [--limit 10]   # ranked, with score and reason
 bivrotha aspects export [--index] [--no-relations] [--out map.ndjson]       # public copy of the map, no login
 bivrotha aspects domains
+bivrotha aspects domain override risk_fraud --purposes security,analytics [--personalization]   # what this org reads of a whole domain; `override clear <domain>` removes it
 bivrotha aspects version                            # release number of the standard map
 bivrotha aspects changes [--since 3] [--change reclassified,merged] [--affected] [--all]
 bivrotha taxonomy list | propose --file nodes.json | proposals [--state pending]   # taxonomy v1 and your proposed nodes

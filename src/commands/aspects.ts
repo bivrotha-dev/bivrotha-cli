@@ -29,7 +29,13 @@ bivrotha aspects export [--index] [--no-relations] [--out file]
   written and its ETag kept in <file>.etag, so the next run sends If-None-Match and answers
   "changed: false" without downloading when the map has not changed.
 bivrotha aspects domains
-bivrotha aspects types   the closed list of value types, each with its JSON Schema and an example
+bivrotha aspects domain override <domain> [--purposes a,b|null] [--personalization] [--disabled]
+bivrotha aspects domain override clear <domain>
+  Sets what this org reads of a whole aspect domain (the same as "aspect-domains set|off|on"): --purposes
+  the purposes of every aspect of the domain without an override (null = the standard ones),
+  --personalization lets a restricted domain (risk_fraud, trust_safety) enter personalisation, --disabled
+  switches the domain off. clear removes the whole setting.
+bivrotha aspects types  the closed list of value types, each with its JSON Schema and an example
 bivrotha aspects sizes [--domain footwear|tops|bottoms|dresses|outerwear|vintage_offsets] [--scale mens|womens|kids]
   the size conversion table behind the size type, one size in every system per row; without --domain every domain
   (--scale needs --domain)
@@ -574,6 +580,31 @@ export async function aspects(e: Env): Promise<unknown> {
         "bivrotha aspects override set <key> --disabled | --label l | --purposes a,b | --explicit-consent true|false | --half-life-days n | --extra-values a,b | --value-alias FROM=to | --inferable true|false",
       );
     return c.mgmt("PUT", `aspects/${enc(key)}/override`, { body });
+  }
+  if (sub === "domain" && a.pos[2] === "override") {
+    const clear = a.pos[3] === "clear";
+    const form =
+      "bivrotha aspects domain override <domain> [--purposes a,b|null] [--personalization] [--disabled]";
+    const domain = need(
+      a,
+      clear ? 4 : 3,
+      clear ? "bivrotha aspects domain override clear <domain>" : form,
+    );
+    if (clear) return c.mgmt("DELETE", `aspects/domains/${enc(domain)}/override`);
+    const p = str(a, "--purposes");
+    const body: Record<string, unknown> = {};
+    if (has(a, "--disabled")) body.disabled = true;
+    if (p !== undefined)
+      body.purposes =
+        p && p !== "null"
+          ? p
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean)
+          : null;
+    if (has(a, "--personalization")) body.personalization = true;
+    if (!Object.keys(body).length) throw usage(form);
+    return c.mgmt("PUT", `aspects/domains/${enc(domain)}/override`, { body });
   }
   // Older forms: `override <key> --data '{..}'`, `clear-override <key>`.
   const r = findResource("aspects");
