@@ -792,6 +792,7 @@ describe("org singletons (K1, PREF-4)", () => {
       "defaultLocale",
       "strings",
       "purposeLabels",
+      "scoringToggle",
     ])
       expect(body).not.toHaveProperty(k);
     await adapters.preferenceCentre.update(ctx, {
@@ -800,6 +801,8 @@ describe("org singletons (K1, PREF-4)", () => {
       defaultLocale: "fr",
     } as Item);
     expect(calls.at(-1)?.body).toMatchObject({ consentMode: "toggles", defaultLocale: "fr" });
+    await adapters.preferenceCentre.update(ctx, { ...bare, scoringToggle: false } as Item);
+    expect(calls.at(-1)?.body).toMatchObject({ scoringToggle: false });
   });
 
   it("profilePanel fills defaults so a partial YAML map is in sync (PF-16)", async () => {
