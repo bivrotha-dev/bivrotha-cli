@@ -33,6 +33,12 @@ bivrotha aspects show <key> [--depth 1|2] [--types a,b] [--min-weight 0..1]
   filledBy: sent, derived (from) or counted (event, agg)
 bivrotha aspects relations <key> [--depth 1|2] [--types implies,derived_from] [--min-weight 0.4]
   incoming and outgoing relations with weight (-1..1; null for types without one), origin (hand or generated) and rule
+bivrotha aspects usage [--property id] [--event e] [--key aspect.key] [--outcome o] [--days 1..90] [--limit n] [--cursor c] [--all]
+  which fields of your events were read as which aspects, how (key, alias, domain_object, annotation) and what
+  became of their values: accepted, coerced, consent_dropped, explicit_consent_dropped, type_rejected, disabled,
+  ignored_mode, ignored_schema_field, matched_history. Set the event's mapping mode with
+  "events schema-settings set --event e --aspects explicit" or the property's with "events policy set --aspects-mode explicit".
+bivrotha aspects usage scan [--days 1..90]   count the fields of the events you stored in the last days (default 30) into the report
 bivrotha aspects version   the release number of the standard map
 bivrotha aspects changes [--since n] [--change a,b] [--affected] [--limit n] [--all]
   what each release changed (added, removed, merged, retyped, reclassified, purposes_changed, ...);
@@ -61,6 +67,41 @@ bivrotha aspects custom delete <x.name>
 const enc = encodeURIComponent;
 const SIZE_SCALES = ["mens", "womens", "kids"];
 const SIZE_DOMAINS = ["footwear", "tops", "bottoms", "dresses", "outerwear", "vintage_offsets"];
+
+const USAGE_OUTCOMES = [
+  "accepted",
+  "coerced",
+  "consent_dropped",
+  "explicit_consent_dropped",
+  "type_rejected",
+  "disabled",
+  "ignored_mode",
+  "ignored_schema_field",
+  "matched_history",
+];
+
+/** --days of `aspects usage`, checked like the API (a whole number, 1 to 90). */
+function usageDays(a: Args): string | undefined {
+  const d = str(a, "--days");
+  if (d !== undefined && (!/^\d+$/.test(d) || Number(d) < 1 || Number(d) > 90))
+    throw usage("--days 1..90");
+  return d;
+}
+
+/** GET /aspects/usage query from flags. */
+export function usageQuery(a: Args): Record<string, string | undefined> {
+  const outcome = str(a, "--outcome");
+  if (outcome !== undefined && !USAGE_OUTCOMES.includes(outcome))
+    throw usage(`--outcome ${USAGE_OUTCOMES.join("|")}`);
+  return {
+    ...listQuery(a),
+    propertyId: str(a, "--property"),
+    event: str(a, "--event"),
+    key: str(a, "--key"),
+    outcome,
+    days: usageDays(a),
+  };
+}
 
 /** PUT /aspects/{key}/override body from flags. */
 export function overrideBody(a: Args): Record<string, unknown> {
@@ -294,6 +335,16 @@ export async function aspects(e: Env): Promise<unknown> {
     return out;
   }
   if (sub === "custom") return custom(e, c);
+  if (sub === "usage") {
+    if (a.pos[2] === "scan") {
+      const days = usageDays(a);
+      return c.mgmt("POST", "aspects/usage/scan", { body: { days: days === undefined ? 30 : Number(days) } });
+    }
+    const q = usageQuery(a);
+    return has(a, "--all")
+      ? listAll(c, "aspects/usage", q, a, e.io.out)
+      : c.mgmt("GET", "aspects/usage", { query: q });
+  }
   if (sub === "version") {
     const j = (await c.mgmt("GET", "aspects", { query: { limit: "1" } })) as { version?: number };
     return { version: j?.version ?? 0 };

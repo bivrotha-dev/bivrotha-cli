@@ -54,6 +54,34 @@ const deps = {
 const bv = (argv: string[], f: typeof fetch, out = io()) =>
   run([...argv, "--token", "t"], out.io, { ...deps, fetch: f });
 
+describe("aspects usage", () => {
+  it("reads the report with its filters", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/aspects/usage": [200, { items: [], total: 0, nextCursor: null }],
+    });
+    const code = await bv(
+      ["aspects", "usage", "--event", "page_view", "--outcome", "type_rejected", "--days", "7", "--json"],
+      f,
+    );
+    expect(code).toBe(EXIT.OK);
+    const q = new URL(calls[0]?.url ?? "").searchParams;
+    expect([q.get("event"), q.get("outcome"), q.get("days")]).toEqual(["page_view", "type_rejected", "7"]);
+  });
+  it("scan posts the days, 30 by default", async () => {
+    const { f, calls } = fakeFetch({
+      "POST /api/v1/aspects/usage/scan": [200, { scannedDays: 30, rows: 0 }],
+    });
+    expect(await bv(["aspects", "usage", "scan", "--json"], f)).toBe(EXIT.OK);
+    expect(calls[0]?.body).toEqual({ days: 30 });
+  });
+  it("refuses an outcome or a window the API would", async () => {
+    const { f, calls } = fakeFetch({});
+    expect(await bv(["aspects", "usage", "--outcome", "lost"], f, io())).not.toBe(EXIT.OK);
+    expect(await bv(["aspects", "usage", "--days", "91"], f, io())).not.toBe(EXIT.OK);
+    expect(calls).toEqual([]);
+  });
+});
+
 describe("aspects", () => {
   it("list sends search/domain/sensitivity/sort", async () => {
     const { f, calls } = fakeFetch({

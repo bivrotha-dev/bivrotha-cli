@@ -495,6 +495,8 @@ export const eventPolicyView = (d: Record<string, unknown>) => ({
   clockSkew: d.clockSkew ?? {},
   // EV-67: null = the default never-sample list
   neverSample: d.neverSample ?? null,
+  // PF-38: how fields are read as aspects (auto, explicit, off)
+  aspectsMode: d.aspectsMode ?? "auto",
 });
 
 /** Schema settings with the API's defaults; purposes are stored lower case without PURPOSE_. */
@@ -513,6 +515,8 @@ export function schemaSettingsView(d: Record<string, unknown>) {
     subjectMatter,
     interestSignal,
     interestSignalByRole,
+    // PF-38: null follows the property's aspectsMode
+    aspects: d.aspects ?? null,
   };
 }
 

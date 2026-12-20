@@ -191,6 +191,12 @@ export function schemaSettingsBody(a: Args): Record<string, unknown> {
   const body = readBody(a);
   const event = str(a, "--event");
   if (event) body.eventName = event;
+  const mode = str(a, "--aspects");
+  if (mode !== undefined) {
+    if (!["auto", "explicit", "off", "inherit"].includes(mode))
+      throw usage("--aspects auto|explicit|off|inherit");
+    body.aspects = mode === "inherit" ? null : mode;
+  }
   const items = a.all.get("--item-field") ?? [];
   if (items.length)
     body.subjectMatter = {
@@ -801,7 +807,15 @@ export async function events(e: Env): Promise<unknown> {
     const property = str(a, "--property") ?? c.ctx.property;
     if (!property) throw usage("bivrotha events policy [set --data '{...}'] --property <id>");
     const q = { propertyId: property };
-    if (a.pos[2] === "set") return c.mgmt("PUT", "events/policy", { query: q, body: readBody(a) });
+    if (a.pos[2] === "set") {
+      const body = readBody(a);
+      const mode = str(a, "--aspects-mode");
+      if (mode !== undefined) {
+        if (!["auto", "explicit", "off"].includes(mode)) throw usage("--aspects-mode auto|explicit|off");
+        body.aspectsMode = mode;
+      }
+      return c.mgmt("PUT", "events/policy", { query: q, body });
+    }
     // EV-68: today's use of every daily budget
     if (a.pos[2] === "usage") return usageRows(await c.mgmt("GET", "events/policy", { query: q }));
     return c.mgmt("GET", "events/policy", { query: q });

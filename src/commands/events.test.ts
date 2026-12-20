@@ -237,6 +237,15 @@ describe("events schema-settings set (CS-59)", () => {
       subjectMatter: { brand: "item", title: "item", "items.category": "item" },
     });
   });
+  it("--aspects sets the event's mapping mode and inherit clears it", () => {
+    const set = (m: string) =>
+      schemaSettingsBody(
+        parseArgs(["events", "schema-settings", "set", "--data", '{"eventName":"x"}', "--aspects", m]),
+      );
+    expect(set("explicit")).toEqual({ eventName: "x", aspects: "explicit" });
+    expect(set("inherit")).toEqual({ eventName: "x", aspects: null });
+    expect(() => set("some")).toThrow();
+  });
   it("leaves the body alone without the flags", () => {
     const a = parseArgs(["events", "schema-settings", "set", "--data", '{"eventName":"x"}']);
     expect(schemaSettingsBody(a)).toEqual({ eventName: "x" });
