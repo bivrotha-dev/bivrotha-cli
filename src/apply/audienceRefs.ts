@@ -75,9 +75,25 @@ export function orderAudiences(items: Item[]): Item[] {
 
 /**
  * What `plan` compares: the file's audiences in reading order, with the names of audiences that
- * already exist turned into their ids (so a file that is in sync shows no change).
+ * already exist turned into their ids (so a file that is in sync shows no change). A name that is
+ * neither in the file nor live is an error listing every such audience and name, raised before any
+ * write.
+ *
+ * Exception to the apply seam rule (sdk/cli/src/apply holds new files only): plan.ts calls this for
+ * the audiences kind and kinds/audiences.ts resolves names at write time; the kind registry has no
+ * hook for ordering or name resolution, so a new file alone cannot reach either.
  */
 export function arrangeAudiences(desired: Item[], live: Item[]): Item[] {
   const ids = new Map(live.flatMap((l) => (l.id ? [[String(l.name), String(l.id)] as const] : [])));
-  return orderAudiences(desired).map((d) => resolveNames(d, ids).item);
+  const inFile = new Set(desired.map((d) => String(d.name)));
+  const arranged = orderAudiences(desired).map((d) => ({ d, ...resolveNames(d, ids) }));
+  const missing = arranged.flatMap(({ d, unresolved }) => {
+    const gone = [...new Set(unresolved.filter((n) => !inFile.has(n)))];
+    return gone.length ? [`"${d.name}": ${gone.map((n) => `"${n}"`).join(", ")}`] : [];
+  });
+  if (missing.length)
+    throw new Error(
+      `audiences read an audience that is neither in the file nor live: ${missing.join("; ")}`,
+    );
+  return arranged.map((a) => a.item);
 }

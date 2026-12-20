@@ -90,4 +90,11 @@ describe("audiences that read audiences in the config file (AJ-7)", () => {
     expect(a.request?.(ctx, "create", reads("b", "staff"), undefined)).toBeNull();
     await expect(a.create(ctx, reads("c", "nobody"))).rejects.toThrow(/no audience named "nobody"/);
   });
+
+  it("a name that is neither in the file nor live is one error, before any write", () => {
+    const desired = { audiences: [reads("b", "nobody"), reads("c", "b")] };
+    expect(() => plan(desired, { audiences: [] })).toThrow(
+      /neither in the file nor live: "b": "nobody"$/,
+    );
+  });
 });
