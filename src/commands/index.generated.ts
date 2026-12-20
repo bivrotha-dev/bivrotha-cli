@@ -32,6 +32,8 @@ import { command as fP41PushTokensCommand } from "./f-p41-push-tokens.ts";
 import { command as feedbackCommand } from "./feedback.ts";
 import { command as flagsCommand } from "./flags.ts";
 import { command as generateCommand } from "./generate.ts";
+import { command as groupSubjectCommand } from "./group-subject.ts";
+import { command as groupTokenCommand } from "./group-token.ts";
 import { command as historyCommand } from "./history.ts";
 import { command as identityKindsCommand } from "./identity-kinds.ts";
 import { command as identityCommand } from "./identity.ts";
@@ -51,8 +53,10 @@ import { command as originsCommand } from "./origins.ts";
 import { command as planCommand } from "./plan.ts";
 import { command as predictionsScoresCommand } from "./predictions-scores.ts";
 import { command as preferencesCommand } from "./preferences.ts";
+import { command as propertiesDebugLinkCommand } from "./properties-debug-link.ts";
 import { command as readinessCommand } from "./readiness.ts";
 import { command as recommendSearchCommand } from "./recommend-search.ts";
+import { command as rightsCommand } from "./rights.ts";
 import { command as rulesCommand } from "./rules.ts";
 import { command as sandboxCommand } from "./sandbox.ts";
 import { command as schemaOfCommand } from "./schema-of.ts";
@@ -103,6 +107,8 @@ export const COMMAND_LIST: Command[] = [
   feedbackCommand,
   flagsCommand,
   generateCommand,
+  groupSubjectCommand,
+  groupTokenCommand,
   historyCommand,
   identityKindsCommand,
   identityCommand,
@@ -122,8 +128,10 @@ export const COMMAND_LIST: Command[] = [
   planCommand,
   predictionsScoresCommand,
   preferencesCommand,
+  propertiesDebugLinkCommand,
   readinessCommand,
   recommendSearchCommand,
+  rightsCommand,
   rulesCommand,
   sandboxCommand,
   schemaOfCommand,
