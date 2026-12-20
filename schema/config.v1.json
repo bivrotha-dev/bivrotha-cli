@@ -1668,7 +1668,8 @@
               "events",
               "profiles",
               "audience_membership",
-              "consent_receipts"
+              "consent_receipts",
+              "event_changes"
             ]
           },
           "format": {
@@ -1821,6 +1822,22 @@
                   "type": "boolean",
                   "default": false
                 },
+                "gpcRemoves": {
+                  "type": "array",
+                  "maxItems": 7,
+                  "items": {
+                    "$ref": "#/$defs/purpose"
+                  },
+                  "description": "Purposes a GPC signal removes where honorGpc is on. Left out: advertising, clean_room, research. security is refused. A row for the US, a US subdivision or a group with US subdivisions must keep the three (the API answers 422 gpc_removes_below_required)."
+                },
+                "dntRemoves": {
+                  "type": "array",
+                  "maxItems": 7,
+                  "items": {
+                    "$ref": "#/$defs/purpose"
+                  },
+                  "description": "Purposes a DNT signal removes where honorDnt is on. Left out: advertising, clean_room, research. security is refused."
+                },
                 "verifyConsentRef": {
                   "type": "boolean",
                   "default": false
@@ -1964,6 +1981,22 @@
               }
             }
           }
+        }
+      }
+    },
+    "consentScope": {
+      "type": "object",
+      "description": "Where an answer holds when a consent write names no scope (CS-13): `property` (the property it was written on) or `org` (every property of the org). One per org; PUT /consent/settings. New orgs start on property. Sensitive (CFG-8).",
+      "required": [
+        "defaultScope"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "defaultScope": {
+          "enum": [
+            "property",
+            "org"
+          ]
         }
       }
     },
@@ -2328,6 +2361,21 @@
               null
             ],
             "description": "What to do with fields an event's schema does not list (EV-58); null follows schemaMode."
+          },
+          "clockSkew": {
+            "type": "object",
+            "description": "How sentAt corrects occurredAt (EV-28): correct false accepts sentAt and ignores it; maxSeconds is the largest clock difference corrected (default 86400), past which occurredAt is kept as sent and the receipt says skewIgnored.",
+            "additionalProperties": false,
+            "properties": {
+              "correct": {
+                "type": "boolean"
+              },
+              "maxSeconds": {
+                "type": "integer",
+                "minimum": 60,
+                "maximum": 2592000
+              }
+            }
           },
           "rules": {
             "type": "object",
