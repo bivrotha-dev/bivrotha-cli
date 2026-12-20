@@ -20,15 +20,15 @@ export interface GroupFlags {
   orgGroup: string | undefined;
 }
 
-const valueOf = (argv: string[], name: string) => {
+const flagValue = (argv: string[], name: string) => {
   const i = argv.indexOf(name);
   return i >= 0 ? argv[i + 1] : undefined;
 };
 
 /** The group flags of a command line; null when it is for one org. */
 export function groupFlags(argv: string[]): GroupFlags | null {
-  const list = valueOf(argv, "--orgs");
-  const orgGroup = valueOf(argv, "--org-group");
+  const list = flagValue(argv, "--orgs");
+  const orgGroup = flagValue(argv, "--org-group");
   if (list === undefined && orgGroup === undefined) return null;
   if (list !== undefined && orgGroup !== undefined)
     throw new Error("--orgs and --org-group are alternatives: give one of them");

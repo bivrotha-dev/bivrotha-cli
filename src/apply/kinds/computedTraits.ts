@@ -192,13 +192,6 @@ export const schema = {
               start_trait: { type: "string", minLength: 1, maxLength: 256 },
             },
           },
-          aspect: {
-            type: "string",
-            minLength: 1,
-            maxLength: 200,
-            description:
-              "MK-25: also write the value to this number, ratio or score aspect as a derived aspect.",
-          },
           groupBy: {
             type: "string",
             minLength: 1,
@@ -254,7 +247,7 @@ export const schema = {
             minLength: 1,
             maxLength: 200,
             description:
-              "PF-88: the standard aspect key the result is written to as a derived value; the aspect's type must fit the aggregate.",
+              "PF-88: the standard aspect key the result is written to as a derived value; the aspect's type must fit the aggregate (MK-25: a number, ratio or score aspect for agg expr).",
           },
           unit: {
             enum: ["person", "group"],

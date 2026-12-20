@@ -91,13 +91,6 @@ export const schema = {
         type: "integer",
         minimum: 1,
       },
-      property_ids: {
-        type: "array",
-        items: { type: "string", format: "uuid" },
-        maxItems: 20,
-        description:
-          "AJ-12: train and score on the events of these properties only (default: every property of the organization).",
-      },
       unit: {
         enum: ["person", "group"],
         description: "What is evaluated: a person (default) or a group of groupKind (MK-4).",

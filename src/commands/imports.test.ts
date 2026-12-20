@@ -15,7 +15,9 @@ const mem = (): Secrets => {
   return {
     kind: "memory",
     get: (k) => m[k],
-    set: (k, v) => void (m[k] = v),
+    set: (k, v) => {
+      m[k] = v;
+    },
     delete: (k) => void delete m[k],
   };
 };
