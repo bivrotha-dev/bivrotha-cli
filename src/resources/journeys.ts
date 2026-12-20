@@ -10,6 +10,32 @@ const VERSION_USAGE = "bivrotha journeys version <id> <n>";
 const DIFF_USAGE = "bivrotha journeys diff <id> <n> [--against m]";
 const ACTIVATE_USAGE = "bivrotha journeys activate <id> <n> [--running stay|move|restart|exit]";
 
+const TEMPLATE_USAGE =
+  "bivrotha journeys create --name <name> --template <key> --destination <id> [--param name=value ...]";
+
+/** `--param name=value` (repeatable): a number when the text is one, else the text. */
+const templateParams = (list: string[]): Record<string, string | number> =>
+  Object.fromEntries(
+    list.map((kv) => {
+      const i = kv.indexOf("=");
+      if (i < 1) throw usage(TEMPLATE_USAGE);
+      const v = kv.slice(i + 1);
+      return [kv.slice(0, i), v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : v];
+    }),
+  );
+
+/** AJ-60: `create --template <key> --destination <id>` builds the journey from a template (version 1 published). */
+const templateBody = (a: Args): Record<string, unknown> => {
+  const key = str(a, "--template");
+  if (key === undefined) return {};
+  const destination = str(a, "--destination");
+  if (!destination) throw usage(TEMPLATE_USAGE);
+  const params = templateParams(a.all.get("--param") ?? []);
+  return {
+    template: { key, destination, ...(Object.keys(params).length ? { params } : {}) },
+  };
+};
+
 /** The `<n>` of `journeys <verb> <id> <n>`: a positive whole number. */
 const versionArg = (a: Args, text: string): string => {
   const n = need(a, 3, text);
@@ -55,6 +81,7 @@ export const resource: Resource = {
   getById: true,
   update: "PATCH",
   orgBody: true,
+  flagBody: templateBody,
   actions: {
     run: ["POST", ""],
     publish: ["POST", "publish"],
@@ -96,6 +123,8 @@ export const resource: Resource = {
     enrol: { "--skip-holdout": "skipHoldout" },
   },
   custom: {
+    // the ten templates with their default definitions (public)
+    templates: (c) => c.mgmt("GET", "journeys/templates"),
     version,
     diff,
     activate,
@@ -123,6 +152,8 @@ export const resource: Resource = {
     "unenrol <id> --subject s removes the person (ends with exit reason removed); " +
     "test-send <id> --step s --subject s sends one step once to an allow-listed subject (journey settings testSubjects) " +
     "and test-send-state <id> <sendId> polls it; a person's whole history is `bivrotha profile-journeys --subject s`; " +
+    "templates lists the ten journey templates with what each needs, its parameters and its default definition; " +
+    "create --name n --template <key> --destination <id> [--param name=value ...] creates the journey and publishes version 1 from a template (set it live with status); " +
     "list/get take --case camel|snake|both " +
     "(camel is canonical; both is the default until 2027-12-31)",
 };
