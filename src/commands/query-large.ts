@@ -1,5 +1,5 @@
 import { writeFileSync } from "node:fs";
-import { CliError, EXIT, has, str, usage } from "../args.ts";
+import { CliError, EXIT, str, usage } from "../args.ts";
 import type { Client } from "../http.ts";
 import type { Env } from "./env.ts";
 
@@ -94,6 +94,3 @@ export async function asyncQuery(
   writeFileSync(out, Buffer.from(await r.arrayBuffer()));
   return { ...job, savedTo: out };
 }
-
-/** Whether the query asks for either of the two large-query forms. */
-export const isLarge = (e: Env): boolean => has(e.args, "--async") || has(e.args, "--all");

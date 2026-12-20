@@ -10,6 +10,11 @@ export const order = 146;
 export const kind = {
   key: byName,
   compare: ["description", "definition", "schedule", "tags"],
+  // the API stores attach "csv_link" when a schedule leaves it out, so a file that omits it is not a change
+  view: (d) => {
+    const s = d.schedule as Record<string, unknown> | null | undefined;
+    return s && typeof s === "object" ? { ...d, schedule: { attach: "csv_link", ...s } } : d;
+  },
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "analytics/reports")).map((r) => ({
       ...r,

@@ -1,7 +1,7 @@
 import type { Resource } from "./_types.ts";
 
 /** Position in the resource list (help, completion); a new resource picks a free number. */
-export const order = 495;
+export const order = 497;
 
 export const resource: Resource = {
   name: "analytics-jobs",
