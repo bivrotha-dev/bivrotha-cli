@@ -105,6 +105,8 @@ const RESOURCE_NAMES = [
   "destination-function-preview",
   "function-destinations",
   "operator-access",
+  "legal-processing-record",
+  "consent-timeline",
 ];
 const KIND_NAMES = [
   "properties",
