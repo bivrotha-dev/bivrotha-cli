@@ -110,3 +110,35 @@ describe("requests list and stats (OP-84)", () => {
     expect(url.searchParams.get("format")).toBe("json");
   });
 });
+
+describe("requests --deprecated (OP-92)", () => {
+  const group = {
+    method: "GET",
+    route: "/api/v1/segments",
+    successor: "/api/v1/audiences/{id}/members/{subject}",
+    sunset: "2027-12-31",
+    tokenId: "t1",
+    tokenName: "ci",
+    count: 2,
+  };
+
+  it("asks for the report, with or without the list word, and shows its rows", async () => {
+    for (const argv of [
+      ["requests", "list", "--deprecated"],
+      ["requests", "--deprecated"],
+    ]) {
+      const c = cli([{ deprecated: [group], since: "2026-11-19T00:00:00Z", retentionDays: 30 }]);
+      expect(await c.bv([...argv, "-o", "csv"])).toBe(EXIT.OK);
+      const url = new URL(c.calls[0] ?? "");
+      expect(url.pathname).toBe("/api/v1/requests");
+      expect(url.searchParams.get("deprecated")).toBe("1");
+      expect(c.out.join("")).toContain("/api/v1/segments");
+    }
+  });
+
+  it("-o json prints the whole answer", async () => {
+    const c = cli([{ deprecated: [group], since: "2026-11-19T00:00:00Z", retentionDays: 30 }]);
+    expect(await c.bv(["requests", "list", "--deprecated", "-o", "json"])).toBe(EXIT.OK);
+    expect(JSON.parse(c.out.join("")).retentionDays).toBe(30);
+  });
+});

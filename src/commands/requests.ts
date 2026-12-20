@@ -5,12 +5,16 @@ import type { Env } from "./env.ts";
 import { instant } from "./lookup.ts";
 
 export const REQUESTS_QUERY_USE = `bivrotha requests get <requestId>
+bivrotha requests list --deprecated [--since 30d]
 bivrotha requests list [--status error|ok] [--source api|edge] [--since 1h] [--until iso] [--route /v1/x/{id}] [--path-prefix /v1/] [--key id] [--property id] [--status-code 503|5xx] [--method GET] [--min-duration ms] [--limit 50..1000] [--cursor c] [--all]
 bivrotha requests stats [--since 24h] [--until iso] [--bucket hour|5m] [--group-by route,status,key,property,source] [--source api|edge]`;
 
 export const REQUESTS_QUERY_HELP = `${REQUESTS_QUERY_USE}
   The org's request log (management API and edge), newest first, kept 30 days. get takes the x-request-id of a
   response or the request id in an error message; it exits 4 when no such request is found.
+  list --deprecated (or requests --deprecated) is the report of deprecated calls: the calls of the last 30 days
+  that used a deprecated route, parameter or field, by route and token, most calls first, with what replaces
+  each and when it goes. The technical contact gets the same list by email on the 1st of each month.
   list filters by route (the matched pattern), key, property, status (exact or a class), method and duration;
   --limit up to 1000. When more rows match the answer has nextCursor: pass it as --cursor, or add --all to
   follow every page.
@@ -41,6 +45,13 @@ export async function requestsQuery(e: Env, sub: "list" | "stats"): Promise<unkn
     })) as { buckets?: unknown[] } | null;
     const mode = explicitMode(a);
     return mode && mode !== "table" && mode !== "csv" ? body : (body?.buckets ?? []);
+  }
+  if (has(a, "--deprecated")) {
+    const body = (await c.mgmt("GET", "requests", {
+      query: { deprecated: "1", since: when(str(a, "--since")) },
+    })) as { deprecated?: unknown[] } | null;
+    const mode = explicitMode(a);
+    return mode && mode !== "table" && mode !== "csv" ? body : (body?.deprecated ?? []);
   }
   const query = {
     status: oneOf(a, "--status", ["error", "ok"]),

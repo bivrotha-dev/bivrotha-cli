@@ -10,6 +10,7 @@ import {
   rowsOf,
 } from "./kinds.ts";
 import { attachMeta, statedMeta, withoutMeta, writeMeta } from "./meta.ts";
+import { clock, costOf, MAX_RETRIES, noteWindow, retryAfterMs, waitForRoom } from "./pacing.ts";
 import {
   type Change,
   type Config,
@@ -23,7 +24,13 @@ import {
 export type Http = (
   url: string,
   init?: { method?: string; headers?: Record<string, string>; body?: string },
-) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+) => Promise<{
+  ok: boolean;
+  status: number;
+  json(): Promise<unknown>;
+  /** A fetch Response has them; apply paces itself by RateLimit-Remaining and RateLimit-Reset (OP-61). */
+  headers?: { get(name: string): string | null };
+}>;
 
 export interface Api {
   base: string;
@@ -73,11 +80,23 @@ export async function call(
   if (api.applyDigest) headers["x-config-apply"] = api.applyDigest;
   const o = api.org ? encodeURIComponent(api.org) : "";
   const q = api.org ? `${path.includes("?") ? "&" : "?"}org=${o}&orgId=${o}` : "";
-  const r = await api.http(`${api.base.replace(/\/$/, "")}/api/v1/${path}${q}`, {
-    method,
-    headers,
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
+  const send = () =>
+    api.http(`${api.base.replace(/\/$/, "")}/api/v1/${path}${q}`, {
+      method,
+      headers,
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  // OP-61: wait for the window when this call (a batch costs one plus each request) would not fit
+  await waitForRoom(api.http, costOf(path, body));
+  let r = await send();
+  noteWindow(api.http, r.headers);
+  for (let n = 0; r.status === 429 && n < MAX_RETRIES; n++) {
+    const wait = retryAfterMs(r.headers);
+    if (wait === undefined) break;
+    await clock.sleep(wait);
+    r = await send();
+    noteWindow(api.http, r.headers);
+  }
   if (!r.ok) {
     const j = (await r.json().catch(() => null)) as { error?: string } | null;
     const code = typeof j?.error === "string" ? j.error : undefined;
