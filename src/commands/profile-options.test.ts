@@ -101,6 +101,17 @@ describe("property and interest context options (MK-5, MK-6)", () => {
   });
 });
 
+describe("computed trait set option (MK-92)", () => {
+  it("maps --set to set and refuses a name that is not one", () => {
+    expect(sectionOptions(parseArgs(["profile", "get", "u1", "--set", "listing_priors"]))).toEqual({
+      set: "listing_priors",
+    });
+    expect(() => sectionOptions(parseArgs(["profile", "get", "u1", "--set", "Listing Priors"]))).toThrow(
+      /set name/,
+    );
+  });
+});
+
 describe("group list filters (PF-27)", () => {
   it("sends kind, member, role and trait filters", async () => {
     expect(

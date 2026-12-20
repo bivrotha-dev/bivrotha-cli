@@ -33,6 +33,7 @@ import { resource as catalogFeedsResource } from "./catalog-feeds.ts";
 import { resource as catalogCategoryMapResource } from "./catalog-category-map.ts";
 import { resource as catalogSynonymsResource } from "./catalog-synonyms.ts";
 import { resource as computedTraitsResource } from "./computed-traits.ts";
+import { resource as computedTraitSetsResource } from "./computed-trait-sets.ts";
 import { resource as warehouseExportsResource } from "./warehouse-exports.ts";
 import { resource as sdkConfigResource } from "./sdk-config.ts";
 import { resource as eventPolicyResource } from "./event-policy.ts";
@@ -83,6 +84,7 @@ import { resource as reportsResource } from "./reports.ts";
 import { resource as dashboardsResource } from "./dashboards.ts";
 import { resource as sharesResource } from "./shares.ts";
 import { resource as analyticsJobsResource } from "./analytics-jobs.ts";
+import { resource as suggestionsReportResource } from "./suggestions-report.ts";
 import { resource as usageResource } from "./usage.ts";
 import { resource as dataHealthResource } from "./data-health.ts";
 import { resource as identityKindsResource } from "./identity-kinds.ts";
@@ -147,6 +149,7 @@ export const RESOURCES: Resource[] = [
   catalogCategoryMapResource,
   catalogSynonymsResource,
   computedTraitsResource,
+  computedTraitSetsResource,
   warehouseExportsResource,
   sdkConfigResource,
   eventPolicyResource,
@@ -197,6 +200,7 @@ export const RESOURCES: Resource[] = [
   dashboardsResource,
   sharesResource,
   analyticsJobsResource,
+  suggestionsReportResource,
   usageResource,
   dataHealthResource,
   identityKindsResource,

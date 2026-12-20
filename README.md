@@ -1015,6 +1015,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `completion bash` | 0.2.0 |
 | `completion fish` | 0.2.0 |
 | `completion zsh` | 0.2.0 |
+| `computed-trait-sets` | next release |
 | `computed-traits` | 0.2.0 |
 | `config` | 0.4.0 |
 | `conformance` | next release |
@@ -1230,6 +1231,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `status` | next release |
 | `status-probes` | 0.4.0 |
 | `store-retention` | 0.4.0 |
+| `suggestions-report` | next release |
 | `support` | 0.4.0 |
 | `suppression` | next release |
 | `suppressions` | next release |
