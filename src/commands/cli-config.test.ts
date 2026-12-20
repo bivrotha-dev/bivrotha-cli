@@ -178,6 +178,7 @@ describe("resources match config kinds (CLI-4a, CLI-4c)", () => {
       propertyAppClients: "properties",
       networkControls: "network",
       profileStateRules: "profile",
+      profileFixtures: "dev",
       profileChanges: "profile",
       preferenceTopics: "preferences",
     };

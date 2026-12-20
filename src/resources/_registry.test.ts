@@ -141,6 +141,7 @@ const KIND_NAMES = [
   "schemaSettings",
   "recommend_settings",
   "profileStateRules",
+  "profileFixtures",
   "users",
   "preferenceDefinitions",
   "preferenceTopics",
