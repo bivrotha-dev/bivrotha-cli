@@ -9,7 +9,8 @@ import type { Env } from "./env.ts";
 export const K_FLOOR = 50;
 const K_MAX = 1000;
 const SCOPES = ["site", "network", "auto"];
-const SOURCES = ["segment", "audience", "list", "predicate"];
+const SOURCES = ["segment", "audience", "list", "predicate", "top_percentile"];
+const METRICS = ["revenue", "orders", "aov", "property"];
 const TUNE_METRICS = ["top_decile_lift", "auc", "log_loss", "category_hit_rate"];
 
 export const LOOKALIKE_HELP = `bivrotha lookalike config get
@@ -24,6 +25,17 @@ bivrotha lookalike index [--no-history]
 bivrotha lookalike seeds ls
 bivrotha lookalike seeds add <name> --source segment|audience|list|predicate --ref <id or predicate>
   [--group-kind <kind>]   seed from groups of that kind (source audience or list of groups)
+  [--exclude-source audience --exclude-ref <id>]   be unlike this group: score = similarity to the seed
+  minus similarity to it (50 or more members with a vector on each side; for --exclude-source
+  top_percentile the ref is the definition as JSON)
+  [--weights=A=0.5,F=0]   block weights for this seed only
+bivrotha lookalike seeds add <name> --source top_percentile --metric revenue|orders|aov|property
+  [--property traits.<key>] [--window 30..730 (365)] [--percentile 50..99 (90)] [--within <audienceId>]
+  the top share of people by a metric, e.g. --metric revenue --percentile 90 is the top 10% by purchase revenue
+bivrotha lookalike seeds preview <same flags as add, name optional>
+  Nothing is saved: members, score histogram, separation and audience sizes (counts under 50 show "<50")
+bivrotha lookalike seeds set-best --metric revenue|orders|aov|property [--property traits.<key>]
+  [--window 30..730] [--percentile 50..99] [--within <audienceId>]   who best_customers are
 bivrotha lookalike seeds rm <seedId>
 bivrotha lookalike query [--context '{"utm":{"source":"tiktok"},"localHour":21}' | --context @ctx.json]
   [--anonymous-id a | --account-id u] [--consent personalization_site,...] [--scope site|network|auto (default site)]
@@ -89,6 +101,62 @@ export function weightsFlag(v: string): Record<string, number> {
   }
   if (!Object.keys(out).length) throw new CliError("--weights names no block", EXIT.USAGE);
   return out;
+}
+
+/** RC-102: `--metric` and its companions as a top-percentile definition (undefined without --metric). */
+export function definitionFlags(a: Args): Record<string, unknown> | undefined {
+  const metric = str(a, "--metric");
+  if (metric === undefined) return undefined;
+  if (!METRICS.includes(metric)) throw usage(`--metric ${METRICS.join("|")}`);
+  const property = str(a, "--property");
+  const within = str(a, "--within");
+  const windowDays = int(a, "--window", 30, 730);
+  const percentile = int(a, "--percentile", 50, 99);
+  if ((metric === "property") !== (property !== undefined))
+    throw usage("--property traits.<key> goes with --metric property, and only with it");
+  return {
+    metric,
+    ...(property ? { property } : {}),
+    ...(windowDays !== undefined ? { windowDays } : {}),
+    ...(percentile !== undefined ? { percentile } : {}),
+    ...(within ? { within } : {}),
+  };
+}
+
+/** The body of seeds add and seeds preview. */
+export function seedBody(a: Args, name: string | undefined): Record<string, unknown> {
+  const source = str(a, "--source");
+  const ref = str(a, "--ref");
+  const definition = definitionFlags(a);
+  const hint = `bivrotha lookalike seeds add <name> --source ${SOURCES.join("|")} --ref <ref>`;
+  if (!source || !SOURCES.includes(source)) throw usage(hint);
+  if (source === "top_percentile" ? !definition || ref : !ref || definition) throw usage(hint);
+  const exSource = str(a, "--exclude-source");
+  const exRef = str(a, "--exclude-ref");
+  if ((exSource === undefined) !== (exRef === undefined))
+    throw usage("--exclude-source and --exclude-ref go together");
+  if (exSource !== undefined && !SOURCES.includes(exSource))
+    throw usage(`--exclude-source ${SOURCES.join("|")}`);
+  const exDefinition =
+    exSource === "top_percentile" && exRef ? json(exRef, "--exclude-ref") : undefined;
+  const w = value(a, "--weights");
+  // MK-4: a seed of groups names the kind; a seed of people has none
+  const groupKind = str(a, "--group-kind");
+  return {
+    ...(name ? { name } : {}),
+    source,
+    ...(definition ? { definition } : { ref }),
+    ...(exSource
+      ? {
+          exclude: {
+            source: exSource,
+            ...(exDefinition ? { definition: exDefinition } : { ref: exRef }),
+          },
+        }
+      : {}),
+    ...(w !== undefined ? { blockWeights: weightsFlag(w) } : {}),
+    ...(groupKind ? { unit: "group", groupKind } : {}),
+  };
 }
 
 /** --weights / --preset over the body (a request names one of them). */
@@ -270,23 +338,24 @@ export async function lookalike(e: Env): Promise<unknown> {
     if (verb === "ls" || verb === "list") return c().mgmt("GET", "lookalike/seeds");
     if (verb === "add" || verb === "create") {
       const name = need(a, 3, "bivrotha lookalike seeds add <name> --source s --ref r");
-      const source = str(a, "--source");
-      const ref = str(a, "--ref");
-      if (!source || !SOURCES.includes(source) || !ref)
-        throw usage(
-          `bivrotha lookalike seeds add <name> --source ${SOURCES.join("|")} --ref <ref>`,
-        );
-      // MK-4: a seed of groups names the kind; a seed of people has none
-      const groupKind = str(a, "--group-kind");
-      return c().mgmt("POST", "lookalike/seeds", {
-        body: { name, source, ref, ...(groupKind ? { unit: "group", groupKind } : {}) },
+      return c().mgmt("POST", "lookalike/seeds", { body: seedBody(a, name) });
+    }
+    if (verb === "preview")
+      // a preview names nothing: the API wants a name, the seed is never saved
+      return c().mgmt("POST", "lookalike/seeds/preview", {
+        body: { name: a.pos[3] ?? "preview", ...seedBody(a, undefined) },
       });
+    if (verb === "set-best") {
+      const definition = definitionFlags(a);
+      if (!definition)
+        throw usage("bivrotha lookalike seeds set-best --metric revenue|orders|aov|property");
+      return c().mgmt("PUT", "lookalike/seeds/best_customers", { body: { definition } });
     }
     if (verb === "rm" || verb === "delete") {
       const id = need(a, 3, "bivrotha lookalike seeds rm <seedId>");
       return c().mgmt("DELETE", `lookalike/seeds/${encodeURIComponent(id)}`);
     }
-    throw usage("bivrotha lookalike seeds ls|add|rm");
+    throw usage("bivrotha lookalike seeds ls|add|preview|set-best|rm");
   }
   if (sub === "score") {
     const { scope: _s, outcomes: _o, consent: _c, ...b } = queryBody(a);
