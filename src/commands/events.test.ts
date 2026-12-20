@@ -91,6 +91,15 @@ describe("events revenue query", () => {
   });
 });
 
+describe("events revenue streams (EV-51)", () => {
+  it("passes --stream and takes --by stream", () => {
+    const one = parseArgs(["events", "revenue", "--from", "f", "--to", "t", "--stream", "gmv"]);
+    expect(revenueQuery(one)).toEqual({ from: "f", to: "t", stream: "gmv" });
+    const all = parseArgs(["events", "revenue", "--from", "f", "--to", "t", "--by", "stream"]);
+    expect(revenueQuery(all)).toEqual({ from: "f", to: "t", by: "stream" });
+  });
+});
+
 describe("events revenue period and kinds (EV-106)", () => {
   it("passes --refunds-by and --kind", () => {
     const a = parseArgs([

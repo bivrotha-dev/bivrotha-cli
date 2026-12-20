@@ -1,13 +1,14 @@
-import { deprecationNote, type Schema } from "./schema.ts";
+import { deprecationNote, revenueNote, type Schema } from "./schema.ts";
 
 const pascal = (s: string) => s.replace(/(^|_)([a-z0-9])/g, (_, __, c: string) => c.toUpperCase());
 const lit = (v: string | number) => JSON.stringify(v);
 
-/** A doc comment from a node's description and its deprecation (EV-60: `@deprecated`). */
+/** A doc comment from a node's description, its revenue stream (EV-51) and its deprecation (EV-60: `@deprecated`). */
 const docLines = (s: Schema): string[] => {
   const d = s.description?.replace(/\*\//g, "* /").replace(/\s+/g, " ").trim();
   const note = deprecationNote(s);
-  return [...(d ? [d] : []), ...(note ? [`@deprecated ${note}`] : [])];
+  const stream = revenueNote(s);
+  return [...(d ? [d] : []), ...(stream ? [stream] : []), ...(note ? [`@deprecated ${note}`] : [])];
 };
 const docBlock = (s: Schema, pad: string): string => {
   const l = docLines(s);

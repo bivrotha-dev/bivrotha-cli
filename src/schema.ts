@@ -17,7 +17,13 @@ export interface Schema {
   deprecated?: boolean;
   "x-bv-sunset"?: string;
   "x-bv-replacement"?: string;
+  /** EV-51: the money field counts toward this revenue stream. */
+  "x-bv-revenue"?: { stream: string };
 }
+
+/** The doc line of a field that feeds a revenue stream (EV-51), for the emitters. */
+export const revenueNote = (s: Schema): string | undefined =>
+  s["x-bv-revenue"] ? `Counts as revenue in the stream ${s["x-bv-revenue"].stream}.` : undefined;
 
 /** What GET /schemas says of a deprecated event or attribute (EV-60). */
 export interface RowDeprecation {

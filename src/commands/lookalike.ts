@@ -15,7 +15,7 @@ const TUNE_METRICS = ["top_decile_lift", "auc", "log_loss", "category_hit_rate"]
 
 export const LOOKALIKE_HELP = `bivrotha lookalike config get
 bivrotha lookalike config set [--k 50..1000] [--horizon 7..180] [--outcomes conversion,aov,...] [--outcome-events auction_won,...]
-  [--network-opt-in | --no-network-opt-in] [--dp-epsilon e | --dp-off]
+  [--network-opt-in | --no-network-opt-in] [--dp-epsilon e | --dp-off] [--ltv-stream revenue|gmv|fees|...]
   [--preset=balanced|cold_start|behaviour|unique_inventory | --weights=A=0.2,F=0.4]
   [--data '{"blockWeights":{..}}']   settings left out keep their value; weights are relative
   (only ratios matter) and a change queues an index rebuild (pendingRebuild in the answer)
@@ -208,6 +208,9 @@ export function configBody(a: Args): Record<string, unknown> {
     b.dpEpsilon = e;
   }
   if (has(a, "--dp-off")) b.dpEpsilon = null;
+  // EV-51: the revenue stream a customer's value is read from (the server checks the name)
+  const ltvStream = str(a, "--ltv-stream");
+  if (ltvStream !== undefined) b.ltvStream = ltvStream;
   weightsInto(b, a);
   if (!Object.keys(b).length)
     throw usage("bivrotha lookalike config set --k 100 (or other settings)");

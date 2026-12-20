@@ -14,6 +14,7 @@ const FIELDS = [
   "dpEpsilon",
   "propertyIds",
   "interestContext",
+  "ltvStream",
 ] as const;
 
 const pick = (o: Record<string, unknown>) =>

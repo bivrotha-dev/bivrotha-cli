@@ -74,7 +74,8 @@ bivrotha events exclude <eventId> --from popularity,reputation | --clear   keep 
 bivrotha events retract <eventId> [--replaced-by <eventId>] [--reason r] | --ids a,b,c   take events your property sent out of every report (needs the server secret); the id stays dead
 bivrotha events refund <eventId> [--amount 12.30] [--currency EUR] [--reason r]
 bivrotha events refunds [--event-id <id>]   status: applied, pending, rejected or expired
-bivrotha events revenue --from <iso> --to <iso> [--subject s]   gross, refunded and net per currency
+bivrotha events revenue --from <iso> --to <iso> [--subject s] [--stream gmv | --by stream]   gross, refunded and net per currency; --stream one revenue stream, --by stream all of them side by side
+bivrotha events revenue streams   every revenue stream and the money fields that feed it
 bivrotha events schema-settings [<event>]   allowed changes, sensitive fields and item fields per event
 bivrotha events schema-settings set --data '{"eventName":"buy","sensitive":{"email":["support"]}}'
 bivrotha events schema-settings set --event listing_view --item-field title --item-field items.brand   fields that describe an item, not the person (replaces the row; use --event '*' for every event)
