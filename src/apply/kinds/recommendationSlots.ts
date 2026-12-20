@@ -24,6 +24,7 @@ export const kind = {
     "goals",
     "primaryGoal",
     "variants",
+    "links",
   ],
   // The API fills these defaults; without them a partial attribution or a goal with no match shows drift.
   view: (d) => ({
@@ -229,6 +230,23 @@ export const schema = {
             limit: { type: "integer", minimum: 1, maximum: 100 },
           },
         },
+      },
+      links: {
+        description:
+          "Default of a recommend request's `links` (RC-91): every item gets a clickUrl (and imageUrl) that records the click and goes to the item, or to a similar one when it has sold. true is the defaults. Server callers only; a request's own links win and `links: false` turns it off.",
+        oneOf: [
+          { type: "boolean" },
+          {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              onUnavailable: { enum: ["similar", "original"] },
+              fallbackUrl: { type: "string", pattern: "^https://" },
+              ttlDays: { type: "integer", minimum: 1, maximum: 90 },
+              image: { type: "boolean" },
+            },
+          },
+        ],
       },
     },
   },
