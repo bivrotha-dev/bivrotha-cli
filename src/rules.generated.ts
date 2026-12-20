@@ -2084,5 +2084,425 @@ export const RULES: RuleEntry[] = [
     "retryable": false,
     "action": "fix_sender",
     "fix": "Ask for a window of at most 31 days."
+  },
+  {
+    "code": "aspect_enum",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The value was not stored on the profile (the event was); send it in the aspect's type. An enum takes one of its listed values; GET /aspects/{key} lists them."
+  },
+  {
+    "code": "aspect_enum_normalized",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The value was stored in the aspect's form; send it in that form to stop the warning. A value spelled differently (case, spaces, a retired name) was matched to its member."
+  },
+  {
+    "code": "aspect_multi_enum_split",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The value was stored in the aspect's form; send it in that form to stop the warning. Text separated by commas or semicolons was made a list."
+  },
+  {
+    "code": "aspect_enum_member_dropped",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "Values outside the aspect's closed list were removed from the list and the rest was stored."
+  },
+  {
+    "code": "aspect_integer",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The value was not stored on the profile (the event was); send it in the aspect's type. Send a whole number."
+  },
+  {
+    "code": "aspect_integer_rounded",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The value was stored in the aspect's form; send it in that form to stop the warning. A number with a fraction of zero was made a whole number."
+  },
+  {
+    "code": "aspect_numeric_string",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The value was stored in the aspect's form; send it in that form to stop the warning. A number sent as text was read as a number."
+  },
+  {
+    "code": "aspect_number",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The value was not stored on the profile (the event was); send it in the aspect's type. Send a bare number in the aspect's unit; a value with a unit written after it (32in) is not converted."
+  },
+  {
+    "code": "aspect_boolean",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The value was not stored on the profile (the event was); send it in the aspect's type. Send true or false."
+  },
+  {
+    "code": "aspect_boolean_string",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The value was stored in the aspect's form; send it in that form to stop the warning. true, false, yes, no, 1 or 0 was read as a boolean."
+  },
+  {
+    "code": "aspect_date",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The value was not stored on the profile (the event was); send it in the aspect's type. Send a date as YYYY-MM-DD."
+  },
+  {
+    "code": "aspect_date_truncated",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The value was stored in the aspect's form; send it in that form to stop the warning. The date part of a timestamp was kept."
+  },
+  {
+    "code": "aspect_datetime",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The value was not stored on the profile (the event was); send it in the aspect's type. Send an RFC 3339 timestamp."
+  },
+  {
+    "code": "aspect_datetime_from_date",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The value was stored in the aspect's form; send it in that form to stop the warning. A date was read as midnight UTC."
+  },
+  {
+    "code": "aspect_datetime_epoch",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The value was stored in the aspect's form; send it in that form to stop the warning. Epoch milliseconds were written as an RFC 3339 timestamp."
+  },
+  {
+    "code": "aspect_string",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The value was not stored on the profile (the event was); send it in the aspect's type. Send text of up to 1,024 characters."
+  },
+  {
+    "code": "aspect_stringified",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The value was stored in the aspect's form; send it in that form to stop the warning. A number or boolean was written as text."
+  },
+  {
+    "code": "aspect_money",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The value was not stored on the profile (the event was); send it in the aspect's type. Send a number in the aspect's unit, or {amount, currency}."
+  },
+  {
+    "code": "aspect_money_normalized",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The value was stored in the aspect's form; send it in that form to stop the warning. The amount is a decimal string and the currency is in capitals."
+  },
+  {
+    "code": "aspect_range",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The value was not stored on the profile (the event was); send it in the aspect's type. The number is outside the range the aspect states (a ratio is 0 to 1, a score 0 to 100); nothing is rescaled."
+  },
+  {
+    "code": "aspect_array",
+    "kind": "rule",
+    "origin": "engine",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The value was not stored on the profile (the event was); send it in the aspect's type. Send a list whose items fit the aspect's item type."
+  },
+  {
+    "code": "aspect_array_wrapped",
+    "kind": "rule",
+    "origin": "engine",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The value was stored in the aspect's form; send it in that form to stop the warning. One value was made a list of one."
+  },
+  {
+    "code": "aspect_list_member_dropped",
+    "kind": "rule",
+    "origin": "engine",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "An aspect that holds several values was sent a list with items that do not fit its type; those items were removed and the rest was stored."
+  },
+  {
+    "code": "aspect_map",
+    "kind": "rule",
+    "origin": "engine",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The value was not stored on the profile (the event was); send it in the aspect's type. Send an object whose keys and values have the aspect's types."
+  },
+  {
+    "code": "aspect_object",
+    "kind": "rule",
+    "origin": "engine",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The value was not stored on the profile (the event was); send it in the aspect's type. Send an object with the aspect's declared fields."
+  },
+  {
+    "code": "aspect_fields_dropped",
+    "kind": "rule",
+    "origin": "engine",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "Fields the aspect does not declare were removed from the object and the rest was stored."
+  },
+  {
+    "code": "aspect_entity_list",
+    "kind": "rule",
+    "origin": "engine",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The value was not stored on the profile (the event was); send it in the aspect's type. Send a list of records with an id."
+  },
+  {
+    "code": "aspect_entity_from_id",
+    "kind": "rule",
+    "origin": "engine",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The value was stored in the aspect's form; send it in that form to stop the warning. A list of ids was made a list of records {id}."
+  },
+  {
+    "code": "aspect_range_from_number",
+    "kind": "rule",
+    "origin": "engine",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The value was stored in the aspect's form; send it in that form to stop the warning. One number was made {min, max}."
+  },
+  {
+    "code": "aspect_explicit_consent_missing",
+    "kind": "rule",
+    "origin": "engine",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The value belongs to a special category and the person has not given explicit consent for it, so it was removed before the event was processed. Record the explicit consent, then send it again."
   }
 ];
