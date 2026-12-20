@@ -42,7 +42,7 @@ bivrotha approval approve <id>
 ```
 
 <!-- facts:config-kinds:start -->
-49 config kinds: `include`, `defaults`, `codegen`, `properties`, `propertyOrigins`, `propertyAppClients`, `propertyWriteProof`, `org`, `sources`, `destinations`, `audiences`, `schemas`, `transformations`, `flags`, `experiments`, `journeys`, `predictions`, `connectors`, `catalog`, `recommendationSlots`, `catalogFeeds`, `monitors`, `identityRules`, `memberPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraits`, `warehouseExports`, `consentGroups`, `consent`, `consentKeys`, `consentCategoryMap`, `consentScope`, `retention`, `storeRetention`, `sdkConfig`, `eventPolicy`, `schemaSettings`, `recommend_settings`, `users`, `preferenceDefinitions`, `preferenceTopics`, `handoff`, `identityKinds`, `networkControls`, `profilePanel`, `milestones`, `profileChanges`.
+51 config kinds: `include`, `defaults`, `codegen`, `properties`, `propertyOrigins`, `propertyAppClients`, `propertyWriteProof`, `org`, `sources`, `destinations`, `audiences`, `schemas`, `transformations`, `flags`, `experiments`, `journeys`, `predictions`, `connectors`, `catalog`, `recommendationSlots`, `catalogFeeds`, `monitors`, `identityRules`, `memberPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraits`, `warehouseExports`, `consentGroups`, `consent`, `consentKeys`, `consentCategoryMap`, `consentScope`, `retention`, `storeRetention`, `sdkConfig`, `eventPolicy`, `schemaSettings`, `recommend_settings`, `profileStateRules`, `users`, `preferenceDefinitions`, `preferenceTopics`, `handoff`, `identityKinds`, `networkControls`, `profilePanel`, `customAspects`, `milestones`, `profileChanges`.
 <!-- facts:config-kinds:end -->
 
 Environments overlay with `environments.<env>` or a sibling file `bivrotha.<env>.yaml`. Each apply records what it wrote, so the next plan flags dashboard edits as drift. The JSON Schema ships in this package at `schema/config.v1.json`. Exit codes: 0 ok, 1 error, 2 changes, 7 approval needed. GitHub Action: `bivrotha-dev/bivrotha-action@v1`.
@@ -899,10 +899,10 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `--token` | 0.2.0 |
 | `--version` | 0.2.0 |
 | `account` | 0.4.0 |
-| `account-import` | ? |
-| `account-imports` | ? |
+| `account-import` | 0.4.0 |
+| `account-imports` | 0.4.0 |
 | `alert-channels` | next release |
-| `analytics` | ? |
+| `analytics` | 0.4.0 |
 | `api` | 0.3.0 |
 | `apply` | 0.2.0 |
 | `approval` | 0.4.0 |
@@ -911,14 +911,14 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `audience` | 0.2.0 |
 | `audience members` | 0.2.0 |
 | `audience-catalog` | 0.2.0 |
-| `audience-destinations` | ? |
+| `audience-destinations` | 0.4.0 |
 | `audiences` | 0.4.0 |
 | `audit` | 0.4.0 |
 | `auth` | 0.4.0 |
 | `billing` | 0.4.0 |
 | `billing-identity` | 0.4.0 |
 | `catalog-feeds` | 0.2.0 |
-| `catalog-imports` | ? |
+| `catalog-imports` | 0.4.0 |
 | `catalog-items` | 0.2.0 |
 | `catalog-vectors` | 0.4.0 |
 | `catalogs` | 0.4.0 |
@@ -938,10 +938,11 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `consent tombstone` | 0.4.0 |
 | `consent-keys` | 0.4.0 |
 | `consent-purposes` | 0.2.0 |
-| `consent-region-groups` | ? |
+| `consent-region-groups` | 0.4.0 |
 | `consent-settings` | 0.4.0 |
 | `consent-subject` | 0.2.0 |
-| `consent-subjects` | ? |
+| `consent-subjects` | 0.4.0 |
+| `custom-aspects` | 0.4.0 |
 | `dashboards` | 0.4.0 |
 | `data-health` | next release |
 | `deprecations` | 0.4.0 |
@@ -949,10 +950,10 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `destination` | 0.4.0 |
 | `destinations` | 0.2.0 |
 | `dev` | 0.2.0 |
-| `docs` | ? |
+| `docs` | 0.4.0 |
 | `doctor` | 0.2.0 |
 | `dsr` | 0.4.0 |
-| `edge-limits` | ? |
+| `edge-limits` | 0.4.0 |
 | `env` | 0.2.0 |
 | `env list` | 0.2.0 |
 | `env rm` | 0.2.0 |
@@ -974,7 +975,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `experiments stop` | 0.3.0 |
 | `experiments update` | 0.3.0 |
 | `export` | 0.2.0 |
-| `feedback` | ? |
+| `feedback` | 0.4.0 |
 | `flag` | 0.4.0 |
 | `flags` | 0.4.0 |
 | `generate` | 0.2.0 |
@@ -1014,18 +1015,19 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `lookalike query` | 0.4.0 |
 | `lookalike seeds` | 0.4.0 |
 | `lookalikes` | 0.4.0 |
-| `mapping` | ? |
-| `mappings` | ? |
+| `lookup` | 0.4.0 |
+| `mapping` | 0.4.0 |
+| `mappings` | 0.4.0 |
 | `member-policy` | 0.4.0 |
-| `milestones` | ? |
+| `milestones` | 0.4.0 |
 | `model-preview` | 0.4.0 |
 | `models` | 0.4.0 |
 | `monitors` | 0.4.0 |
 | `network` | 0.4.0 |
-| `open` | ? |
+| `open` | 0.4.0 |
 | `orgs` | 0.4.0 |
 | `plan` | 0.2.0 |
-| `prediction` | ? |
+| `prediction` | 0.4.0 |
 | `predictions` | 0.4.0 |
 | `preference-centre` | 0.4.0 |
 | `preference-definitions` | 0.4.0 |
@@ -1042,7 +1044,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `profile alias` | 0.3.0 |
 | `profile changes` | 0.3.0 |
 | `profile get` | 0.2.0 |
-| `profile-panel` | ? |
+| `profile-panel` | 0.4.0 |
 | `profiles` | 0.4.0 |
 | `promote` | 0.2.0 |
 | `properties` | 0.4.0 |
@@ -1055,7 +1057,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `query json` | 0.3.0 |
 | `query retention` | 0.2.0 |
 | `query series` | 0.2.0 |
-| `readiness` | ? |
+| `readiness` | 0.4.0 |
 | `recommend` | 0.2.0 |
 | `recommend-settings` | 0.4.0 |
 | `recommendation-slots` | 0.2.0 |
@@ -1066,37 +1068,37 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `revert` | 0.4.0 |
 | `roles` | 0.4.0 |
 | `rules` | 0.4.0 |
-| `sandbox` | ? |
+| `sandbox` | 0.4.0 |
 | `schema` | 0.2.0 |
 | `schema compat` | 0.2.0 |
 | `schema import` | 0.2.0 |
 | `schema validate` | 0.2.0 |
-| `schema-of` | ? |
+| `schema-of` | 0.4.0 |
 | `schema-settings` | 0.4.0 |
 | `schemas` | 0.4.0 |
-| `scim-group-mappings` | ? |
-| `scim-tokens` | ? |
+| `scim-group-mappings` | 0.4.0 |
+| `scim-tokens` | 0.4.0 |
 | `sdk-config` | 0.2.0 |
 | `sdks` | 0.4.0 |
-| `search` | ? |
-| `security` | ? |
+| `search` | 0.4.0 |
+| `security` | 0.4.0 |
 | `security-policy` | 0.4.0 |
 | `security-policy-report` | 0.4.0 |
-| `service-account` | ? |
+| `service-account` | next release |
 | `service-accounts` | next release |
 | `sla` | 0.4.0 |
 | `sla-claims` | 0.4.0 |
 | `source` | 0.4.0 |
 | `sources` | 0.4.0 |
-| `sso` | ? |
+| `sso` | 0.4.0 |
 | `status-probes` | 0.4.0 |
 | `store-retention` | 0.4.0 |
-| `support` | ? |
-| `taxonomy` | ? |
-| `test-data` | ? |
+| `support` | 0.4.0 |
+| `taxonomy` | 0.4.0 |
+| `test-data` | 0.4.0 |
 | `token` | 0.4.0 |
 | `tokens` | 0.4.0 |
-| `traits` | ? |
+| `traits` | 0.4.0 |
 | `transformations` | 0.4.0 |
 | `usage` | 0.4.0 |
 | `use` | 0.2.0 |
@@ -1106,10 +1108,12 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `use property` | 0.2.0 |
 | `users` | 0.4.0 |
 | `version` | 0.2.0 |
-| `visitor-token` | ? |
-| `visitor-tokens` | ? |
+| `visitor-token` | 0.4.0 |
+| `visitor-tokens` | 0.4.0 |
 | `warehouse-connections` | 0.4.0 |
 | `warehouse-exports` | 0.2.0 |
+| `wearer` | 0.4.0 |
+| `wearers` | 0.4.0 |
 | `webhook` | 0.4.0 |
 | `webhook-endpoints` | next release |
 | `webhooks` | 0.2.0 |
