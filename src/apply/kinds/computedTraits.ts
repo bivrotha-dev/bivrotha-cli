@@ -22,6 +22,9 @@ export const kind = {
     "ratio",
     "currency",
     "convert",
+    "window",
+    "expr",
+    "aspect",
   ],
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "computed-traits")).map((r) => ({
@@ -61,7 +64,7 @@ export const schema = {
       },
       {
         type: "object",
-        required: ["name", "event", "agg", "windowDays"],
+        required: ["name", "event", "agg"],
         additionalProperties: false,
         properties: {
           name: {
@@ -86,9 +89,26 @@ export const schema = {
                   maxLength: 256,
                 },
                 op: {
-                  enum: ["eq", "ne", "gt", "gte", "lt", "lte", "contains", "exists"],
+                  enum: [
+                    "eq",
+                    "ne",
+                    "gt",
+                    "gte",
+                    "lt",
+                    "lte",
+                    "contains",
+                    "exists",
+                    "not_exists",
+                    "known",
+                    "unknown",
+                  ],
                 },
                 value: {},
+                if_absent: {
+                  type: "boolean",
+                  description:
+                    "MK-Q10: what an event without this property means: true matches, false does not. Not with exists, not_exists, known, unknown.",
+                },
               },
             },
           },
@@ -119,7 +139,26 @@ export const schema = {
             minimum: 0,
             maximum: 366,
             description:
-              "Days 1 to 366; 0 is the lifetime total (not for unique_count, most_frequent, top_k).",
+              "Days 1 to 366; 0 is the lifetime total (not for unique_count, most_frequent, top_k). Give this or window.",
+          },
+          window: {
+            type: "object",
+            description:
+              "MK-25: the span counted in place of windowDays: {type: rolling, days}, {type: calendar_month, utc_offset_minutes?} (the month so far) or {type: period, start_trait} (since the date a trait holds, such as a billing period start). Counted in UTC day buckets, so at most 366 days back.",
+            required: ["type"],
+            properties: {
+              type: { enum: ["rolling", "calendar_month", "period"] },
+              days: { type: "integer", minimum: 1, maximum: 366 },
+              utc_offset_minutes: { type: "integer", minimum: -840, maximum: 840 },
+              start_trait: { type: "string", minLength: 1, maxLength: 256 },
+            },
+          },
+          aspect: {
+            type: "string",
+            minLength: 1,
+            maxLength: 200,
+            description:
+              "MK-25: also write the value to this number, ratio or score aspect as a derived aspect.",
           },
           groupBy: {
             type: "string",
@@ -195,6 +234,19 @@ export const schema = {
               denominator: { type: "string", pattern: "^[a-z][a-z0-9_]{0,63}$" },
             },
           },
+        },
+      },
+      {
+        type: "object",
+        required: ["name", "agg", "expr"],
+        additionalProperties: false,
+        description:
+          "A formula (MK-25) over other computed traits and profile traits: `crossposts_this_period / trait:limits.crossposts`, `days_until(trait:billing.period_end)`, min(), max(). No value when an operand is missing or the divisor is 0.",
+        properties: {
+          name: { type: "string", pattern: "^[a-z][a-z0-9_]{0,63}$" },
+          agg: { const: "expr" },
+          expr: { type: "string", minLength: 1, maxLength: 512 },
+          aspect: { type: "string", minLength: 1, maxLength: 200 },
         },
       },
     ],
