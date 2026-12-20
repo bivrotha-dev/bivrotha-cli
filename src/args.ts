@@ -97,6 +97,8 @@ const VALUED = new Set([
   "--kinds",
   "--tolerance",
   "--expires",
+  "--bind",
+  "--k-min",
   "--role",
   "--scopes",
   "--timeout",
