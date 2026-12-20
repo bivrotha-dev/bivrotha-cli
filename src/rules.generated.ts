@@ -2084,5 +2084,161 @@ export const RULES: RuleEntry[] = [
     "retryable": false,
     "action": "fix_sender",
     "fix": "Ask for a window of at most 31 days."
+  },
+  {
+    "code": "control_chars",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Remove control characters (newlines, tabs, NUL) from the value."
+  },
+  {
+    "code": "key_chars",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send an attribute key that is not empty and holds no control characters."
+  },
+  {
+    "code": "key_length",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Shorten the attribute key to the limit named in the message (GET /v1/limits)."
+  },
+  {
+    "code": "truncated",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_config",
+    "fix": "The string was longer than the property allows and was cut; shorten it, or change the property to refuse oversize strings."
+  },
+  {
+    "code": "skew_ignored",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "sentAt differs from the server clock by more than the property allows, so occurredAt was kept as sent; fix the sender clock or send occurredAt alone."
+  },
+  {
+    "code": "max_bytes_<n>",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Shorten the value to at most the stated number of bytes.",
+    "pattern": "^max_bytes_[0-9]+$"
+  },
+  {
+    "code": "range_20_3000",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send timeoutMs between 20 and 3000 milliseconds."
+  },
+  {
+    "code": "max_length_<n>",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Shorten the value to at most the stated number of characters.",
+    "pattern": "^max_length_[0-9]+$"
+  },
+  {
+    "code": "invalid_value",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send one of the values the message names."
+  },
+  {
+    "code": "conflict",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Two fields of the request contradict each other; change one so they agree."
+  },
+  {
+    "code": "url_param_stripped:<name>",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "A query parameter that can hold personal data was removed from the url before it was stored; send the value as a trait instead.",
+    "pattern": "^url_param_stripped:.+$"
   }
 ];
