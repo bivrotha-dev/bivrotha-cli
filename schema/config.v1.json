@@ -3142,7 +3142,8 @@
               "newest",
               "recently_updated",
               "lookalike",
-              "from_followed"
+              "from_followed",
+              "bundle_with"
             ]
           },
           "filters": {
@@ -3233,7 +3234,8 @@
                 "newest",
                 "recently_updated",
                 "lookalike",
-                "from_followed"
+                "from_followed",
+                "bundle_with"
               ]
             }
           },
@@ -3338,6 +3340,7 @@
                     "recently_updated",
                     "lookalike",
                     "from_followed",
+                    "bundle_with",
                     "none"
                   ]
                 },
@@ -3394,7 +3397,8 @@
                     "newest",
                     "recently_updated",
                     "lookalike",
-                    "from_followed"
+                    "from_followed",
+                    "bundle_with"
                   ]
                 },
                 "share": {
@@ -3958,6 +3962,16 @@
           "items": {
             "type": "string"
           }
+        },
+        "outcomeEvents": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "description": "Events whose rate among the similar visitors an answer reports as eventRates (outcome event_rates), at most 10, each once. Changing the list queues a rebuild."
         },
         "networkOptIn": {
           "type": "boolean"
@@ -4691,6 +4705,30 @@
                 "type": "string",
                 "pattern": "^[a-z][a-z0-9_]{0,31}$",
                 "description": "The kind of group; required when unit is group."
+              },
+              "notify": {
+                "type": "array",
+                "maxItems": 8,
+                "description": "PF-107: thresholds at which the trait writes a computed_crossed change: [{op: gte | lte, value}]. A number aggregate only.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "op",
+                    "value"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "op": {
+                      "enum": [
+                        "gte",
+                        "lte"
+                      ]
+                    },
+                    "value": {
+                      "type": "number"
+                    }
+                  }
+                }
               }
             }
           }
@@ -4813,6 +4851,59 @@
             ],
             "maxLength": 2000,
             "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          }
+        }
+      }
+    },
+    "groupBenchmarks": {
+      "type": "array",
+      "description": "Benchmarks between the groups of one kind (MK-15): quartiles per cohort and each group's percentile, computed daily.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "metric"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "kind": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "metric": {
+            "type": "string",
+            "description": "A group computed trait, or trait.<key> for a numeric group trait.",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "cohortBy": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "minGroups": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 10000
+          },
+          "epsilon": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0
+          },
+          "higherIsBetter": {
+            "type": "boolean"
           }
         }
       }
@@ -7596,7 +7687,51 @@
           "type": "number",
           "exclusiveMinimum": 0,
           "maximum": 1,
-          "description": "An interest crossing it upwards records interest_crossed (default 0.5)."
+          "description": "An interest crossing it upwards records interest_crossed, and falling under it interest_dropped (default 0.5)."
+        },
+        "interestRules": {
+          "type": "array",
+          "maxItems": 100,
+          "description": "PF-106: thresholds by node-id prefix; the longest matching prefix decides, no match = interestThreshold. A null threshold means the node never records a change. Left out: none.",
+          "items": {
+            "type": "object",
+            "required": [
+              "prefix",
+              "threshold"
+            ],
+            "properties": {
+              "prefix": {
+                "type": "string",
+                "pattern": "^[a-z0-9_./> -]{1,128}$"
+              },
+              "threshold": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "scoreDeltas": {
+          "type": "object",
+          "description": "PF-106: `{<model>: delta}`, the shorthand for models.<model>.scoreDelta; merged into `models`.",
+          "additionalProperties": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          }
+        },
+        "kindsDisabled": {
+          "type": "array",
+          "description": "PF-106: change kinds the org does not record at all (interest_dropped, interest_crossed, ...). Left out: every kind is recorded.",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
         },
         "scoreDelta": {
           "type": "number",
@@ -7639,6 +7774,129 @@
                   "minimum": 0,
                   "maximum": 1
                 }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "interestSettings": {
+      "type": "object",
+      "description": "How the org's interests are built (PF-33, PF-34, PF-37), one per org: PUT /interests/settings. A field left out has its default.",
+      "properties": {
+        "eventWeights": {
+          "type": "object",
+          "description": "How much one event of a name adds to the interests it touches, 0 to 20 (0 builds none). A name not listed counts defaultEventWeight.",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+          }
+        },
+        "defaultEventWeight": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "Default 1."
+        },
+        "halfLifeDays": {
+          "type": "object",
+          "description": "Days a private interest of this kind (`brand`, `category`, `era`, ...) takes to lose half its score.",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650
+          }
+        },
+        "defaultPrivateHalfLifeDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650,
+          "description": "Half-life of a private kind halfLifeDays does not name (default 90)."
+        },
+        "purchaseEvents": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "string"
+          },
+          "description": "Event names that are a purchase (default [purchase])."
+        },
+        "afterPurchase": {
+          "type": "array",
+          "maxItems": 200,
+          "description": "What a purchase does to an interest: boost (times `boost`), neutral (no signal) or satisfied (the interest is left out for `days`).",
+          "items": {
+            "type": "object",
+            "required": [
+              "node",
+              "mode"
+            ],
+            "properties": {
+              "node": {
+                "type": "string",
+                "description": "A network node id or `private/<kind>/<value>`."
+              },
+              "mode": {
+                "enum": [
+                  "boost",
+                  "neutral",
+                  "satisfied"
+                ]
+              },
+              "days": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 365
+              },
+              "boost": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 20
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "defaultAfterPurchase": {
+          "enum": [
+            "boost",
+            "neutral"
+          ],
+          "description": "Default boost."
+        },
+        "interestAttributes": {
+          "type": "array",
+          "maxItems": 12,
+          "description": "The event attributes that become private interests (default category and brand). A property can set its own.",
+          "items": {
+            "type": "object",
+            "required": [
+              "attribute"
+            ],
+            "properties": {
+              "attribute": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,31}$"
+              },
+              "bands": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 10,
+                "items": {
+                  "type": "number"
+                }
+              },
+              "weight": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 20
               }
             },
             "additionalProperties": false
