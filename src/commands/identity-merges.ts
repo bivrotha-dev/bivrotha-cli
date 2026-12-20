@@ -6,7 +6,7 @@ const USE = `bivrotha identity merges [--from <time>] [--to <time>] [--method <m
 bivrotha identity unmerge --from <time> --to <time> [--method <m>] [--source <s>] [--property <id>] [--limit <n>] [--apply]
   merges lists the merges of your identity graph, newest first. A time is RFC 3339 or a date (2026-12-19).
   --reverted lists the merges that were reversed instead of the active ones.
-  --method is property_id, account_id, contact_token, tenant_contact, network_handoff or external_id.
+  --method is property_id, account_id, contact_token, tenant_contact, network_handoff, external_id or manual.
   --source is a property id, alias, api or network.
   unmerge reverses every active merge in the window, newest first. Without --apply it is a dry run: it
   counts the merges and the events that would move, and changes nothing. --from and --to are required
