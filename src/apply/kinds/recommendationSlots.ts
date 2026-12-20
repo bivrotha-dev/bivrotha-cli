@@ -67,6 +67,7 @@ const STRATEGIES = [
   "recently_updated",
   "lookalike",
   "from_followed",
+  "bundle_with",
 ];
 
 /** The strategies `fallbacks` may name (the app's FALLBACK_STRATEGIES). */

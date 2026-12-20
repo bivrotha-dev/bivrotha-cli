@@ -13,7 +13,7 @@ const SOURCES = ["segment", "audience", "list", "predicate"];
 const TUNE_METRICS = ["top_decile_lift", "auc", "log_loss", "category_hit_rate"];
 
 export const LOOKALIKE_HELP = `bivrotha lookalike config get
-bivrotha lookalike config set [--k 50..1000] [--horizon 7..180] [--outcomes conversion,aov,...]
+bivrotha lookalike config set [--k 50..1000] [--horizon 7..180] [--outcomes conversion,aov,...] [--outcome-events auction_won,...]
   [--network-opt-in | --no-network-opt-in] [--dp-epsilon e | --dp-off]
   [--preset=balanced|cold_start|behaviour|unique_inventory | --weights=A=0.2,F=0.4]
   [--data '{"blockWeights":{..}}']   settings left out keep their value; weights are relative
@@ -129,6 +129,8 @@ export function configBody(a: Args): Record<string, unknown> {
   if (h !== undefined) b.horizonDays = h;
   const outcomes = list(str(a, "--outcomes"));
   if (outcomes) b.outcomes = outcomes;
+  const outcomeEvents = list(str(a, "--outcome-events"));
+  if (outcomeEvents) b.outcomeEvents = outcomeEvents;
   if (has(a, "--network-opt-in")) b.networkOptIn = true;
   if (has(a, "--no-network-opt-in")) b.networkOptIn = false;
   const eps = str(a, "--dp-epsilon");
