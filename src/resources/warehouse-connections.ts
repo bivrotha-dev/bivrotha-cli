@@ -15,7 +15,7 @@ export const resource: Resource = {
   flagQuery: { "--test": "test", "--uses": "uses" },
   note:
     "update replaces the secrets only; secret values are never listed back; " +
-    "test <id> has the warehouse worker connect and reports each step (resolve, tls, auth, " +
+    "test <id> has the warehouse worker connect and reports each step (resolve, bastion, tls, auth, " +
     "pull_select, export_write, export_delete) and the grant a failing step lacks; " +
     "create --test true (?test=true in the API) refuses the save unless every use passes (--uses pull|export tests one)",
 };
