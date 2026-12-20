@@ -23,6 +23,7 @@ import { kind as catalogFeedsKind } from "./catalogFeeds.ts";
 import { kind as monitorsKind } from "./monitors.ts";
 import { kind as identityRulesKind } from "./identityRules.ts";
 import { kind as memberPolicyKind } from "./memberPolicy.ts";
+import { kind as rightsPolicyKind } from "./rightsPolicy.ts";
 import { kind as preferenceCentreKind } from "./preferenceCentre.ts";
 import { kind as warehouseConnectionsKind } from "./warehouseConnections.ts";
 import { kind as warehouseModelsKind } from "./warehouseModels.ts";
@@ -74,6 +75,7 @@ export const adapters = {
   monitors: monitorsKind,
   identityRules: identityRulesKind,
   memberPolicy: memberPolicyKind,
+  rightsPolicy: rightsPolicyKind,
   preferenceCentre: preferenceCentreKind,
   warehouseConnections: warehouseConnectionsKind,
   warehouseModels: warehouseModelsKind,

@@ -22,6 +22,7 @@ import { command as connectorsBackfillCommand } from "./connectors-backfill.ts";
 import { command as connectorsDiagnosisCommand } from "./connectors-diagnosis.ts";
 import { command as deprecationsCommand } from "./deprecations.ts";
 import { command as destinationFlowCommand } from "./destination-flow.ts";
+import { command as destinationJobsCommand } from "./destination-jobs.ts";
 import { command as destinationLogCommand } from "./destination-log.ts";
 import { command as destinationPreviewCommand } from "./destination-preview.ts";
 import { command as devCommand } from "./dev.ts";
@@ -53,9 +54,11 @@ import { command as originsCommand } from "./origins.ts";
 import { command as planCommand } from "./plan.ts";
 import { command as predictionsScoresCommand } from "./predictions-scores.ts";
 import { command as preferencesCommand } from "./preferences.ts";
+import { command as propertiesDebugLinkCommand } from "./properties-debug-link.ts";
 import { command as readinessCommand } from "./readiness.ts";
 import { command as recommendSearchCommand } from "./recommend-search.ts";
 import { command as restoreCommand } from "./restore.ts";
+import { command as rightsCommand } from "./rights.ts";
 import { command as rulesCommand } from "./rules.ts";
 import { command as sandboxCommand } from "./sandbox.ts";
 import { command as schemaOfCommand } from "./schema-of.ts";
@@ -96,6 +99,7 @@ export const COMMAND_LIST: Command[] = [
   connectorsDiagnosisCommand,
   deprecationsCommand,
   destinationFlowCommand,
+  destinationJobsCommand,
   destinationLogCommand,
   destinationPreviewCommand,
   devCommand,
@@ -127,9 +131,11 @@ export const COMMAND_LIST: Command[] = [
   planCommand,
   predictionsScoresCommand,
   preferencesCommand,
+  propertiesDebugLinkCommand,
   readinessCommand,
   recommendSearchCommand,
   restoreCommand,
+  rightsCommand,
   rulesCommand,
   sandboxCommand,
   schemaOfCommand,
