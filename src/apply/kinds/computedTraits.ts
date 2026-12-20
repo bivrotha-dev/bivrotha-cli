@@ -16,6 +16,12 @@ export const kind = {
     "groupKind",
     "aspects",
     "notify",
+    "groupBy",
+    "maxKeys",
+    "k",
+    "ratio",
+    "currency",
+    "convert",
   ],
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "computed-traits")).map((r) => ({
@@ -105,12 +111,45 @@ export const schema = {
               "unique_count",
               "last_at",
               "most_frequent",
+              "top_k",
             ],
           },
           windowDays: {
             type: "integer",
-            minimum: 1,
+            minimum: 0,
             maximum: 366,
+            description:
+              "Days 1 to 366; 0 is the lifetime total (not for unique_count, most_frequent, top_k).",
+          },
+          groupBy: {
+            type: "string",
+            minLength: 1,
+            maxLength: 256,
+            description:
+              "F-P15: count, sum, avg, min or max per value of this event field; read one key as the trait `<name>.<key>`.",
+          },
+          maxKeys: {
+            type: "integer",
+            minimum: 1,
+            maximum: 50,
+            description: "Keys kept with groupBy (default 20); the rest add up under `_other`.",
+          },
+          k: {
+            type: "integer",
+            minimum: 1,
+            maximum: 20,
+            description: "top_k: values reported (default 5).",
+          },
+          currency: {
+            type: "string",
+            pattern: "^[A-Z]{3}$",
+            description:
+              "MK-Q9: sum, avg, min, max, first, last over an amount: keep only this currency. Without it the value exists only while every event has one currency.",
+          },
+          convert: {
+            type: "boolean",
+            description:
+              "With currency: convert other currencies at the stored rates (approximate).",
           },
           unit: {
             enum: ["person", "group"],
@@ -134,6 +173,26 @@ export const schema = {
                 op: { enum: ["gte", "lte"] },
                 value: { type: "number" },
               },
+            },
+          },
+        },
+      },
+      {
+        type: "object",
+        required: ["name", "agg", "ratio"],
+        additionalProperties: false,
+        description:
+          "A ratio (F-P15): numerator / denominator, two other traits (per key when both are keyed by the same field).",
+        properties: {
+          name: { type: "string", pattern: "^[a-z][a-z0-9_]{0,63}$" },
+          agg: { const: "ratio" },
+          ratio: {
+            type: "object",
+            required: ["numerator", "denominator"],
+            additionalProperties: false,
+            properties: {
+              numerator: { type: "string", pattern: "^[a-z][a-z0-9_]{0,63}$" },
+              denominator: { type: "string", pattern: "^[a-z][a-z0-9_]{0,63}$" },
             },
           },
         },
