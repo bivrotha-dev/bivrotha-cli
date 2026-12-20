@@ -17,7 +17,10 @@ export const REPORT_DIMENSIONS = [
 const USE = `bivrotha recommend report [--slot s] [--from iso] [--to iso] [--surface name] [--group-by day,fallback] [--csv]
   Shown, viewed, clicked, converted, revenue, click-through, conversion rate and revenue per shown
   item per slot, strategy and variant, with the lift of each experiment arm (ctr, conversionRate,
-  revenuePerShown) and how each slot's answers were served ("answers").
+  revenuePerShown) and how each slot's answers were served ("answers"). Purchases are attributed
+  from an earlier click (convertedClickThrough) or view (convertedViewThrough) without a
+  recommendation_converted event; "goals" holds the rate of each goal event of the slot and the lift
+  is computed on its primaryGoal.
   --surface   only the feedback of this surface (embed, web, app, ...); --group-by surface cuts by it
   --group-by  up to 3 of ${REPORT_DIMENSIONS.join(", ")} (owner and category: at most 31 days)
   --csv       the lines as CSV on stdout (one header row)`;

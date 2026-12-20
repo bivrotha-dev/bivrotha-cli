@@ -772,3 +772,23 @@ describe("destinations: typed config, settings and PATCH (IN-19)", () => {
     expect(c).toMatchObject({ op: "update", kind: "destinations" });
   });
 });
+
+describe("recommendation slots: defaults the API fills (RC-81, RC-83)", () => {
+  it("shows no drift for a goal without match or a partial attribution", () => {
+    const live = {
+      name: "home",
+      catalog: "c",
+      attribution: { clickWindowDays: 14, viewWindowDays: 1 },
+      goals: [{ event: "item_saved", match: "item" }],
+      primaryGoal: "item_saved",
+    };
+    const d = {
+      name: "home",
+      catalog: "c",
+      attribution: { clickWindowDays: 14 },
+      goals: [{ event: "item_saved" }],
+      primaryGoal: "item_saved",
+    };
+    expect(plan({ recommendationSlots: [d] }, { recommendationSlots: [live as Item] })).toEqual([]);
+  });
+});

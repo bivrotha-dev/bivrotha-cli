@@ -19,7 +19,20 @@ export const kind = {
     "fallbacks",
     "minItems",
     "topUp",
+    "attribution",
+    "goals",
+    "primaryGoal",
   ],
+  // The API fills these defaults; without them a partial attribution or a goal with no match shows drift.
+  view: (d) => ({
+    ...d,
+    ...(d.attribution && typeof d.attribution === "object"
+      ? { attribution: { clickWindowDays: 7, viewWindowDays: 1, ...d.attribution } }
+      : {}),
+    ...(Array.isArray(d.goals)
+      ? { goals: d.goals.map((g) => ({ match: "item", ...(g as object) })) }
+      : {}),
+  }),
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "catalogs/slots")).map((r) => ({
       ...r,
@@ -152,6 +165,38 @@ export const schema = {
         type: "boolean",
         description:
           "true fills a list shorter than limit from the fallbacks; each added item is marked fallback: true. A request's own topUp wins.",
+      },
+      attribution: {
+        type: "object",
+        description:
+          "How long after a click or a view a purchase still counts for the slot, with no recommendation_converted event (docs/recommendations.md, section 8): clickWindowDays 1 to 30 (default 7), viewWindowDays 0 to 30 (default 1; 0 turns view-through off).",
+        additionalProperties: false,
+        properties: {
+          clickWindowDays: { type: "integer", minimum: 1, maximum: 30 },
+          viewWindowDays: { type: "integer", minimum: 0, maximum: 30 },
+        },
+      },
+      goals: {
+        type: "array",
+        maxItems: 10,
+        description:
+          "Events that count as a conversion of this slot besides a purchase, each reported as its own rate. match item: the event names an item the person clicked or saw in this slot; match owner: its ownerId, owner or seller_id is the owner of one. page_view, $-prefixed events, purchase and click cannot be a goal.",
+        items: {
+          type: "object",
+          required: ["event"],
+          additionalProperties: false,
+          properties: {
+            event: { type: "string", minLength: 1, maxLength: 120 },
+            match: { type: "string", enum: ["item", "owner"], default: "item" },
+          },
+        },
+      },
+      primaryGoal: {
+        type: "string",
+        minLength: 1,
+        maxLength: 120,
+        description:
+          "The goal the report's lift is computed on: click (default), purchase or the event of one of the goals.",
       },
     },
   },
