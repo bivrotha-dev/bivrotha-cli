@@ -19,6 +19,16 @@ export const kind = {
     "goals",
     "primaryGoal",
   ],
+  // The API fills these defaults; without them a partial attribution or a goal with no match shows drift.
+  view: (d) => ({
+    ...d,
+    ...(d.attribution && typeof d.attribution === "object"
+      ? { attribution: { clickWindowDays: 7, viewWindowDays: 1, ...d.attribution } }
+      : {}),
+    ...(Array.isArray(d.goals)
+      ? { goals: d.goals.map((g) => ({ match: "item", ...(g as object) })) }
+      : {}),
+  }),
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "catalogs/slots")).map((r) => ({
       ...r,
