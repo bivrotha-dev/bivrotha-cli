@@ -223,28 +223,34 @@ export const RULES: RuleEntry[] = [
     "kind": "rule",
     "origin": "edge",
     "appliesTo": [
-      "fields.rule"
+      "fields.rule",
+      "warnings.rule"
     ],
     "statuses": [
+      "accepted",
+      "quarantined",
       "rejected"
     ],
     "retryable": false,
     "action": "fix_sender",
-    "fix": "Send fewer entries; the limit is in GET /v1/limits and the message."
+    "fix": "Send fewer entries; the limit is in GET /v1/limits and the message. The same code is returned for a schema field constraint (minLength, maxLength, maxItems, pattern); with schemaMode warn it is a warning, with quarantine the event is held."
   },
   {
     "code": "max_length",
     "kind": "rule",
     "origin": "edge",
     "appliesTo": [
-      "fields.rule"
+      "fields.rule",
+      "warnings.rule"
     ],
     "statuses": [
+      "accepted",
+      "quarantined",
       "rejected"
     ],
     "retryable": false,
     "action": "fix_sender",
-    "fix": "Shorten the value to the limit named in the message (GET /v1/limits)."
+    "fix": "Shorten the value to the limit named in the message (GET /v1/limits). The same code is returned for a schema field constraint (minLength, maxLength, maxItems, pattern); with schemaMode warn it is a warning, with quarantine the event is held."
   },
   {
     "code": "max_properties",
@@ -973,6 +979,203 @@ export const RULES: RuleEntry[] = [
     "retryable": false,
     "action": "fix_sender",
     "fix": "Send the attribute as the type object its schema declares."
+  },
+  {
+    "code": "type:quantity",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted",
+      "quarantined",
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send the attribute as the quantity type its schema declares: {\"value\":<number or decimal string>,\"unit\":\"<unit>\"}. The field entry carries a reason: not_object, extra_keys, value_invalid, unit_unknown (the unit is not one of g, kg, oz, lb, mm, cm, m, in, ft, ml, l, fl_oz, gal, cm2, m2, ft2, ea) or wrong_dimension (the schema limits the quantity to other dimensions, for example weight)."
+  },
+  {
+    "code": "type:duration",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted",
+      "quarantined",
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send the attribute as a non-negative number of seconds, or as an ISO 8601 duration made of days, hours, minutes and seconds (PT1M30S); years, months and weeks are not accepted."
+  },
+  {
+    "code": "type:percent",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted",
+      "quarantined",
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send the attribute as a number from 0 to 100 inclusive: a share of one half is 50, not 0.5."
+  },
+  {
+    "code": "type:country",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted",
+      "quarantined",
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send the attribute as an ISO 3166-1 alpha-2 country code in capitals (GB, not UK)."
+  },
+  {
+    "code": "type:url",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted",
+      "quarantined",
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send the attribute as an absolute http or https URL of at most 2048 characters, without a user name or password."
+  },
+  {
+    "code": "type:item_ref",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted",
+      "quarantined",
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send the attribute as the id of a catalog item: a string of 1 to 256 characters."
+  },
+  {
+    "code": "duration_rewritten",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "An ISO 8601 duration string was stored as seconds so readers get one shape. Send the number of seconds to stop the warning."
+  },
+  {
+    "code": "country_rewritten",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "A lower-case country code was stored in capitals. Send the code in capitals to stop the warning."
+  },
+  {
+    "code": "minimum",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted",
+      "quarantined",
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The number is below the minimum the schema sets for the field. Send a value within the bounds named in the schema (GET /api/v1/schemas)."
+  },
+  {
+    "code": "maximum",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted",
+      "quarantined",
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The number is above the maximum the schema sets for the field. Send a value within the bounds named in the schema (GET /api/v1/schemas)."
+  },
+  {
+    "code": "min_items",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted",
+      "quarantined",
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The array has fewer elements than the schema requires. Send at least the number of elements named in the schema (GET /api/v1/schemas)."
+  },
+  {
+    "code": "item_ref:unknown",
+    "kind": "rule",
+    "origin": "engine",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_config",
+    "fix": "The event names a catalog item the catalog does not hold. The event is kept. Add the item to the catalog (the row in GET /v1/catalogs/unknown-items clears itself) or fix the id the sender uses. Orgs without catalog items are never warned."
   },
   {
     "code": "items_1_to_<max>",
@@ -2229,14 +2432,17 @@ export const RULES: RuleEntry[] = [
     "kind": "rule",
     "origin": "edge",
     "appliesTo": [
-      "fields.rule"
+      "fields.rule",
+      "warnings.rule"
     ],
     "statuses": [
+      "accepted",
+      "quarantined",
       "rejected"
     ],
     "retryable": false,
     "action": "fix_sender",
-    "fix": "Send a non-empty value."
+    "fix": "Send a non-empty value. The same code is returned for a schema field constraint (minLength, maxLength, maxItems, pattern); with schemaMode warn it is a warning, with quarantine the event is held."
   },
   {
     "code": "name_normalised",
@@ -3030,14 +3236,17 @@ export const RULES: RuleEntry[] = [
     "kind": "rule",
     "origin": "edge",
     "appliesTo": [
-      "fields.rule"
+      "fields.rule",
+      "warnings.rule"
     ],
     "statuses": [
+      "accepted",
+      "quarantined",
       "rejected"
     ],
     "retryable": false,
     "action": "fix_sender",
-    "fix": "Send a value that matches the pattern named in the message."
+    "fix": "Send a value that matches the pattern named in the message. The same code is returned for a schema field constraint (minLength, maxLength, maxItems, pattern); with schemaMode warn it is a warning, with quarantine the event is held."
   },
   {
     "code": "conflict",

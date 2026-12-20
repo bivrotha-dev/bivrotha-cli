@@ -44,6 +44,7 @@ import { command as doctorCommand } from "./doctor.ts";
 import { command as dsrCommand } from "./dsr.ts";
 import { command as edgeLimitsCommand } from "./edge-limits.ts";
 import { command as embedTokenCommand } from "./embed-token.ts";
+import { command as evP21UnknownItemsCommand } from "./ev-p21-unknown-items.ts";
 import { command as eventsCommand } from "./events.ts";
 import { command as fP41PushTokensCommand } from "./f-p41-push-tokens.ts";
 import { command as feedbackCommand } from "./feedback.ts";
@@ -169,6 +170,7 @@ export const COMMAND_LIST: Command[] = [
   dsrCommand,
   edgeLimitsCommand,
   embedTokenCommand,
+  evP21UnknownItemsCommand,
   eventsCommand,
   fP41PushTokensCommand,
   feedbackCommand,

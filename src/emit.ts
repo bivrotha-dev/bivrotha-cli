@@ -26,6 +26,11 @@ const tsKey = (k: string) => (/^[A-Za-z_$][\w$]*$/.test(k) ? k : lit(k));
  */
 function tsType(s: Schema, ind: string, strict = false): string {
   if (s.enum) return s.enum.map(lit).join(" | ");
+  // EV-55: a quantity's `value` is `type: ["number", "string"]`
+  if (Array.isArray(s.type))
+    return (s.type as string[])
+      .map((t) => tsType({ type: t as Schema["type"] }, ind, strict))
+      .join(" | ");
   switch (s.type) {
     case "string":
       return "string";
@@ -110,6 +115,10 @@ export function emitValidators(schemas: Schema[]): string {
   return `${HEAD}\n\nexport const schemas = {\n${rows.join("\n")}\n} as const;\n`;
 }
 
+/** EV-59: the value constraints of a schema as zod calls (`.min(1).max(9)`). */
+const zodBounds = (s: Schema, lo: number | undefined, hi: number | undefined) =>
+  `${lo === undefined ? "" : `.min(${lo})`}${hi === undefined ? "" : `.max(${hi})`}`;
+
 function zodType(s: Schema, ind: string): string {
   if (s.enum?.length) {
     if (s.enum.every((v) => typeof v === "string"))
@@ -117,17 +126,20 @@ function zodType(s: Schema, ind: string): string {
     const lits = s.enum.map((v) => `z.literal(${lit(v)})`);
     return lits.length === 1 ? (lits[0] ?? "z.never()") : `z.union([${lits.join(", ")}])`;
   }
+  // EV-55: a quantity's `value` is `type: ["number", "string"]`
+  if (Array.isArray(s.type))
+    return `z.union([${(s.type as string[]).map((t) => zodType({ type: t as Schema["type"] }, ind)).join(", ")}])`;
   switch (s.type) {
     case "string":
-      return "z.string()";
+      return `z.string()${zodBounds(s, s.minLength, s.maxLength)}${s.pattern === undefined ? "" : `.regex(new RegExp(${lit(s.pattern)}))`}`;
     case "integer":
-      return "z.number().int()";
+      return `z.number().int()${zodBounds(s, s.minimum, s.maximum)}`;
     case "number":
-      return "z.number()";
+      return `z.number()${zodBounds(s, s.minimum, s.maximum)}`;
     case "boolean":
       return "z.boolean()";
     case "array":
-      return `z.array(${s.items ? zodType(s.items, ind) : "z.unknown()"})`;
+      return `z.array(${s.items ? zodType(s.items, ind) : "z.unknown()"})${zodBounds(s, s.minItems, s.maxItems)}`;
     default: {
       const req = new Set(s.required ?? []);
       const lines = Object.entries(s.properties ?? {}).map(

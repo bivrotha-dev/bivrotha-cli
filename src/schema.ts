@@ -11,6 +11,17 @@ export interface Schema {
   items?: Schema;
   enum?: (string | number)[];
   format?: string;
+  /** EV-59: the value constraints the registry checks; the emitters keep them as written. */
+  minimum?: number;
+  maximum?: number;
+  minLength?: number;
+  maxLength?: number;
+  pattern?: string;
+  minItems?: number;
+  maxItems?: number;
+  /** EV-55: the registry type of a field that has no JSON Schema form of its own (quantity, duration ...). */
+  "x-bv-type"?: string;
+  "x-bv-of"?: unknown;
   additionalProperties?: boolean;
   "x-version"?: string;
   /** EV-60: the event or attribute is on its way out; the emitters write a @deprecated note. */
@@ -103,6 +114,32 @@ export function registryToSchemas(res: unknown): Schema[] {
 
 const TYPES = ["object", "string", "integer", "number", "boolean", "array"];
 export const MAX_DEPTH = 8;
+/** The longest `pattern` the registry takes. */
+export const MAX_PATTERN = 256;
+
+/** The bounds of a schema that cannot hold (EV-59), the same refusals the registry makes. */
+function constraintErrors(o: Schema, path: string): string[] {
+  const errs: string[] = [];
+  const pairs = [
+    ["minimum", "maximum"],
+    ["minLength", "maxLength"],
+    ["minItems", "maxItems"],
+  ] as const;
+  for (const [lo, hi] of pairs) {
+    const a = o[lo];
+    const b = o[hi];
+    if (a !== undefined && b !== undefined && a > b) errs.push(`${path}: ${lo} is above ${hi}`);
+  }
+  if (o.pattern !== undefined) {
+    if (o.pattern.length > MAX_PATTERN) errs.push(`${path}: pattern is longer than ${MAX_PATTERN}`);
+    try {
+      new RegExp(o.pattern);
+    } catch {
+      errs.push(`${path}: pattern does not compile`);
+    }
+  }
+  return errs;
+}
 
 export function validateSchema(s: unknown, path = "$", depth = 1): string[] {
   const errs: string[] = [];
@@ -111,6 +148,7 @@ export function validateSchema(s: unknown, path = "$", depth = 1): string[] {
   if (depth > MAX_DEPTH) return [`${path}: nesting deeper than ${MAX_DEPTH}`];
   if (!o.type || !TYPES.includes(o.type)) errs.push(`${path}: unsupported or missing type`);
   if (o.enum && (!Array.isArray(o.enum) || o.enum.length === 0)) errs.push(`${path}: empty enum`);
+  errs.push(...constraintErrors(o, path));
   if (o.type === "array") {
     if (o.items) errs.push(...validateSchema(o.items, `${path}[]`, depth + 1));
     else errs.push(`${path}: array needs items`);
@@ -166,6 +204,7 @@ export function diffSchemas(
     if (ao.some((x) => !bo.includes(x))) bump("major", "enum value removed");
     else if (bo.some((x) => !ao.includes(x))) bump("minor", "enum value added");
   }
+  constraintDiff(a, b, bump);
   if (a.type === "array" && a.items && b.items) merge(diffSchemas(a.items, b.items, `${path}[]`));
   if (a.type === "object") {
     const ap = a.properties ?? {};
@@ -200,6 +239,31 @@ export function diffSchemas(
     reasons.push(...r.reasons);
     if (r.level === "major" || (r.level === "minor" && level === "none")) level = r.level;
   }
+}
+
+/** EV-59: adding or tightening a constraint is major, removing or relaxing one is minor. */
+function constraintDiff(a: Schema, b: Schema, bump: (l: Change, why: string) => void) {
+  const rules = [
+    ["minimum", 1],
+    ["minLength", 1],
+    ["minItems", 1],
+    ["maximum", -1],
+    ["maxLength", -1],
+    ["maxItems", -1],
+  ] as const;
+  for (const [k, dir] of rules) {
+    const x = a[k];
+    const y = b[k];
+    if (x === y) continue;
+    if (y === undefined) bump("minor", `${k} removed`);
+    else if (x === undefined || (y - x) * dir > 0) bump("major", `${k} ${x ?? "none"} -> ${y}`);
+    else bump("minor", `${k} ${x} -> ${y}`);
+  }
+  if (a.pattern !== b.pattern)
+    bump(
+      b.pattern === undefined ? "minor" : "major",
+      `pattern ${a.pattern ?? "none"} -> ${b.pattern ?? "none"}`,
+    );
 }
 
 /** True when `next` is a legal version for the given change relative to `prev`. */
