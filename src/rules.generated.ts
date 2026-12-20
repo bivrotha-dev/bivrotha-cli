@@ -831,7 +831,97 @@ export const RULES: RuleEntry[] = [
     ],
     "retryable": false,
     "action": "fix_sender",
-    "fix": "Send the attribute as the type money its schema declares."
+    "fix": "Send the attribute as the money type its schema declares: {\"amount\":\"<decimal>\",\"currency\":\"<ISO 4217>\"}. The field entry carries a reason: not_object, extra_keys, amount_not_decimal, amount_too_large (more than 15 integer digits) or currency_not_code."
+  },
+  {
+    "code": "money_rewritten",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The value was a number, a decimal string with a top-level currency, or a money object with a lower-case currency: it was stored as {amount, currency}. Send the money object to stop the warning."
+  },
+  {
+    "code": "money_rounded",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The amount had more decimals than the currency allows (USD 2, JPY 0, KWD 3) and was rounded half to even. Send the amount in the currency's minor unit precision."
+  },
+  {
+    "code": "money:negative",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "A negative amount in a field that is not a refund amount. Send a positive amount, or send the refund event, or mark the field \"signed\": true in the schema."
+  },
+  {
+    "code": "currency:not_iso4217",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The currency is three letters but not an active ISO 4217 code; the value was kept. Send an ISO 4217 code."
+  },
+  {
+    "code": "revenue_mismatch",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "revenue differs from subtotal - discount + tax + shipping by more than one minor unit; the event was kept. Send the amount the buyer paid as revenue, or correct a part."
+  },
+  {
+    "code": "currency_mismatch",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "An order part is in another currency than revenue, so the totals were not compared. Send every part in the currency of revenue."
   },
   {
     "code": "type:enum",

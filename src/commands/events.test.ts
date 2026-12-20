@@ -85,6 +85,10 @@ describe("events revenue query", () => {
     });
     expect(() => revenueQuery(parseArgs(["events", "revenue", "--from", "f"]))).toThrow();
   });
+  it("takes --by for a per-seller report (EV-50)", () => {
+    const a = parseArgs(["events", "revenue", "--from", "f", "--to", "t", "--by", "owner"]);
+    expect(revenueQuery(a)).toEqual({ from: "f", to: "t", by: "owner" });
+  });
 });
 
 describe("events revenue period and kinds (EV-106)", () => {

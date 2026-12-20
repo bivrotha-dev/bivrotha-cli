@@ -213,7 +213,8 @@ export function revenueQuery(a: Args, property?: string): Record<string, string>
   const to = str(a, "--to");
   if (!from || !to)
     throw usage(
-      "bivrotha events revenue --from <iso> --to <iso> [--subject s] [--property id] [--refunds-by purchase|refund] [--kind refund,return]",
+      "bivrotha events revenue --from <iso> --to <iso> [--subject s] [--property id] [--refunds-by purchase|refund] [--kind refund,return] " +
+        "[--by coupon|offer_id|channel|payment_method|owner|group]",
     );
   const by = str(a, "--refunds-by");
   if (by !== undefined && by !== "purchase" && by !== "refund")
@@ -225,6 +226,7 @@ export function revenueQuery(a: Args, property?: string): Record<string, string>
     ["propertyId", str(a, "--property") ?? property],
     ["refundsBy", by],
     ["kind", str(a, "--kind")],
+    ["by", str(a, "--by")], // EV-50: owner, group, channel, payment_method, coupon or offer_id
   ];
   return Object.fromEntries(pairs.filter((p): p is [string, string] => !!p[1]));
 }
