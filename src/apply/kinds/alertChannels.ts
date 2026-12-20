@@ -12,6 +12,8 @@ async function create(ctx: Ctx, d: Item) {
   const made = (await ctx.call("POST", "observability/channels", {
     kind: d.kind,
     target: d.target,
+    // IN-80: a log channel's shipping config (headers are write-only references)
+    ...(d.kind === "log" ? { format: d.format, streams: d.streams, headers: d.headers } : {}),
   })) as { id?: string } | null;
   // a name the file chose; the unnamed form is derived from the target and needs no write
   if (made?.id && d.name !== fallbackName(d.kind, d.target))
@@ -25,8 +27,8 @@ export const kind = {
   key: (i) => String(i.name),
   label: (r) => fallbackName(r.kind, r.target),
   metaKind: "alert-channels",
-  compare: ["kind"],
-  writeOnly: ["target"],
+  compare: ["kind", "format", "streams"],
+  writeOnly: ["target", "headers"],
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "observability/channels")).map((r) => ({
       ...r,
@@ -50,14 +52,30 @@ export const kind = {
 export const schema = {
   type: "array",
   description:
-    "Alert channels, identified by name (what a monitor's alerts go to). `target` is write-only and given as a ${env:NAME} or ${vault:...} reference, because a webhook URL carries its own token; it is never compared, so a changed target is applied by removing and adding the channel. A channel that was never named is called `<kind>:<8 hex of sha256(target)>`.",
+    "Alert channels, identified by name (what a monitor's alerts go to; a `log` channel instead ships the delivery and rejected-event logs). `target` is write-only and given as a ${env:NAME} or ${vault:...} reference, because a webhook URL carries its own token; it is never compared, so a changed target is applied by removing and adding the channel. A channel that was never named is called `<kind>:<8 hex of sha256(target)>`.",
   items: {
     type: "object",
     required: ["name", "kind", "target"],
     additionalProperties: false,
     properties: {
       name: { type: "string", minLength: 1, maxLength: 200 },
-      kind: { enum: ["email", "webhook"] },
+      kind: { enum: ["email", "webhook", "log"] },
+      format: {
+        enum: ["jsonl", "loki", "otlp"],
+        description: "A log channel (IN-80): the body of the lines it ships.",
+      },
+      streams: {
+        type: "array",
+        items: { enum: ["destination_deliveries", "rejected_events"] },
+        minItems: 1,
+        description: "A log channel: which logs it ships.",
+      },
+      headers: {
+        type: "object",
+        additionalProperties: { $ref: "#/$defs/secretRef" },
+        description:
+          "A log channel: headers sent with every batch (an Authorization header), each a ${env:...}, ${file:...} or ${vault:...} reference; write-only.",
+      },
       target: {
         anyOf: [
           { $ref: "#/$defs/secretRef" },

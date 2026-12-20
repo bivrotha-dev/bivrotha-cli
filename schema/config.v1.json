@@ -4313,7 +4313,7 @@
     },
     "alertChannels": {
       "type": "array",
-      "description": "Alert channels, identified by name (what a monitor's alerts go to). `target` is write-only and given as a ${env:NAME} or ${vault:...} reference, because a webhook URL carries its own token; it is never compared, so a changed target is applied by removing and adding the channel. A channel that was never named is called `<kind>:<8 hex of sha256(target)>`.",
+      "description": "Alert channels, identified by name (what a monitor's alerts go to; a `log` channel instead ships the delivery and rejected-event logs). `target` is write-only and given as a ${env:NAME} or ${vault:...} reference, because a webhook URL carries its own token; it is never compared, so a changed target is applied by removing and adding the channel. A channel that was never named is called `<kind>:<8 hex of sha256(target)>`.",
       "items": {
         "type": "object",
         "required": [
@@ -4331,8 +4331,35 @@
           "kind": {
             "enum": [
               "email",
-              "webhook"
+              "webhook",
+              "log"
             ]
+          },
+          "format": {
+            "enum": [
+              "jsonl",
+              "loki",
+              "otlp"
+            ],
+            "description": "A log channel (IN-80): the body of the lines it ships."
+          },
+          "streams": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "destination_deliveries",
+                "rejected_events"
+              ]
+            },
+            "minItems": 1,
+            "description": "A log channel: which logs it ships."
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/$defs/secretRef"
+            },
+            "description": "A log channel: headers sent with every batch (an Authorization header), each a ${env:...}, ${file:...} or ${vault:...} reference; write-only."
           },
           "target": {
             "anyOf": [
