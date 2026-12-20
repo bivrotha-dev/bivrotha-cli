@@ -44,6 +44,8 @@ import { kind as computedTraitsKind } from "./computedTraits.ts";
 import { kind as warehouseExportsKind } from "./warehouseExports.ts";
 import { kind as groupBenchmarksKind } from "./groupBenchmarks.ts";
 import { kind as attributionTouchTypesKind } from "./attributionTouchTypes.ts";
+import { kind as attributionCodesKind } from "./attributionCodes.ts";
+import { kind as campaignLinksKind } from "./campaignLinks.ts";
 import { kind as consentGroupsKind } from "./consentGroups.ts";
 import { kind as consentKind } from "./consent.ts";
 import { kind as consentKeysKind } from "./consentKeys.ts";
@@ -128,6 +130,8 @@ export const adapters = {
   warehouseExports: warehouseExportsKind,
   groupBenchmarks: groupBenchmarksKind,
   attributionTouchTypes: attributionTouchTypesKind,
+  attributionCodes: attributionCodesKind,
+  campaignLinks: campaignLinksKind,
   consentGroups: consentGroupsKind,
   consent: consentKind,
   consentKeys: consentKeysKind,

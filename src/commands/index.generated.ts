@@ -12,6 +12,7 @@ import { command as analyticsMrrCommand } from "./analytics-mrr.ts";
 import { command as apiCommand } from "./api.ts";
 import { command as appClientsCommand } from "./appClients.ts";
 import { command as aspectsCommand } from "./aspects.ts";
+import { command as attributionCodesCommand } from "./attribution-codes.ts";
 import { command as attributionTouchTypesCommand } from "./attribution-touch-types.ts";
 import { command as audienceExportCommand } from "./audience-export.ts";
 import { command as audienceGroupsCommand } from "./audience-groups.ts";
@@ -79,6 +80,7 @@ import { command as interestsCommand } from "./interests.ts";
 import { command as jobsCommand } from "./jobs.ts";
 import { command as legalCommand } from "./legal.ts";
 import { command as limitsCommand } from "./limits.ts";
+import { command as linksCommand } from "./links.ts";
 import { command as lookalikeCommand } from "./lookalike.ts";
 import { command as lookupCommand } from "./lookup.ts";
 import { command as mappingsValuesCommand } from "./mappings-values.ts";
@@ -144,6 +146,7 @@ export const COMMAND_LIST: Command[] = [
   apiCommand,
   appClientsCommand,
   aspectsCommand,
+  attributionCodesCommand,
   attributionTouchTypesCommand,
   audienceExportCommand,
   audienceGroupsCommand,
@@ -211,6 +214,7 @@ export const COMMAND_LIST: Command[] = [
   jobsCommand,
   legalCommand,
   limitsCommand,
+  linksCommand,
   lookalikeCommand,
   lookupCommand,
   mappingsValuesCommand,

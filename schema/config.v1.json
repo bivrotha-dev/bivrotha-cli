@@ -3420,7 +3420,7 @@
           },
           "filters": {
             "type": "object",
-            "description": "The slot's default filters (docs/recommendations.md, section 6): priceMin, priceMax, currency, categories, brands, owners (at most 1000), locale, attributes, conditions, sizes (with sizeSystem), colors, materials, departments, genders, inStock, excludeSeen, excludeAnchors, excludePurchased, excludeIds, knownOnly, strict, excludeOwners (at most 1000), kinds (fixed, auction, drop, group_buy, show), includeFlagged (default false: flagged items are left out), endsWithinHours and startsWithinHours (1 to 720; the windows of ending_soon and upcoming).",
+            "description": "The slot's default filters (docs/recommendations.md, section 6): priceMin, priceMax, currency, categories, brands, owners (at most 1000), locale, attributes, conditions, sizes (with sizeSystem), colors, materials, departments, genders, inStock, excludeSeen, excludeAnchors, excludePurchased, excludeIds, knownOnly, strict, excludeOwners (at most 1000), kinds (fixed, auction, drop, group_buy, show), includeFlagged (default false: flagged items are left out), endsWithinHours and startsWithinHours (1 to 720; the windows of ending_soon and upcoming), displayCurrency (convert; not with currency), minDropPercent (0 to 100) and withinDays (1 to 365).",
             "properties": {
               "strict": {
                 "type": "boolean",
@@ -5308,6 +5308,33 @@
                 "maximum": 366,
                 "description": "Days 1 to 366; 0 is the lifetime total (not for unique_count, most_frequent, top_k)."
               },
+              "groupBy": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "description": "F-P15: count, sum, avg, min or max per value of this event field; read one key as the trait `<name>.<key>`."
+              },
+              "maxKeys": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50,
+                "description": "Keys kept with groupBy (default 20); the rest add up under `_other`."
+              },
+              "k": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20,
+                "description": "top_k: values reported (default 5)."
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$",
+                "description": "MK-Q9: sum, avg, min, max, first, last over an amount: keep only this currency. Without it the value exists only while every event has one currency."
+              },
+              "convert": {
+                "type": "boolean",
+                "description": "With currency: convert other currencies at the stored rates (approximate)."
+              },
               "unit": {
                 "enum": [
                   "person",
@@ -5343,33 +5370,6 @@
                     }
                   }
                 }
-              },
-              "groupBy": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 256,
-                "description": "F-P15: count, sum, avg, min or max per value of this event field; read one key as the trait `<name>.<key>`."
-              },
-              "maxKeys": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 50,
-                "description": "Keys kept with groupBy (default 20); the rest add up under `_other`."
-              },
-              "k": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 20,
-                "description": "top_k: values reported (default 5)."
-              },
-              "currency": {
-                "type": "string",
-                "pattern": "^[A-Z]{3}$",
-                "description": "MK-Q9: sum, avg, min, max, first, last over an amount: keep only this currency. Without it the value exists only while every event has one currency."
-              },
-              "convert": {
-                "type": "boolean",
-                "description": "With currency: convert other currencies at the stored rates (approximate)."
               }
             }
           },
@@ -5678,6 +5678,107 @@
           "profileTrait": {
             "type": "boolean",
             "default": true
+          }
+        }
+      }
+    },
+    "attributionCodes": {
+      "type": "array",
+      "description": "Coupon and promotion codes that are touches of their own (MK-59): an event that carries the code in coupon or coupons records the touch of its type and id, with no click. Identified by the code (`name`, case ignored). Needs the touch type declared in attributionTouchTypes.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "touchType",
+          "touchId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "The code."
+          },
+          "touchType": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "touchId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "campaign": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "campaignLinks": {
+      "type": "array",
+      "description": "Campaign links (MK-57): a ref that names a declared touch type and an id; any event whose page URL carries ?bv_ref=<ref> records that touch. Identified by the ref (`name`, 6-64 characters of A-Z a-z 0-9 _ . ~ -). The type, id and destination of a link do not change; a link removed from the file is archived and its ref is never reused. A ref names a campaign, a partner or a placement, never a person.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "touchType",
+          "touchId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.~-]{6,64}$",
+            "description": "The ref."
+          },
+          "touchType": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "touchId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "campaign": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "meta": {
+            "type": "object",
+            "maxProperties": 20,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 256
+            }
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "destinationUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "maxLength": 2048
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         }
       }
