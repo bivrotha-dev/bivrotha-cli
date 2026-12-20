@@ -1,9 +1,30 @@
-import { type Adapter, rest } from "./_lib.ts";
+import { type Adapter, enc, type Item, rest, without } from "./_lib.ts";
 
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 10;
 
+/**
+ * OP-17: a change of `environment` or `testMode` needs `x-confirm-environment: <the new value>`
+ * (the new environment; `test` or `live` for a test-mode change alone). The plan shows the field,
+ * so apply sends the header itself; the approval policy still gates it as a sensitive change.
+ */
+export function environmentConfirm(d: Item, live: Item): string | undefined {
+  if (typeof d.environment === "string" && d.environment !== live.environment) return d.environment;
+  if (typeof d.testMode === "boolean" && d.testMode !== (live.testMode === true))
+    return d.testMode ? "test" : "live";
+  return undefined;
+}
+
 export const kind = rest("properties", {
+  update: async (ctx, d, l) => {
+    const confirm = environmentConfirm(d, l);
+    await ctx.call(
+      "PUT",
+      `properties/${enc(String(l.id))}`,
+      without(d, "property"),
+      confirm ? { "x-confirm-environment": confirm } : undefined,
+    );
+  },
   create: async (ctx, d) => {
     const body = ctx.org ? { orgId: ctx.org, ...d } : d;
     const made = (await ctx.call("POST", "properties", body)) as { id?: string } | null;
@@ -40,11 +61,13 @@ export const schema = {
       },
       environment: {
         enum: ["dev", "staging", "prod"],
+        description:
+          "OP-17: changing it is a sensitive change (a second approver may be needed); apply sends x-confirm-environment itself. With environment isolation on, a change across environment spaces is refused (409 environment_change_moves_data): clone the property instead.",
       },
       testMode: {
         type: "boolean",
         description:
-          "Test mode: every call to the property, its public key included, is a test call; the edge keeps test events out of profiles, audiences, destinations, billing and the network.",
+          "Test mode: every call to the property, its public key included, is a test call; the edge keeps test events out of profiles, audiences, destinations, billing and the network. Switching it is a sensitive change (OP-17).",
       },
       timezone: {
         type: "string",

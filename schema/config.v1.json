@@ -137,11 +137,12 @@
               "dev",
               "staging",
               "prod"
-            ]
+            ],
+            "description": "OP-17: changing it is a sensitive change (a second approver may be needed); apply sends x-confirm-environment itself. With environment isolation on, a change across environment spaces is refused (409 environment_change_moves_data): clone the property instead."
           },
           "testMode": {
             "type": "boolean",
-            "description": "Test mode: every call to the property, its public key included, is a test call; the edge keeps test events out of profiles, audiences, destinations, billing and the network."
+            "description": "Test mode: every call to the property, its public key included, is a test call; the edge keeps test events out of profiles, audiences, destinations, billing and the network. Switching it is a sensitive change (OP-17)."
           },
           "timezone": {
             "type": "string",

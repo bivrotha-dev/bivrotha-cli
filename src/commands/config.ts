@@ -283,5 +283,6 @@ export async function promote(e: Env): Promise<number> {
 
 export const command: Command[] = [
   { names: ["export", "pull"], run: exportCmd },
-  { names: ["promote"], run: promote },
+  // `promote --from <property> --to <property>` is commands/promote.ts
+  { names: ["promote"], when: (a) => !has(a, "--from") && !has(a, "--to"), run: promote },
 ];
