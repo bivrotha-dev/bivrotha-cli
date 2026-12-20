@@ -28,6 +28,7 @@ export const kind = {
     "variants",
     "links",
     "sponsored",
+    "exposure",
   ],
   // The API fills these defaults; without them a partial attribution or a goal with no match shows drift.
   view: (d) => ({
@@ -126,7 +127,7 @@ export const schema = {
       rules: {
         type: "object",
         description:
-          'Business rules: pin, boost, bury, diversity, explore ({share: 0 to 0.5}: that share of the list is catalog items the strategy did not rank, flagged exploration). A boost or bury entry is {field, value, weight} and may carry op: eq (default), lt or gt; lt and gt compare numerically on the fields sell_score, price and stock, e.g. bury [{field: sell_score, op: lt, value: "0.2", weight: 0.6}]. A rule field is id, brand, category, owner, locale, currency, condition, size, sizeSystem, color, material, department, gender, groupId or attributes.<key>. rules.collapse is groupId (the default: one item per variation group) or none.',
+          'Business rules: pin, boost, bury, diversity (one {field, max, minGap} or a list of up to 5: max is a hard cap per value, minGap keeps that many items between two of one value), explore ({share: 0 to 0.5}: that share of the list is catalog items the strategy did not rank, flagged exploration). A boost or bury entry is {field, value, weight} and may carry op: eq (default), lt or gt; lt and gt compare numerically on the fields sell_score, price and stock, e.g. bury [{field: sell_score, op: lt, value: "0.2", weight: 0.6}]. A rule field is id, brand, category, owner, locale, currency, condition, size, sizeSystem, color, material, department, gender, groupId or attributes.<key>. rules.collapse is groupId (the default: one item per variation group) or none.',
       },
       preferences: {
         type: "object",
@@ -260,6 +261,28 @@ export const schema = {
         },
         description:
           "2 to 5 weighted strategies interleaved into one list; replaces strategy as the slot's default. A flag variant that maps to a strategy replaces the mix. A request's own strategy or mix wins (docs/recommendations.md, Blending strategies).",
+      },
+      exposure: {
+        type: "object",
+        additionalProperties: false,
+        required: ["field"],
+        description:
+          "Exposure rule (RC-55). Impressions per owner or brand are counted from recommendation_shown events. A value at or above maxShare of today's impressions in the slot (once it has minSample, default 1000) is moved behind the others, never removed; explore reserves round(share x limit) positions (at least 1 from limit 5), spread from position 3, for the newest items whose value was shown fewer than belowShown times in the last windowDays days (default 7); they are marked exploration. The answer's `exposure` says what it did (docs/recommendations.md, Exposure and fairness).",
+        properties: {
+          field: { enum: ["owner", "brand"] },
+          maxShare: { type: "number", exclusiveMinimum: 0, maximum: 1 },
+          minSample: { type: "integer", minimum: 0 },
+          explore: {
+            type: "object",
+            additionalProperties: false,
+            required: ["share", "belowShown"],
+            properties: {
+              share: { type: "number", exclusiveMinimum: 0, maximum: 0.5 },
+              belowShown: { type: "integer", minimum: 1 },
+              windowDays: { type: "integer", minimum: 1, maximum: 90 },
+            },
+          },
+        },
       },
       sponsored: {
         type: "object",
