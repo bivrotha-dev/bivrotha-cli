@@ -300,6 +300,8 @@ export function deleteQuery(a: Args, property?: string): Record<string, string> 
     ["to", str(a, "--to")],
     ["eventName", str(a, "--name")],
     ["source", str(a, "--source")],
+    // EV-97: the events one import run stored
+    ["importId", str(a, "--import-id")],
     ["propertyId", str(a, "--property") ?? property],
     ["dryRun", has(a, "--dry-run") ? "1" : undefined],
     ["confirm", str(a, "--confirm")],
@@ -718,7 +720,8 @@ export async function events(e: Env): Promise<unknown> {
       a,
       2,
       "bivrotha events import <file.ndjson|file.json> [--limit 100] [--atomic] [--dry-run] " +
-        "[--backfill [--effects all|profile_only|none] [--import-id <label>]]\n" +
+        "[--backfill [--effects all|profile_only|none] [--import-id <label>]] [--from <tool> [--account-ids] [--purpose-column <name>]]\n" +
+        "  purposes: a row's own purposes (a purposes list or comma text, or the column --purpose-column names) win over --purpose\n" +
         '  a file {"events": [...], "defaults": {...}} (or NDJSON starting with {"defaults": {...}}) is sent with its defaults untouched; its events are sent as written',
     );
     // --backfill sends to /v1/import: real past times up to 395 days, its own rate limit.
@@ -748,7 +751,7 @@ export async function events(e: Env): Promise<unknown> {
     const lines = rowLines(text, defaults !== undefined);
     const origin: number[] = []; // the place in the file of every row that is sent
     const raw = parsed.events.flatMap((r, i) => {
-      const ev = from ? fromHistory(from as HistorySource, r, has(a, "--account-ids")) : r;
+      const ev = from ? fromHistory(from as HistorySource, r, has(a, "--account-ids"), str(a, "--purpose-column")) : r;
       if (typeof ev === "string") {
         failures.push({ row: i + 1, error: ev });
         return [];
@@ -840,9 +843,9 @@ export async function events(e: Env): Promise<unknown> {
     // 31 days) is counted first and sent with that count as confirm; --approval=<id> carries the
     // approved request when the org requires a second approver for events.delete.
     const q = deleteQuery(a, c.ctx.property);
-    if (!q.eventId && !q.subject && !(q.from && q.to))
+    if (!q.eventId && !q.subject && !q.importId && !(q.from && q.to))
       throw usage(
-        "bivrotha events delete --event-id <id> | --subject <s> | --from <iso> --to <iso> " +
+        "bivrotha events delete --event-id <id> | --subject <s> | --import-id <run id> | --from <iso> --to <iso> " +
           "[--name <event>] [--source <name>] [--property <id>] [--dry-run] [--confirm=<n>] " +
           "[--approval=<id>] [--permanent]",
       );

@@ -45,6 +45,7 @@ import { command as fP41PushTokensCommand } from "./f-p41-push-tokens.ts";
 import { command as feedbackCommand } from "./feedback.ts";
 import { command as flagsCommand } from "./flags.ts";
 import { command as generateCommand } from "./generate.ts";
+import { command as groupBulkCommand } from "./group-bulk.ts";
 import { command as groupHierarchyCommand } from "./group-hierarchy.ts";
 import { command as groupProposalsCommand } from "./group-proposals.ts";
 import { command as groupBenchmarkCommand } from "./group-benchmark.ts";
@@ -56,6 +57,7 @@ import { command as identityMergesCommand } from "./identity-merges.ts";
 import { command as identityRekeyCommand } from "./identity-rekey.ts";
 import { command as identityReviewCommand } from "./identity-review.ts";
 import { command as identityCommand } from "./identity.ts";
+import { command as importPeopleCommand } from "./import-people.ts";
 import { command as importCommand } from "./import.ts";
 import { command as importsCommand } from "./imports.ts";
 import { command as initCommand } from "./init.ts";
@@ -70,6 +72,7 @@ import { command as mappingsValuesCommand } from "./mappings-values.ts";
 import { command as mappingsCommand } from "./mappings.ts";
 import { command as metaCommand } from "./meta.ts";
 import { command as metricsCommand } from "./metrics.ts";
+import { command as migrateCommand } from "./migrate.ts";
 import { command as networkCommand } from "./network.ts";
 import { command as nextQuestionsCommand } from "./next-questions.ts";
 import { command as openCommand } from "./open.ts";
@@ -153,6 +156,7 @@ export const COMMAND_LIST: Command[] = [
   flagsCommand,
   generateCommand,
   groupBenchmarkCommand,
+  groupBulkCommand,
   groupHierarchyCommand,
   groupProposalsCommand,
   groupSubjectCommand,
@@ -163,6 +167,7 @@ export const COMMAND_LIST: Command[] = [
   identityRekeyCommand,
   identityReviewCommand,
   identityCommand,
+  importPeopleCommand,
   importCommand,
   importsCommand,
   initCommand,
@@ -177,6 +182,7 @@ export const COMMAND_LIST: Command[] = [
   mappingsCommand,
   metaCommand,
   metricsCommand,
+  migrateCommand,
   networkCommand,
   nextQuestionsCommand,
   openCommand,

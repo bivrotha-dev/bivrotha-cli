@@ -752,11 +752,16 @@ export async function audienceHistory(e: Env): Promise<unknown> {
 function scopeFlags(a: Env["args"]) {
   const property = (a.all.get("--property") ?? []).join(",");
   const filters = (a.all.get("--filter") ?? []).map(filterOf);
+  // EV-100: whether imported history counts
+  const source = str(a, "--source");
+  if (source !== undefined && !["any", "live", "backfill"].includes(source))
+    throw usage("--source is any, live or backfill");
   return {
     ...(property ? { propertyId: property } : {}),
     ...(str(a, "--group") ? { group: str(a, "--group") } : {}),
     ...(str(a, "--audience") ? { audienceId: str(a, "--audience") } : {}),
     ...(filters.length ? { filters } : {}),
+    ...(source ? { source } : {}),
   };
 }
 

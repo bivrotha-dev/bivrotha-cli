@@ -365,7 +365,7 @@ bivrotha events replay <eventId...> | --ids a,b | [--state s] [--reason r] [--na
 bivrotha events discard <eventId...> | --ids a,b | [--state s] [--reason r] [--name e] ... [--dry-run]
 bivrotha events import events.ndjson [--limit 100]
 bivrotha events import batch.json   # {"events": [...], "defaults": {...}}: defaults are sent once
-bivrotha events import export.ndjson --backfill [--from mixpanel|posthog|amplitude] [--account-ids]
+bivrotha events import export.ndjson --backfill [--from mixpanel|posthog|amplitude|segment|rudderstack] [--account-ids] [--purpose-column consent]
 ```
 
 `send` builds a valid envelope (UUIDv7 id, time, purposes). `import` takes NDJSON or a JSON array,
@@ -374,7 +374,9 @@ and sends them to `/v1/batch` in batches. `--backfill` sends to `/v1/import` ins
 395 days old, batches of 1,000, their own rate limit). `--from` reads another tool's raw event
 export (see the [migration guides](https://bivrotha.com/docs/migrate/mixpanel)); its dedupe ids
 become stable event ids, so running the same file twice adds nothing. `--account-ids` treats the
-tool's distinct id as your user id (`accountId`) instead of an anonymous id. `get` returns the
+tool's distinct id as your user id (`accountId`) instead of an anonymous id. A row's own consent wins: a
+`purposes` list (or comma text) on the row, or in the column `--purpose-column` names, is used for that
+row, and `--purpose` covers the rest; a row with neither is not imported. `get` returns the
 event's receipt, or finds it in quarantine or the dead-letter queue. `tail` streams until Ctrl-C.
 
 ## Lookups
@@ -760,6 +762,32 @@ bivrotha import segment workspace.json [--out config.json] [--map slug=catalogId
 
 Every importer prints what it could not convert and why. Fields of type `object` are not
 converted, and PostHog's `$` events and GA4's automatic events are reported, not imported.
+
+## Migrating from another tool
+
+```
+bivrotha migrate compare --counts old.csv [--from amplitude|mixpanel|posthog|segment|rudderstack|ga4] [--start 2026-12-01 --end 2026-12-14] [--map "Old Name=new_name"] [--property <id>] [--tolerance 0.15] [--uniques] [-o json|csv]
+bivrotha import <tool> people users.ndjson --purpose analytics [--purpose-column c] [--namespace ns] [--account-ids] [--dry-run]
+bivrotha import <tool> merges aliases.ndjson [--dry-run]
+bivrotha import <tool> cohorts cohorts.json [--members members.csv] [--out bivrotha.json] [--purpose analytics]
+```
+
+`migrate compare` reads the old tool's daily counts per event (a CSV of `event,day,count[,uniques]`,
+or the columns the tool's own export has with `--from`), reads Bivrotha's `analytics/series` and
+`/usage`, and prints per event the totals, the ratio, the median ratio, and the likely cause: consent
+(expected), quarantine, rejected, a transformation, duplicates, a missing call site, or an unmapped
+name. It exits 1 when an event is outside `--tolerance` of the median. The cause is an estimate; the
+raw numbers are printed beside it.
+
+`import <tool> people` sends each person's traits as one identify event through an import run (the
+backfill lane; nothing goes downstream; audit-logged as `import.create`) and maps the tool's id as
+`ext:<namespace>:<id>` (`--namespace` defaults to the tool; `--account-ids` makes it an account id).
+There is no default consent: give `--purpose`, or a purposes list per row (`--purpose-column`),
+which wins. `merges` joins an anonymous id to an account with one alias call per pair.
+`cohorts` writes config as code: rule cohorts (property filters, "did event N times in D days",
+and/or/not) become rule audiences, every other cohort a static audience with the reason in the
+`unmapped` report, and `--members` writes one `<name>.members.csv` per static audience to load with
+`bivrotha audience members add <id> --file <name>.members.csv` after `bivrotha apply`.
 
 ## Any API call
 
