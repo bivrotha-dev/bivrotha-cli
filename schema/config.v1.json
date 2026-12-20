@@ -5116,7 +5116,7 @@
     },
     "warehouseExports": {
       "type": "array",
-      "description": "Scheduled warehouse exports (PRO-13, WH-2): profiles, events, audience membership or consent receipts to a warehouse connection. Only `active` and `contractVersion` change in place; any other change replaces the export.",
+      "description": "Scheduled warehouse exports (PRO-13, WH-2): profiles, events, audience membership, consent receipts or the change feed (profile_changes) to a warehouse connection. Only `active` and `contractVersion` change in place; any other change replaces the export.",
       "items": {
         "type": "object",
         "required": [
@@ -5154,7 +5154,8 @@
               "flag_exposures",
               "destination_deliveries",
               "catalog_items",
-              "deletions"
+              "deletions",
+              "profile_changes"
             ]
           },
           "format": {
@@ -5211,6 +5212,15 @@
               ]
             },
             "uniqueItems": true
+          },
+          "kinds": {
+            "type": "array",
+            "description": "profile_changes only: the change kinds to export, such as consent_changed or state_changed (the kinds of the change feed). Left out, every kind. The dataset keeps the feed past the 7 days it keeps itself. Changing it replaces the export.",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true,
+            "maxItems": 40
           },
           "includeDerived": {
             "type": "boolean",
@@ -8333,6 +8343,42 @@
         }
       },
       "additionalProperties": false
+    },
+    "eventUnits": {
+      "type": "array",
+      "description": "Units that are not ISO 4217 currencies (EV-54): points, credits, tokens, stablecoins. A schema field of type units, {amount, unit}, is rounded to the unit's decimals and reported on its own line, never converted.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "decimals"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{1,11}$",
+            "description": "The unit's code, e.g. USDC. An ISO 4217 currency code is refused."
+          },
+          "decimals": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18
+          },
+          "kind": {
+            "enum": [
+              "crypto",
+              "points",
+              "credits",
+              "other"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      }
     },
     "logDrains": {
       "type": "array",

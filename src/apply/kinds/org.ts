@@ -18,22 +18,36 @@ const orgPath = (ctx: { org?: string | undefined }) => {
   return `orgs/${enc(ctx.org)}`;
 };
 
+/** EV-52: a key left out is no reporting currency (null clears it). */
+const reporting = (d: Item) =>
+  typeof d.reportingCurrency === "string" ? d.reportingCurrency.toUpperCase() : null;
+const patch = (d: Item) => ({ contacts: normalise(d.contacts), reportingCurrency: reporting(d) });
+
 // F-P37: the org's notice contacts (who is emailed about deprecations, quota, security and privacy). One per org.
 // A category left out is declared empty and falls back to the org owners.
 export const kind = {
   key: () => "default",
   label: () => "default",
   singleton: true,
-  compare: ["contacts"],
+  compare: ["contacts", "reportingCurrency"],
   async list(ctx) {
-    const j = (await ctx.call("GET", orgPath(ctx))) as { contacts?: unknown } | null;
-    return j ? [{ name: "default", contacts: normalise(j.contacts) } as Item] : [];
+    const j = (await ctx.call("GET", orgPath(ctx))) as {
+      contacts?: unknown;
+      reportingCurrency?: string | null;
+    } | null;
+    return j
+      ? [
+          {
+            name: "default",
+            contacts: normalise(j.contacts),
+            reportingCurrency: j.reportingCurrency ?? null,
+          } as Item,
+        ]
+      : [];
   },
-  create: async (ctx, d) =>
-    void (await ctx.call("PATCH", orgPath(ctx), { contacts: normalise(d.contacts) })),
-  update: async (ctx, d) =>
-    void (await ctx.call("PATCH", orgPath(ctx), { contacts: normalise(d.contacts) })),
-  view: (d) => ({ ...d, contacts: normalise(d.contacts) }),
+  create: async (ctx, d) => void (await ctx.call("PATCH", orgPath(ctx), patch(d))),
+  update: async (ctx, d) => void (await ctx.call("PATCH", orgPath(ctx), patch(d))),
+  view: (d) => ({ ...d, contacts: normalise(d.contacts), reportingCurrency: reporting(d) }),
 } satisfies Adapter;
 
 const emails = {
@@ -47,8 +61,14 @@ const emails = {
 export const schema = {
   type: "object",
   description:
-    "The org's settings kept as code: its notice contacts. A category left out is declared empty, so its notices go to the org owners.",
+    "The org's settings kept as code: its notice contacts and reporting currency. A category left out is declared empty, so its notices go to the org owners.",
   properties: {
+    reportingCurrency: {
+      type: ["string", "null"],
+      pattern: "^[A-Za-z]{3}$",
+      description:
+        "EV-52: the ISO 4217 currency events are also stored and reported in (400 unknown_currency when it has no daily rate). Left out clears it.",
+    },
     contacts: {
       type: "object",
       description:
