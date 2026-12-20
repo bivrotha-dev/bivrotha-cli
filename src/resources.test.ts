@@ -137,6 +137,19 @@ describe("verb coverage (CLI-4)", () => {
       "catalogs/feeds/run",
       { query: { full: "true", id: "f1" } },
     ]);
+    expect((await run(["catalog-feeds", "run", "f1", "--force"]))?.slice(0, 3)).toEqual([
+      "POST",
+      "catalogs/feeds/run",
+      { query: { force: "1", id: "f1" } },
+    ]);
+    expect((await run(["catalog-feeds", "runs", "f1"]))?.slice(0, 3)).toEqual([
+      "GET",
+      "catalogs/feeds/runs",
+      { query: { id: "f1" } },
+    ]);
+    expect((await run(["catalog-feeds", "rejects", "r1", "--format", "csv"]))?.slice(0, 3)).toEqual(
+      ["GET", "catalogs/feeds/runs/rejects", { query: { runId: "r1", format: "csv" } }],
+    );
     expect((await run(["rules", "delete"]))?.slice(0, 2)).toEqual(["DELETE", "identity/rules"]);
     expect((await run(["member-policy", "get"]))?.slice(0, 2)).toEqual([
       "GET",
