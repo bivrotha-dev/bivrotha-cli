@@ -462,7 +462,7 @@ export async function recommend(e: Env): Promise<unknown> {
   if (a.pos[1] === "report") return recommendReport(e); // RC-84: the performance report, not a subject
   if (a.pos[1] === "batch") return recommendBatch(e); // RC-48: several rails, one call
   const use =
-    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--wearer id] [--limit 10] [--context json] [--consent purposes] [--body file.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--purpose p]\n" +
+    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--wearer id] [--limit 10] [--context json] [--consent purposes] [--body file.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--links true|json|@file.json] [--purpose p]\n" +
     EVALUATE_USE;
   const context = contextFlag(a);
   const consent = consentFlag(a);
@@ -492,6 +492,7 @@ export async function recommend(e: Env): Promise<unknown> {
       ...(owner ? { scope: { owner } } : {}),
       ...json("--preferences"),
       ...json("--session"),
+      ...json("--links"), // RC-91: true, or {"onUnavailable":"original","ttlDays":14,...}: clickUrl and imageUrl per item
       ...opt("subject", subject),
       ...opt("slot", slot),
       ...opt("catalog", catalog),

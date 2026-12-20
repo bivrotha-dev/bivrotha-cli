@@ -19,6 +19,7 @@ export const kind = {
     "fallbacks",
     "minItems",
     "topUp",
+    "links",
   ],
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "catalogs/slots")).map((r) => ({
@@ -152,6 +153,23 @@ export const schema = {
         type: "boolean",
         description:
           "true fills a list shorter than limit from the fallbacks; each added item is marked fallback: true. A request's own topUp wins.",
+      },
+      links: {
+        description:
+          "Default of a recommend request's `links` (RC-91): every item gets a clickUrl (and imageUrl) that records the click and goes to the item, or to a similar one when it has sold. true is the defaults. Server callers only; a request's own links win and `links: false` turns it off.",
+        oneOf: [
+          { type: "boolean" },
+          {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              onUnavailable: { enum: ["similar", "original"] },
+              fallbackUrl: { type: "string", pattern: "^https://" },
+              ttlDays: { type: "integer", minimum: 1, maximum: 90 },
+              image: { type: "boolean" },
+            },
+          },
+        ],
       },
     },
   },
