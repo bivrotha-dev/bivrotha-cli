@@ -18,6 +18,9 @@ bivrotha lookalike config set [--k 50..1000] [--horizon 7..180] [--outcomes conv
   [--preset=balanced|cold_start|behaviour|unique_inventory | --weights=A=0.2,F=0.4]
   [--data '{"blockWeights":{..}}']   settings left out keep their value; weights are relative
   (only ratios matter) and a change queues an index rebuild (pendingRebuild in the answer)
+bivrotha lookalike index [--no-history]
+  The site index: status, rows against rowCap (the capacity your plan commits), lastError of a failed
+  build and the last 50 status changes (--no-history leaves them out)
 bivrotha lookalike seeds ls
 bivrotha lookalike seeds add <name> --source segment|audience|list|predicate --ref <id or predicate>
   [--group-kind <kind>]   seed from groups of that kind (source audience or list of groups)
@@ -220,13 +223,15 @@ export async function lookalike(e: Env): Promise<unknown> {
     a.pos[1] ??
     (a.flags.size
       ? "query"
-      : need(a, 1, "bivrotha lookalike query|score|config|seeds|backtest|tune"));
+      : need(a, 1, "bivrotha lookalike query|score|config|index|seeds|backtest|tune"));
   const verb = a.pos[2];
   if (sub === "config") {
     if (verb === "get") return c().mgmt("GET", "lookalike/config");
     if (verb === "set") return c().mgmt("PUT", "lookalike/config", { body: configBody(a) });
     throw usage("bivrotha lookalike config get|set");
   }
+  if (sub === "index")
+    return c().mgmt("GET", "lookalike/index", { query: has(a, "--no-history") ? { history: "0" } : {} });
   if (sub === "seeds" || sub === "seed") {
     if (verb === "ls" || verb === "list") return c().mgmt("GET", "lookalike/seeds");
     if (verb === "add" || verb === "create") {
@@ -276,7 +281,7 @@ export async function lookalike(e: Env): Promise<unknown> {
     }
     throw usage("bivrotha lookalike backtest run|ls|show|series");
   }
-  throw usage("bivrotha lookalike query|score|config|seeds|backtest|tune");
+  throw usage("bivrotha lookalike query|score|config|index|seeds|backtest|tune");
 }
 
 export const command: Command = { names: ["lookalike", "lookalikes"], run: lookalike };

@@ -109,6 +109,29 @@ describe("lookalike config", () => {
   });
 });
 
+describe("lookalike index", () => {
+  it("reads the index with its capacity and history; --no-history asks without it", async () => {
+    const urls: string[] = [];
+    const body = { status: "ready", rowCap: 10_000, history: [] };
+    const f = (async (url: string) => {
+      urls.push(url);
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: (k: string) => (k === "content-type" ? "application/json" : null) },
+        text: async () => JSON.stringify(body),
+      };
+    }) as unknown as typeof fetch;
+    const o = io();
+    expect(await bv(["lookalike", "index"], f, o)).toBe(0);
+    expect(JSON.parse(o.o.join(""))).toEqual(body);
+    expect(await bv(["lookalike", "index", "--no-history"], f)).toBe(0);
+    expect(urls[0]).toContain("/api/v1/lookalike/index");
+    expect(urls[0]).not.toContain("history=");
+    expect(urls[1]).toContain("history=0");
+  });
+});
+
 describe("lookalike seeds", () => {
   it("ls, add and rm", async () => {
     const { f, calls } = fakeFetch({

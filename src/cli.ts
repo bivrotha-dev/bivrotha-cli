@@ -222,7 +222,7 @@ Data
   events send|tail|get|replay|import|delete|exclude|refund|refunds|revenue|policy|schema-settings|traces,
   profile get|changes|alias, group list|get|set|delete, recommend [settings get|set], flags eval, audience members,
   requests get|list, audit list|tail|export,
-  lookalike query|score|config|seeds|backtest, aspects list|search|show|relations|override,
+  lookalike query|score|config|index|seeds|backtest, aspects list|search|show|relations|override,
   consent get|set|revoke, preferences get|history|set|clear,
   query series|funnel|retention|paths|breakdown|content|json
 Resources (list|get|create|update|delete, plus actions)
