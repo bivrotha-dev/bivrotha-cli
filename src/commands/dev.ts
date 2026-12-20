@@ -298,4 +298,4 @@ function safeExists(p: string): boolean {
   }
 }
 
-export const command: Command = { names: ["dev"], run: dev };
+export const command: Command = { names: ["dev"], when: (a) => a.pos[1] !== "seed", run: dev };

@@ -244,6 +244,10 @@ const VALUED = new Set([
   "--overridden",
   "--enabled",
   "--fields",
+  // dev seed and recommend --simulate (RC-88)
+  "--items",
+  "--sessions",
+  "--simulate",
 ]);
 
 export interface Args {

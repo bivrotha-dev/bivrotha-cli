@@ -335,6 +335,23 @@ bivrotha dev --fixtures dev.yaml --record out.ndjson
 curl -H 'origin: http://localhost:3000' 'http://127.0.0.1:8787/v1/flags?subject=u1'
 ```
 
+### Recommendations before you have traffic
+
+`bivrotha dev seed` fills a dev or test-mode property with a made-up shop: a catalog (default 200
+items), and 300 people who each give consent, view 3 to 12 items over the last 14 days and sometimes
+add to the cart and buy. It then folds the sessions into the recommendation signals and prints a
+`bivrotha recommend` command per strategy. The same `--seed` writes the same data. A live property is
+refused before anything is written. `--clean` removes the catalog and the seeded people.
+
+```
+bivrotha dev seed --property prop_dev --items 200 --sessions 300 --seed 1
+bivrotha recommend seed-1-0001 --catalog seed --strategy for_you
+bivrotha recommend nobody --catalog seed --strategy for_you --simulate '{"interests":{"shoes":0.9}}'
+```
+
+`--simulate` asks for a made-up person and needs a server key on a dev or test property; see
+docs/recommendations.md.
+
 ## Events
 
 ```

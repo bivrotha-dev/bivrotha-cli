@@ -21,6 +21,7 @@ import { command as deprecationsCommand } from "./deprecations.ts";
 import { command as destinationFlowCommand } from "./destination-flow.ts";
 import { command as destinationLogCommand } from "./destination-log.ts";
 import { command as destinationPreviewCommand } from "./destination-preview.ts";
+import { command as devSeedCommand } from "./dev-seed.ts";
 import { command as devCommand } from "./dev.ts";
 import { command as docsCommand } from "./docs.ts";
 import { command as doctorCommand } from "./doctor.ts";
@@ -90,6 +91,7 @@ export const COMMAND_LIST: Command[] = [
   destinationFlowCommand,
   destinationLogCommand,
   destinationPreviewCommand,
+  devSeedCommand,
   devCommand,
   docsCommand,
   doctorCommand,

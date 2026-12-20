@@ -438,7 +438,7 @@ export async function recommend(e: Env): Promise<unknown> {
   if (a.pos[1] === "evaluate") return evaluate(e);
   if (a.pos[1] === "report") return recommendReport(e); // RC-84: the performance report, not a subject
   const use =
-    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--wearer id] [--limit 10] [--context json] [--consent purposes] [--body file.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--purpose p]\n" +
+    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--wearer id] [--limit 10] [--context json] [--consent purposes] [--body file.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--simulate @file.json] [--purpose p]\n" +
     EVALUATE_USE;
   const context = contextFlag(a);
   const consent = consentFlag(a);
@@ -468,6 +468,7 @@ export async function recommend(e: Env): Promise<unknown> {
       ...(owner ? { scope: { owner } } : {}),
       ...json("--preferences"),
       ...json("--session"),
+      ...json("--simulate"), // RC-88: a made-up person, server key on a dev or test property
       ...opt("subject", subject),
       ...opt("slot", slot),
       ...opt("catalog", catalog),
