@@ -48,6 +48,7 @@ export const COMMAND_SINCE: Record<string, string> = {
   "catalog-vectors": "0.4.0",
   catalogs: "0.4.0",
   changelog: "0.4.0",
+  collaborations: "unreleased",
   completion: "0.2.0",
   "completion bash": "0.2.0",
   "completion fish": "0.2.0",
