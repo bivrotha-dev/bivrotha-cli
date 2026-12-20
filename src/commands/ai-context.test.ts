@@ -69,6 +69,15 @@ describe("profile context (MK-90)", () => {
     expect(u).toContain("format=text");
   });
 
+  it("reads the word after --max-tokens and --topics as their value", async () => {
+    expect(
+      await bv(["profile", "context", "u1", "--max-tokens", "200", "--topics", "sizes,risk"]),
+    ).toBe(EXIT.OK);
+    const u = calls.at(-1)?.url ?? "";
+    expect(u).toContain("maxTokens=200");
+    expect(decodeURIComponent(u)).toContain("topics=sizes,risk");
+  });
+
   it("refuses a bad option before any call", async () => {
     const before = calls.length;
     expect(await bv(["profile", "context"])).not.toBe(EXIT.OK);

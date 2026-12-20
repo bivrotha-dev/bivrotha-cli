@@ -395,6 +395,12 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean; then?: strin
       return call("POST", "/events/sensitivity-check", {}, rest(a));
     case "catalogSensitivity.get":
       return call("GET", "/catalogs/sensitivity", pick(a, "catalog"));
+    case "catalogs.complements.get":
+      return call("GET", "/catalogs/complements", pick(a, "catalog", "category"));
+    case "catalogs.complements.put":
+      return call("PUT", "/catalogs/complements", {}, pick(a, "catalog", "map", "mode"));
+    case "catalogs.complements.delete":
+      return call("DELETE", "/catalogs/complements", pick(a, "catalog", "category"));
     case "requests.list":
       return call(
         "GET",

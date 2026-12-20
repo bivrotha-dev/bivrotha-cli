@@ -12,15 +12,21 @@ const PURPOSES = [
   "research",
   "security",
   "clean_room",
+  "ai_assist",
+  "ai_improvement",
 ];
+/** Short spellings of the AI purposes (MK-91). */
+const ALIAS: Record<string, string> = { ai: "ai_assist", ai_training: "ai_improvement" };
 const REGION = /^[A-Z]{2,3}(-[A-Z0-9]{1,3})?$/;
 
 const text = (v: unknown) => (v === undefined || v === null || v === "" ? null : String(v).trim());
 /** "PURPOSE_ANALYTICS" and "analytics" are one purpose; the API stores the short name. */
-const purposeOf = (v: unknown) =>
-  text(v)
+const purposeOf = (v: unknown) => {
+  const p = text(v)
     ?.toLowerCase()
-    .replace(/^purpose_/, "") ?? null;
+    .replace(/^purpose_/, "");
+  return p === undefined ? null : (ALIAS[p] ?? p);
+};
 const regionOf = (v: unknown) => text(v)?.toUpperCase() ?? null;
 
 /** A policy is identified by its scope: event, purpose, property and visitor region ("*" = any). */

@@ -13,6 +13,7 @@ import {
   type DevOptions,
   type Fixtures,
   fixtureFlag,
+  PURPOSES,
   purposeName,
 } from "./dev-edge.ts";
 
@@ -435,6 +436,13 @@ describe("dev fixtures and config files (DX-59)", () => {
       "clean_room",
       "security",
     ]);
+    expect(["PURPOSE_AI_ASSIST", "ai", "ai_training", "ai-improvement"].map(purposeName)).toEqual([
+      "ai_assist",
+      "ai_assist",
+      "ai_improvement",
+      "ai_improvement",
+    ]);
+    expect(PURPOSES).toEqual(expect.arrayContaining(["ai_assist", "ai_improvement"]));
   });
 
   it("loads flags and schemas from a config file whose secrets are not set", async () => {

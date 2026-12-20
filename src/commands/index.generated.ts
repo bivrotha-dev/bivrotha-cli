@@ -28,6 +28,7 @@ import { command as catalogAvailabilityCommand } from "./catalog-availability.ts
 import { command as catalogMaturityCommand } from "./catalog-maturity.ts";
 import { command as catalogOffersCommand } from "./catalog-offers.ts";
 import { command as catalogOwnersCommand } from "./catalog-owners.ts";
+import { command as catalogTriggersCommand } from "./catalog-triggers.ts";
 import { command as changelogCommand } from "./changelog.ts";
 import { command as completionCommand } from "./completion.ts";
 import { command as configCommand } from "./config.ts";
@@ -171,6 +172,7 @@ export const COMMAND_LIST: Command[] = [
   catalogMaturityCommand,
   catalogOffersCommand,
   catalogOwnersCommand,
+  catalogTriggersCommand,
   changelogCommand,
   completionCommand,
   configCommand,

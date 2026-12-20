@@ -407,6 +407,8 @@ const VALUED = new Set([
 for (const f of ["--running", "--against", "--goal", "--window-secs", "--version"]) VALUED.add(f);
 // journey templates (AJ-60)
 VALUED.add("--destination");
+// profile context for a prompt (MK-90, MK-96): a word after the flag is its value
+for (const f of ["--max-tokens", "--topics"]) VALUED.add(f);
 // events with parties (MK-63): --party role=account:<id>, repeated
 VALUED.add("--party");
 // risk flag keys (MK-102): --inert true|false
