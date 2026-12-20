@@ -927,12 +927,14 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `alert-channels` | next release |
 | `alerts` | next release |
 | `analytics` | 0.4.0 |
+| `analytics-jobs` | next release |
 | `api` | 0.3.0 |
 | `apply` | 0.2.0 |
 | `approval` | 0.4.0 |
 | `aspect` | 0.4.0 |
 | `aspect-collisions` | next release |
 | `aspect-domains` | next release |
+| `aspect-mappings` | ? |
 | `aspects` | 0.4.0 |
 | `audience` | 0.2.0 |
 | `audience members` | 0.2.0 |
@@ -974,6 +976,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `custom-aspects` | 0.4.0 |
 | `dashboards` | 0.4.0 |
 | `data-health` | next release |
+| `debug` | ? |
 | `deprecations` | 0.4.0 |
 | `dest` | 0.4.0 |
 | `destination` | 0.4.0 |
@@ -987,6 +990,8 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `drift` | next release |
 | `dsr` | 0.4.0 |
 | `edge-limits` | 0.4.0 |
+| `embed-token` | ? |
+| `embed-tokens` | ? |
 | `env` | 0.2.0 |
 | `env list` | 0.2.0 |
 | `env rm` | 0.2.0 |
@@ -1016,6 +1021,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `generate` | 0.2.0 |
 | `group` | 0.4.0 |
 | `group-proposals` | next release |
+| `group-token-policy` | ? |
 | `groups` | 0.4.0 |
 | `handoff` | 0.4.0 |
 | `help` | 0.2.0 |
@@ -1030,6 +1036,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `import posthog` | 0.2.0 |
 | `import rudderstack` | 0.2.0 |
 | `import segment` | 0.2.0 |
+| `imports` | ? |
 | `init` | 0.2.0 |
 | `integration` | 0.4.0 |
 | `integrations` | 0.4.0 |
@@ -1062,6 +1069,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `model-preview` | 0.4.0 |
 | `models` | 0.4.0 |
 | `monitors` | 0.4.0 |
+| `moves` | ? |
 | `network` | 0.4.0 |
 | `open` | 0.4.0 |
 | `operator-access` | next release |
