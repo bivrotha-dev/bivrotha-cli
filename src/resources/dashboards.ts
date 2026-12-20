@@ -13,9 +13,12 @@ export const resource: Resource = {
   update: "PATCH",
   orgBody: true,
   actionBody: ["share"],
-  actions: { share: ["POST", "share"], unshare: ["DELETE", "share"] },
+  actions: { run: ["GET", "run"], share: ["POST", "share"], unshare: ["DELETE", "share"] },
+  actionFlags: { run: { "--from": "from", "--to": "to", "--timezone": "timezone" } },
   note:
-    'create --data \'{"name":"Growth","reportIds":["<reportId>"]}\' groups saved reports; ' +
+    'create --data \'{"name":"Growth","reportIds":["<reportId>"],"overrides":{"from":"-30d","timezone":"Europe/Oslo"}}\' groups saved reports ' +
+    "(overrides replace each report's range, time zone and property; viewerCanChange lets link readers change them); " +
+    "run <id> [--from d] [--to d] [--timezone=z] runs every report under them; " +
     "share <id> [--data '{\"expiresInDays\":7,\"passcode\":\"...\"}'] makes a read-only link " +
     "that expires (90 days by default; the token is shown once; needs data.export); " +
     "unshare <id> revokes it; `shares list` shows every link of the org",

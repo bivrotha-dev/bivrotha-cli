@@ -22,6 +22,7 @@ export const COMMAND_SINCE: Record<string, string> = {
   "alert-channels": "unreleased",
   alerts: "unreleased",
   analytics: "0.4.0",
+  "analytics-jobs": "unreleased",
   api: "0.3.0",
   apply: "0.2.0",
   approval: "0.4.0",

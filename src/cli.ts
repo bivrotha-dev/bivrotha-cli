@@ -5,6 +5,7 @@ import { ASPECTS_HELP } from "./commands/aspects.ts";
 import type { Env, IO } from "./commands/env.ts";
 import { COMMAND_LIST } from "./commands/index.generated.ts";
 import { LOOKALIKE_HELP } from "./commands/lookalike.ts";
+import { LARGE_HELP } from "./commands/query-large.ts";
 import { type Ctx, configDir, osSecrets, readConfig, resolveCtx, type Secrets } from "./ctx.ts";
 import { FLAGS_HELP } from "./flags.ts";
 import { client, type Fetch } from "./http.ts";
@@ -123,6 +124,7 @@ bivrotha query paths <event> [--direction next|prev] [--steps 1..3] [--limit n] 
 bivrotha query breakdown [<event>] --by country|attr.plan|flag.key [--measure count|uniques]
 bivrotha query content [<click event>] [--key post_id] [--conversion purchase] [--segments id,..]
 bivrotha query json '{"kind":"funnel","steps":["signup","purchase"],"by":"utm_source"}' | --file q.json
+${LARGE_HELP}
   Scope, on every subcommand: --property id[,id] (repeatable), --group id (events that name that group;
   --by group splits by group), --audience id,
   --filter dim:op:value (repeatable; op eq|neq|in|contains|gt|lt, or dim:exists).

@@ -3,9 +3,17 @@ import { type Adapter, byName, enc, rowsOf, without } from "./_lib.ts";
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 145;
 
-const METRICS = ["event_volume", "rec_fallback_share", "rec_ctr_drop", "catalog_stale", "rec_fold_late"];
+const METRICS = [
+  "event_volume",
+  "rec_fallback_share",
+  "rec_ctr_drop",
+  "catalog_stale",
+  "rec_fold_late",
+  "report_value",
+  "audience_size",
+];
 
-// AN-7, RC-89: monitors keyed by name. event_volume watches an event; the other metrics watch
+// AN-7, RC-89, AJ-106: monitors keyed by name. event_volume watches an event; the other metrics watch
 // recommendation quality and take `params`. The API gives an event monitor an `event`, and a
 // metric monitor none.
 export const kind = {
@@ -22,6 +30,11 @@ export const kind = {
     "silentMinutes",
     "activeHours",
     "minBaseline",
+    "dropFactor",
+    "baseline",
+    "filters",
+    "notifyRecovery",
+    "source",
     "params",
     "channels",
     "paused",
@@ -50,7 +63,7 @@ export const kind = {
 export const schema = {
   type: "array",
   description:
-    "Monitors (AN-7, RC-89), keyed by name. metric event_volume (the default) alerts when an event drops to zero or spikes; rec_fallback_share, rec_ctr_drop, catalog_stale and rec_fold_late watch recommendation quality and take params. Alerts go to the channels once, when the monitor changes into an alerting state.",
+    "Monitors (AN-7, RC-89), keyed by name. metric event_volume (the default) alerts when an event drops to zero or spikes; rec_fallback_share, rec_ctr_drop, catalog_stale and rec_fold_late watch recommendation quality and take params; report_value watches a saved report's value and audience_size an audience's member count (give source). Alerts go to the channels once, when the monitor changes into an alerting state.",
   items: {
     type: "object",
     required: ["name", "channels"],
@@ -74,10 +87,48 @@ export const schema = {
         description:
           "What the monitor watches: {type: event, event}, {type: source, sourceId} or {type: key, keyId}. Required for event_volume (or send event); a recommendation metric takes only a source or key, with silentMinutes.",
       },
-      rule: { type: "string", enum: ["drop_to_zero", "spike", "both", "silent"] },
+      rule: {
+        type: "string",
+        enum: ["drop_to_zero", "drop", "spike", "both", "any", "silent"],
+        description:
+          "drop fires when the value is dropFactor or more below the baseline; any is drop_to_zero, drop or spike.",
+      },
       factor: { type: "number", minimum: 1.1, maximum: 100 },
-      windowHours: { type: "integer", minimum: 1, maximum: 24 },
-      windowMinutes: { type: "integer", minimum: 5, maximum: 1440, multipleOf: 5 },
+      dropFactor: {
+        type: ["number", "null"],
+        exclusiveMinimum: 0,
+        exclusiveMaximum: 1,
+        description: "Rules drop and any: 0.4 fires at 40% or more below the baseline (default 0.4).",
+      },
+      baseline: {
+        type: "string",
+        enum: ["mean_7d", "same_hour_weekday"],
+        description:
+          "mean_7d: the mean of the same-sized windows of the previous 7 days. same_hour_weekday: the same window on the same weekday over the previous 4 weeks.",
+      },
+      filters: {
+        type: "array",
+        maxItems: 10,
+        items: { type: "object" },
+        description: "Analytics query filters on the monitored event (event targets only).",
+      },
+      notifyRecovery: {
+        type: "boolean",
+        description: "Send a message when the monitor returns to ok (default true).",
+      },
+      source: {
+        type: "object",
+        description:
+          "{kind: event} (default), {kind: report, reportId, value: total|conversion|uniques|revenue|size} or {kind: audience, audienceId}.",
+      },
+      windowHours: { type: "integer", minimum: 1, maximum: 168 },
+      windowMinutes: {
+        type: "integer",
+        minimum: 5,
+        maximum: 10080,
+        multipleOf: 5,
+        description: "At most 1440 for an event; up to 10080 for a report or an audience.",
+      },
       silentMinutes: {
         type: ["integer", "null"],
         minimum: 5,

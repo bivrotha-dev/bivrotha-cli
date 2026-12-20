@@ -21,12 +21,13 @@ async function body(ctx: Ctx, d: Item) {
   return { ...without(d, "reports", "property"), reportIds, orgId: ctx.org };
 }
 
-// AN-6: dashboards, each an ordered group of saved reports, identified by name.
+// AN-6, AJ-105: dashboards, each an ordered group of saved reports, identified by name; `overrides`
+// replaces the range, time zone and property of every report. Public links are never part of the file.
 export const kind = {
   key: byName,
   // reports are written first, then the dashboards that name them
   after: ["reports"],
-  compare: ["description", "reports"],
+  compare: ["description", "reports", "overrides"],
   async list(ctx) {
     const names = new Map([...(await idsByName(ctx))].map(([n, id]) => [id, n]));
     return rowsOf(await ctx.call("GET", "analytics/dashboards")).map((r) => ({
@@ -47,7 +48,7 @@ export const kind = {
 export const schema = {
   type: "array",
   description:
-    "Analytics dashboards (AN-6), identified by name: an ordered group of saved reports. Reports are named, not given by id; define them under `reports`.",
+    "Analytics dashboards (AN-6, AJ-105), identified by name: an ordered group of saved reports, with an optional range, time zone and property for all of them. Reports are named, not given by id; define them under `reports`.",
   items: {
     type: "object",
     required: ["name", "reports"],
@@ -61,6 +62,20 @@ export const schema = {
         maxItems: 24,
         items: { type: "string", minLength: 1 },
         description: "Report names, in the order they appear.",
+      },
+      overrides: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          from: { type: "string", description: "YYYY-MM-DD, an ISO date-time, -30d, -12h, today or now." },
+          to: { type: "string" },
+          timezone: { type: "string", description: "An IANA time zone name, for example Europe/Oslo." },
+          propertyId: { type: "string", format: "uuid" },
+          viewerCanChange: {
+            type: "boolean",
+            description: "A reader of the public link may send their own from, to, timezone and propertyId.",
+          },
+        },
       },
     },
   },

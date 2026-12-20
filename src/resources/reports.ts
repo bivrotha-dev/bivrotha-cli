@@ -17,7 +17,9 @@ export const resource: Resource = {
   actionFlags: { run: { "--format": "format" } },
   note:
     "saved analytics reports. run <id> [--format csv] runs one now and delivers nothing; " +
-    "share <id> [--data '{\"expiresInDays\":7,\"passcode\":\"...\"}'] makes a read-only link " +
-    "that expires (90 days by default; the token is shown once; needs data.export); " +
-    "unshare <id> revokes it; `shares list` shows every link of the org",
+    "share <id> [--data '{\"expiresInDays\":7,\"passcode\":\"...\",\"frameAncestors\":[\"https://intranet.example.com\"],\"cacheTtlSeconds\":300}'] " +
+    "makes a read-only link that expires (90 days by default; expiresAt gives a fixed end; frameAncestors " +
+    "lets those https origins embed /shared/<token>?embed=1; a result is computed once per cacheTtlSeconds; " +
+    "the token is shown once; needs data.export); unshare <id> revokes it; `shares list` shows every link of the org. " +
+    "create and update take tags and schedule.attach (none|csv_link|csv); list --filter tags=growth keeps tagged reports",
 };
