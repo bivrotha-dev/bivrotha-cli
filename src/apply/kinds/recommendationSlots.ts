@@ -20,6 +20,8 @@ export const kind = {
     "fallbacks",
     "minItems",
     "topUp",
+    "paging",
+    "mix",
     "attribution",
     "goals",
     "primaryGoal",
@@ -228,6 +230,30 @@ export const schema = {
             limit: { type: "integer", minimum: 1, maximum: 100 },
           },
         },
+      },
+      paging: {
+        type: "boolean",
+        description:
+          "true stores the ranked list of every first call (up to 1000 items) so nextCursor pages through it. A request's own paging wins (docs/recommendations.md, Paging).",
+      },
+      mix: {
+        type: "array",
+        minItems: 2,
+        maxItems: 5,
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["strategy", "share"],
+          properties: {
+            strategy: { type: "string", enum: STRATEGIES },
+            share: { type: "number", exclusiveMinimum: 0 },
+            itemId: { type: "string" },
+            itemIds: { type: "array", maxItems: 50, items: { type: "string" } },
+            segmentId: { type: "string" },
+          },
+        },
+        description:
+          "2 to 5 weighted strategies interleaved into one list; replaces strategy as the slot's default. A flag variant that maps to a strategy replaces the mix. A request's own strategy or mix wins (docs/recommendations.md, Blending strategies).",
       },
     },
   },
