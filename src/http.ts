@@ -46,6 +46,16 @@ function typedText(j: Record<string, unknown>): string | undefined {
   return undefined;
 }
 
+/** The body's numeric retryAfter, for callers that wait and try again. */
+function retryAfterOf(text: string): number | undefined {
+  try {
+    const j = JSON.parse(text) as Record<string, unknown>;
+    return typeof j.retryAfter === "number" && j.retryAfter > 0 ? j.retryAfter : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const qs = (q?: Query) => {
   const e = Object.entries(q ?? {}).filter(([, v]) => v !== undefined && v !== "");
   return e.length ? `?${e.map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join("&")}` : "";
@@ -91,6 +101,7 @@ export function client(ctx: Ctx, f: Fetch = fetch): Client {
       throw new CliError(
         `${method} ${url.split("?")[0]}: ${errorText(r.status, text)}`,
         exitFor(r.status),
+        retryAfterOf(text),
       );
     if (!text) return null;
     if ((r.headers.get("content-type") ?? "").includes("text/html"))

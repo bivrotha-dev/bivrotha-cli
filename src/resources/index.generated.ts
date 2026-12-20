@@ -48,6 +48,7 @@ import { resource as recommendSettingsResource } from "./recommend-settings.ts";
 import { resource as preferenceCentreResource } from "./preference-centre.ts";
 import { resource as billingResource } from "./billing.ts";
 import { resource as aspectsResource } from "./aspects.ts";
+import { resource as customAspectsResource } from "./custom-aspects.ts";
 import { resource as labelsResource } from "./labels.ts";
 import { resource as billingIdentityResource } from "./billing-identity.ts";
 import { resource as invoicesResource } from "./invoices.ts";
@@ -123,6 +124,7 @@ export const RESOURCES: Resource[] = [
   preferenceCentreResource,
   billingResource,
   aspectsResource,
+  customAspectsResource,
   labelsResource,
   billingIdentityResource,
   invoicesResource,

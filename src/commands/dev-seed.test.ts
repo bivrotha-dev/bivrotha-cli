@@ -47,7 +47,7 @@ describe("dev seed (RC-88)", () => {
       ["dev", "seed", "--items", "10", "--sessions", "3", "--seed", "7"],
       { environment: "dev", testMode: false },
     );
-    const out = (await devSeed(e)) as { items: number; sessions: number; next: string[] };
+    const out = (await devSeed(e, 0)) as { items: number; sessions: number; next: string[] };
     expect(out.items).toBe(10);
     expect(out.sessions).toBe(3);
     expect(out.next[0]).toMatch(/^bivrotha recommend seed-7-0001 --catalog seed --strategy for_you/);
@@ -55,19 +55,42 @@ describe("dev seed (RC-88)", () => {
     expect(urls).toContain("PUT /api/v1/catalogs/items");
     expect(urls.filter((u) => u.startsWith("PUT /v1/consent/"))).toHaveLength(3);
     expect(urls).toContain("POST /v1/import");
+    expect(out.next.some((n) => n.includes("--strategy viewed_together --item "))).toBe(true);
+    expect(out.next.some((n) => n.includes("--strategy bought_together --item "))).toBe(true);
     expect(urls.at(-1)).toBe("POST /api/v1/catalogs/fold");
   });
 
-  it("--clean deletes the catalog and the events of the seeded subjects", async () => {
+  it("--clean deletes the catalog and erases each seeded subject with its consent", async () => {
     const { e, calls } = env(["dev", "seed", "--sessions", "2", "--clean"], {
       environment: "dev",
     });
-    await devSeed(e);
+    await devSeed(e, 0);
     expect(calls.filter((c) => c.method === "DELETE").map((c) => c.url)).toEqual([
       expect.stringContaining("/api/v1/catalogs?"),
-      expect.stringContaining("subject=seed-1-0001"),
-      expect.stringContaining("subject=seed-1-0002"),
+      expect.stringMatching(/\/v1\/consent\/seed-1-0001\?erase=true$/),
+      expect.stringMatching(/\/v1\/consent\/seed-1-0002\?erase=true$/),
     ]);
+  });
+
+  it("waits the 429's structured retryAfter and folds again", async () => {
+    vi.useFakeTimers();
+    try {
+      const { e, calls } = env(["dev", "seed", "--items", "5", "--sessions", "1"], { environment: "dev" });
+      const inner = e.fetch;
+      let folds = 0;
+      (e as { fetch: unknown }).fetch = vi.fn(async (u: string, i?: RequestInit) => {
+        if (String(u).includes("catalogs/fold") && folds++ === 0)
+          return Response.json({ error: "rate_limited", retryAfter: 3 }, { status: 429 });
+        return inner(u, i);
+      });
+      const p = devSeed(e, 0);
+      await vi.advanceTimersByTimeAsync(4000);
+      await p;
+      expect(folds).toBe(2);
+      expect(calls.filter((c) => c.url.includes("catalogs/fold"))).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("rejects a count out of range", async () => {

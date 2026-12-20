@@ -12,7 +12,7 @@ export const DEV_SEED_HELP = `bivrotha dev seed [--catalog seed] [--items 200] [
   (POST /catalogs/fold) and prints a recommend command per strategy.
   The same --seed always writes the same items and events. Needs a server key (bvk_ secret) for the property.
   A property that is not dev or test mode is refused: nothing is written.
-  --clean deletes the catalog and the events of the seeded subjects (their ids start "seed-").`;
+  --clean deletes the catalog and erases the seeded subjects (their ids start "seed-"): consent withdrawn, profile and events erased.`;
 
 const MAX_ITEMS = 5000;
 const MAX_SESSIONS = 2000;
@@ -34,16 +34,16 @@ async function fold(c: ReturnType<typeof client>, e: Env): Promise<void> {
       await c.mgmt("POST", "catalogs/fold", { body: {} });
       return;
     } catch (err) {
-      const wait = /retry in (\d+)s/.exec(err instanceof Error ? err.message : "")?.[1];
+      const wait = err instanceof CliError ? err.retryAfter : undefined;
       if (!wait || attempt > 0) throw err;
       e.io.err(`fold is rate limited: waiting ${wait}s\n`);
-      await sleep(Number(wait) * 1000);
+      await sleep(wait * 1000);
     }
   }
 }
 
 /** `dev seed` (RC-88). */
-export async function devSeed(e: Env): Promise<unknown> {
+export async function devSeed(e: Env, settleMs = 8000): Promise<unknown> {
   const a = e.args;
   if (a.pos.length > 2) throw usage(DEV_SEED_HELP);
   const catalog = str(a, "--catalog") ?? "seed";
@@ -71,8 +71,9 @@ export async function devSeed(e: Env): Promise<unknown> {
 
   if (has(a, "--clean")) {
     await c.mgmt("DELETE", "catalogs", { query: { name: catalog } });
+    // the same call as `bivrotha consent revoke --erase`: withdraws consent and erases the profile and events
     for (const s of people)
-      await c.mgmt("DELETE", "events", { query: { subject: s.subject, propertyId: property } });
+      await c.edge("DELETE", `v1/consent/${encodeURIComponent(s.subject)}`, { query: { erase: "true" } });
     return { cleaned: { catalog, subjects: people.length } };
   }
 
@@ -105,6 +106,8 @@ export async function devSeed(e: Env): Promise<unknown> {
     events += r?.accepted ?? 0;
   }
 
+  // the engine records the batch a moment after /v1/import answers, and the fold only reads recorded rows
+  await sleep(settleMs);
   await fold(c, e);
 
   const who = people[0]?.subject ?? "seed-1-0001";
@@ -123,6 +126,8 @@ export async function devSeed(e: Env): Promise<unknown> {
       call(" --strategy popular"),
       call(" --strategy trending"),
       call(" --strategy recently_viewed"),
+      call(` --strategy viewed_together --item ${anchor}`),
+      call(` --strategy bought_together --item ${anchor}`),
     ],
   };
 }
