@@ -5,20 +5,21 @@ import type { Command } from "../command.ts";
 import { client, errorText, exitFor, pin } from "../http.ts";
 import type { Env } from "./env.ts";
 
-export const IMPORTS_HELP = `bivrotha imports create (--source <https-url> | --file <path>) --format csv|ndjson [--map mapping.json]
+export const IMPORTS_HELP = `bivrotha imports create (--url <https-url> | --file <path>) --format csv|ndjson [--map mapping.json]
                          [--name label] [--effects profile_only|none|all] [--dry-run] [--wait]
 bivrotha imports upload <id> --file <path>
 bivrotha imports get <id>        bivrotha imports list [--status s] [--limit n] [--cursor c]
 bivrotha imports cancel <id>     bivrotha imports resume <id>
 bivrotha imports rejected <id> [--out file]
-  Imports a CSV or NDJSON file of history as events (EV-96). With --source the service fetches the https
+  Imports a CSV or NDJSON file of history as events (EV-96). With --url (alias --source) the service fetches the https
   file (a signed link works, .gz is inflated); with --file the CLI sends the file in chunks of 1,000 rows
   to the edge (needs BIVROTHA_PROPERTY_ID and BIVROTHA_API_KEY, a server credential). A CSV needs
   --map, a JSON file: {"eventName":"order_completed","subjectColumn":"customer_id","timeColumn":"created_at",
   "purposes":["analytics"],"attributes":{"total":"value"}} (or eventNameColumn instead of eventName).
   Nothing is sent downstream by default (--effects profile_only). --dry-run checks every row and stores
   nothing. The server keeps the run's cursor: if a send stops, run 'imports upload <id> --file <path>'
-  again and it continues after the last row handled. 'imports resume' continues a failed run of --source.
+  again and it continues after the last row handled. 'imports resume' continues a failed or cancelled run of --url
+  (its link is kept for 7 days). There is no checkpoint file: the run's cursor on the server is the checkpoint.
   --wait polls until the run ends (exit 0 completed, 1 failed or cancelled).`;
 
 /** Rows per chunk; the edge refuses more. */
@@ -161,7 +162,7 @@ async function waitFor(e: Env, id: string, wait: (ms: number) => Promise<void> =
 export function createBody(e: Env): Record<string, unknown> {
   const a = e.args;
   const ctx = e.ctx();
-  const source = str(a, "--source");
+  const source = str(a, "--url") ?? str(a, "--source");
   const file = str(a, "--file");
   if (!source === !file) throw usage(IMPORTS_HELP);
   const format = str(a, "--format") ?? (/\.csv(\.gz)?$/i.test(source ?? file ?? "") ? "csv" : "ndjson");
@@ -174,8 +175,7 @@ export function createBody(e: Env): Record<string, unknown> {
   const effects = str(a, "--effects");
   return {
     propertyId: ctx.property,
-    mode: source ? "url" : "upload",
-    ...(source ? { sourceUrl: source } : {}),
+    ...(source ? { url: source } : { upload: true }),
     format,
     ...(mapping ? { mapping } : {}),
     ...(label ? { label } : {}),

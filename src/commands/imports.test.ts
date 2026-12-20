@@ -85,12 +85,12 @@ describe("bivrotha imports (EV-96)", () => {
   it("creates a url run with the mapping and the run-level dry run", async () => {
     const { f, calls } = fakeFetch({ "POST /api/v1/imports": [[201, { id: ID, mode: "url", status: "queued" }]] });
     const out = io();
-    const code = await bv(["imports", "create", "--source", "https://f.example/a.csv", "--map", map, "--dry-run", "--name", "a"], f, out);
+    const code = await bv(["imports", "create", "--url", "https://f.example/a.csv", "--map", map, "--dry-run", "--name", "a"], f, out);
     expect(code).toBe(EXIT.OK);
     const c = calls[0] as Call;
     expect(c.url).not.toContain("dryRun=1"); // the request-level dry run would create nothing
     expect(JSON.parse(c.body ?? "{}")).toMatchObject({
-      propertyId: PROP, mode: "url", sourceUrl: "https://f.example/a.csv", format: "csv", label: "a", dryRun: true,
+      propertyId: PROP, url: "https://f.example/a.csv", format: "csv", label: "a", dryRun: true,
       mapping: { eventName: "order" },
     });
   });
