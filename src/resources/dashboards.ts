@@ -13,7 +13,7 @@ export const resource: Resource = {
   update: "PATCH",
   orgBody: true,
   actionBody: ["share"],
-  actions: { run: ["GET", "run"], share: ["POST", "share"], unshare: ["DELETE", "share"] },
+  actions: { run: ["GET", "run"], share: ["POST", "share"], unshare: ["DELETE", "share"], shares: ["GET", "shares"] },
   actionFlags: { run: { "--from": "from", "--to": "to", "--timezone": "timezone" } },
   note:
     'create --data \'{"name":"Growth","reportIds":["<reportId>"],"overrides":{"from":"-30d","timezone":"Europe/Oslo"}}\' groups saved reports ' +
@@ -21,5 +21,5 @@ export const resource: Resource = {
     "run <id> [--from d] [--to d] [--timezone=z] runs every report under them; " +
     "share <id> [--data '{\"expiresInDays\":7,\"passcode\":\"...\"}'] makes a read-only link " +
     "that expires (90 days by default; the token is shown once; needs data.export); " +
-    "unshare <id> revokes it; `shares list` shows every link of the org",
+    "unshare <id> revokes it; `shares list` shows every link of the org. Bound links (MK-61): share <id> --data '{\"bind\":{\"group\":\"store-1\"},\"kMin\":10}' fixes the link to a group (an attribution report takes \"touchType\" and \"touchId\"); shares <id> lists a report's links without tokens.",
 };
