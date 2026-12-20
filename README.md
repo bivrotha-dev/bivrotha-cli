@@ -1137,6 +1137,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `store-retention` | 0.4.0 |
 | `support` | 0.4.0 |
 | `taxonomy` | 0.4.0 |
+| `teams` | ? |
 | `test-data` | 0.4.0 |
 | `token` | 0.4.0 |
 | `tokens` | 0.4.0 |
