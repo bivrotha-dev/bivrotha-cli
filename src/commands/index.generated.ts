@@ -11,6 +11,7 @@ import { command as analyticsMrrCommand } from "./analytics-mrr.ts";
 import { command as apiCommand } from "./api.ts";
 import { command as appClientsCommand } from "./appClients.ts";
 import { command as aspectsCommand } from "./aspects.ts";
+import { command as audienceExportCommand } from "./audience-export.ts";
 import { command as audienceGroupsCommand } from "./audience-groups.ts";
 import { command as audienceMembersCommand } from "./audience-members.ts";
 import { command as audiencesSimilarInterestsCommand } from "./audiences-similar-interests.ts";
@@ -80,7 +81,10 @@ import { command as mappingsCommand } from "./mappings.ts";
 import { command as metaCommand } from "./meta.ts";
 import { command as metricsCommand } from "./metrics.ts";
 import { command as migrateCommand } from "./migrate.ts";
+import { command as networkAgreementCommand } from "./network-agreement.ts";
 import { command as networkReceivedCommand } from "./network-received.ts";
+import { command as networkReportCommand } from "./network-report.ts";
+import { command as networkTransparencyCommand } from "./network-transparency.ts";
 import { command as networkCommand } from "./network.ts";
 import { command as nextQuestionsCommand } from "./next-questions.ts";
 import { command as openCommand } from "./open.ts";
@@ -132,6 +136,7 @@ export const COMMAND_LIST: Command[] = [
   apiCommand,
   appClientsCommand,
   aspectsCommand,
+  audienceExportCommand,
   audienceGroupsCommand,
   audienceMembersCommand,
   audiencesSimilarInterestsCommand,
@@ -201,7 +206,10 @@ export const COMMAND_LIST: Command[] = [
   metaCommand,
   metricsCommand,
   migrateCommand,
+  networkAgreementCommand,
   networkReceivedCommand,
+  networkReportCommand,
+  networkTransparencyCommand,
   networkCommand,
   nextQuestionsCommand,
   openCommand,

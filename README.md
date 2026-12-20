@@ -983,7 +983,9 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `auth` | 0.4.0 |
 | `billing` | 0.4.0 |
 | `billing-identity` | 0.4.0 |
+| `catalog` | next release |
 | `catalog-category-map` | next release |
+| `catalog-changes` | next release |
 | `catalog-feeds` | 0.2.0 |
 | `catalog-imports` | 0.4.0 |
 | `catalog-items` | 0.2.0 |
@@ -1014,6 +1016,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `consent-settings` | 0.4.0 |
 | `consent-subject` | 0.2.0 |
 | `consent-subjects` | 0.4.0 |
+| `consent-timeline` | next release |
 | `custom-aspects` | 0.4.0 |
 | `dashboards` | 0.4.0 |
 | `data-health` | next release |
@@ -1088,10 +1091,12 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `invoices` | 0.4.0 |
 | `job` | 0.4.0 |
 | `jobs` | 0.4.0 |
+| `journey-settings` | next release |
 | `journeys` | 0.4.0 |
 | `keys` | 0.4.0 |
 | `labels` | 0.4.0 |
 | `legal` | next release |
+| `legal-processing-record` | next release |
 | `limits` | 0.4.0 |
 | `login` | 0.2.0 |
 | `logout` | 0.2.0 |
@@ -1118,6 +1123,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `next-questions` | next release |
 | `open` | 0.4.0 |
 | `operator-access` | next release |
+| `org-groups` | next release |
 | `orgs` | 0.4.0 |
 | `plan` | 0.2.0 |
 | `prediction` | 0.4.0 |

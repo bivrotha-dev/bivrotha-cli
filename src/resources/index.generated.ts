@@ -3,6 +3,7 @@
 // biome-ignore-all assist/source/organizeImports: generated, in registry order
 import type { Resource } from "./_types.ts";
 import { resource as orgsResource } from "./orgs.ts";
+import { resource as orgGroupsResource } from "./org-groups.ts";
 import { resource as propertiesResource } from "./properties.ts";
 import { resource as movesResource } from "./moves.ts";
 import { resource as keysResource } from "./keys.ts";
@@ -26,6 +27,7 @@ import { resource as catalogItemsResource } from "./catalog-items.ts";
 import { resource as catalogImportsResource } from "./catalog-imports.ts";
 import { resource as catalogVectorsResource } from "./catalog-vectors.ts";
 import { resource as catalogOwnersResource } from "./catalog-owners.ts";
+import { resource as catalogChangesResource } from "./catalog-changes.ts";
 import { resource as recommendationSlotsResource } from "./recommendation-slots.ts";
 import { resource as catalogFeedsResource } from "./catalog-feeds.ts";
 import { resource as catalogCategoryMapResource } from "./catalog-category-map.ts";
@@ -98,10 +100,15 @@ import { resource as collaborationsResource } from "./collaborations.ts";
 import { resource as propertyGroupsResource } from "./property-groups.ts";
 import { resource as profileJourneysResource } from "./profile-journeys.ts";
 import { resource as regionMovesResource } from "./region-moves.ts";
+import { resource as journeySettingsResource } from "./journey-settings.ts";
+import { resource as legalProcessingRecordResource } from "./legal-processing-record.ts";
+import { resource as consentTimelineResource } from "./consent-timeline.ts";
+import { resource as integrationsInstallResource } from "./integrations-install.ts";
 
 /** Every management resource, by `order` then file name. */
 export const RESOURCES: Resource[] = [
   orgsResource,
+  orgGroupsResource,
   propertiesResource,
   movesResource,
   keysResource,
@@ -125,6 +132,7 @@ export const RESOURCES: Resource[] = [
   catalogImportsResource,
   catalogVectorsResource,
   catalogOwnersResource,
+  catalogChangesResource,
   recommendationSlotsResource,
   catalogFeedsResource,
   catalogCategoryMapResource,
@@ -197,4 +205,8 @@ export const RESOURCES: Resource[] = [
   propertyGroupsResource,
   profileJourneysResource,
   regionMovesResource,
+  journeySettingsResource,
+  legalProcessingRecordResource,
+  consentTimelineResource,
+  integrationsInstallResource,
 ];

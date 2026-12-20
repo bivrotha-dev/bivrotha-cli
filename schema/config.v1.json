@@ -3106,6 +3106,15 @@
             "type": "boolean",
             "description": "Default false. When true, a server-authenticated purchase, order_completed or inventory_sold event lowers the stock of the items it names; an item at stock 0 becomes sold."
           },
+          "pairLevel": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "item",
+              "group"
+            ],
+            "description": "Default auto. Which level viewed_together, bought_together, for_you, popular_in_segment and lookalike count at: auto reads what people did with the item and, where it has none, with the items of its product group (productKey, else the same brand and category); item reads the item only; group reads the product group first."
+          },
           "replaceMaxDeleteShare": {
             "type": "number",
             "minimum": 0,
@@ -3182,12 +3191,14 @@
               "from_followed",
               "ending_soon",
               "more_from_owner",
-              "bundle_with"
+              "bundle_with",
+              "upcoming",
+              "upcoming_for_you"
             ]
           },
           "filters": {
             "type": "object",
-            "description": "The slot's default filters (docs/recommendations.md, section 6): priceMin, priceMax, currency, categories, brands, owners (at most 1000), locale, attributes, conditions, sizes (with sizeSystem), colors, materials, departments, genders, inStock, excludeSeen, excludeAnchors, excludePurchased, excludeIds, knownOnly, strict.",
+            "description": "The slot's default filters (docs/recommendations.md, section 6): priceMin, priceMax, currency, categories, brands, owners (at most 1000), locale, attributes, conditions, sizes (with sizeSystem), colors, materials, departments, genders, inStock, excludeSeen, excludeAnchors, excludePurchased, excludeIds, knownOnly, strict, excludeOwners (at most 1000), kinds (fixed, auction, drop, group_buy, show), includeFlagged (default false: flagged items are left out), endsWithinHours and startsWithinHours (1 to 720; the windows of ending_soon and upcoming).",
             "properties": {
               "strict": {
                 "type": "boolean",
@@ -3201,7 +3212,7 @@
           },
           "rules": {
             "type": "object",
-            "description": "Business rules: pin, boost, bury, diversity, explore ({share: 0 to 0.5}: that share of the list is catalog items the strategy did not rank, flagged exploration). A boost or bury entry is {field, value, weight} and may carry op: eq (default), lt or gt; lt and gt compare numerically on the fields sell_score, price and stock, e.g. bury [{field: sell_score, op: lt, value: \"0.2\", weight: 0.6}]. A rule field is id, brand, category, owner, locale, currency, condition, size, sizeSystem, color, material, department, gender, groupId or attributes.<key>. rules.collapse is groupId (the default: one item per variation group) or none."
+            "description": "Business rules: pin, boost, bury, diversity, affinity, statedPreference, networkInterests, explore, fatigue, collapse. diversity (one {field, max, minGap} or a list of up to 5: max is a hard cap per value, minGap keeps that many items between two of one value), explore ({share: 0 to 0.5}: that share of the list is catalog items the strategy did not rank, flagged exploration). A boost or bury entry is {field, weight} with one matcher: value, values (any of up to 100), range {gte, gt, lte, lt} or decay (a half-life from 1h to 365d on createdAt, updatedAt or restockedAt, e.g. 14d), and may carry op with value: eq (default), lt, lte, gt or gte; the four comparisons are numeric and take the fields sell_score, price, stock, riskScore, ownerRating, attributes.<key> and owner.<key>, e.g. bury [{field: sell_score, op: lt, value: \"0.2\", weight: 0.6}]. A rule field is id, brand, category, owner, locale, currency, condition, size, sizeSystem, color, material, department, gender, groupId or attributes.<key>. A range takes numbers on price, previousPrice, referencePrice, priceVsReference, stock, sell_score, riskScore, ownerRating and numeric attributes.<key>, and times (RFC 3339 or unix seconds) on createdAt, updatedAt and restockedAt, e.g. boost [{field: priceVsReference, range: {lte: 0.8}, weight: 0.5}]; add currency with a price field. affinity {price, condition} (0 to 1, defaults 0.4 and 0.2) lifts the price band and condition the person tends to pick; statedPreference {weight 0 to 5, default 0.5, perField} sets the lift of the stated brand and size; networkInterests: false keeps the network's interests out of this slot's ranking. rules.collapse is groupId (the default: one item per variation group) or none."
           },
           "preferences": {
             "type": "object",
@@ -3276,7 +3287,9 @@
                 "from_followed",
                 "ending_soon",
                 "more_from_owner",
-                "bundle_with"
+                "bundle_with",
+                "upcoming",
+                "upcoming_for_you"
               ]
             }
           },
@@ -3384,6 +3397,8 @@
                     "ending_soon",
                     "more_from_owner",
                     "bundle_with",
+                    "upcoming",
+                    "upcoming_for_you",
                     "none"
                   ]
                 },
@@ -3443,7 +3458,9 @@
                     "from_followed",
                     "ending_soon",
                     "more_from_owner",
-                    "bundle_with"
+                    "bundle_with",
+                    "upcoming",
+                    "upcoming_for_you"
                   ]
                 },
                 "share": {
@@ -3466,6 +3483,55 @@
               }
             },
             "description": "2 to 5 weighted strategies interleaved into one list; replaces strategy as the slot's default. A flag variant that maps to a strategy replaces the mix. A request's own strategy or mix wins (docs/recommendations.md, Blending strategies)."
+          },
+          "exposure": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "field"
+            ],
+            "description": "Exposure rule (RC-55). Impressions per owner or brand are counted from recommendation_shown events. A value at or above maxShare of today's impressions in the slot (once it has minSample, default 1000) is moved behind the others, never removed; explore reserves round(share x limit) positions (at least 1 from limit 5), spread from position 3, for the newest items whose value was shown fewer than belowShown times in the last windowDays days (default 7); they are marked exploration. The answer's `exposure` says what it did (docs/recommendations.md, Exposure and fairness).",
+            "properties": {
+              "field": {
+                "enum": [
+                  "owner",
+                  "brand"
+                ]
+              },
+              "maxShare": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              },
+              "minSample": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "explore": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "share",
+                  "belowShown"
+                ],
+                "properties": {
+                  "share": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 0.5
+                  },
+                  "belowShown": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "windowDays": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 90
+                  }
+                }
+              }
+            }
           },
           "sponsored": {
             "type": "object",
@@ -3494,6 +3560,36 @@
                 "minimum": 1,
                 "maximum": 10,
                 "description": "At most this many are placed (default: all positions)."
+              }
+            }
+          },
+          "similarity": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Tunes the similar strategy (RC-61): weights {field: -1..5} (taxonomy, category, brand, owner, price, attributes, department, gender, size, condition, color, material, attributes.<key>; negative is a penalty; unnamed fields keep their defaults), mustMatch [fields a candidate must share with the anchor; size compares through the size conversion table], priceScale (default 2). A request's own similarity wins. {} clears it.",
+            "properties": {
+              "weights": {
+                "type": "object",
+                "maxProperties": 20,
+                "additionalProperties": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 5
+                }
+              },
+              "mustMatch": {
+                "type": "array",
+                "maxItems": 10,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              },
+              "priceScale": {
+                "type": "number",
+                "exclusiveMinimum": 1,
+                "maximum": 1000
               }
             }
           },
@@ -4734,12 +4830,95 @@
                 "minimum": 1,
                 "maximum": 1000000,
                 "description": "The schema version stamped on each event. Default 1."
+              },
+              "target": {
+                "enum": [
+                  "events",
+                  "traits",
+                  "preferences",
+                  "consent",
+                  "audience_members",
+                  "groups",
+                  "external_ids",
+                  "refunds",
+                  "catalog"
+                ],
+                "description": "What the rows become: events (default), traits, preferences, consent, audience_members, groups, external_ids, refunds or catalog. Setting catalog means catalog."
+              },
+              "purposesColumn": {
+                "type": "string",
+                "description": "Column holding a row's purposes (JSON array, Postgres array or comma list); replaces purposes for that row."
+              },
+              "consentRefColumn": {
+                "type": "string",
+                "description": "Column holding the receipt id or notice version the row was collected under; sent as the event's consentRef."
+              },
+              "keyColumn": {
+                "type": "string",
+                "description": "preferences, long form: the column holding the preference key (with valueColumn)."
+              },
+              "valueColumn": {
+                "type": "string",
+                "description": "preferences, long form: the column holding the value."
+              },
+              "audienceId": {
+                "type": "string",
+                "description": "audience_members: the static audience whose members the rows are (primaryKey is the subject column)."
+              },
+              "groupColumn": {
+                "type": "string",
+                "description": "groups: the column holding the group id; the row's subject is a member of it."
+              },
+              "namespace": {
+                "type": "string",
+                "description": "external_ids: the namespace of every id of the model (or use namespaceColumn)."
+              },
+              "namespaceColumn": {
+                "type": "string",
+                "description": "external_ids: the column holding each row's namespace (or use namespace)."
+              },
+              "externalIdColumn": {
+                "type": "string",
+                "description": "external_ids: the column holding the other tool's id (primaryKey is this column, namespaceColumn first when set)."
+              },
+              "orderIdColumn": {
+                "type": "string",
+                "description": "refunds: the column holding the order the refund belongs to."
+              },
+              "amountColumn": {
+                "type": "string",
+                "description": "refunds: the column holding the refunded amount; without a value the refund is full."
+              },
+              "currencyColumn": {
+                "type": "string",
+                "description": "refunds: the column holding the 3 letter currency code."
+              },
+              "noticeVersionColumn": {
+                "type": "string",
+                "description": "consent: the column holding the notice version the answer was given under."
+              },
+              "grantedAtColumn": {
+                "type": "string",
+                "description": "consent: the column holding when the answer was given. Default: the sync time."
+              },
+              "revokedColumn": {
+                "type": "string",
+                "description": "consent: a true value withdraws the row's purposes instead of granting them."
+              },
+              "allowMassRemoval": {
+                "type": "boolean",
+                "description": "external_ids and audience_members: apply a run that removes more than half of what the model wrote."
               }
             },
             "anyOf": [
               {
                 "required": [
                   "catalog"
+                ]
+              },
+              {
+                "required": [
+                  "target"
                 ]
               },
               {
@@ -4873,6 +5052,30 @@
                 "type": "string",
                 "pattern": "^[a-z][a-z0-9_]{0,31}$",
                 "description": "The kind of group; required when unit is group."
+              },
+              "notify": {
+                "type": "array",
+                "maxItems": 8,
+                "description": "PF-107: thresholds at which the trait writes a computed_crossed change: [{op: gte | lte, value}]. A number aggregate only.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "op",
+                    "value"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "op": {
+                      "enum": [
+                        "gte",
+                        "lte"
+                      ]
+                    },
+                    "value": {
+                      "type": "number"
+                    }
+                  }
+                }
               }
             }
           }
@@ -7379,6 +7582,23 @@
             "type": "boolean",
             "default": false,
             "description": "MK-14: an event that names no group (groupId) is never shared, so a call site that forgot the group fails closed."
+          },
+          "holdoutPct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50,
+            "default": 10,
+            "description": "IN-83: the share of people held out of network interests so network lift can be measured. 0 turns the experiment off, so the lift report is empty by design."
+          },
+          "holdoutScope": {
+            "type": "string",
+            "enum": [
+              "returning",
+              "cold_start",
+              "all"
+            ],
+            "default": "returning",
+            "description": "IN-83: who is held out: people with a history of their own (returning), people with none (cold_start) or everyone (all)."
           }
         }
       }

@@ -1589,6 +1589,34 @@ export const RULES: RuleEntry[] = [
     "fix": "The envelope failed validation: eventId must be a UUID (any version), purposes non-empty, occurredAt an RFC 3339 time."
   },
   {
+    "code": "order_cancelled",
+    "kind": "reason",
+    "origin": "engine",
+    "appliesTo": [
+      "fate.reason"
+    ],
+    "statuses": [
+      "dropped"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The order this event belongs to was cancelled before the event was processed, so it was dropped: the order_cancelled event of the same order_id already arrived. Nothing to fix; a purchase of a cancelled order is not revenue."
+  },
+  {
+    "code": "stale_revision",
+    "kind": "reason",
+    "origin": "engine",
+    "appliesTo": [
+      "fate.reason"
+    ],
+    "statuses": [
+      "dropped"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The stored event of this id already has this revision or a higher one, so this one was dropped. Send a revision above the stored one to correct the event."
+  },
+  {
     "code": "schema:unknown_schema",
     "kind": "reason",
     "origin": "engine",
