@@ -25,12 +25,13 @@
     "pretest": "node scripts/gen-index.mjs",
     "test": "vitest run",
     "prebuild": "node scripts/gen-index.mjs",
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "npm run build"
   },
   "devDependencies": {
-    "@biomejs/biome": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "@biomejs/biome": "2.6.9",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   },
   "description": "Bivrotha CLI: login, init, doctor, events, profiles, analytics, every resource, and config as code (plan/apply/export).",
   "keywords": [

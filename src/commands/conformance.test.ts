@@ -47,7 +47,7 @@ function cli(pages: unknown[], env: Record<string, string> = {}) {
 describe("conformance invariants", () => {
   it("are the ones of sdk/conformance.json mobile.invariants", () => {
     const file = JSON.parse(
-      readFileSync(new URL("../../../conformance.json", import.meta.url), "utf8"),
+      readFileSync(new URL("../../testdata/conformance.json", import.meta.url), "utf8"),
     );
     expect(INVARIANTS).toEqual(file.mobile.invariants);
   });

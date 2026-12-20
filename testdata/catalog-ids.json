@@ -1,0 +1,1544 @@
+[
+  {
+    "id": "ads.ga4_mp",
+    "aliases": [
+      "ga4_mp"
+    ],
+    "name": "GA4 Measurement Protocol",
+    "category": "ads",
+    "purposes": [
+      "advertising"
+    ],
+    "mapping": {
+      "*": "sent under its own name as a custom event. attributes.{email,phone,first_name,last_name} are SHA-256 hashed; value, currency and order_id (or the money field revenue) are sent; click ids (fbclid, gclid, ttclid, ...) are read from attributes.click_ids, which a conversion without any is given from the person's stored ones (within each platform's window)",
+      "add_to_cart": "add_to_cart",
+      "audience_entered / audience_exited": "audience add / remove (audience destinations only; the deprecated names segment_entered / segment_exited are accepted)",
+      "checkout_started": "begin_checkout",
+      "content_view": "view_item",
+      "form_submit": "generate_lead",
+      "form_submitted": "generate_lead",
+      "item_added": "add_to_cart",
+      "item_saved": "add_to_wishlist",
+      "item_viewed": "view_item",
+      "lead": "generate_lead",
+      "login": "login",
+      "page_view": "page_view",
+      "page_viewed": "page_view",
+      "product_view": "view_item",
+      "purchase": "purchase",
+      "refund": "refund",
+      "search": "search",
+      "sign_up": "sign_up",
+      "signed_in": "login",
+      "signed_up": "sign_up",
+      "signup": "sign_up"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "measurement-protocol"
+  },
+  {
+    "id": "ads.google_ads",
+    "aliases": [
+      "google_ads"
+    ],
+    "name": "Google Ads conversions",
+    "category": "ads",
+    "purposes": [
+      "advertising"
+    ],
+    "mapping": {
+      "*": "every event is sent as a conversion of the configured conversion action; the event name is not mapped. attributes.{email,phone,first_name,last_name} are SHA-256 hashed; value, currency and order_id (or the money field revenue) are sent; click ids (fbclid, gclid, ttclid, ...) are read from attributes.click_ids, which a conversion without any is given from the person's stored ones (within each platform's window)",
+      "audience_entered / audience_exited": "audience add / remove (audience destinations only; the deprecated names segment_entered / segment_exited are accepted)"
+    },
+    "unmapped": "conversion",
+    "apiVersion": "v21"
+  },
+  {
+    "id": "ads.google_ads_customer_match",
+    "aliases": [
+      "google_ads_customer_match"
+    ],
+    "name": "Google Ads Customer Match",
+    "category": "ads",
+    "purposes": [
+      "advertising"
+    ],
+    "mapping": {
+      "*": "every event adds the person to the audience; audience_exited (deprecated name segment_exited) removes them. Only SHA-256 hashed identifiers are sent",
+      "audience_entered / audience_exited": "audience add / remove (audience destinations only; the deprecated names segment_entered / segment_exited are accepted)"
+    },
+    "unmapped": "audience_update",
+    "apiVersion": "v21"
+  },
+  {
+    "id": "ads.linkedin_audience",
+    "aliases": [
+      "linkedin_audience"
+    ],
+    "name": "LinkedIn Matched Audience",
+    "category": "ads",
+    "purposes": [
+      "advertising"
+    ],
+    "mapping": {
+      "*": "every event adds the person to the audience; audience_exited (deprecated name segment_exited) removes them. Only SHA-256 hashed identifiers are sent",
+      "audience_entered / audience_exited": "audience add / remove (audience destinations only; the deprecated names segment_entered / segment_exited are accepted)"
+    },
+    "unmapped": "audience_update",
+    "apiVersion": "202411"
+  },
+  {
+    "id": "ads.linkedin_capi",
+    "aliases": [
+      "linkedin_capi"
+    ],
+    "name": "LinkedIn Conversions API",
+    "category": "ads",
+    "purposes": [
+      "advertising"
+    ],
+    "mapping": {
+      "*": "every event is sent as a conversion of the configured conversion action; the event name is not mapped. attributes.{email,phone,first_name,last_name} are SHA-256 hashed; value, currency and order_id (or the money field revenue) are sent; click ids (fbclid, gclid, ttclid, ...) are read from attributes.click_ids, which a conversion without any is given from the person's stored ones (within each platform's window)",
+      "audience_entered / audience_exited": "audience add / remove (audience destinations only; the deprecated names segment_entered / segment_exited are accepted)"
+    },
+    "unmapped": "conversion",
+    "apiVersion": "202411"
+  },
+  {
+    "id": "ads.meta_capi",
+    "aliases": [
+      "meta_capi"
+    ],
+    "name": "Meta Conversions API",
+    "category": "ads",
+    "purposes": [
+      "advertising"
+    ],
+    "mapping": {
+      "*": "sent under its own name as a custom event. attributes.{email,phone,first_name,last_name} are SHA-256 hashed; value, currency and order_id (or the money field revenue) are sent; click ids (fbclid, gclid, ttclid, ...) are read from attributes.click_ids, which a conversion without any is given from the person's stored ones (within each platform's window)",
+      "add_to_cart": "AddToCart",
+      "audience_entered / audience_exited": "audience add / remove (audience destinations only; the deprecated names segment_entered / segment_exited are accepted)",
+      "checkout_started": "InitiateCheckout",
+      "content_view": "ViewContent",
+      "form_submit": "Lead",
+      "form_submitted": "Lead",
+      "item_added": "AddToCart",
+      "item_saved": "AddToWishlist",
+      "item_viewed": "ViewContent",
+      "lead": "Lead",
+      "page_view": "PageView",
+      "page_viewed": "PageView",
+      "plan_started": "Subscribe",
+      "product_view": "ViewContent",
+      "purchase": "Purchase",
+      "search": "Search",
+      "sign_up": "CompleteRegistration",
+      "signed_up": "CompleteRegistration",
+      "signup": "CompleteRegistration",
+      "subscribe": "Subscribe",
+      "subscription_started": "Subscribe"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v21.0"
+  },
+  {
+    "id": "ads.meta_custom_audience",
+    "aliases": [
+      "meta_custom_audience"
+    ],
+    "name": "Meta Custom Audience",
+    "category": "ads",
+    "purposes": [
+      "advertising"
+    ],
+    "mapping": {
+      "*": "every event adds the person to the audience; audience_exited (deprecated name segment_exited) removes them. Only SHA-256 hashed identifiers are sent",
+      "audience_entered / audience_exited": "audience add / remove (audience destinations only; the deprecated names segment_entered / segment_exited are accepted)"
+    },
+    "unmapped": "audience_update",
+    "apiVersion": "v21.0"
+  },
+  {
+    "id": "ads.microsoft_uet",
+    "aliases": [
+      "microsoft_uet"
+    ],
+    "name": "Microsoft Advertising UET CAPI",
+    "category": "ads",
+    "purposes": [
+      "advertising"
+    ],
+    "mapping": {
+      "*": "sent under its own name as a custom event. attributes.{email,phone,first_name,last_name} are SHA-256 hashed; value, currency and order_id (or the money field revenue) are sent; click ids (fbclid, gclid, ttclid, ...) are read from attributes.click_ids, which a conversion without any is given from the person's stored ones (within each platform's window)",
+      "audience_entered / audience_exited": "audience add / remove (audience destinations only; the deprecated names segment_entered / segment_exited are accepted)",
+      "page_view": "pageLoad",
+      "page_viewed": "pageLoad"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v1"
+  },
+  {
+    "id": "ads.pinterest_audience",
+    "aliases": [
+      "pinterest_audience"
+    ],
+    "name": "Pinterest Customer List",
+    "category": "ads",
+    "purposes": [
+      "advertising"
+    ],
+    "mapping": {
+      "*": "every event adds the person to the audience; audience_exited (deprecated name segment_exited) removes them. Only SHA-256 hashed identifiers are sent",
+      "audience_entered / audience_exited": "audience add / remove (audience destinations only; the deprecated names segment_entered / segment_exited are accepted)"
+    },
+    "unmapped": "audience_update",
+    "apiVersion": "v5"
+  },
+  {
+    "id": "ads.pinterest_capi",
+    "aliases": [
+      "pinterest_capi"
+    ],
+    "name": "Pinterest Conversions API",
+    "category": "ads",
+    "purposes": [
+      "advertising"
+    ],
+    "mapping": {
+      "*": "sent under its own name as a custom event. attributes.{email,phone,first_name,last_name} are SHA-256 hashed; value, currency and order_id (or the money field revenue) are sent; click ids (fbclid, gclid, ttclid, ...) are read from attributes.click_ids, which a conversion without any is given from the person's stored ones (within each platform's window)",
+      "add_to_cart": "add_to_cart",
+      "audience_entered / audience_exited": "audience add / remove (audience destinations only; the deprecated names segment_entered / segment_exited are accepted)",
+      "form_submit": "lead",
+      "form_submitted": "lead",
+      "item_added": "add_to_cart",
+      "lead": "lead",
+      "page_view": "page_visit",
+      "page_viewed": "page_visit",
+      "purchase": "checkout",
+      "search": "search",
+      "sign_up": "signup",
+      "signed_up": "signup",
+      "signup": "signup"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v5"
+  },
+  {
+    "id": "ads.reddit_audience",
+    "aliases": [
+      "reddit_audience"
+    ],
+    "name": "Reddit Custom Audience",
+    "category": "ads",
+    "purposes": [
+      "advertising"
+    ],
+    "mapping": {
+      "*": "every event adds the person to the audience; audience_exited (deprecated name segment_exited) removes them. Only SHA-256 hashed identifiers are sent",
+      "audience_entered / audience_exited": "audience add / remove (audience destinations only; the deprecated names segment_entered / segment_exited are accepted)"
+    },
+    "unmapped": "audience_update",
+    "apiVersion": "v3"
+  },
+  {
+    "id": "ads.reddit_capi",
+    "aliases": [
+      "reddit_capi"
+    ],
+    "name": "Reddit Conversions API",
+    "category": "ads",
+    "purposes": [
+      "advertising"
+    ],
+    "mapping": {
+      "*": "sent under its own name as a custom event. attributes.{email,phone,first_name,last_name} are SHA-256 hashed; value, currency and order_id (or the money field revenue) are sent; click ids (fbclid, gclid, ttclid, ...) are read from attributes.click_ids, which a conversion without any is given from the person's stored ones (within each platform's window)",
+      "add_to_cart": "AddToCart",
+      "audience_entered / audience_exited": "audience add / remove (audience destinations only; the deprecated names segment_entered / segment_exited are accepted)",
+      "content_view": "ViewContent",
+      "form_submit": "Lead",
+      "form_submitted": "Lead",
+      "item_added": "AddToCart",
+      "item_saved": "AddToWishlist",
+      "item_viewed": "ViewContent",
+      "lead": "Lead",
+      "page_view": "PageVisit",
+      "page_viewed": "PageVisit",
+      "product_view": "ViewContent",
+      "purchase": "Purchase",
+      "search": "Search",
+      "sign_up": "SignUp",
+      "signed_up": "SignUp",
+      "signup": "SignUp"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v3"
+  },
+  {
+    "id": "ads.snap_audience",
+    "aliases": [
+      "snap_audience"
+    ],
+    "name": "Snap Audience Match",
+    "category": "ads",
+    "purposes": [
+      "advertising"
+    ],
+    "mapping": {
+      "*": "every event adds the person to the audience; audience_exited (deprecated name segment_exited) removes them. Only SHA-256 hashed identifiers are sent",
+      "audience_entered / audience_exited": "audience add / remove (audience destinations only; the deprecated names segment_entered / segment_exited are accepted)"
+    },
+    "unmapped": "audience_update",
+    "apiVersion": "v1"
+  },
+  {
+    "id": "ads.snap_capi",
+    "aliases": [
+      "snap_capi"
+    ],
+    "name": "Snap Conversions API",
+    "category": "ads",
+    "purposes": [
+      "advertising"
+    ],
+    "mapping": {
+      "*": "sent under its own name as a custom event. attributes.{email,phone,first_name,last_name} are SHA-256 hashed; value, currency and order_id (or the money field revenue) are sent; click ids (fbclid, gclid, ttclid, ...) are read from attributes.click_ids, which a conversion without any is given from the person's stored ones (within each platform's window)",
+      "add_to_cart": "ADD_CART",
+      "audience_entered / audience_exited": "audience add / remove (audience destinations only; the deprecated names segment_entered / segment_exited are accepted)",
+      "checkout_started": "START_CHECKOUT",
+      "content_view": "VIEW_CONTENT",
+      "item_added": "ADD_CART",
+      "item_saved": "ADD_TO_WISHLIST",
+      "item_viewed": "VIEW_CONTENT",
+      "page_view": "PAGE_VIEW",
+      "page_viewed": "PAGE_VIEW",
+      "plan_started": "SUBSCRIBE",
+      "product_view": "VIEW_CONTENT",
+      "purchase": "PURCHASE",
+      "search": "SEARCH",
+      "sign_up": "SIGN_UP",
+      "signed_up": "SIGN_UP",
+      "signup": "SIGN_UP",
+      "subscribe": "SUBSCRIBE",
+      "subscription_started": "SUBSCRIBE"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v3"
+  },
+  {
+    "id": "ads.tiktok_audience",
+    "aliases": [
+      "tiktok_audience"
+    ],
+    "name": "TikTok Custom Audience",
+    "category": "ads",
+    "purposes": [
+      "advertising"
+    ],
+    "mapping": {
+      "*": "every event adds the person to the audience; audience_exited (deprecated name segment_exited) removes them. Only SHA-256 hashed identifiers are sent",
+      "audience_entered / audience_exited": "audience add / remove (audience destinations only; the deprecated names segment_entered / segment_exited are accepted)"
+    },
+    "unmapped": "audience_update",
+    "apiVersion": "v1.3"
+  },
+  {
+    "id": "ads.tiktok_events",
+    "aliases": [
+      "tiktok_events"
+    ],
+    "name": "TikTok Events API",
+    "category": "ads",
+    "purposes": [
+      "advertising"
+    ],
+    "mapping": {
+      "*": "sent under its own name as a custom event. attributes.{email,phone,first_name,last_name} are SHA-256 hashed; value, currency and order_id (or the money field revenue) are sent; click ids (fbclid, gclid, ttclid, ...) are read from attributes.click_ids, which a conversion without any is given from the person's stored ones (within each platform's window)",
+      "add_to_cart": "AddToCart",
+      "audience_entered / audience_exited": "audience add / remove (audience destinations only; the deprecated names segment_entered / segment_exited are accepted)",
+      "checkout_started": "InitiateCheckout",
+      "content_view": "ViewContent",
+      "form_submit": "SubmitForm",
+      "form_submitted": "SubmitForm",
+      "item_added": "AddToCart",
+      "item_saved": "AddToWishlist",
+      "item_viewed": "ViewContent",
+      "lead": "SubmitForm",
+      "page_view": "Pageview",
+      "page_viewed": "Pageview",
+      "plan_started": "Subscribe",
+      "product_view": "ViewContent",
+      "purchase": "CompletePayment",
+      "search": "Search",
+      "sign_up": "CompleteRegistration",
+      "signed_up": "CompleteRegistration",
+      "signup": "CompleteRegistration",
+      "subscribe": "Subscribe",
+      "subscription_started": "Subscribe"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v1.3"
+  },
+  {
+    "id": "analytics.amplitude",
+    "aliases": [
+      "amplitude"
+    ],
+    "name": "Amplitude",
+    "category": "analytics",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "event_type = name, event_properties; revenue from properties.revenue",
+      "identify": "$identify with user_properties.$set = traits",
+      "page": "[Amplitude] Page Viewed"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "http-v2"
+  },
+  {
+    "id": "analytics.fullstory",
+    "aliases": [
+      "fullstory"
+    ],
+    "name": "FullStory",
+    "category": "analytics",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "POST /v2/events: name, properties, user.uid = subject",
+      "identify": "POST /v2/users: uid = subject, email, properties = traits"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v2"
+  },
+  {
+    "id": "analytics.gtm_server",
+    "aliases": [
+      "gtm_server"
+    ],
+    "name": "Google Tag Manager (server container)",
+    "category": "analytics",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "events[].name = GA4 name (purchase, page_view, sign_up...) else snake_case",
+      "identify": "dropped (Measurement Protocol has no identify call)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "measurement-protocol"
+  },
+  {
+    "id": "analytics.heap",
+    "aliases": [
+      "heap"
+    ],
+    "name": "Heap",
+    "category": "analytics",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "bulk track: event = name, scalar properties; identity = subject",
+      "identify": "add_user_properties for identity = subject (scalar traits only)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "unversioned"
+  },
+  {
+    "id": "analytics.launchdarkly",
+    "aliases": [
+      "launchdarkly"
+    ],
+    "name": "LaunchDarkly",
+    "category": "analytics",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "custom event: key = name, metricValue from properties.value/revenue",
+      "identify": "identify event: context {kind, key = subject, email}"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "unversioned"
+  },
+  {
+    "id": "analytics.mixpanel",
+    "aliases": [
+      "mixpanel"
+    ],
+    "name": "Mixpanel",
+    "category": "analytics",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "event = name; properties + distinct_id, time (ms), $insert_id = event id",
+      "identify": "engage $set on $distinct_id = subject",
+      "page": "$mp_web_page_view"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "unversioned"
+  },
+  {
+    "id": "analytics.optimizely",
+    "aliases": [
+      "optimizely"
+    ],
+    "name": "Optimizely",
+    "category": "analytics",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "mapped events only: conversion with revenue (cents) and value",
+      "event_ids": "comma list name=entity_id, e.g. purchase=2001,signed_up=2002"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v1"
+  },
+  {
+    "id": "analytics.posthog",
+    "aliases": [
+      "posthog"
+    ],
+    "name": "PostHog",
+    "category": "analytics",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "event = name, properties = attributes.properties; distinct_id = subject",
+      "group": "$groupidentify ($group_type from traits.group_type, default company)",
+      "identify": "$identify with $set = traits",
+      "page": "$pageview ($current_url from properties.url)",
+      "screen": "$screen ($screen_name = name)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "unversioned"
+  },
+  {
+    "id": "analytics.statsig",
+    "aliases": [
+      "statsig"
+    ],
+    "name": "Statsig",
+    "category": "analytics",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "eventName = name, user.userID = subject, value, metadata (stringified)",
+      "identify": "dropped (users are sent with every event)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v1"
+  },
+  {
+    "id": "automation.make",
+    "aliases": [
+      "make"
+    ],
+    "name": "Make",
+    "category": "automation",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "POST hook_url, one request per event: {id, name, subject, occurred_at, purposes, attributes, context}; X-Bivrotha-Signature when secret is set"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "catch-hook"
+  },
+  {
+    "id": "automation.n8n",
+    "aliases": [
+      "n8n"
+    ],
+    "name": "n8n",
+    "category": "automation",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "POST hook_url, one request per event: {id, name, subject, occurred_at, purposes, attributes, context}; X-Bivrotha-Signature when secret is set"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "catch-hook"
+  },
+  {
+    "id": "automation.zapier",
+    "aliases": [
+      "zapier"
+    ],
+    "name": "Zapier",
+    "category": "automation",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "POST hook_url, one request per event: {id, name, subject, occurred_at, purposes, attributes, context}; X-Bivrotha-Signature when secret is set"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "catch-hook"
+  },
+  {
+    "id": "cdp.mparticle",
+    "aliases": [
+      "mparticle"
+    ],
+    "name": "mParticle",
+    "category": "cdp",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "custom_event: event name + scalar attributes; customer_id = subject",
+      "identify": "user_attributes from attributes.traits (or flat attributes)",
+      "page_viewed, screen_viewed": "screen_view named by page_name / screen_name / page_url",
+      "purchase": "commerce_event, product_action purchase: order_id, total, currency"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v2"
+  },
+  {
+    "id": "chat.discord",
+    "aliases": [],
+    "name": "Discord",
+    "category": "chat",
+    "purposes": [
+      "operations"
+    ],
+    "mapping": {
+      "*": "{\"content\": \"**\u003cname\u003e** by \u003csubject\u003e\"}"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "incoming-webhook"
+  },
+  {
+    "id": "chat.discord_dm",
+    "aliases": [
+      "discord_dm"
+    ],
+    "name": "Discord (direct message)",
+    "category": "chat",
+    "purposes": [
+      "messaging"
+    ],
+    "mapping": {
+      "*": "not sent: only a journey's send step messages a person",
+      "journey.send": "POST /users/@me/channels {recipient_id: the person's discord chat_handle}, then POST /channels/\u003cchannel id\u003e/messages {content: title and body of the step, allowed_mentions: none}"
+    },
+    "unmapped": "skipped",
+    "apiVersion": "v10"
+  },
+  {
+    "id": "chat.discord_role",
+    "aliases": [
+      "discord_role"
+    ],
+    "name": "Discord role sync",
+    "category": "chat",
+    "purposes": [
+      "personalization"
+    ],
+    "mapping": {
+      "*": "ignored: only audience events change a role",
+      "audience_entered": "PUT /guilds/\u003ccommunity_id\u003e/members/\u003cmember id\u003e/roles/\u003crole_id\u003e (the member id is read from attributes.\u003cid_attribute\u003e or the subject \u003cnamespace\u003e:user:\u003cid\u003e)",
+      "audience_exited": "DELETE /guilds/\u003ccommunity_id\u003e/members/\u003cmember id\u003e/roles/\u003crole_id\u003e"
+    },
+    "unmapped": "skipped",
+    "apiVersion": "v10"
+  },
+  {
+    "id": "chat.slack",
+    "aliases": [],
+    "name": "Slack",
+    "category": "chat",
+    "purposes": [
+      "operations"
+    ],
+    "mapping": {
+      "*": "{\"text\": \"*\u003cname\u003e* by \u003csubject\u003e\"}"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "incoming-webhook"
+  },
+  {
+    "id": "chat.telegram",
+    "aliases": [
+      "telegram"
+    ],
+    "name": "Telegram (direct message)",
+    "category": "chat",
+    "purposes": [
+      "messaging"
+    ],
+    "mapping": {
+      "*": "not sent: only a journey's send step messages a person",
+      "journey.send": "POST /bot\u003ctoken\u003e/sendMessage {chat_id: the person's telegram chat_handle, text: title and body of the step}"
+    },
+    "unmapped": "skipped",
+    "apiVersion": "bot-api"
+  },
+  {
+    "id": "crm.braze",
+    "aliases": [
+      "braze"
+    ],
+    "name": "Braze",
+    "category": "crm",
+    "purposes": [
+      "messaging"
+    ],
+    "mapping": {
+      "*": "custom event: name + attributes.properties (or flat attributes); user id = subject",
+      "identify (or attributes.type=identify)": "contact upsert: email + attributes.traits (or flat attributes)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "unversioned"
+  },
+  {
+    "id": "crm.brevo",
+    "aliases": [
+      "brevo"
+    ],
+    "name": "Brevo",
+    "category": "crm",
+    "purposes": [
+      "messaging"
+    ],
+    "mapping": {
+      "*": "POST /v3/events {event_name: name, event_date, identifiers: {email_id, ext_id: subject}, event_properties: attributes}",
+      "audience_entered": "POST /v3/contacts {email, listIds: [list_id], updateEnabled} (a destination bound to an audience with a list_id)",
+      "audience_exited": "POST /v3/contacts/lists/{list_id}/contacts/remove {emails: [up to 150]}",
+      "identify, traits": "POST /v3/contacts {email, ext_id: subject, attributes: traits through attribute_map (typed), other scalar traits in UPPERCASE}",
+      "journey.send (template)": "POST /v3/smtp/email {to, templateId, params, headers: {X-Bivrotha-Event-Id}, tags: [journey_id, send_id:N]} when attributes.template is a number and the address is known (send_mode template, the default)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v3"
+  },
+  {
+    "id": "crm.customerio",
+    "aliases": [
+      "customerio"
+    ],
+    "name": "Customer.io",
+    "category": "crm",
+    "purposes": [
+      "messaging"
+    ],
+    "mapping": {
+      "*": "custom event: name + attributes.properties (or flat attributes); user id = subject",
+      "identify (or attributes.type=identify)": "contact upsert: email + attributes.traits (or flat attributes)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v1"
+  },
+  {
+    "id": "crm.discord",
+    "aliases": [],
+    "name": "Discord",
+    "category": "crm",
+    "purposes": [
+      "operations"
+    ],
+    "mapping": {
+      "*": "custom event: name + attributes.properties (or flat attributes); user id = subject",
+      "identify (or attributes.type=identify)": "contact upsert: email + attributes.traits (or flat attributes)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "incoming-webhook"
+  },
+  {
+    "id": "crm.hubspot",
+    "aliases": [
+      "hubspot"
+    ],
+    "name": "HubSpot",
+    "category": "crm",
+    "purposes": [
+      "messaging"
+    ],
+    "mapping": {
+      "*": "custom event: name + attributes.properties (or flat attributes); user id = subject",
+      "identify (or attributes.type=identify)": "contact upsert: email + attributes.traits (or flat attributes)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "crm-v3"
+  },
+  {
+    "id": "crm.intercom",
+    "aliases": [
+      "intercom"
+    ],
+    "name": "Intercom",
+    "category": "crm",
+    "purposes": [
+      "messaging"
+    ],
+    "mapping": {
+      "*": "custom event: name + attributes.properties (or flat attributes); user id = subject",
+      "identify (or attributes.type=identify)": "contact upsert: email + attributes.traits (or flat attributes)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "2.11"
+  },
+  {
+    "id": "crm.iterable",
+    "aliases": [
+      "iterable"
+    ],
+    "name": "Iterable",
+    "category": "crm",
+    "purposes": [
+      "messaging"
+    ],
+    "mapping": {
+      "*": "custom event: name + attributes.properties (or flat attributes); user id = subject",
+      "identify (or attributes.type=identify)": "contact upsert: email + attributes.traits (or flat attributes)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "unversioned"
+  },
+  {
+    "id": "crm.klaviyo",
+    "aliases": [
+      "klaviyo"
+    ],
+    "name": "Klaviyo",
+    "category": "crm",
+    "purposes": [
+      "messaging"
+    ],
+    "mapping": {
+      "*": "custom event: name + attributes.properties (or flat attributes); user id = subject",
+      "identify (or attributes.type=identify)": "contact upsert: email + attributes.traits (or flat attributes)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "2024-10-15"
+  },
+  {
+    "id": "crm.mailchimp",
+    "aliases": [
+      "mailchimp"
+    ],
+    "name": "Mailchimp",
+    "category": "crm",
+    "purposes": [
+      "messaging"
+    ],
+    "mapping": {
+      "*": "custom event: name + attributes.properties (or flat attributes); user id = subject",
+      "identify (or attributes.type=identify)": "contact upsert: email + attributes.traits (or flat attributes)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "3.0"
+  },
+  {
+    "id": "crm.onesignal",
+    "aliases": [
+      "onesignal"
+    ],
+    "name": "OneSignal",
+    "category": "crm",
+    "purposes": [
+      "messaging"
+    ],
+    "mapping": {
+      "*": "custom event: name + attributes.properties (or flat attributes); user id = subject",
+      "identify (or attributes.type=identify)": "contact upsert: email + attributes.traits (or flat attributes)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "unversioned"
+  },
+  {
+    "id": "crm.rudderstack",
+    "aliases": [
+      "rudderstack"
+    ],
+    "name": "RudderStack forwarder",
+    "category": "crm",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "custom event: name + attributes.properties (or flat attributes); user id = subject",
+      "identify (or attributes.type=identify)": "contact upsert: email + attributes.traits (or flat attributes)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v1"
+  },
+  {
+    "id": "crm.salesforce",
+    "aliases": [
+      "salesforce"
+    ],
+    "name": "Salesforce",
+    "category": "crm",
+    "purposes": [
+      "messaging"
+    ],
+    "mapping": {
+      "*": "custom event: name + attributes.properties (or flat attributes); user id = subject",
+      "identify (or attributes.type=identify)": "contact upsert: email + attributes.traits (or flat attributes)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v60.0"
+  },
+  {
+    "id": "crm.segment",
+    "aliases": [
+      "segment"
+    ],
+    "name": "Segment forwarder",
+    "category": "crm",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "custom event: name + attributes.properties (or flat attributes); user id = subject",
+      "identify (or attributes.type=identify)": "contact upsert: email + attributes.traits (or flat attributes)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v1"
+  },
+  {
+    "id": "crm.sendgrid",
+    "aliases": [
+      "sendgrid"
+    ],
+    "name": "SendGrid",
+    "category": "crm",
+    "purposes": [
+      "messaging"
+    ],
+    "mapping": {
+      "*": "custom event: name + attributes.properties (or flat attributes); user id = subject",
+      "identify (or attributes.type=identify)": "contact upsert: email + attributes.traits (or flat attributes)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v3"
+  },
+  {
+    "id": "crm.slack",
+    "aliases": [],
+    "name": "Slack",
+    "category": "crm",
+    "purposes": [
+      "operations"
+    ],
+    "mapping": {
+      "*": "custom event: name + attributes.properties (or flat attributes); user id = subject",
+      "identify (or attributes.type=identify)": "contact upsert: email + attributes.traits (or flat attributes)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "incoming-webhook"
+  },
+  {
+    "id": "crm.twilio",
+    "aliases": [
+      "twilio"
+    ],
+    "name": "Twilio",
+    "category": "crm",
+    "purposes": [
+      "messaging"
+    ],
+    "mapping": {
+      "*": "custom event: name + attributes.properties (or flat attributes); user id = subject",
+      "identify (or attributes.type=identify)": "contact upsert: email + attributes.traits (or flat attributes)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "2010-04-01"
+  },
+  {
+    "id": "crm.zendesk",
+    "aliases": [
+      "zendesk"
+    ],
+    "name": "Zendesk",
+    "category": "crm",
+    "purposes": [
+      "messaging"
+    ],
+    "mapping": {
+      "*": "custom event: name + attributes.properties (or flat attributes); user id = subject",
+      "identify (or attributes.type=identify)": "contact upsert: email + attributes.traits (or flat attributes)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v2"
+  },
+  {
+    "id": "custom.function",
+    "aliases": [
+      "function"
+    ],
+    "name": "Custom function",
+    "category": "webhook",
+    "purposes": [],
+    "mapping": {
+      "*": "the request your function returns for the event"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "unversioned"
+  },
+  {
+    "id": "envelope.chatly",
+    "aliases": [
+      "chatly",
+      "suite.chatly"
+    ],
+    "name": "Chatly",
+    "category": "support_chat",
+    "purposes": [
+      "personalization"
+    ],
+    "mapping": {
+      "*": "skipped: the entry takes only the events listed here",
+      "audience_entered": "signed envelope, type bivrotha.audience_entered",
+      "audience_exited": "signed envelope, type bivrotha.audience_exited",
+      "consent.changed": "signed envelope, type bivrotha.consent.changed (privacy_signals; on by default)",
+      "profile_changed": "signed envelope, type bivrotha.profile_changed",
+      "subject.erase_requested": "signed envelope, type bivrotha.subject.erase_requested, sent when the person is erased (privacy_signals; on by default)"
+    },
+    "unmapped": "skipped",
+    "apiVersion": "envelope-v1"
+  },
+  {
+    "id": "envelope.concierge",
+    "aliases": [
+      "concierge",
+      "suite.concierge"
+    ],
+    "name": "Concierge",
+    "category": "support_chat",
+    "purposes": [
+      "personalization"
+    ],
+    "mapping": {
+      "*": "skipped: the entry takes only the events listed here",
+      "audience_entered": "signed envelope, type bivrotha.audience_entered",
+      "audience_exited": "signed envelope, type bivrotha.audience_exited",
+      "consent.changed": "signed envelope, type bivrotha.consent.changed (privacy_signals; on by default)",
+      "profile_changed": "signed envelope, type bivrotha.profile_changed",
+      "subject.erase_requested": "signed envelope, type bivrotha.subject.erase_requested, sent when the person is erased (privacy_signals; on by default)"
+    },
+    "unmapped": "skipped",
+    "apiVersion": "envelope-v1"
+  },
+  {
+    "id": "envelope.cookiemunch",
+    "aliases": [
+      "cookiemunch",
+      "suite.cookiemunch"
+    ],
+    "name": "Cookie Munch",
+    "category": "cmp",
+    "purposes": [
+      "security"
+    ],
+    "mapping": {
+      "*": "skipped: the entry takes only the events listed here",
+      "consent.changed": "signed envelope, type bivrotha.consent.changed (privacy_signals; on by default)",
+      "subject.erase_requested": "signed envelope, type bivrotha.subject.erase_requested, sent when the person is erased (privacy_signals; on by default)"
+    },
+    "unmapped": "skipped",
+    "apiVersion": "envelope-v1"
+  },
+  {
+    "id": "envelope.custom",
+    "aliases": [
+      "custom",
+      "suite.custom"
+    ],
+    "name": "Custom signed envelope",
+    "category": "analytics",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "signed envelope, type bivrotha.*",
+      "consent.changed": "signed envelope, type bivrotha.consent.changed (privacy_signals; on by default)",
+      "subject.erase_requested": "signed envelope, type bivrotha.subject.erase_requested, sent when the person is erased (privacy_signals; on by default)"
+    },
+    "unmapped": "skipped",
+    "apiVersion": "envelope-v1"
+  },
+  {
+    "id": "envelope.formflow",
+    "aliases": [
+      "formflow",
+      "suite.formflow"
+    ],
+    "name": "FormFlow",
+    "category": "forms",
+    "purposes": [
+      "personalization"
+    ],
+    "mapping": {
+      "$exposure": "signed envelope, type bivrotha.$exposure",
+      "*": "skipped: the entry takes only the events listed here",
+      "audience_entered": "signed envelope, type bivrotha.audience_entered",
+      "audience_exited": "signed envelope, type bivrotha.audience_exited",
+      "consent.changed": "signed envelope, type bivrotha.consent.changed (privacy_signals; on by default)",
+      "profile_changed": "signed envelope, type bivrotha.profile_changed",
+      "subject.erase_requested": "signed envelope, type bivrotha.subject.erase_requested, sent when the person is erased (privacy_signals; on by default)"
+    },
+    "unmapped": "skipped",
+    "apiVersion": "envelope-v1"
+  },
+  {
+    "id": "envelope.forumulate",
+    "aliases": [
+      "forumulate",
+      "suite.forumulate"
+    ],
+    "name": "Forumulate",
+    "category": "cms",
+    "purposes": [
+      "personalization"
+    ],
+    "mapping": {
+      "*": "skipped: the entry takes only the events listed here",
+      "audience_entered": "signed envelope, type bivrotha.audience_entered",
+      "audience_exited": "signed envelope, type bivrotha.audience_exited",
+      "consent.changed": "signed envelope, type bivrotha.consent.changed (privacy_signals; on by default)",
+      "subject.erase_requested": "signed envelope, type bivrotha.subject.erase_requested, sent when the person is erased (privacy_signals; on by default)"
+    },
+    "unmapped": "skipped",
+    "apiVersion": "envelope-v1"
+  },
+  {
+    "id": "envelope.hermetica",
+    "aliases": [
+      "hermetica",
+      "suite.hermetica"
+    ],
+    "name": "Hermetica",
+    "category": "messaging",
+    "purposes": [
+      "advertising"
+    ],
+    "mapping": {
+      "*": "skipped: the entry takes only the events listed here",
+      "audience_entered": "signed envelope, type bivrotha.audience_entered",
+      "audience_exited": "signed envelope, type bivrotha.audience_exited",
+      "consent.changed": "signed envelope, type bivrotha.consent.changed (privacy_signals; on by default)",
+      "subject.erase_requested": "signed envelope, type bivrotha.subject.erase_requested, sent when the person is erased (privacy_signals; on by default)"
+    },
+    "unmapped": "skipped",
+    "apiVersion": "envelope-v1"
+  },
+  {
+    "id": "envelope.indrava",
+    "aliases": [
+      "indrava",
+      "suite.indrava"
+    ],
+    "name": "Indrava",
+    "category": "social",
+    "purposes": [
+      "advertising"
+    ],
+    "mapping": {
+      "*": "skipped: the entry takes only the events listed here",
+      "audience_entered": "signed envelope, type bivrotha.audience_entered",
+      "audience_exited": "signed envelope, type bivrotha.audience_exited",
+      "audience_sources": "signed envelope, type bivrotha.audience_sources",
+      "consent.changed": "signed envelope, type bivrotha.consent.changed (privacy_signals; on by default)",
+      "subject.erase_requested": "signed envelope, type bivrotha.subject.erase_requested, sent when the person is erased (privacy_signals; on by default)"
+    },
+    "unmapped": "skipped",
+    "apiVersion": "envelope-v1"
+  },
+  {
+    "id": "envelope.linkyhub",
+    "aliases": [
+      "linkyhub",
+      "suite.linkyhub"
+    ],
+    "name": "Linky Hub",
+    "category": "referral",
+    "purposes": [
+      "advertising"
+    ],
+    "mapping": {
+      "*": "skipped: the entry takes only the events listed here",
+      "audience_entered": "signed envelope, type bivrotha.audience_entered",
+      "audience_exited": "signed envelope, type bivrotha.audience_exited",
+      "consent.changed": "signed envelope, type bivrotha.consent.changed (privacy_signals; on by default)",
+      "subject.erase_requested": "signed envelope, type bivrotha.subject.erase_requested, sent when the person is erased (privacy_signals; on by default)"
+    },
+    "unmapped": "skipped",
+    "apiVersion": "envelope-v1"
+  },
+  {
+    "id": "envelope.lucida",
+    "aliases": [
+      "lucida",
+      "suite.lucida"
+    ],
+    "name": "Lucida",
+    "category": "analytics",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "$exposure": "signed envelope, type bivrotha.$exposure",
+      "*": "skipped: the entry takes only the events listed here",
+      "audience_entered": "signed envelope, type bivrotha.audience_entered",
+      "audience_exited": "signed envelope, type bivrotha.audience_exited",
+      "consent.changed": "signed envelope, type bivrotha.consent.changed (privacy_signals; on by default)",
+      "profile_changed": "signed envelope, type bivrotha.profile_changed",
+      "subject.erase_requested": "signed envelope, type bivrotha.subject.erase_requested, sent when the person is erased (privacy_signals; on by default)"
+    },
+    "unmapped": "skipped",
+    "apiVersion": "envelope-v1"
+  },
+  {
+    "id": "envelope.referalli",
+    "aliases": [
+      "referalli",
+      "suite.referalli"
+    ],
+    "name": "Referalli",
+    "category": "referral",
+    "purposes": [
+      "advertising"
+    ],
+    "mapping": {
+      "*": "skipped: the entry takes only the events listed here",
+      "audience_entered": "signed envelope, type bivrotha.audience_entered",
+      "audience_exited": "signed envelope, type bivrotha.audience_exited",
+      "consent.changed": "signed envelope, type bivrotha.consent.changed (privacy_signals; on by default)",
+      "subject.erase_requested": "signed envelope, type bivrotha.subject.erase_requested, sent when the person is erased (privacy_signals; on by default)"
+    },
+    "unmapped": "skipped",
+    "apiVersion": "envelope-v1"
+  },
+  {
+    "id": "etl.fivetran",
+    "aliases": [
+      "fivetran"
+    ],
+    "name": "Fivetran (Webhooks connector)",
+    "category": "warehouse",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "one row per event: event_id, event_name, tenant_id, property_id, subject, occurred_at, purposes, attributes, context"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "webhooks"
+  },
+  {
+    "id": "http.template",
+    "aliases": [
+      "template"
+    ],
+    "name": "Custom HTTP request",
+    "category": "webhook",
+    "purposes": [],
+    "mapping": {
+      "*": "the body you define for the event name, or the event itself"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "unversioned"
+  },
+  {
+    "id": "push.apns",
+    "aliases": [
+      "apns"
+    ],
+    "name": "Apple Push Notification service (push)",
+    "category": "push",
+    "purposes": [
+      "messaging"
+    ],
+    "mapping": {
+      "*": "not sent: only journey send steps are pushed",
+      "journey.send": "one notification per subscribed apns token of the person: aps.alert {title, body} and custom keys bivrotha_message_id, journey_id, step, ...the step's data"
+    },
+    "unmapped": "skipped",
+    "apiVersion": "3"
+  },
+  {
+    "id": "push.fcm",
+    "aliases": [
+      "fcm"
+    ],
+    "name": "Firebase Cloud Messaging (push)",
+    "category": "push",
+    "purposes": [
+      "messaging"
+    ],
+    "mapping": {
+      "*": "not sent: only journey send steps are pushed",
+      "journey.send": "one message per subscribed fcm token of the person: notification {title, body} and data {bivrotha_message_id, journey_id, step, ...the step's data}"
+    },
+    "unmapped": "skipped",
+    "apiVersion": "v1"
+  },
+  {
+    "id": "push.relay",
+    "aliases": [
+      "relay"
+    ],
+    "name": "Push relay",
+    "category": "push",
+    "purposes": [
+      "messaging"
+    ],
+    "mapping": {
+      "*": "not sent: only journey send steps are pushed",
+      "journey.send": "one message per subscribed relay token of the person: {to, title, body, data {bivrotha_message_id, journey_id, step, ...the step's data}}, up to 100 per request"
+    },
+    "unmapped": "skipped",
+    "apiVersion": "unversioned"
+  },
+  {
+    "id": "stream.kafka",
+    "aliases": [
+      "kafka"
+    ],
+    "name": "Apache Kafka (REST proxy)",
+    "category": "streaming",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "record key = subject; value = one row per event: event_id, event_name, tenant_id, property_id, subject, occurred_at, purposes, attributes, context"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "rest-v3"
+  },
+  {
+    "id": "stream.kinesis",
+    "aliases": [
+      "kinesis"
+    ],
+    "name": "Amazon Kinesis Data Streams",
+    "category": "streaming",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "PartitionKey = subject; Data = one row per event: event_id, event_name, tenant_id, property_id, subject, occurred_at, purposes, attributes, context"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "2013-12-02"
+  },
+  {
+    "id": "stream.pubsub",
+    "aliases": [
+      "pubsub"
+    ],
+    "name": "Google Cloud Pub/Sub",
+    "category": "streaming",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "data = one row per event: event_id, event_name, tenant_id, property_id, subject, occurred_at, purposes, attributes, context; attributes: event_name, event_id, property_id"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v1"
+  },
+  {
+    "id": "warehouse.bigquery",
+    "aliases": [
+      "bigquery"
+    ],
+    "name": "Google BigQuery",
+    "category": "warehouse",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "row: event_id, event_name, tenant_id, property_id, subject, occurred_at (TIMESTAMP), purposes (REPEATED STRING), attributes, context (JSON strings)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v2"
+  },
+  {
+    "id": "warehouse.clickhouse",
+    "aliases": [
+      "clickhouse"
+    ],
+    "name": "ClickHouse",
+    "category": "warehouse",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "one row per event: event_id, event_name, tenant_id, property_id, subject, occurred_at, purposes, attributes, context (purposes Array(String))"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "http"
+  },
+  {
+    "id": "warehouse.databricks",
+    "aliases": [
+      "databricks"
+    ],
+    "name": "Databricks",
+    "category": "warehouse",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "one row per event: event_id, event_name, tenant_id, property_id, subject, occurred_at, purposes, attributes, context (occurred_at TIMESTAMP)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "2.0"
+  },
+  {
+    "id": "warehouse.postgres",
+    "aliases": [
+      "postgres"
+    ],
+    "name": "PostgreSQL (PostgREST)",
+    "category": "warehouse",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "one row per event: event_id, event_name, tenant_id, property_id, subject, occurred_at, purposes, attributes, context (purposes text[], attributes and context jsonb)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "sql"
+  },
+  {
+    "id": "warehouse.postgres_rest",
+    "aliases": [
+      "postgres_rest"
+    ],
+    "name": "Postgres (REST endpoint)",
+    "category": "warehouse",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "POST \u003curl\u003e/\u003ctable\u003e [{id, name, subject, occurred_at, property_id, attributes, context}]"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "rest"
+  },
+  {
+    "id": "warehouse.postgres_wire",
+    "aliases": [
+      "postgres_wire"
+    ],
+    "name": "PostgreSQL (direct connection)",
+    "category": "warehouse",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "one row per event: event_id, event_name, tenant_id, property_id, subject, occurred_at, purposes, attributes, context (purposes text[], attributes and context jsonb)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "wire-3.0"
+  },
+  {
+    "id": "warehouse.redshift",
+    "aliases": [
+      "redshift"
+    ],
+    "name": "Amazon Redshift",
+    "category": "warehouse",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "one row per event: event_id, event_name, tenant_id, property_id, subject, occurred_at, purposes, attributes, context (occurred_at TIMESTAMPTZ)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "redshift-data"
+  },
+  {
+    "id": "warehouse.s3",
+    "aliases": [
+      "s3"
+    ],
+    "name": "Amazon S3 (or any S3-compatible store)",
+    "category": "warehouse",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "one NDJSON line: event_id, event_name, tenant_id, property_id, subject, occurred_at, purposes, attributes (JSON), context (JSON)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "2006-03-01"
+  },
+  {
+    "id": "warehouse.snowflake",
+    "aliases": [
+      "snowflake"
+    ],
+    "name": "Snowflake",
+    "category": "warehouse",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "one row per event: event_id, event_name, tenant_id, property_id, subject, occurred_at, purposes, attributes, context (all STRING; occurred_at cast by the table)"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v2"
+  },
+  {
+    "id": "webhook.cli_relay",
+    "aliases": [
+      "cli_relay"
+    ],
+    "name": "CLI relay (development)",
+    "category": "webhook",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "every matching event, unchanged: {id, name, tenant_id, property_id, subject, occurred_at, purposes, consent_ref, attributes, context}"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v1"
+  },
+  {
+    "id": "webhook.notify",
+    "aliases": [
+      "notify"
+    ],
+    "name": "Notification service (signed webhook)",
+    "category": "webhook",
+    "purposes": [
+      "messaging"
+    ],
+    "mapping": {
+      "*": "every other matching event, unchanged (no identifiers)",
+      "journey.send": "POST {url} {type: events, events: [{id, name: journey.send, subject, occurred_at, attributes: {template, step, journey_id, send_id, title, body, data, identifiers: {push_token: [...], chat_handle: [...]}}}]} signed in X-Bivrotha-Signature; Idempotency-Key is the event id"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v1"
+  },
+  {
+    "id": "webhook.signed",
+    "aliases": [
+      "signed"
+    ],
+    "name": "Webhook (signed)",
+    "category": "webhook",
+    "purposes": [
+      "analytics"
+    ],
+    "mapping": {
+      "*": "every matching event, unchanged: {id, name, tenant_id, property_id, subject, occurred_at, purposes, consent_ref, attributes, context}"
+    },
+    "unmapped": "custom_event",
+    "apiVersion": "v1"
+  }
+]
