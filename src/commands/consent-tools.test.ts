@@ -67,8 +67,10 @@ describe("consent test-webhook, snippet and signed set (CS-24, CS-25, CS-23)", (
     answer = { effectiveCategoryMap: { statistics: ["analytics"] } };
     out.length = 0;
     expect(await bv(["consent", "snippet"])).toBe(EXIT.OK);
-    expect(out.join("")).toContain("categoryMap:");
-    expect(out.join("")).toContain('"statistics"');
+    // --json prints the snippet as one JSON string
+    const text = JSON.parse(out.join("")) as string;
+    expect(text).toContain("categoryMap:");
+    expect(text).toContain('"statistics"');
   });
 
   it("set --sign-key sends a signature the edge can verify", async () => {

@@ -324,7 +324,7 @@ export function parseArgs(argv: string[]): Args {
       // `config fmt --check` is a switch; `generate --check <dir>` takes a value
     } else if (VALUED.has(k) && !(k === "--check" && a.pos[0] === "config")) {
       const n = argv[i + 1];
-      if (n === undefined) throw usage(`${k} needs a value`);
+      if (n === undefined || /^--[a-z][\w-]*$/.test(n)) throw usage(`${k} needs a value`);
       v = n;
       i++;
     }

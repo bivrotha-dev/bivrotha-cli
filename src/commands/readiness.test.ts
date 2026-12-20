@@ -65,7 +65,7 @@ describe("bivrotha readiness", () => {
     expect(await h.bv(["readiness", "--json"])).toBe(EXIT.OK);
     expect(h.urls[0]).toContain("/api/v1/properties/p1/readiness");
     const got = JSON.parse(h.out.join(""));
-    expect(got).toMatchObject({ ready: false, steps: [{ id: "api_reachable" }] });
+    expect(got).toMatchObject({ ready: false, steps: [{ id: "api_reachable" }, { id: "dpa_signed" }, { id: "manual" }] });
   });
   it("--strict exits 1 while a non-manual step is open, and 0 once ready", async () => {
     expect(await harness(body(false)).bv(["readiness", "--strict"])).toBe(EXIT.ERROR);

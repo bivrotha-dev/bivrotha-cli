@@ -81,7 +81,10 @@ describe("schema review: the pure parts (DX-106)", () => {
     expect(verdictOf(bumped ? [bumped] : [])).toBe("major");
   });
   it("a new event or an added optional field is minor; no change is none", () => {
-    const added = purchase({ id: { type: "string" }, note: { type: "string" } }, "1.1.0");
+    const added = purchase(
+      { id: { type: "string" }, currency: { type: "string" }, note: { type: "string" } },
+      "1.1.0",
+    );
     expect(verdictOf(reviewSchemas([BASE], [added]))).toBe("minor");
     expect(verdictOf(reviewSchemas([], [BASE]))).toBe("minor");
     expect(reviewSchemas([BASE], [BASE])).toEqual([]);
