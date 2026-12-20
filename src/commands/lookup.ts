@@ -593,7 +593,7 @@ export async function audienceMembers(e: Env): Promise<unknown> {
     return c.mgmt("GET", `audiences/${enc(id)}/members/${enc(subject)}`, {
       query: { explain: "1" },
     });
-  if (subject) return c.edge("GET", `v1/segments/${enc(id)}/membership/${enc(subject)}`);
+  if (subject) return c.edge("GET", `v1/audiences/${enc(id)}/members/${enc(subject)}`);
   return c.mgmt("GET", `audiences/${enc(id)}/members`, {
     query: {
       limit: str(e.args, "--limit"),

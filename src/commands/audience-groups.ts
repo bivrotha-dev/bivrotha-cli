@@ -29,7 +29,7 @@ export async function audienceGroupMembers(e: Env): Promise<unknown> {
   const c = client(e.ctx(), e.fetch);
   const subject = str(e.args, "--subject");
   if (subject)
-    return c.edge("GET", `v1/segments/${enc(id)}/membership/${enc(subject)}`, {
+    return c.edge("GET", `v1/audiences/${enc(id)}/members/${enc(subject)}`, {
       query: { group },
     });
   return c.mgmt("GET", `audiences/${enc(id)}/members`, {
