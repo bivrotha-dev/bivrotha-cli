@@ -14,6 +14,12 @@ export const resource: Resource = {
   path: "audiences",
   verbs: [],
   key: "path",
+  why: {
+    get: "list <audienceId> shows the bindings",
+    create: "use add <audienceId> --data '{...}'",
+    update: "remove the binding and add it again",
+    delete: "use remove <audienceId> <bindingId>",
+  },
   custom: {
     list: (c, a) =>
       c.mgmt(

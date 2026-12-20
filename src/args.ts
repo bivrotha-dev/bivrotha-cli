@@ -289,6 +289,7 @@ const VALUED = new Set([
   "--ttl-days",
   "--unit",
   // read your own write (PF-7)
+  "--uses",
   "--after-event",
   "--wait-ms",
 ]);
@@ -316,8 +317,11 @@ export function parseArgs(argv: string[]): Args {
     const k = eq > 0 ? t.slice(0, eq) : t;
     let v: string | true = true;
     if (eq > 0) v = t.slice(eq + 1);
-    // `config fmt --check` is a switch; `generate --check <dir>` takes a value
-    else if (VALUED.has(k) && !(k === "--check" && a.pos[0] === "config")) {
+    // `--test` alone is the test-mode switch; `--test true` is a value (warehouse-connections create)
+    else if (k === "--test" && /^(true|false)$/.test(argv[i + 1] ?? "")) {
+      v = argv[++i] as string;
+      // `config fmt --check` is a switch; `generate --check <dir>` takes a value
+    } else if (VALUED.has(k) && !(k === "--check" && a.pos[0] === "config")) {
       const n = argv[i + 1];
       if (n === undefined) throw usage(`${k} needs a value`);
       v = n;

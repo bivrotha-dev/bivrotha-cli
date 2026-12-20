@@ -104,7 +104,7 @@ describe("verb coverage (CLI-4)", () => {
   it("every resource has all five verbs or says why one is missing", () => {
     for (const r of RESOURCES)
       for (const v of ALL)
-        if (!r.verbs.includes(v)) expect(r.why?.[v], `${r.name} ${v}`).toBeTruthy();
+        if (!r.verbs.includes(v) && !r.custom?.[v]) expect(r.why?.[v], `${r.name} ${v}`).toBeTruthy();
   });
   const run = async (argv: string[]) => {
     const calls: unknown[][] = [];

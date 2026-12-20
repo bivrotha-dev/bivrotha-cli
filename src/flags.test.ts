@@ -90,7 +90,7 @@ describe("flags in config as code", () => {
     expect(changes.map((c) => `${c.op} ${c.name}`)).toEqual(["create new_nav"]);
     await applyChanges({ ...empty.api, confirmProd: true }, changes);
     const put = empty.log.find((l) => l.method === "PUT");
-    expect(put?.path).toMatch(new RegExp(`^flags\\?propertyId=${P}&org=o1&orgId=o1$`));
+    expect(put?.path).toMatch(new RegExp(`^flags\\/new_nav\\?propertyId=${P}&org=o1&orgId=o1$`));
     expect(put?.headers["x-confirm-environment"]).toBe("prod");
     expect(put?.body).toMatchObject({ key: "new_nav", audience: null, rollout_pct: 100 });
     expect(put?.body).not.toHaveProperty("propertyId");
@@ -133,7 +133,7 @@ describe("bivrotha flags / experiments", () => {
       "new_nav\ton\tnecessary\tboolean\t1 rules\t50%\tunguarded\ton:1",
     );
     await runFlags("flags", ["get", "new_nav", "--property", P], o.io, f.api);
-    expect(f.log.at(-1)?.path).toBe(`flags/new_nav?propertyId=${P}`);
+    expect(f.log.at(-1)?.path).toBe(`flags/new_nav?propertyId=${P}&org=o1&orgId=o1`);
     const y = io();
     await runFlags("flags", ["list", "--property", P, "-o", "yaml"], y.io, f.api);
     expect(y.out.join("")).toContain("key: new_nav");
