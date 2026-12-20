@@ -1192,6 +1192,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `query retention` | 0.2.0 |
 | `query series` | 0.2.0 |
 | `query subscriptions` | next release |
+| `query search-gaps` | next release |
 | `query time-to-convert` | next release |
 | `readiness` | 0.4.0 |
 | `recommend` | 0.2.0 |

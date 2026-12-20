@@ -5533,6 +5533,91 @@
         }
       }
     },
+    "attributionSettings": {
+      "type": "object",
+      "description": "How touches are grouped into channels and where a referral code is read from (AJ-98), one per org: PUT /analytics/attribution/settings. A part left out has its default.",
+      "properties": {
+        "channelRules": {
+          "type": "array",
+          "maxItems": 50,
+          "description": "Ordered, first match wins: a marketing touch that meets every condition of `when` reports under `channel`. Applies to past touches too.",
+          "items": {
+            "type": "object",
+            "required": [
+              "channel",
+              "when"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "channel": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "when": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": false,
+                "properties": {
+                  "source": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "medium": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "referrerHost": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Host suffix: example.com also matches www.example.com."
+                  },
+                  "code": {
+                    "anyOf": [
+                      {
+                        "const": "any"
+                      },
+                      {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 50,
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    ],
+                    "description": "\"any\" (the touch carries a referral code) or the codes that count."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "codeParams": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,40}$"
+          },
+          "description": "URL parameters and event attributes a referral code is read from, in order (default ref, referral_code, partner, via)."
+        }
+      },
+      "additionalProperties": false
+    },
     "consentGroups": {
       "type": "array",
       "description": "The org's own region groups (CS-8): PUT /consent/region-groups/{name}. A `consent` region row may name the group. Applied before `consent`. The built-in groups EU, EEA, UK and US_OPT_OUT_STATES are not listed here. Sensitive (CFG-8).",

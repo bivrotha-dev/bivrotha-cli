@@ -42,6 +42,7 @@ export const COMMANDS: Record<string, string[]> = {
     "explain",
     "subscriptions",
     "time-to-convert",
+    "search-gaps",
     "json",
   ],
   plan: [],

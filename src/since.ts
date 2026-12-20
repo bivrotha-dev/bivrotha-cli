@@ -241,6 +241,7 @@ export const COMMAND_SINCE: Record<string, string> = {
   "query retention": "0.2.0",
   "query series": "0.2.0",
   "query subscriptions": "unreleased",
+  "query search-gaps": "unreleased",
   "query time-to-convert": "unreleased",
   readiness: "0.4.0",
   recommend: "0.2.0",

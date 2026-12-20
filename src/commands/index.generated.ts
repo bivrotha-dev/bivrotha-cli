@@ -58,6 +58,7 @@ import { command as flagsCommand } from "./flags.ts";
 import { command as generateCommand } from "./generate.ts";
 import { command as groupBenchmarkCommand } from "./group-benchmark.ts";
 import { command as groupBulkCommand } from "./group-bulk.ts";
+import { command as groupCompareCommand } from "./group-compare.ts";
 import { command as groupExportCommand } from "./group-export.ts";
 import { command as groupHierarchyCommand } from "./group-hierarchy.ts";
 import { command as groupProposalsCommand } from "./group-proposals.ts";
@@ -191,6 +192,7 @@ export const COMMAND_LIST: Command[] = [
   generateCommand,
   groupBenchmarkCommand,
   groupBulkCommand,
+  groupCompareCommand,
   groupExportCommand,
   groupHierarchyCommand,
   groupProposalsCommand,
