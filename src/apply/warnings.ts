@@ -1,4 +1,5 @@
 import { type Api, ctxOf } from "./client.ts";
+import { traitBody } from "./kinds/_lib.ts";
 import type { Change } from "./plan.ts";
 
 /** A name in an audience definition that matches nothing the org has (AJ-14). Never an error. */
@@ -16,6 +17,7 @@ interface Answer {
     code?: string;
     path?: string;
     name?: string;
+    event?: string;
     suggestion?: string;
     message?: string;
   }[];
@@ -30,6 +32,23 @@ export async function planWarnings(api: Api, changes: Change[]): Promise<PlanWar
   const out: PlanWarning[] = [];
   for (const c of changes) {
     const d = c.desired as Record<string, unknown> | undefined;
+    // PF-86: a new or changed computed trait is tried on the stored events; the warnings say why a
+    // count would be 0 (a path no event carries, an event nobody sent)
+    if (c.kind === "computedTraits" && c.op !== "delete" && d) {
+      const a = (await ctx
+        .call("POST", "computed-traits/preview", { definition: traitBody(d), sample: 100 })
+        .catch(() => null)) as Answer | null;
+      for (const w of a?.warnings ?? [])
+        if (w.code)
+          out.push({
+            resource: `computedTraits/${c.name}`,
+            path: w.path ?? "",
+            code: w.code,
+            name: w.name ?? w.path ?? w.event ?? "",
+            ...(w.message ? { message: w.message } : {}),
+          });
+      continue;
+    }
     const def = d?.definition as { root?: unknown } | undefined;
     if (
       c.kind !== "audiences" ||

@@ -66,6 +66,8 @@ export const COMMAND_SINCE: Record<string, string> = {
   "completion fish": "0.2.0",
   "completion zsh": "0.2.0",
   "computed-traits": "0.2.0",
+  "computed-traits get": "unreleased",
+  "computed-traits preview": "unreleased",
   config: "0.4.0",
   conformance: "unreleased",
   connector: "0.4.0",
