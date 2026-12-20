@@ -3963,6 +3963,23 @@
             ],
             "description": "What to do with a string over 4096 characters (EV-43): reject the event (default) or cut the string and warn (receipt rule truncated)."
           },
+          "sensitiveItems": {
+            "enum": [
+              "keep",
+              "quarantine"
+            ],
+            "description": "A sensitive term only in a field that describes an item (title, name, category, description; brand is never scanned under keep) (MK-51): keep (default) stores and counts the event, builds no interest and keeps it inside your org; quarantine holds it back as before. A term in any other field always quarantines."
+          },
+          "sensitiveAllow": {
+            "type": "array",
+            "description": "Terms of the sensitive-term list you accept in those item fields (MK-51), lower case, at most 200, for example kids. Free text still quarantines them. Changes are on the audit trail.",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
           "piiRules": {
             "type": "array",
             "description": "Your own PII patterns (EV-65), at most 20: a match reports as pii:<name> and acts by the rule's own action. RE2 syntax: no lookaround, no backreferences.",
