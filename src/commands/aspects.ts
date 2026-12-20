@@ -50,6 +50,19 @@ bivrotha aspects custom delete <x.name>
   again). --relation takes the type, the target (a standard key or another x.<name>) and, for
   correlates_with, influences and predicts, a weight from -1 to 1: --relation correlates_with:marketplace_seller.other_sales_channels:0.6.
   Deleting stops the mapping; values already stored stay on the profiles as plain traits.
+bivrotha aspects propose --file p.json | --data json
+bivrotha aspects proposals list [--status pending|accepted|rejected|duplicate|withdrawn] [--kind k] [--all]
+bivrotha aspects proposals show <id>
+bivrotha aspects proposals withdraw <id>
+  Proposes a change to the standard map: {"kind":"new_value","key":"marketplace_buyer.preferred_item_condition",
+  "values":["new_with_tags"],"reason":"resale condition"}. kind is new_aspect (aspect: {key, label,
+  description, type, sources, halfLifeDays, ...}), new_value (key, values, valueAliases), merge
+  (canonical, duplicates) or relation (from, type, to, weight). The same change again shows the
+  proposal that exists; show tells the reviewer's answer, the resolved key and the release that
+  carried it. Until it is accepted use an org value (override --extra-values) or aspects custom set.
+bivrotha aspects question <key>... [--locale en]
+  The question that asks for each aspect (up to 50 keys; no login): wording, input, options, unit,
+  range, consent and how to write the answer. A locale without wording answers in en.
   The standard aspect map with this org's overrides (docs/concepts/aspects.md). override set replaces the
   whole override: a flag you leave out goes back to the standard. --half-life-days is 1 to 3650,
   --extra-values adds enum members (a-z, 0-9, _), --value-alias maps your spelling to a value
@@ -186,6 +199,23 @@ async function custom(e: Env, c: ReturnType<typeof client>): Promise<unknown> {
   throw usage("bivrotha aspects custom list|show|set|delete");
 }
 
+/** `aspects proposals list|show|withdraw`: the org's proposals to change the standard map (PF-48). */
+async function proposals(e: Env, c: ReturnType<typeof client>): Promise<unknown> {
+  const a = e.args;
+  const verb = a.pos[2] ?? "list";
+  if (verb === "list" || verb === "ls") {
+    const q = { ...listQuery(a), status: str(a, "--status"), kind: str(a, "--kind") };
+    return has(a, "--all")
+      ? listAll(c, "aspects/proposals", q, a, e.io.out)
+      : c.mgmt("GET", "aspects/proposals", { query: q });
+  }
+  const key = need(a, 3, `bivrotha aspects proposals ${verb} <id>`);
+  if (verb === "show" || verb === "get") return c.mgmt("GET", `aspects/proposals/${enc(key)}`);
+  if (verb === "withdraw" || verb === "delete" || verb === "rm")
+    return c.mgmt("DELETE", `aspects/proposals/${enc(key)}`);
+  throw usage("bivrotha aspects proposals list|show|withdraw");
+}
+
 type Edge = { type: string; weight?: number | null; origin?: string; rule?: string | null };
 type Rel = {
   relations?: { out?: (Edge & { to: string })[]; in?: (Edge & { from: string })[] };
@@ -270,6 +300,20 @@ export async function aspects(e: Env): Promise<unknown> {
     return has(a, "--all")
       ? listAll(c, "aspects", q, a, e.io.out)
       : c.mgmt("GET", "aspects", { query: q });
+  }
+  if (sub === "propose") {
+    const body = readBody(a);
+    if (!Object.keys(body).length)
+      throw usage("bivrotha aspects propose --file p.json | --data '{\"kind\":\"new_value\",...}'");
+    return c.mgmt("POST", "aspects/proposals", { body });
+  }
+  if (sub === "proposals") return proposals(e, c);
+  if (sub === "question" || sub === "questions") {
+    const keys = a.pos.slice(2);
+    if (!keys.length) throw usage("bivrotha aspects question <key>... [--locale en]");
+    return c.mgmt("GET", "aspects/questions", {
+      query: { keys: keys.join(","), locale: str(a, "--locale") },
+    });
   }
   if (sub === "export") return exportMap(e);
   if (sub === "domains") return c.mgmt("GET", "aspects/domains");

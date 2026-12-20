@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -538,5 +538,47 @@ describe("lookalike score", () => {
     status = 200;
     await run(["aspects", "export", "--index", "--no-relations", "--json"], io().io, { ...deps, fetch: f });
     expect(seen[2]?.url).toMatch(/\/api\/v1\/aspects\/index$/);
+  });
+
+  it("propose files a proposal from --file, and proposals list|show|withdraw read and withdraw it (PF-48)", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "aspects-propose-"));
+    const file = join(dir, "p.json");
+    const proposal = {
+      kind: "new_value",
+      key: "marketplace_buyer.preferred_item_condition",
+      values: ["new_with_tags"],
+      reason: "resale condition",
+    };
+    writeFileSync(file, JSON.stringify(proposal));
+    const id = "0b9f3c1e-5d2a-4a57-9a43-1c6f0e8d7b21";
+    const { f, calls } = fakeFetch({
+      "POST /api/v1/aspects/proposals": [201, { id, status: "pending" }],
+      "GET /api/v1/aspects/proposals": [200, { items: [{ id, status: "pending" }], nextCursor: null }],
+      [`GET /api/v1/aspects/proposals/${id}`]: [200, { id, status: "rejected", answer: "covered" }],
+      [`DELETE /api/v1/aspects/proposals/${id}`]: [200, { id, status: "withdrawn" }],
+    });
+    expect(await bv(["aspects", "propose", "--file", file, "--json"], f)).toBe(EXIT.OK);
+    expect(calls[0]).toMatchObject({ method: "POST", body: proposal });
+    expect(await bv(["aspects", "proposals", "list", "--status", "pending", "--json"], f)).toBe(EXIT.OK);
+    expect(new URL(calls[1]?.url ?? "").searchParams.get("status")).toBe("pending");
+    expect(await bv(["aspects", "proposals", "show", id, "--json"], f)).toBe(EXIT.OK);
+    expect(await bv(["aspects", "proposals", "withdraw", id, "--json"], f)).toBe(EXIT.OK);
+    expect(calls[3]?.method).toBe("DELETE");
+    // no body: a usage error, nothing sent
+    const before = calls.length;
+    expect(await bv(["aspects", "propose", "--json"], f)).toBe(EXIT.USAGE);
+    expect(calls.length).toBe(before);
+  });
+
+  it("question sends the keys and the locale (PF-57)", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/aspects/questions": [200, { locale: "en", items: [] }],
+    });
+    expect(
+      await bv(["aspects", "question", "a.b", "c.d", "--locale", "fr", "--json"], f),
+    ).toBe(EXIT.OK);
+    const q = new URL(calls[0]?.url ?? "").searchParams;
+    expect([q.get("keys"), q.get("locale")]).toEqual(["a.b,c.d", "fr"]);
+    expect(await bv(["aspects", "question", "--json"], f)).toBe(EXIT.USAGE);
   });
 });

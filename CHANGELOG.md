@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `bivrotha aspects propose --file p.json`, `aspects proposals list|show|withdraw` (PF-48) and `aspects question <key>... [--locale en]` (PF-57).
 - `bivrotha properties app-clients list|set`: the native apps registered on a property and what a
   public-key call with no Origin must prove (`open`, `visitor_token`, `attested`); and the config
   kind `propertyAppClients` for the same as code. Several command files may now share a first word
