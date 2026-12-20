@@ -13,6 +13,9 @@ const DEFAULTS = {
   scorePercentileDelta: 10,
   // AJ-65: per-model rules by model name; a file that leaves it out has none (an applied map is removed)
   models: {},
+  // PF-106: thresholds by node-id prefix and the change kinds the org does not record
+  interestRules: [],
+  kindsDisabled: [],
 } as const;
 const FIELDS = Object.keys(DEFAULTS) as (keyof typeof DEFAULTS)[];
 
@@ -37,6 +40,9 @@ export const kind = {
     )
       throw new Error(`profileChanges: scoreMoveMode must be one of ${MODES.join(", ")}`);
     if (raw.models !== undefined) checkModels(raw.models);
+    if (raw.scoreDeltas !== undefined) checkScoreDeltas(raw.scoreDeltas);
+    if (raw.interestRules !== undefined) checkRules(raw.interestRules);
+    if (raw.kindsDisabled !== undefined) checkKinds(raw.kindsDisabled);
   },
   async list(ctx) {
     const j = (await ctx.call("GET", "profiles/changes/settings")) as Record<
@@ -48,7 +54,7 @@ export const kind = {
   create: (ctx, d) => put(ctx, d),
   update: (ctx, d) => put(ctx, d),
   // the fields a file leaves out are at their defaults, so a partial file is still in sync
-  view: (d) => ({ ...d, ...DEFAULTS, ...pick(d) }),
+  view: (d) => ({ ...d, ...DEFAULTS, ...pick(fold(d)) }),
 } satisfies Adapter;
 
 /** `models`: { <model>: { scoreDelta?, bands? } }, as the API checks it. */
@@ -82,11 +88,64 @@ function checkModels(models: unknown): void {
   }
 }
 
+/** `scoreDeltas: {m: 0.05}` is the shorthand for `models.m.scoreDelta`: folded in before anything is compared or sent; `kindsDisabled` is sorted. */
+function fold(d: Record<string, unknown>): Record<string, unknown> {
+  const { scoreDeltas, ...first } = d;
+  // the server keeps the kinds sorted and without duplicates
+  const rest = Array.isArray(first.kindsDisabled)
+    ? { ...first, kindsDisabled: [...new Set(first.kindsDisabled as string[])].sort() }
+    : first;
+  if (!scoreDeltas || typeof scoreDeltas !== "object") return rest;
+  const models = { ...((rest.models as Record<string, Record<string, unknown>> | undefined) ?? {}) };
+  for (const [m, delta] of Object.entries(scoreDeltas as Record<string, unknown>))
+    models[m] = { ...(models[m] ?? {}), scoreDelta: delta };
+  return { ...rest, models };
+}
+
+/** `scoreDeltas`: { <model>: delta }, each above 0 and at most 1. */
+function checkScoreDeltas(v: unknown): void {
+  if (!v || typeof v !== "object" || Array.isArray(v))
+    throw new Error("profileChanges: scoreDeltas must be an object of model name to delta");
+  for (const [m, d] of Object.entries(v))
+    if (!inRange(d, 1))
+      throw new Error(`profileChanges: scoreDeltas.${m} must be above 0 and at most 1`);
+}
+
+/** `interestRules`: [{ prefix, threshold }], at most 100, each prefix once; a null threshold never records the node. */
+function checkRules(v: unknown): void {
+  if (!Array.isArray(v) || v.length > 100)
+    throw new Error("profileChanges: interestRules must be a list of at most 100 rules");
+  const seen = new Set<string>();
+  for (const [i, r] of v.entries()) {
+    const where = `profileChanges: interestRules[${i}]`;
+    if (!r || typeof r !== "object" || Array.isArray(r))
+      throw new Error(`${where} must be {prefix, threshold}`);
+    const o = r as Record<string, unknown>;
+    for (const k of Object.keys(o))
+      if (k !== "prefix" && k !== "threshold") throw new Error(`${where}: unknown field ${k}`);
+    if (typeof o.prefix !== "string" || !/^[a-z0-9_./> -]{1,128}$/.test(o.prefix))
+      throw new Error(`${where}.prefix must be 1 to 128 characters of a-z 0-9 _ . / > - and space`);
+    if (seen.has(o.prefix)) throw new Error(`${where}.prefix ${o.prefix} appears twice`);
+    seen.add(o.prefix);
+    if (o.threshold !== null && !inRange(o.threshold, 1))
+      throw new Error(`${where}.threshold must be above 0 and at most 1, or null to never record`);
+  }
+}
+
+function checkKinds(v: unknown): void {
+  if (!Array.isArray(v) || v.some((k) => typeof k !== "string" || !/^[a-z_]{1,64}$/.test(k)))
+    throw new Error("profileChanges: kindsDisabled must be a list of change kind names");
+}
+
 const pick = (o: Record<string, unknown>) =>
   Object.fromEntries(FIELDS.filter((f) => o[f] !== undefined).map((f) => [f, o[f]]));
 
 async function put(ctx: Ctx, d: Record<string, unknown>) {
-  await ctx.call("PUT", "profiles/changes/settings", { orgId: ctx.org, ...DEFAULTS, ...pick(d) });
+  await ctx.call("PUT", "profiles/changes/settings", {
+    orgId: ctx.org,
+    ...DEFAULTS,
+    ...pick(fold(d)),
+  });
 }
 
 /** JSON Schema of the `profileChanges` key of the config file (schema/config.v1.json is generated from these). */
@@ -99,7 +158,36 @@ export const schema = {
       type: "number",
       exclusiveMinimum: 0,
       maximum: 1,
-      description: "An interest crossing it upwards records interest_crossed (default 0.5).",
+      description:
+        "An interest crossing it upwards records interest_crossed, and falling under it interest_dropped (default 0.5).",
+    },
+    interestRules: {
+      type: "array",
+      maxItems: 100,
+      description:
+        "PF-106: thresholds by node-id prefix; the longest matching prefix decides, no match = interestThreshold. A null threshold means the node never records a change. Left out: none.",
+      items: {
+        type: "object",
+        required: ["prefix", "threshold"],
+        properties: {
+          prefix: { type: "string", pattern: "^[a-z0-9_./> -]{1,128}$" },
+          threshold: { type: ["number", "null"], exclusiveMinimum: 0, maximum: 1 },
+        },
+        additionalProperties: false,
+      },
+    },
+    scoreDeltas: {
+      type: "object",
+      description:
+        "PF-106: `{<model>: delta}`, the shorthand for models.<model>.scoreDelta; merged into `models`.",
+      additionalProperties: { type: "number", exclusiveMinimum: 0, maximum: 1 },
+    },
+    kindsDisabled: {
+      type: "array",
+      description:
+        "PF-106: change kinds the org does not record at all (interest_dropped, interest_crossed, ...). Left out: every kind is recorded.",
+      items: { type: "string" },
+      uniqueItems: true,
     },
     scoreDelta: {
       type: "number",
