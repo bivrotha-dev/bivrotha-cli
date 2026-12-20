@@ -1,4 +1,50 @@
-import { type Adapter, byName, enc, journeyWrite, rowsOf } from "./_lib.ts";
+import { type Adapter, byName, type Ctx, enc, type Item, rowsOf, stable } from "./_lib.ts";
+
+const camel = (s: string) => s.replace(/_([a-z0-9])/g, (_m, c: string) => c.toUpperCase());
+const isObj = (v: unknown): v is Record<string, unknown> =>
+  !!v && typeof v === "object" && !Array.isArray(v);
+
+/** Shallow camelCase; an explicit snake_case key wins over its camelCase twin, as on the server. */
+function camelShallow(v: unknown): unknown {
+  if (!isObj(v)) return v;
+  const out: Record<string, unknown> = {};
+  for (const [k, x] of Object.entries(v)) if (camel(k) === k) out[k] = x;
+  for (const [k, x] of Object.entries(v)) if (camel(k) !== k) out[camel(k)] = x;
+  return out;
+}
+
+/**
+ * AJ-32: a journey definition in the canonical camelCase spelling, so a file written in either
+ * spelling compares equal to what `GET /journeys?case=camel` returns. Mirrors `journeyDefOutCase`
+ * in the app: step names, `feature` condition values and `where` values are never renamed.
+ */
+export function camelDefinition(def: unknown): unknown {
+  const d = camelShallow(def);
+  if (!isObj(d)) return d;
+  for (const k of ["entry", "quietHours", "frequencyCap"]) if (k in d) d[k] = camelShallow(d[k]);
+  if (isObj(d.steps))
+    d.steps = Object.fromEntries(
+      Object.entries(d.steps).map(([name, step]) => {
+        const s = camelShallow(step);
+        if (isObj(s) && "cond" in s) s.cond = camelShallow(s.cond);
+        return [name, s];
+      }),
+    );
+  return d;
+}
+
+/** AJ-33: a definition goes to /publish, a status to /status: one write path each. */
+async function journeyWrite(ctx: Ctx, id: string, d: Item, l?: Item) {
+  const same = (a: unknown, b: unknown) =>
+    stable(camelDefinition(a)) === stable(camelDefinition(b));
+  if (d.definition !== undefined && !same(d.definition, l?.definition))
+    await ctx.call("POST", `journeys/${enc(id)}/publish`, {
+      orgId: ctx.org,
+      definition: d.definition,
+    });
+  if (d.status !== undefined && d.status !== l?.status)
+    await ctx.call("POST", `journeys/${enc(id)}/status`, { orgId: ctx.org, status: d.status });
+}
 
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 90;
@@ -6,7 +52,7 @@ export const order = 90;
 export const kind = {
   key: byName,
   async list(ctx) {
-    return rowsOf(await ctx.call("GET", "journeys")).map((r) => ({
+    return rowsOf(await ctx.call("GET", "journeys?case=camel")).map((r) => ({
       id: r.id,
       name: String(r.name),
       status: r.status,
@@ -20,9 +66,12 @@ export const kind = {
     if (r?.id) await journeyWrite(ctx, r.id, d);
   },
   update: (ctx, d, l) => journeyWrite(ctx, String(l.id), d, l),
+  // The file may spell the definition either way; live is requested in camelCase.
+  view: (d) =>
+    d.definition === undefined ? d : { ...d, definition: camelDefinition(d.definition) },
   // No delete route: prune pauses instead of removing history.
   remove: async (ctx, l) =>
-    void (await ctx.call("POST", `journeys/${enc(String(l.id))}`, {
+    void (await ctx.call("POST", `journeys/${enc(String(l.id))}/status`, {
       orgId: ctx.org,
       status: "paused",
     })),

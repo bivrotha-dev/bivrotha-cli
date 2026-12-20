@@ -137,6 +137,40 @@ export const schema = {
         description:
           "AJ-68: what the bucket is hashed on: `subject`, `first_seen_id` (the variant survives signup) or `group:<kind>`.",
       },
+      prerequisites: {
+        type: "array",
+        maxItems: 5,
+        description:
+          "AJ-74: flags of the property that must serve the listed variant to the same subject first; otherwise this flag serves its default with no exposure. No cycles, a chain at most 5 deep.",
+        items: {
+          type: "object",
+          required: ["flag", "variant"],
+          additionalProperties: false,
+          properties: {
+            flag: {
+              type: "string",
+              pattern: "^[a-z][a-z0-9_.-]{0,63}$",
+            },
+            variant: {
+              type: "string",
+              minLength: 1,
+            },
+          },
+        },
+      },
+      exclusion_group: {
+        type: ["string", "null"],
+        pattern: "^[a-z][a-z0-9_.-]{0,63}$",
+        description:
+          "AJ-74: flags of one exclusion group split the population, so nobody is assigned by two of them. Needs exclusion_share.",
+      },
+      exclusion_share: {
+        type: ["number", "null"],
+        exclusiveMinimum: 0,
+        maximum: 100,
+        description:
+          "AJ-74: percent of the exclusion group this flag owns; the server allocates the range and keeps it until the share changes.",
+      },
       guardrails: {
         type: "array",
         maxItems: 10,
@@ -149,6 +183,21 @@ export const schema = {
           properties: guardrailProperties,
           description:
             "AJ-81: a metric (`metric`, default the conversion of `event`) that must not fall (direction drop, max_drop_pct) or grow (direction rise, max_change_pct) by more than the limit; min_exposed people per arm (default 200).",
+        },
+      },
+      rollout_plan: {
+        type: ["array", "null"],
+        maxItems: 10,
+        description:
+          "AJ-75: a staged rollout. Steps of `pct` (strictly rising) and `hold_secs`; an enabled flag serves the first step and moves to the next when the hold has passed and no guardrail is breached. The last step needs no hold.",
+        items: {
+          type: "object",
+          required: ["pct"],
+          additionalProperties: false,
+          properties: {
+            pct: { type: "number", exclusiveMinimum: 0, maximum: 100 },
+            hold_secs: { type: "integer", minimum: 60, maximum: 2592000 },
+          },
         },
       },
       guardrail_baseline_days: {
