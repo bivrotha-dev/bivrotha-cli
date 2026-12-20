@@ -49,7 +49,10 @@ async function replaceCatalog(c: Client, a: Args, catalog: string): Promise<unkn
   if (!f)
     throw usage("bivrotha catalog-items replace --catalog <name> --file items.json (a JSON array)");
   const items = readItems(f);
-  const { replaceId } = (await c.mgmt("POST", "catalogs/items/replace", { body: { catalog } })) as {
+  const owner = str(a, "--owner");
+  const { replaceId } = (await c.mgmt("POST", "catalogs/items/replace", {
+    body: { catalog, ...(owner ? { owner } : {}), ...(has(a, "--takeover") ? { takeover: true } : {}) },
+  })) as {
     replaceId: string;
   };
   try {
@@ -61,7 +64,7 @@ async function replaceCatalog(c: Client, a: Args, catalog: string): Promise<unkn
       upserted += r?.upserted ?? 0;
     }
     const done = (await c.mgmt("POST", "catalogs/items/replace/commit", {
-      body: { catalog, replaceId },
+      body: { catalog, replaceId, ...(has(a, "--force") ? { force: true } : {}) },
     })) as {
       deleted?: number;
     };

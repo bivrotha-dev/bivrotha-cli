@@ -13,7 +13,8 @@ export const resource: Resource = {
   update: "PATCH",
   note:
     'create --data \'{"name":"ci","scopes":["keys:write","properties:read"]}\'; the valid scopes ' +
-    "are TokenScope in `bivrotha api GET /openapi.json` (<resource>:read|write, *:read, *:write). " +
+    "are TokenScope in `bivrotha api GET /openapi.json` (<resource>:read|write, *:read, *:write); " +
+    'catalogs also takes one catalog: --data \'{"name":"sync","scopes":["catalogs/shop:write"]}\' reaches only the catalog shop. ' +
     'update <id> --data \'{"name":"ci"}\' renames; scopes and read-only are fixed (create a new token). ' +
     'allowedIps pins a token to source addresses: create --data \'{"allowedIps":["203.0.113.7"]}\' ' +
     'or update <id> --data \'{"allowedIps":[]}\' (empty = anywhere); an org with ' +
