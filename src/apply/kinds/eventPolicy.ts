@@ -16,6 +16,9 @@ const view = (d: Record<string, unknown>) => ({
   // MK-51: a sensitive term only in a title, name, category or description keeps the event
   sensitiveItems: d.sensitiveItems ?? "keep",
   sensitiveAllow: d.sensitiveAllow ?? [],
+  // MK-66 / MK-99: no lane and no security lane unless the file sets them (the PUT replaces them)
+  lanes: d.lanes ?? [],
+  securityLane: d.securityLane ?? false,
 });
 
 export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)", {
@@ -39,6 +42,8 @@ export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)
           piiSubjectIds: doc.piiSubjectIds ?? "warn",
           sensitiveItems: doc.sensitiveItems ?? "keep",
           sensitiveAllow: doc.sensitiveAllow ?? [],
+          lanes: doc.lanes ?? [],
+          securityLane: doc.securityLane ?? false,
           rules: doc.rules ?? {},
           clockSkew: doc.clockSkew ?? {},
           neverSample: doc.neverSample ?? null,
@@ -139,6 +144,48 @@ export const schema = {
           "Terms of the sensitive-term list you accept in those item fields (MK-51), lower case, at most 200, for example kids. Free text still quarantines them. Changes are on the audit trail.",
         maxItems: 200,
         items: { type: "string", minLength: 1, maxLength: 64 },
+      },
+      lanes: {
+        type: "array",
+        description:
+          "Lawful-basis lanes (MK-66): events of a named server source that are kept for analytics, measurement and security without a consent receipt, on the basis you declare as controller (contract or legitimate_interest). At most 50 lanes, one per source; each lists 1 to 50 exact event names. Never personalization, recommendations, advertising or sharing. Needs the consent permission and is audited. See docs/consent/lawful-basis.md.",
+        maxItems: 50,
+        items: {
+          type: "object",
+          required: ["source", "basis", "purposes", "events"],
+          additionalProperties: false,
+          properties: {
+            source: { type: "string", minLength: 1, maxLength: 64 },
+            basis: { enum: ["contract", "legitimate_interest"] },
+            purposes: {
+              type: "array",
+              minItems: 1,
+              items: { enum: ["analytics", "measurement", "security"] },
+            },
+            events: {
+              type: "array",
+              minItems: 1,
+              maxItems: 50,
+              items: { type: "string", minLength: 1, maxLength: 128 },
+            },
+            subjects: { enum: ["external", "any"], default: "external" },
+            scope: { enum: ["property", "group"], default: "property" },
+            retentionDays: { type: "integer", minimum: 1, maximum: 395, default: 180 },
+            fields: {
+              type: "array",
+              maxItems: 100,
+              items: { type: "string", minLength: 1, maxLength: 128 },
+              description:
+                "Attribute names the lane keeps; any other attribute on a listed event is refused (rule lane_free_text).",
+            },
+          },
+        },
+      },
+      securityLane: {
+        type: "boolean",
+        default: false,
+        description:
+          "Security lane (MK-99): every event of the property also carries the security purpose, so a visitor who gave no answer is kept for fraud and abuse checks, with security-only values readable with purpose=security. Off by default. Needs the consent permission.",
       },
       piiRules: {
         type: "array",

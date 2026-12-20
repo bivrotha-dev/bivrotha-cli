@@ -920,6 +920,12 @@ export async function events(e: Env): Promise<unknown> {
         if (!["purchase", "refund"].includes(refundsBy)) throw usage("--revenue-refunds-by purchase|refund");
         body.revenueRefundsBy = refundsBy;
       }
+      // MK-99: the security lane switch (the lanes of MK-66 go in the --data / --file document)
+      const secure = str(a, "--security-lane");
+      if (secure !== undefined) {
+        if (!["on", "off"].includes(secure)) throw usage("--security-lane on|off");
+        body.securityLane = secure === "on";
+      }
       return c.mgmt("PUT", "events/policy", { query: q, body });
     }
     // EV-68: today's use of every daily budget
