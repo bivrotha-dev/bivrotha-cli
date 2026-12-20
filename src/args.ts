@@ -244,6 +244,8 @@ const VALUED = new Set([
   "--overridden",
   "--enabled",
   "--fields",
+  // aspects list --computed rule,event,none (PF-44)
+  "--computed",
 ]);
 
 export interface Args {
