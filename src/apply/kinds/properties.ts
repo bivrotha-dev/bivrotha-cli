@@ -50,6 +50,12 @@ export const schema = {
         type: ["string", "null"],
         maxLength: 200,
       },
+      secondaryNicheNode: {
+        type: ["string", "null"],
+        maxLength: 200,
+        description:
+          "A second niche (a taxonomy node) for a property that spans two; network block lists match a property by either niche.",
+      },
       sharingMode: {
         enum: ["private", "network", "collab"],
         description: "Sensitive: may need a second approver (CFG-8).",
