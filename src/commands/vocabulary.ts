@@ -15,7 +15,7 @@ export const command: Command = {
   run: (e) =>
     client(e.ctx(), e.fetch).mgmt("POST", "schemas/vocabulary", {
       query: {
-        version: e.args.pos[3],
+        version: e.args.pos[3] ?? "v1",
         merge: has(e.args, "--merge") ? "true" : undefined,
         pack: str(e.args, "--pack"),
         propertyId: e.ctx().property,

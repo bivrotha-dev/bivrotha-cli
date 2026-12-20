@@ -181,6 +181,7 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean; then?: strin
           "vocabulary",
           "install",
           ...(a.version ? [String(a.version)] : []),
+          ...flag("pack", a.pack),
           ...(a.merge ? ["--merge"] : []),
         ],
       };
