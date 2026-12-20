@@ -5258,7 +5258,7 @@
     },
     "warehouseExports": {
       "type": "array",
-      "description": "Scheduled warehouse exports (PRO-13, WH-2): profiles, events, audience membership or consent receipts to a warehouse connection. Only `active` and `contractVersion` change in place; any other change replaces the export.",
+      "description": "Scheduled warehouse exports (PRO-13, WH-2): profiles, events, audience membership, consent receipts or the change feed (profile_changes) to a warehouse connection. Only `active` and `contractVersion` change in place; any other change replaces the export.",
       "items": {
         "type": "object",
         "required": [
@@ -5296,7 +5296,8 @@
               "flag_exposures",
               "destination_deliveries",
               "catalog_items",
-              "deletions"
+              "deletions",
+              "profile_changes"
             ]
           },
           "format": {
@@ -5353,6 +5354,15 @@
               ]
             },
             "uniqueItems": true
+          },
+          "kinds": {
+            "type": "array",
+            "description": "profile_changes only: the change kinds to export, such as consent_changed or state_changed (the kinds of the change feed). Left out, every kind. The dataset keeps the feed past the 7 days it keeps itself. Changing it replaces the export.",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true,
+            "maxItems": 40
           },
           "includeDerived": {
             "type": "boolean",
@@ -6270,6 +6280,90 @@
               "minLength": 1,
               "maxLength": 64
             }
+          },
+          "lanes": {
+            "type": "array",
+            "description": "Lawful-basis lanes (MK-66): events of a named server source that are kept for analytics, measurement and security without a consent receipt, on the basis you declare as controller (contract or legitimate_interest). At most 50 lanes, one per source; each lists 1 to 50 exact event names. Never personalization, recommendations, advertising or sharing. Needs the consent permission and is audited. See docs/consent/lawful-basis.md.",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": [
+                "source",
+                "basis",
+                "purposes",
+                "events"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "basis": {
+                  "enum": [
+                    "contract",
+                    "legitimate_interest"
+                  ]
+                },
+                "purposes": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "enum": [
+                      "analytics",
+                      "measurement",
+                      "security"
+                    ]
+                  }
+                },
+                "events": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 50,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "subjects": {
+                  "enum": [
+                    "external",
+                    "any"
+                  ],
+                  "default": "external"
+                },
+                "scope": {
+                  "enum": [
+                    "property",
+                    "group"
+                  ],
+                  "default": "property"
+                },
+                "retentionDays": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 395,
+                  "default": 180
+                },
+                "fields": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "description": "Attribute names the lane keeps; any other attribute on a listed event is refused (rule lane_free_text)."
+                }
+              }
+            }
+          },
+          "securityLane": {
+            "type": "boolean",
+            "default": false,
+            "description": "Security lane (MK-99): every event of the property also carries the security purpose, so a visitor who gave no answer is kept for fraud and abuse checks, with security-only values readable with purpose=security. Off by default. Needs the consent permission."
           },
           "piiRules": {
             "type": "array",

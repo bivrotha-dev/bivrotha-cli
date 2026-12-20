@@ -3335,6 +3335,20 @@ export const RULES: RuleEntry[] = [
     "fix": "Leave the purposes off an event about a group and no person; it carries analytics and security only."
   },
   {
+    "code": "lane_free_text",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send only the attributes the source's lane lists for this event (GET /api/v1/events/policy, lanes[].fields), or have the controller change the lane."
+  },
+  {
     "code": "group_mismatch",
     "kind": "rule",
     "origin": "edge",

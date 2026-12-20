@@ -103,7 +103,12 @@ import { resource as regionMovesResource } from "./region-moves.ts";
 import { resource as journeySettingsResource } from "./journey-settings.ts";
 import { resource as legalProcessingRecordResource } from "./legal-processing-record.ts";
 import { resource as consentTimelineResource } from "./consent-timeline.ts";
+import { resource as listingsResource } from "./listings.ts";
+import { resource as licensesResource } from "./licenses.ts";
+import { resource as marketLedgerResource } from "./market-ledger.ts";
+import { resource as marketStatementsResource } from "./market-statements.ts";
 import { resource as integrationsInstallResource } from "./integrations-install.ts";
+import { resource as standingQueriesResource } from "./standing-queries.ts";
 
 /** Every management resource, by `order` then file name. */
 export const RESOURCES: Resource[] = [
@@ -208,5 +213,10 @@ export const RESOURCES: Resource[] = [
   journeySettingsResource,
   legalProcessingRecordResource,
   consentTimelineResource,
+  listingsResource,
+  licensesResource,
+  marketLedgerResource,
+  marketStatementsResource,
   integrationsInstallResource,
+  standingQueriesResource,
 ];

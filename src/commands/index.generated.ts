@@ -97,6 +97,7 @@ import { command as predictionsScoresCommand } from "./predictions-scores.ts";
 import { command as preferencesCommand } from "./preferences.ts";
 import { command as promoteCommand } from "./promote.ts";
 import { command as propertiesDebugLinkCommand } from "./properties-debug-link.ts";
+import { command as pullsCommand } from "./pulls.ts";
 import { command as readinessCommand } from "./readiness.ts";
 import { command as recommendSearchCommand } from "./recommend-search.ts";
 import { command as restoreCommand } from "./restore.ts";
@@ -223,6 +224,7 @@ export const COMMAND_LIST: Command[] = [
   preferencesCommand,
   promoteCommand,
   propertiesDebugLinkCommand,
+  pullsCommand,
   readinessCommand,
   recommendSearchCommand,
   restoreCommand,

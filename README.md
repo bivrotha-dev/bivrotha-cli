@@ -1097,7 +1097,9 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `labels` | 0.4.0 |
 | `legal` | next release |
 | `legal-processing-record` | next release |
+| `licenses` | next release |
 | `limits` | 0.4.0 |
+| `listings` | next release |
 | `login` | 0.2.0 |
 | `logout` | 0.2.0 |
 | `lookalike` | 0.4.0 |
@@ -1110,6 +1112,8 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `lookup` | 0.4.0 |
 | `mapping` | 0.4.0 |
 | `mappings` | 0.4.0 |
+| `market-ledger` | next release |
+| `market-statements` | next release |
 | `member-policy` | 0.4.0 |
 | `meta` | next release |
 | `metrics` | next release |
@@ -1151,6 +1155,8 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `property` | 0.4.0 |
 | `property-groups` | next release |
 | `pull` | 0.2.0 |
+| `pull-sources` | next release |
+| `pulls` | next release |
 | `query` | 0.2.0 |
 | `query breakdown` | 0.3.0 |
 | `query content` | 0.3.0 |
@@ -1197,6 +1203,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `source` | 0.4.0 |
 | `sources` | 0.4.0 |
 | `sso` | 0.4.0 |
+| `standing-queries` | next release |
 | `status` | next release |
 | `status-probes` | 0.4.0 |
 | `store-retention` | 0.4.0 |
