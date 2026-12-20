@@ -70,6 +70,7 @@ import { command as mappingsCommand } from "./mappings.ts";
 import { command as metaCommand } from "./meta.ts";
 import { command as metricsCommand } from "./metrics.ts";
 import { command as networkCommand } from "./network.ts";
+import { command as nextQuestionsCommand } from "./next-questions.ts";
 import { command as openCommand } from "./open.ts";
 import { command as opsCommand } from "./ops.ts";
 import { command as originsCommand } from "./origins.ts";
@@ -173,6 +174,7 @@ export const COMMAND_LIST: Command[] = [
   metaCommand,
   metricsCommand,
   networkCommand,
+  nextQuestionsCommand,
   openCommand,
   opsCommand,
   originsCommand,

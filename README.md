@@ -1071,6 +1071,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `monitors` | 0.4.0 |
 | `moves` | ? |
 | `network` | 0.4.0 |
+| `next-questions` | ? |
 | `open` | 0.4.0 |
 | `operator-access` | next release |
 | `orgs` | 0.4.0 |

@@ -29,10 +29,10 @@ const purpose = (e: Env) => str(e.args, "--purpose") ?? "personalization";
 
 const PROFILE_USE = `bivrotha profile get <subject> [--explain [display] [--locale es]] [--purpose p] [--include a] [--keys k] [--scope merged|property] [--trait-property <property id>] [--at time]
   [--scope-property <property id>] [--interest-context buy|sell|source|all]
-  [--interests-limit n] [--interests-prefix p] [--min-score x] [--last-events-limit n]
+  [--interests-limit n] [--interests-prefix p] [--min-score x] [--min-confidence 0..1] [--last-events-limit n]
   [--after-event id [--wait-ms 0..2000]]
 bivrotha profile get <subject> --wearer <id>
-bivrotha lookup <subject> [--at time] [--purpose p] [--include a] [--keys k]   the profile as it was at a past time
+bivrotha lookup <subject> [--at time] [--purpose p] [--include a] [--keys k] [--min-confidence 0..1]   the profile as it was at a past time
 bivrotha profile get <subject> --class A,B   only traits of these classes (A intrinsic, B contributed, C derived)
 bivrotha wearer list|get|set|delete <subject> [<id>] [--data '{"label","relation","sizes","halfLifeDays"}']
 bivrotha profile changes [--after cursor] [--subject s] [--kinds a,b] [--limit n] [--legacy]
@@ -124,6 +124,13 @@ export function sectionOptions(a: Env["args"]): Record<string, string> {
     if (!["buy", "sell", "source", "all"].includes(context))
       throw usage("--interest-context is buy, sell, source or all");
     out.interestContext = context;
+  }
+  // PF-121: leave out every value held below this confidence now
+  const conf = val(a, "--min-confidence");
+  if (conf !== undefined) {
+    if (!(Number(conf) >= 0 && Number(conf) <= 1) || conf.trim() === "")
+      throw usage("--min-confidence is a number 0..1");
+    out.minConfidence = conf;
   }
   const limit = intFlag(a, "--interests-limit", 1, 500);
   if (limit) out["interests.limit"] = limit;
