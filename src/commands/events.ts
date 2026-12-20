@@ -8,6 +8,7 @@ import { nextStep, outputMode, render, streamLine } from "../output.ts";
 import { readBody } from "../resources.ts";
 import { fixFor } from "../rules.ts";
 import type { Env } from "./env.ts";
+import { eventsDelete, useEdge } from "./events-delete.ts";
 import { excludeEvents } from "./events-exclude.ts";
 import { heldAction, heldEvents } from "./events-held.ts";
 import { importPacer, importStatus } from "./events-import-status.ts";
@@ -300,6 +301,10 @@ export function deleteQuery(a: Args, property?: string): Record<string, string> 
     ["to", str(a, "--to")],
     ["eventName", str(a, "--name")],
     ["source", str(a, "--source")],
+    // EV-102: the events of an import run, of an order, of a source key
+    ["importId", str(a, "--import-id")],
+    ["orderId", str(a, "--order-id")],
+    ["sourceId", str(a, "--source-id")],
     ["propertyId", str(a, "--property") ?? property],
     ["dryRun", has(a, "--dry-run") ? "1" : undefined],
     ["confirm", str(a, "--confirm")],
@@ -835,47 +840,32 @@ export async function events(e: Env): Promise<unknown> {
     return EXIT.USAGE;
   }
   if (sub === "tail") return tail(e);
-  if (sub === "delete") {
-    // EV-10: DELETE /events; --dry-run only counts what would go. CS-73: a delete by range (at most
-    // 31 days) is counted first and sent with that count as confirm; --approval=<id> carries the
-    // approved request when the org requires a second approver for events.delete.
-    const q = deleteQuery(a, c.ctx.property);
-    if (!q.eventId && !q.subject && !(q.from && q.to))
-      throw usage(
-        "bivrotha events delete --event-id <id> | --subject <s> | --from <iso> --to <iso> " +
-          "[--name <event>] [--source <name>] [--property <id>] [--dry-run] [--confirm=<n>] " +
-          "[--approval=<id>] [--permanent]",
-      );
-    if (q.source && !q.subject && !(q.from && q.to))
-      throw usage(
-        "bivrotha events delete --source <name> needs --from <iso> --to <iso> or --subject <s>",
-      );
-    const approval = str(a, "--approval");
-    if (q.from && q.to && !q.eventId && !q.subject && !q.dryRun && !q.confirm) {
-      const dry = (await c.mgmt("DELETE", "events", { query: { ...q, dryRun: "1" } })) as {
-        matched?: number;
-      };
-      e.io.err(`${dry.matched ?? 0} events match; deleting them\n`);
-      q.confirm = String(dry.matched ?? 0);
-    }
-    return c.mgmt("DELETE", "events", {
-      query: q,
-      ...(approval ? { headers: { "x-config-approval": approval } } : {}),
-    });
-  }
+  if (sub === "delete") return eventsDelete(e, c, deleteQuery); // EV-10, EV-102, EV-103
   if (sub === "exclude") return excludeEvents(e); // MK-104: PATCH /events
   if (sub === "replace") return replaceEvent(e); // EV-101: PUT /events/{eventId}
   if (sub === "deletions") return eventDeletions(e); // OP-72: GET /events/deletions
   if (sub === "restore") return restoreEvents(e); // OP-72: POST /events/restore
-  if (sub === "refund") return c.mgmt("POST", "events/refunds", { body: refundBody(a, c.ctx.property) });
+  if (sub === "refund") {
+    // EV-103: with a property secret and no management token (or --edge) the edge takes the refund
+    if (useEdge(a, c)) {
+      const { propertyId: _p, ...body } = refundBody(a);
+      return c.edge("POST", "v1/refunds", { body });
+    }
+    return c.mgmt("POST", "events/refunds", { body: refundBody(a, c.ctx.property) });
+  }
   if (sub === "refund-delete") {
     // EV-106: remove a refund recorded by mistake (a refund that came as an event: events delete)
     const id = need(a, 2, "bivrotha events refund-delete <refundId>");
+    if (useEdge(a, c)) return c.edge("DELETE", `v1/refunds/${encodeURIComponent(id)}`);
     return c.mgmt("DELETE", `events/refunds/${encodeURIComponent(id)}`);
   }
   if (sub === "refunds") {
     const id = str(a, "--event-id");
     const order = str(a, "--order-id");
+    if (useEdge(a, c))
+      return c.edge("GET", "v1/refunds", {
+        query: { ...(id ? { eventId: id } : {}), ...(order ? { orderId: order } : {}) },
+      });
     return c.mgmt("GET", "events/refunds", {
       query: { ...(id ? { eventId: id } : {}), ...(order ? { orderId: order } : {}) },
     });

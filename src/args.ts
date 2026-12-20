@@ -367,6 +367,16 @@ const VALUED = new Set([
 ]);
 // journey versions and goal stats (AJ-42, AJ-55)
 for (const f of ["--running", "--against", "--goal", "--window-secs", "--version"]) VALUED.add(f);
+// events delete by order, source key, attribute or id list, and refunds by order (EV-102, EV-103, EV-105)
+for (const f of [
+  "--order-id",
+  "--refund-id",
+  "--occurred-at",
+  "--source-id",
+  "--attr",
+  "--event-ids-file",
+])
+  VALUED.add(f);
 
 export interface Args {
   pos: string[];
