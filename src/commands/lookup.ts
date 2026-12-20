@@ -530,7 +530,8 @@ export async function recommend(e: Env): Promise<unknown> {
   if (a.pos[1] === "batch") return recommendBatch(e); // RC-48: several rails, one call
   if (a.pos[1] === "bulk") return recommendBulk(e); // RC-49: a whole audience, in the background
   const use =
-    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id | --items a,b,c] [--wearer id] [--locale es] [--limit 10] [--context json] [--consent purposes] [--body file.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--simulate @file.json] [--links true|json|@file.json] [--purpose p]\n" +
+    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id | --items a,b,c] [--wearer id] [--locale es] [--limit 10] [--context json] [--consent purposes] [--body file.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--simulate @file.json] [--links true|json|@file.json] [--explain] [--why-not id1,id2] [--purpose p]\n" +
+    "  --explain adds the stage counters, the score terms of each item and the rules that moved it; --why-not names up to 100 item ids and says, for each, why it is not in the list (server key)\n" +
     EVALUATE_USE;
   const context = contextFlag(a);
   const consent = consentFlag(a);
@@ -554,6 +555,13 @@ export async function recommend(e: Env): Promise<unknown> {
     }
   };
   const owner = str(a, "--scope");
+  // RC-76: the account of one ranking; a server credential, so a public key is refused with 403
+  const whyNot = val(a, "--why-not")
+    ?.split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (whyNot && (whyNot.length === 0 || whyNot.length > 100))
+    throw usage("--why-not takes 1 to 100 comma-separated item ids");
   return client(e.ctx(), e.fetch).edge("POST", "v1/recommend", {
     body: {
       ...extra,
@@ -572,6 +580,8 @@ export async function recommend(e: Env): Promise<unknown> {
       ...opt("consent", consent),
       ...opt("wearer", str(a, "--wearer")),
       ...opt("locale", str(a, "--locale")), // MK-98: the language of reason.text
+      ...(has(a, "--explain") ? { explain: true } : {}),
+      ...(whyNot ? { whyNot } : {}),
       purpose: purpose(e),
       limit: Number(str(a, "--limit") ?? extra.limit ?? 10),
     },

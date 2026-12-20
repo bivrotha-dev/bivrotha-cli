@@ -37,6 +37,7 @@ const VALUED = new Set([
   "--mapping",
   "--min-duration",
   "--path-prefix",
+  "--why-not",
   "--redirect-after",
   "--route",
   "--scale",
