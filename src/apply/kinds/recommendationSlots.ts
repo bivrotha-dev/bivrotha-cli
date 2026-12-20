@@ -76,6 +76,7 @@ const STRATEGIES = [
   "upcoming",
   "upcoming_for_you",
   "visually_similar",
+  "complements",
 ];
 
 /** The strategies `fallbacks` may name (the app's FALLBACK_STRATEGIES). */

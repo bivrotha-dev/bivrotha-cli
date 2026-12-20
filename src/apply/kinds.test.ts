@@ -492,6 +492,33 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
     });
   });
 
+  it("catalog reads and writes the manual complement map, and leaves it alone when the file does not state it (RC-63)", async () => {
+    const { ctx, calls } = fake({
+      "GET catalogs": [{ name: "shop", description: "" }],
+      "GET catalogs/complements?catalog=shop": {
+        catalog: "shop",
+        map: { Tops: ["Bottoms", "Shoes"] },
+        learned: { tops: [{ category: "bottoms", score: 1, support: 9 }] },
+      },
+    });
+    const live = await adapters.catalog.list(ctx, []);
+    expect(live[0]?.complements).toEqual({ Tops: ["Bottoms", "Shoes"] });
+    expect(adapters.catalog.compare).toContain("complements");
+    calls.length = 0;
+    await adapters.catalog.update(ctx, { name: "shop" } as Item, live[0] as Item);
+    expect(calls.map((c) => c.path)).toEqual(["catalogs"]);
+    await adapters.catalog.update(
+      ctx,
+      { name: "shop", complements: { Tops: ["Shoes"] } } as Item,
+      live[0] as Item,
+    );
+    expect(calls.at(-1)).toEqual({
+      method: "PUT",
+      path: "catalogs/complements",
+      body: { catalog: "shop", map: { Tops: ["Shoes"] }, mode: "replace" },
+    });
+  });
+
   it("recommendation slots upsert by name; feeds key by catalog:url and update in place", async () => {
     const { ctx, calls } = fake({});
     const slot = { name: "home", catalog: "shop", strategy: "for_you" } as Item;

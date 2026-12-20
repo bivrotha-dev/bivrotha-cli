@@ -3283,6 +3283,21 @@
               }
             }
           },
+          "complements": {
+            "type": "object",
+            "maxProperties": 500,
+            "description": "RC-63: the categories that complete a look, as the manual map of PUT /catalogs/complements: a category path prefix (`Tops`, `Tops > Shirts`) to the 1-20 category path prefixes that go with it, best first. Matched without regard to case on whole ` > ` segments; the longest key wins. The strategy `complements` ranks the items of those categories. Replaces the whole manual map of the catalog; left out keeps the stored one. Learned pairs are not config.",
+            "additionalProperties": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              }
+            }
+          },
           "replaceMaxDeleteShare": {
             "type": "number",
             "minimum": 0,
@@ -3372,7 +3387,8 @@
               "bundle_with",
               "upcoming",
               "upcoming_for_you",
-              "visually_similar"
+              "visually_similar",
+              "complements"
             ]
           },
           "filters": {
@@ -3469,7 +3485,8 @@
                 "bundle_with",
                 "upcoming",
                 "upcoming_for_you",
-                "visually_similar"
+                "visually_similar",
+                "complements"
               ]
             }
           },
@@ -3580,6 +3597,7 @@
                     "upcoming",
                     "upcoming_for_you",
                     "visually_similar",
+                    "complements",
                     "none"
                   ]
                 },
@@ -3642,7 +3660,8 @@
                     "bundle_with",
                     "upcoming",
                     "upcoming_for_you",
-                    "visually_similar"
+                    "visually_similar",
+                    "complements"
                   ]
                 },
                 "share": {
