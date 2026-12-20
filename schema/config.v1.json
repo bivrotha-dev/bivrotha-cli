@@ -3142,12 +3142,16 @@
               "newest",
               "recently_updated",
               "lookalike",
-              "from_followed"
+              "from_followed",
+              "ending_soon",
+              "more_from_owner",
+              "upcoming",
+              "upcoming_for_you"
             ]
           },
           "filters": {
             "type": "object",
-            "description": "The slot's default filters (docs/recommendations.md, section 6): priceMin, priceMax, currency, categories, brands, owners (at most 1000), locale, attributes, conditions, sizes (with sizeSystem), colors, materials, departments, genders, inStock, excludeSeen, excludePurchased, excludeIds, knownOnly, strict.",
+            "description": "The slot's default filters (docs/recommendations.md, section 6): priceMin, priceMax, currency, categories, brands, owners (at most 1000), locale, attributes, conditions, sizes (with sizeSystem), colors, materials, departments, genders, inStock, excludeSeen, excludeAnchors, excludePurchased, excludeIds, knownOnly, strict, excludeOwners (at most 1000), kinds (fixed, auction, drop, group_buy, show), includeFlagged (default false: flagged items are left out), endsWithinHours and startsWithinHours (1 to 720; the windows of ending_soon and upcoming).",
             "properties": {
               "strict": {
                 "type": "boolean",
@@ -3161,7 +3165,7 @@
           },
           "rules": {
             "type": "object",
-            "description": "Business rules: pin, boost, bury, diversity. A boost or bury entry is {field, value, weight} and may carry op: eq (default), lt or gt; lt and gt compare numerically on the fields sell_score, price and stock, e.g. bury [{field: sell_score, op: lt, value: \"0.2\", weight: 0.6}]. A rule field is id, brand, category, owner, locale, currency, condition, size, sizeSystem, color, material, department, gender or attributes.<key>."
+            "description": "Business rules: pin, boost, bury, diversity, explore ({share: 0 to 0.5}: that share of the list is catalog items the strategy did not rank, flagged exploration). A boost or bury entry is {field, value, weight} and may carry op: eq (default), lt, lte, gt or gte; the four comparisons are numeric and take the fields sell_score, price, stock, riskScore, ownerRating, attributes.<key> and owner.<key>, e.g. bury [{field: sell_score, op: lt, value: \"0.2\", weight: 0.6}]. A rule field is id, brand, category, owner, locale, currency, condition, size, sizeSystem, color, material, department, gender, groupId or attributes.<key>. rules.collapse is groupId (the default: one item per variation group) or none."
           },
           "preferences": {
             "type": "object",
@@ -3233,7 +3237,11 @@
                 "newest",
                 "recently_updated",
                 "lookalike",
-                "from_followed"
+                "from_followed",
+                "ending_soon",
+                "more_from_owner",
+                "upcoming",
+                "upcoming_for_you"
               ]
             }
           },
@@ -3338,6 +3346,10 @@
                     "recently_updated",
                     "lookalike",
                     "from_followed",
+                    "ending_soon",
+                    "more_from_owner",
+                    "upcoming",
+                    "upcoming_for_you",
                     "none"
                   ]
                 },
@@ -3394,7 +3406,11 @@
                     "newest",
                     "recently_updated",
                     "lookalike",
-                    "from_followed"
+                    "from_followed",
+                    "ending_soon",
+                    "more_from_owner",
+                    "upcoming",
+                    "upcoming_for_you"
                   ]
                 },
                 "share": {
@@ -3565,6 +3581,66 @@
             "minimum": 0,
             "maximum": 1,
             "description": "Mode replace: a run that would delete a larger share of a catalog of 20 items or more is paused (default 0.5)."
+          }
+        }
+      }
+    },
+    "catalogCategoryMap": {
+      "type": "array",
+      "description": "The category map of the organisation's catalogs (RC-41): a category path as items spell it maps to up to 5 shared taxonomy nodes (or your own private/<key>/<value> nodes) with weights. An item at or below the path takes them when it is written or re-mapped (`bivrotha catalogs remap <name>`). Removing an item deletes the entry; stored items keep their taxonomy until they are re-mapped.",
+      "items": {
+        "type": "object",
+        "required": [
+          "category",
+          "nodes"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "A path such as `Trading Cards > Pokemon`."
+          },
+          "nodes": {
+            "type": "object",
+            "minProperties": 1,
+            "maxProperties": 5,
+            "additionalProperties": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            "description": "Node id -> weight in (0, 1]."
+          }
+        }
+      }
+    },
+    "catalogSynonyms": {
+      "type": "array",
+      "description": "The synonyms of the organisation's catalogs (RC-41): when an item's title, category, brand or attribute holds every word of `term`, the words of `expandsTo` count too when the item is mapped. Expansions do not chain. Removing an item deletes the synonym.",
+      "items": {
+        "type": "object",
+        "required": [
+          "term",
+          "expandsTo"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "term": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "expandsTo": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
           }
         }
       }

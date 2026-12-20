@@ -2,7 +2,6 @@ import { str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { client } from "../http.ts";
 
-const enc = encodeURIComponent;
 const STATUS = ["active", "paused", "suspended"];
 const USE = `bivrotha catalog owners list [--status active|paused|suspended] [--catalog <name>] [--limit <n>] [--cursor <c>]
 bivrotha catalog owners put <id> [active|paused|suspended] [<rating 0-5>] [--catalog <name>]
@@ -36,17 +35,21 @@ export const command: Command = {
     const id = a.pos[3];
     if (!id) throw usage(USE);
     if (op === "delete")
-      return c.mgmt("DELETE", `catalogs/owners?catalog=${enc(catalog)}&id=${enc(id)}`);
+      return c.mgmt("DELETE", "catalogs/owners", { query: { catalog, id } });
     let owner: Record<string, unknown>;
     if (op && op in SHORT) owner = { id, status: SHORT[op] };
     else if (op === "put") {
       const rest = a.pos.slice(4);
       const status = rest.find((x) => STATUS.includes(x));
       const rating = rest.find((x) => x !== status);
-      if (rest.length > 2 || (rating !== undefined && !(Number(rating) >= 0 && Number(rating) <= 5)))
-        throw usage(USE);
+      const badRating = rating !== undefined && !(Number(rating) >= 0 && Number(rating) <= 5);
+      if (rest.length > 2 || badRating) throw usage(USE);
       if (!status && rating === undefined) throw usage(USE);
-      owner = { id, ...(status ? { status } : {}), ...(rating !== undefined ? { rating: Number(rating) } : {}) };
+      owner = {
+        id,
+        ...(status ? { status } : {}),
+        ...(rating !== undefined ? { rating: Number(rating) } : {}),
+      };
     } else throw usage(USE);
     return c.mgmt("PUT", "catalogs/owners", { body: { catalog, owners: [owner] } });
   },

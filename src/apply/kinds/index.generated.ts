@@ -24,6 +24,8 @@ import { kind as connectorInboundKind } from "./connectorInbound.ts";
 import { kind as catalogKind } from "./catalog.ts";
 import { kind as recommendationSlotsKind } from "./recommendationSlots.ts";
 import { kind as catalogFeedsKind } from "./catalogFeeds.ts";
+import { kind as catalogCategoryMapKind } from "./catalogCategoryMap.ts";
+import { kind as catalogSynonymsKind } from "./catalogSynonyms.ts";
 import { kind as monitorsKind } from "./monitors.ts";
 import { kind as alertChannelsKind } from "./alertChannels.ts";
 import { kind as reportsKind } from "./reports.ts";
@@ -99,6 +101,8 @@ export const adapters = {
   catalog: catalogKind,
   recommendationSlots: recommendationSlotsKind,
   catalogFeeds: catalogFeedsKind,
+  catalogCategoryMap: catalogCategoryMapKind,
+  catalogSynonyms: catalogSynonymsKind,
   monitors: monitorsKind,
   alertChannels: alertChannelsKind,
   reports: reportsKind,
