@@ -30,7 +30,8 @@ export const kind = {
   ],
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "computed-traits")).map((r) => ({
-      ...without(r as Item, "property"),
+      // the build state (PF-85) is the server's, not part of the definition a file manages
+      ...without(r as Item, "property", "status", "backfill", "coverage", "lastComputedAt", "updatedAt"),
       name: String(r.name),
       ...(r.property !== undefined ? { field: r.property } : {}),
     }));
