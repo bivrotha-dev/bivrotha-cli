@@ -27,8 +27,10 @@ export const CATALOG_IDS: readonly string[] = [
   "automation.zapier",
   "cdp.mparticle",
   "chat.discord",
+  "chat.discord_dm",
   "chat.discord_role",
   "chat.slack",
+  "chat.telegram",
   "crm.braze",
   "crm.brevo",
   "crm.customerio",
@@ -74,6 +76,7 @@ export const CATALOG_IDS: readonly string[] = [
   "warehouse.s3",
   "warehouse.snowflake",
   "webhook.cli_relay",
+  "webhook.notify",
   "webhook.signed",
 ];
 
@@ -103,7 +106,9 @@ export const CATALOG_ALIASES: Readonly<Record<string, string>> = {
   n8n: "automation.n8n",
   zapier: "automation.zapier",
   mparticle: "cdp.mparticle",
+  discord_dm: "chat.discord_dm",
   discord_role: "chat.discord_role",
+  telegram: "chat.telegram",
   braze: "crm.braze",
   brevo: "crm.brevo",
   customerio: "crm.customerio",
@@ -156,6 +161,7 @@ export const CATALOG_ALIASES: Readonly<Record<string, string>> = {
   s3: "warehouse.s3",
   snowflake: "warehouse.snowflake",
   cli_relay: "webhook.cli_relay",
+  notify: "webhook.notify",
   signed: "webhook.signed",
 };
 
