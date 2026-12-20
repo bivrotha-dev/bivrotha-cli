@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bivrotha.com/schemas/fixture.v1.json",
+  "title": "Bivrotha recorded fixture",
+  "description": "What `bivrotha events record` writes (GET /api/v1/debug/fixture): one person's events, profile, flag decisions, audiences and recommendations. `bivrotha dev --fixtures` and `@bivrotha/node/testing` read it.",
+  "type": "object",
+  "required": ["version", "recordedAt", "subject", "events"],
+  "properties": {
+    "version": { "const": 1 },
+    "recordedAt": { "type": "string", "format": "date-time" },
+    "subject": {
+      "type": "string",
+      "description": "The id the profile, audiences and recommendations are served under: `subject_1` when scrubbed."
+    },
+    "events": {
+      "type": "array",
+      "description": "Oldest first.",
+      "items": {
+        "type": "object",
+        "required": ["eventName", "occurredAt", "attributes"],
+        "properties": {
+          "eventId": { "type": "string" },
+          "eventName": { "type": "string" },
+          "occurredAt": { "type": "string", "format": "date-time" },
+          "subject": {
+            "type": "object",
+            "properties": {
+              "anonymousId": { "type": "string" },
+              "accountId": { "type": "string" }
+            }
+          },
+          "attributes": { "type": "object" },
+          "context": { "type": "object" },
+          "groupId": { "type": "string" },
+          "purposes": { "type": "array", "items": { "type": "string" } },
+          "seq": { "type": ["integer", "string"] }
+        }
+      }
+    },
+    "profile": { "type": ["object", "null"] },
+    "flags": {
+      "type": "array",
+      "description": "Each flag as a ruleset that serves the recorded decision to everyone.",
+      "items": { "type": "object", "required": ["key"], "properties": { "key": { "type": "string" } } }
+    },
+    "segments": { "type": "array", "items": { "type": "string" } },
+    "recommendations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["slot", "items"],
+        "properties": { "slot": { "type": "string" }, "items": { "type": "array" } }
+      }
+    }
+  }
+}

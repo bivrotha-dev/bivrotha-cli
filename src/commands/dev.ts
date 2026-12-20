@@ -11,7 +11,7 @@ import { createServer, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import { loadRaw, parseText } from "../apply/load.ts";
 import { stringifyYaml } from "../apply/yaml.ts";
-import { CliError, EXIT, str } from "../args.ts";
+import { CliError, EXIT, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { VERSION } from "../meta.ts";
 import type { Schema } from "../schema.ts";
@@ -23,6 +23,7 @@ import {
   type DevOptions,
   type Fixtures,
 } from "./dev-edge.ts";
+import { fromRecorded, isRecorded, replayEnvelopes } from "./dev-fixture.ts";
 import type { Env } from "./env.ts";
 
 /** Field errors for one value against the registry's JSON Schema subset. Path-qualified, like the edge's 400s. */
@@ -121,9 +122,39 @@ export function loadSchemas(dir: string | undefined): Map<string, Schema> {
   return m;
 }
 
-/** A fixtures file (`--fixtures`), YAML or JSON. */
+/**
+ * A fixtures file (`--fixtures`), YAML or JSON: the dev edge's own map, or a recorded fixture
+ * (`bivrotha events record`, told apart by its `version` and `recordedAt`), which is converted.
+ */
 export function loadFixtures(file: string): Fixtures {
-  return checkFixtures(parseText(readFileSync(file, "utf8")), file);
+  const v = parseText(readFileSync(file, "utf8"));
+  return isRecorded(v) ? fromRecorded(v) : checkFixtures(v, file);
+}
+
+/**
+ * `dev replay <fixture.json> [--port 8787]`: posts a recorded fixture's events, oldest first, to
+ * the local edge (`bivrotha dev` must be running) and prints what it answered.
+ */
+export async function replay(e: Env): Promise<number> {
+  const file = e.args.pos[2];
+  if (!file) throw usage("bivrotha dev replay <fixture.json> [--port 8787]");
+  if (!existsSync(file)) throw new CliError(`no file ${file}`, EXIT.USAGE);
+  const v = parseText(readFileSync(file, "utf8"));
+  if (!isRecorded(v))
+    throw new CliError(
+      `${file}: not a recorded fixture (version and recordedAt are missing)`,
+      EXIT.USAGE,
+    );
+  const url = `http://127.0.0.1:${Number(str(e.args, "--port") ?? 8787)}/v1/batch`;
+  const r = await e.fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ events: replayEnvelopes(v) }),
+  });
+  const body = (await r.json().catch(() => ({}))) as { accepted?: number };
+  if (!r.ok) throw new CliError(`replay: HTTP ${r.status} from ${url}`, EXIT.UNAVAILABLE);
+  e.io.out(`${JSON.stringify({ sent: v.events.length, accepted: body.accepted ?? 0 })}\n`);
+  return 0;
 }
 
 /** The config file's `flags`, `sdkConfig` and `schemas` blocks: defaults under the fixtures file. */
@@ -161,8 +192,10 @@ const msg = (err: unknown) => (err instanceof Error ? err.message : String(err))
  * `dev [--port 8787] [--schemas dir] [--strict] [--fixtures dev.yaml] [--config bivrotha.yaml]
  * [--record out.ndjson] [--record-fixtures dev.yaml]`: a local edge (CLI-14, DX-59). It answers
  * every route the SDKs call, from the fixtures file and this session. No network, no test property.
+ * `--fixtures` also takes a recorded fixture (DX-96); `dev replay <fixture.json>` posts its events.
  */
 export async function dev(e: Env): Promise<number> {
+  if (e.args.pos[1] === "replay") return replay(e);
   const port = Number(str(e.args, "--port") ?? 8787);
   const dir = str(e.args, "--schemas") ?? (safeExists("schemas") ? "schemas" : undefined);
   const strict = e.args.flags.has("--strict");

@@ -60,7 +60,7 @@ bivrotha login --oidc --org <id> [--audience bivrotha] [--id-token-file f] [--pr
   --json: {schemaVersion, ok, checks} (bivrotha schema-of doctor). --format github: one ::error or
   ::warning annotation per failed or warned check.`,
   events: `bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--purpose analytics ...] [--actor-kind person|staff|system|automation|agent [--actor-id id] [--actor-on-behalf-of who]] [--seq n] [--dry-run] [--wait [--timeout-ms n]]   --wait holds for the settled fate (200, or 202 when the time runs out)
-bivrotha events tail [--name e] [--subject s] [--status quarantined]   live, Ctrl-C to stop
+bivrotha events tail [--name e] [--subject s] [--status quarantined] [--follow id]   live, Ctrl-C to stop
 bivrotha events list [--status s] [--name e] [--subject s] [--reason schema:] [--source key|-] [--from iso] [--to iso] [--limit n] [--cursor c] [--all] [--ndjson]
 bivrotha events get <eventId> [<eventId>...] [--file ids.txt]   the fate: source, lane, purposes kept and dropped, warnings, times (several ids: one bulk call per 1000)
 bivrotha events held [--state quarantined|failed] [--reason r] [--name e] [--source s] [--from t] [--to t] [--all] [--counts]
@@ -79,7 +79,9 @@ bivrotha events schema-settings set --event listing_view --item-field title --it
 bivrotha events policy [set --data '{"piiMode":"redact","rules":{"*":{"sampleRate":0.5}}}']   piiMode: a new property redacts by default; a property made before keeps flag
 bivrotha events policy usage [--property <id>]   today's use of every daily budget: used, budget, held, percent
 bivrotha events quarantine release [--name e] [--from iso] [--to iso] [--limit n] [--dry-run]   put events held past a budget back in the pipeline
-bivrotha events traces [--subject s] [--since <iso>] [--limit 100]   live debugger rows`,
+bivrotha events traces [--subject s] [--event id] [--request id] [--since <iso>] [--limit 100]   debugger rows
+bivrotha events explain <eventId>   why the event was dropped, or applied, and what to do next
+bivrotha events record --subject s --out fixtures.json [--since 7d] [--limit 100] [--no-scrub]   a test fixture`,
   profile: `bivrotha profile get <subject> [--purpose personalization] [--explain] [--include a,b]
   [--keys interest.fashion/*,trait.plan]   globs over <section>.<key>
   [--interests-limit 1..500] [--interests-prefix a/,b/] [--min-score 0..1] [--last-events-limit 0..50]
@@ -232,7 +234,7 @@ Auth and context
 Start
   init, doctor, dev
 Data
-  events send|tail|get|replay|import|delete|exclude|refund|refunds|revenue|policy|schema-settings|traces,
+  events send|tail|get|replay|import|delete|exclude|refund|refunds|revenue|policy|schema-settings|traces|explain|record,
   profile get|changes|alias, group list|get|set|delete, recommend [settings get|set], flags eval, audience members,
   requests get|list, audit list|tail|export,
   lookalike query|score|config|seeds|backtest, aspects list|search|show|relations|override,
