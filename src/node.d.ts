@@ -2,13 +2,13 @@
 declare module "node:fs" {
   export function readFileSync(p: string | URL, enc: "utf8"): string;
   export function readFileSync(p: string | URL): Buffer;
-  export function writeFileSync(p: string, data: string, o?: { mode?: number }): void;
-  export function appendFileSync(p: string, data: string): void;
+  export function writeFileSync(p: string, data: string | Uint8Array, o?: { mode?: number }): void;
+  export function appendFileSync(p: string, data: string, o?: { mode?: number }): void;
   export function mkdirSync(p: string, o?: { recursive: boolean; mode?: number }): void;
   export function readdirSync(p: string): string[];
   export function existsSync(p: string): boolean;
   export function chmodSync(p: string, mode: number): void;
-  export function rmSync(p: string, o?: { force?: boolean }): void;
+  export function rmSync(p: string, o?: { force?: boolean; recursive?: boolean }): void;
   export function statSync(p: string): {
     isDirectory(): boolean;
     isFile(): boolean;
@@ -61,6 +61,7 @@ declare module "node:fs/promises" {
   export function mkdir(p: string, o?: { recursive: boolean }): Promise<void>;
   export function writeFile(p: string, data: string | Uint8Array): Promise<void>;
   export function readFile(p: string, enc: "utf8"): Promise<string>;
+  export function readFile(p: string): Promise<Buffer>;
 }
 declare class Buffer extends Uint8Array {
   static from(s: string, enc?: "hex" | "utf8"): Buffer;
@@ -133,7 +134,7 @@ declare const process: {
 interface RequestInit {
   method?: string;
   headers?: Record<string, string> | Headers;
-  body?: string;
+  body?: string | Uint8Array;
   signal?: unknown;
 }
 declare class Headers {
@@ -163,7 +164,7 @@ declare class TextDecoder {
 declare class TextEncoder {
   encode(s: string): Uint8Array;
 }
-declare function setTimeout(f: () => void, ms: number): unknown;
+declare function setTimeout(f: (...a: never[]) => void, ms: number): unknown;
 declare function clearTimeout(h: unknown): void;
 declare class AbortController {
   readonly signal: { readonly aborted: boolean };

@@ -10,6 +10,7 @@ interface URL {
   search: string;
 }
 interface URLSearchParams {
+  readonly size: number;
   getAll(k: string): string[];
   has(k: string): boolean;
   [Symbol.iterator](): IterableIterator<[string, string]>;

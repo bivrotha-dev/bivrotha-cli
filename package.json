@@ -29,7 +29,6 @@
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",
-    "@types/node": "^24.0.0",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },
