@@ -16,7 +16,7 @@ import { importPacer, importStatus } from "./events-import-status.ts";
 import { eventSensitiveTerms, sensitivityCheck } from "./events-sensitivity.ts";
 
 const EVENT_SUBS =
-  "send|id|tail|list|counts|get|held|replay|discard|import|import-status|delete|exclude|replace|deletions|restore|refund|refunds|revenue|policy|quarantine|schema-settings|violations|traces|explain|record|sensitivity-check|sensitive-terms";
+  "send|id|tail|list|counts|get|held|replay|discard|import|import-status|delete|exclude|replace|deletions|restore|refund|refund-delete|refunds|revenue|policy|quarantine|schema-settings|violations|traces|explain|record|sensitivity-check|sensitive-terms";
 
 /** Today's budget use of `events policy usage` (EV-68): one row per event name, fullest first. */
 export function usageRows(policy: unknown): Record<string, unknown>[] {
@@ -207,19 +207,69 @@ export function schemaSettingsBody(a: Args): Record<string, unknown> {
   return body;
 }
 
-/** Query of `events revenue` (EV-12): flags -> GET /events/revenue. */
+/** Query of `events revenue` (EV-12, EV-106): flags -> GET /events/revenue. */
 export function revenueQuery(a: Args, property?: string): Record<string, string> {
   const from = str(a, "--from");
   const to = str(a, "--to");
   if (!from || !to)
-    throw usage("bivrotha events revenue --from <iso> --to <iso> [--subject s] [--property id]");
+    throw usage(
+      "bivrotha events revenue --from <iso> --to <iso> [--subject s] [--property id] [--refunds-by purchase|refund] [--kind refund,return]",
+    );
+  const by = str(a, "--refunds-by");
+  if (by !== undefined && by !== "purchase" && by !== "refund")
+    throw usage("--refunds-by purchase|refund");
   const pairs: [string, string | undefined][] = [
     ["from", from],
     ["to", to],
     ["subject", str(a, "--subject")],
     ["propertyId", str(a, "--property") ?? property],
+    ["refundsBy", by],
+    ["kind", str(a, "--kind")],
   ];
   return Object.fromEntries(pairs.filter((p): p is [string, string] => !!p[1]));
+}
+
+const REFUND_USAGE =
+  "bivrotha events refund <eventId> | --order-id <id> [--property id] [--amount 12.30] [--currency EUR] [--refund-id key] [--kind refund|cancellation|return|chargeback] [--occurred-at iso] [--item id:qty:amount ...] [--reason r]";
+
+/**
+ * Body of `events refund` (EV-105, EV-106): one of <eventId> or --order-id names the purchase;
+ * --item id:qty:amount (qty and amount optional, repeatable) are the lines; without --amount the
+ * lines' amounts are summed, or everything the purchase has left is refunded.
+ */
+export function refundBody(a: Args, property?: string): Record<string, unknown> {
+  const eventId = a.pos[2];
+  const orderId = str(a, "--order-id");
+  if (!eventId === !orderId) throw usage(REFUND_USAGE);
+  const kind = str(a, "--kind");
+  if (kind !== undefined && !["refund", "cancellation", "return", "chargeback"].includes(kind))
+    throw usage("--kind refund|cancellation|return|chargeback");
+  const items = (a.all.get("--item") ?? []).map((spec) => {
+    const [itemId, qty, amount] = spec.split(":");
+    if (!itemId || (qty && !/^[0-9]+$/.test(qty)) || (amount && !/^[0-9]+(\.[0-9]+)?$/.test(amount)))
+      throw usage("--item <id>[:<quantity>[:<amount>]], e.g. --item sku-1:2:4.50");
+    return {
+      item_id: itemId,
+      ...(qty ? { quantity: Number(qty) } : {}),
+      ...(amount ? { amount } : {}),
+    };
+  });
+  const amount = str(a, "--amount");
+  const currency = str(a, "--currency");
+  const at = str(a, "--occurred-at");
+  const refundId = str(a, "--refund-id");
+  const prop = str(a, "--property") ?? property;
+  return {
+    ...(eventId ? { eventId } : { orderId }),
+    ...(orderId && prop ? { propertyId: prop } : {}),
+    ...(amount ? { amount } : {}),
+    ...(currency ? { currency: currency.toUpperCase() } : {}),
+    ...(refundId ? { refundId } : {}),
+    ...(kind ? { kind } : {}),
+    ...(at ? { occurredAt: at } : {}),
+    ...(items.length ? { items } : {}),
+    reason: str(a, "--reason") ?? "",
+  };
 }
 
 /**
@@ -805,26 +855,18 @@ export async function events(e: Env): Promise<unknown> {
   if (sub === "replace") return replaceEvent(e); // EV-101: PUT /events/{eventId}
   if (sub === "deletions") return eventDeletions(e); // OP-72: GET /events/deletions
   if (sub === "restore") return restoreEvents(e); // OP-72: POST /events/restore
-  if (sub === "refund") {
-    const eventId = need(
-      a,
-      2,
-      "bivrotha events refund <eventId> [--amount 12.30] [--currency EUR]",
-    );
-    const amount = str(a, "--amount");
-    const currency = str(a, "--currency");
-    return c.mgmt("POST", "events/refunds", {
-      body: {
-        eventId,
-        ...(amount ? { amount } : {}),
-        ...(currency ? { currency: currency.toUpperCase() } : {}),
-        reason: str(a, "--reason") ?? "",
-      },
-    });
+  if (sub === "refund") return c.mgmt("POST", "events/refunds", { body: refundBody(a, c.ctx.property) });
+  if (sub === "refund-delete") {
+    // EV-106: remove a refund recorded by mistake (a refund that came as an event: events delete)
+    const id = need(a, 2, "bivrotha events refund-delete <refundId>");
+    return c.mgmt("DELETE", `events/refunds/${encodeURIComponent(id)}`);
   }
   if (sub === "refunds") {
     const id = str(a, "--event-id");
-    return c.mgmt("GET", "events/refunds", { query: id ? { eventId: id } : {} });
+    const order = str(a, "--order-id");
+    return c.mgmt("GET", "events/refunds", {
+      query: { ...(id ? { eventId: id } : {}), ...(order ? { orderId: order } : {}) },
+    });
   }
   if (sub === "revenue") {
     // EV-12: gross, refunded and net per currency; --subject takes any identifier.
@@ -849,6 +891,17 @@ export async function events(e: Env): Promise<unknown> {
       if (mode !== undefined) {
         if (!["auto", "explicit", "off"].includes(mode)) throw usage("--aspects-mode auto|explicit|off");
         body.aspectsMode = mode;
+      }
+      // EV-107: what a fully refunded or cancelled purchase counts for
+      const refunded = str(a, "--refunded-purchases");
+      if (refunded !== undefined) {
+        if (!["count", "exclude"].includes(refunded)) throw usage("--refunded-purchases count|exclude");
+        body.refundedPurchases = refunded;
+      }
+      const refundsBy = str(a, "--revenue-refunds-by");
+      if (refundsBy !== undefined) {
+        if (!["purchase", "refund"].includes(refundsBy)) throw usage("--revenue-refunds-by purchase|refund");
+        body.revenueRefundsBy = refundsBy;
       }
       return c.mgmt("PUT", "events/policy", { query: q, body });
     }

@@ -43,6 +43,8 @@ export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)
           clockSkew: doc.clockSkew ?? {},
           neverSample: doc.neverSample ?? null,
           aspectsMode: doc.aspectsMode ?? "auto",
+          refundedPurchases: doc.refundedPurchases ?? "count",
+          revenueRefundsBy: doc.revenueRefundsBy ?? "purchase",
         },
   body: (d) => view(d),
   view: (d) => ({ ...d, ...view(d) }),
@@ -191,6 +193,18 @@ export const schema = {
         default: "auto",
         description:
           "How the fields of this property's events are read as aspects (PF-38). auto reads full aspect keys, retired names and objects named after an aspect domain; explicit reads only full keys and the schema fields annotated x-aspect; off reads nothing, identify traits included. An event's own aspects setting (schemaSettings) wins.",
+      },
+      refundedPurchases: {
+        enum: ["count", "exclude"],
+        default: "count",
+        description:
+          "What a fully refunded or cancelled purchase counts for (EV-107). count (default): it stays a conversion. exclude: experiments, funnels, attribution, lookalike seeds and outcomes, prediction labels and recommendation signals leave it out. Revenue and lifetime value are net of refunds either way.",
+      },
+      revenueRefundsBy: {
+        enum: ["purchase", "refund"],
+        default: "purchase",
+        description:
+          "The period the revenue report puts a refund in (EV-106): that of its purchase (default) or that of the refund's own date.",
       },
       neverSample: {
         type: ["array", "null"],

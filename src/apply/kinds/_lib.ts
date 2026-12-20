@@ -511,6 +511,9 @@ export const eventPolicyView = (d: Record<string, unknown>) => ({
   neverSample: d.neverSample ?? null,
   // PF-38: how fields are read as aspects (auto, explicit, off)
   aspectsMode: d.aspectsMode ?? "auto",
+  // EV-107, EV-106: what a fully refunded purchase counts for, and the period a refund is reported in
+  refundedPurchases: d.refundedPurchases ?? "count",
+  revenueRefundsBy: d.revenueRefundsBy ?? "purchase",
 });
 
 /** Schema settings with the API's defaults; purposes are stored lower case without PURPOSE_. */

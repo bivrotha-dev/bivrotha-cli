@@ -11,6 +11,7 @@ import {
   fateRow,
   idsFromFile,
   listQuery,
+  refundBody,
   revenueQuery,
   seqOf,
   sinceTime,
@@ -76,6 +77,48 @@ describe("events revenue query", () => {
       propertyId: "p1",
     });
     expect(() => revenueQuery(parseArgs(["events", "revenue", "--from", "f"]))).toThrow();
+  });
+});
+
+describe("events revenue period and kinds (EV-106)", () => {
+  it("passes --refunds-by and --kind", () => {
+    const a = parseArgs([
+      "events", "revenue", "--from", "f", "--to", "t", "--refunds-by", "refund", "--kind", "return,chargeback",
+    ]);
+    expect(revenueQuery(a)).toEqual({ from: "f", to: "t", refundsBy: "refund", kind: "return,chargeback" });
+    expect(() =>
+      revenueQuery(parseArgs(["events", "revenue", "--from", "f", "--to", "t", "--refunds-by", "x"])),
+    ).toThrow();
+  });
+});
+
+describe("events refund body (EV-105, EV-106)", () => {
+  it("names the purchase by event id or by --order-id, never both or neither", () => {
+    expect(refundBody(parseArgs(["events", "refund", "e1"]))).toEqual({ eventId: "e1", reason: "" });
+    expect(refundBody(parseArgs(["events", "refund", "--order-id", "o1", "--refund-id", "r-1"]), "p1")).toEqual({
+      orderId: "o1",
+      propertyId: "p1",
+      refundId: "r-1",
+      reason: "",
+    });
+    expect(() => refundBody(parseArgs(["events", "refund"]))).toThrow();
+    expect(() => refundBody(parseArgs(["events", "refund", "e1", "--order-id", "o1"]))).toThrow();
+  });
+  it("carries kind, date, currency and lines", () => {
+    const a = parseArgs([
+      "events", "refund", "--order-id", "o1", "--kind", "return", "--occurred-at", "2026-12-10T00:00:00Z",
+      "--currency", "eur", "--item", "sku-1:2:4.50", "--item", "sku-2",
+    ]);
+    expect(refundBody(a)).toEqual({
+      orderId: "o1",
+      kind: "return",
+      occurredAt: "2026-12-10T00:00:00Z",
+      currency: "EUR",
+      items: [{ item_id: "sku-1", quantity: 2, amount: "4.50" }, { item_id: "sku-2" }],
+      reason: "",
+    });
+    expect(() => refundBody(parseArgs(["events", "refund", "--order-id", "o", "--kind", "gift"]))).toThrow();
+    expect(() => refundBody(parseArgs(["events", "refund", "--order-id", "o", "--item", "a:x"]))).toThrow();
   });
 });
 
