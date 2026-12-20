@@ -44,6 +44,7 @@ export const kind = {
     "aliases",
     "fieldAliases",
     "deprecatedFields",
+    "aspects",
   ],
   list: (ctx, desired) => listScoped(ctx, "schemas/settings", desired, (r) => String(r.eventName)),
   view: (d) => ({ ...d, ...schemaSettingsView(d), ...lifecycle(d) }),
@@ -145,6 +146,12 @@ export const schema = {
         description: "EV-60: attributes on their way out, each with since, sunset and replacement.",
         propertyNames: { pattern: "^[A-Za-z_][A-Za-z0-9_]{0,63}$" },
         additionalProperties: deprecation,
+      },
+      aspects: {
+        enum: ["auto", "explicit", "off", null],
+        default: null,
+        description:
+          "How this event's fields are read as aspects (PF-38): auto, explicit (full keys and x-aspect fields only) or off. null follows the property's aspectsMode.",
       },
       interestSignalByRole: {
         type: "object",

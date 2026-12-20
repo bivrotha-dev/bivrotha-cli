@@ -24,6 +24,13 @@ function signalBody(a: Args): Record<string, unknown> {
   }
   if (Object.keys(roles).length > 20) throw usage("--role-signal: at most 20 roles");
   if (Object.keys(roles).length) out.interestSignalByRole = roles;
+  // PF-38: --aspects auto|explicit|off|inherit
+  const mode = a.flags.get("--aspects");
+  if (mode !== undefined) {
+    if (typeof mode !== "string" || !["auto", "explicit", "off", "inherit"].includes(mode))
+      throw usage("--aspects is one of auto, explicit, off, inherit");
+    out.aspects = mode === "inherit" ? null : mode;
+  }
   return out;
 }
 
@@ -49,6 +56,7 @@ export const resource: Resource = {
       aliases: [],
       fieldAliases: {},
       deprecatedFields: {},
+      aspects: null,
     },
   }),
   update: "PUT-collection",
@@ -63,6 +71,8 @@ export const resource: Resource = {
     "and an attribute: the edge stores a send under the old name under the new one and warns renamed:use_<name> (EV-60); " +
     'update <event> --data \'{"deprecated":{"since":"2026-12-19T00:00:00Z","sunset":"2027-03-01T00:00:00Z","replacement":"new_name"}}\' ' +
     "marks it deprecated (deprecatedFields does the same for attributes; after the sunset the use follows the schema mode); " +
+    "update <event> --aspects explicit reads only full aspect keys and x-aspect fields of the event " +
+    "(auto, explicit, off, inherit; PF-38); " +
     "delete <event> restores the defaults; list also shows the fields the vocabulary restricts " +
     "by default (source vocabulary, such as a seller's cost) and what is restricted now (effective); " +
     "--property <id> scopes to one property",

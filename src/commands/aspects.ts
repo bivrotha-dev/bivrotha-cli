@@ -7,8 +7,10 @@ import type { Env } from "./env.ts";
 
 export const ASPECTS_HELP = `bivrotha aspects list [--search q] [--domain d1,d2] [--sensitivity s1,s2] [--origin standard|org] [--sort f] [--limit n] [--all]
   [--type enum,multi_enum] [--sources declared] [--purposes advertising] [--pii none,indirect]
-  [--explicit-consent true|false] [--overridden true|false] [--enabled true|false]
-  [--computed rule,event,none] [--auto] [--fields key,type,values] [--relations]
+  [--explicit-consent true|false] [--overridden true|false] [--enabled true|false] [--fed-by interest]
+  [--subject-kind person|group] [--computed rule,event,none] [--auto] [--fields key,type,values] [--relations]
+  --subject-kind group keeps the aspects a group (a store, company or account) can hold as a trait.
+  --fed-by interest keeps the affinity aspects that are read-only projections of the person's interests.
   --origin standard|org keeps the map's aspects or the org's own (x.<name>).
   Filters (comma = any of; the answer keeps the aspects that match all filters). --purposes reads the
   purposes this org has after its overrides. --search is a substring over key, label, description,
@@ -34,9 +36,16 @@ bivrotha aspects sizes [--domain footwear|tops|bottoms|dresses|outerwear|vintage
 bivrotha aspects show <key> [--depth 1|2] [--types a,b] [--min-weight 0..1]
   the aspect with its value schema (the shape to send), range, unit, requiresConsent and the relation graph;
   computed: rule (the platform computes it; rule names the rule and its inputs), event (a standard
-  event fills it; filledFrom lists them) or none (you send it); filledBy: sent, derived (from) or counted (event, agg)
+  event fills it; filledFrom lists them) or none (you send it); filledBy: sent, derived (from) or counted (event, agg);
+  taxonomyNode and fedBy: the network node an affinity aspect stands for and the interests it is read from (null for any other aspect)
 bivrotha aspects relations <key> [--depth 1|2] [--types implies,derived_from] [--min-weight 0.4]
   incoming and outgoing relations with weight (-1..1; null for types without one), origin (hand or generated) and rule
+bivrotha aspects usage [--property id] [--event e] [--key aspect.key] [--outcome o] [--days 1..90] [--limit n] [--cursor c] [--all]
+  which fields of your events were read as which aspects, how (key, alias, domain_object, annotation) and what
+  became of their values: accepted, coerced, consent_dropped, explicit_consent_dropped, type_rejected, disabled,
+  ignored_mode, ignored_schema_field, matched_history. Set the event's mapping mode with
+  "events schema-settings set --event e --aspects explicit" or the property's with "events policy set --aspects-mode explicit".
+bivrotha aspects usage scan [--days 1..90]   count the fields of the events you stored in the last days (default 30) into the report
 bivrotha aspects version   the release number of the standard map
 bivrotha aspects changes [--since n] [--change a,b] [--affected] [--limit n] [--all]
   what each release changed (added, removed, merged, retyped, reclassified, purposes_changed, ...);
@@ -48,6 +57,19 @@ bivrotha aspects override clear <key>
   whole override: a flag you leave out goes back to the standard. --half-life-days is 1 to 3650,
   --extra-values adds enum members (a-z, 0-9, _), --value-alias maps your spelling to a value
   (repeat it; case-insensitive), --inferable false keeps the value out of interest inference.
+bivrotha aspects suggest --event <name> | --fields <file.json> [--limit n]
+  Suggest standard aspects for the fields you send, so you keep your own field names: --event takes the
+  fields of a registered event schema, --fields a JSON file ([{"name":"shipMode","sampleValues":["self"],
+  "description":"..."}], or {"fields":[...]}). Per field: up to --limit (1 to 10, default 3) candidates
+  with confidence, reason and valueMap. Deterministic, nothing is saved.
+bivrotha aspects map list [--event e] [--aspect key] [--limit n] [--all]
+bivrotha aspects map set <event|*> <sourcePath> <aspect> [--value-map FROM=to ...] [--unit u] [--data json|@file]
+bivrotha aspects map rm <event|*> <sourcePath> <aspect>
+  The stored mapping from a field of your events (a JSON pointer like /shipMode) to a standard aspect:
+  the engine reads the field as the aspect and your event keeps its field. --value-map turns your
+  values into the aspect's enum values (repeat it); --unit is the unit of your numbers (inch, lb,
+  currency_minor, percent, fahrenheit, ...), converted to the aspect's. An aspect the event sends
+  itself wins over a mapping. set replaces the mapping of the same event, field and aspect.
 bivrotha aspects custom list [--search q] [--sensitivity s] [--all]
 bivrotha aspects custom show <x.name> [--depth 1|2]
 bivrotha aspects custom set <x.name> [--data json|@file] [--label l] [--type t] [--values a,b] [--description d]
@@ -78,6 +100,41 @@ bivrotha aspects question <key>... [--locale en]
 const enc = encodeURIComponent;
 const SIZE_SCALES = ["mens", "womens", "kids"];
 const SIZE_DOMAINS = ["footwear", "tops", "bottoms", "dresses", "outerwear", "vintage_offsets"];
+
+const USAGE_OUTCOMES = [
+  "accepted",
+  "coerced",
+  "consent_dropped",
+  "explicit_consent_dropped",
+  "type_rejected",
+  "disabled",
+  "ignored_mode",
+  "ignored_schema_field",
+  "matched_history",
+];
+
+/** --days of `aspects usage`, checked like the API (a whole number, 1 to 90). */
+function usageDays(a: Args): string | undefined {
+  const d = str(a, "--days");
+  if (d !== undefined && (!/^\d+$/.test(d) || Number(d) < 1 || Number(d) > 90))
+    throw usage("--days 1..90");
+  return d;
+}
+
+/** GET /aspects/usage query from flags. */
+export function usageQuery(a: Args): Record<string, string | undefined> {
+  const outcome = str(a, "--outcome");
+  if (outcome !== undefined && !USAGE_OUTCOMES.includes(outcome))
+    throw usage(`--outcome ${USAGE_OUTCOMES.join("|")}`);
+  return {
+    ...listQuery(a),
+    propertyId: str(a, "--property"),
+    event: str(a, "--event"),
+    key: str(a, "--key"),
+    outcome,
+    days: usageDays(a),
+  };
+}
 
 /** PUT /aspects/{key}/override body from flags. */
 export function overrideBody(a: Args): Record<string, unknown> {
@@ -183,6 +240,72 @@ export function customBody(a: Args): Record<string, unknown> {
       return { type, to, ...(weight === undefined ? {} : { weight: Number(weight) }) };
     });
   return b;
+}
+
+/** POST /aspects/suggest body: `--event name`, or `--fields file.json` (a list of fields or `{fields}`). */
+export function suggestBody(a: Args): Record<string, unknown> {
+  const event = str(a, "--event");
+  const file = str(a, "--fields");
+  if ((event === undefined) === (file === undefined))
+    throw usage("bivrotha aspects suggest --event <name> | --fields <file.json> [--limit n]");
+  const body: Record<string, unknown> = {};
+  if (event !== undefined) body.event = event;
+  else {
+    let doc: unknown;
+    try {
+      doc = JSON.parse(readFileSync(file as string, "utf8"));
+    } catch (err) {
+      throw usage(`--fields ${file}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    const fields = Array.isArray(doc) ? doc : (doc as { fields?: unknown } | null)?.fields;
+    if (!Array.isArray(fields) || !fields.length)
+      throw usage("--fields: a JSON file with a list of {name, sampleValues?, description?, type?}");
+    body.fields = fields;
+  }
+  const limit = str(a, "--limit");
+  if (limit !== undefined) {
+    const n = Number(limit);
+    if (!/^\d+$/.test(limit) || n < 1 || n > 10) throw usage("--limit 1..10");
+    body.limit = n;
+  }
+  return body;
+}
+
+/** PUT /aspects/mappings body: the three names, then --value-map FROM=to (repeat), --unit, on top of --data. */
+export function mappingBody(a: Args, event: string, sourcePath: string, aspect: string) {
+  const body: Record<string, unknown> = { ...readBody(a), event, sourcePath, aspect };
+  const pairs = a.all.get("--value-map");
+  if (pairs?.length) {
+    const m: Record<string, string> = {};
+    for (const x of pairs) {
+      const i = x.indexOf("=");
+      if (i < 1 || i === x.length - 1) throw usage("--value-map FROM=to");
+      m[x.slice(0, i).trim()] = x.slice(i + 1).trim();
+    }
+    body.valueMap = m;
+  }
+  const unit = str(a, "--unit");
+  if (unit !== undefined) body.unit = unit || null;
+  return body;
+}
+
+/** `aspects map ...`: the stored field-to-aspect mappings. */
+async function mappings(e: Env, c: ReturnType<typeof client>): Promise<unknown> {
+  const a = e.args;
+  const verb = a.pos[2] ?? "list";
+  if (verb === "list" || verb === "ls") {
+    const q = { ...listQuery(a), event: str(a, "--event"), aspect: str(a, "--aspect") };
+    return has(a, "--all")
+      ? listAll(c, "aspects/mappings", q, a, e.io.out)
+      : c.mgmt("GET", "aspects/mappings", { query: q });
+  }
+  const what = `bivrotha aspects map ${verb} <event|*> <sourcePath> <aspect>`;
+  const [event, sourcePath, aspect] = [need(a, 3, what), need(a, 4, what), need(a, 5, what)];
+  if (verb === "set" || verb === "put")
+    return c.mgmt("PUT", "aspects/mappings", { body: mappingBody(a, event, sourcePath, aspect) });
+  if (verb === "rm" || verb === "delete")
+    return c.mgmt("DELETE", "aspects/mappings", { query: { event, sourcePath, aspect } });
+  throw usage("bivrotha aspects map list|set|rm");
 }
 
 /** `aspects custom ...`: the aspects the org defines for itself (x.<name>). */
@@ -300,10 +423,12 @@ export async function aspects(e: Env): Promise<unknown> {
       purposes: str(a, "--purposes"),
       pii: str(a, "--pii"),
       explicitConsent: str(a, "--explicit-consent"),
+      subjectKind: str(a, "--subject-kind"),
       overridden: str(a, "--overridden"),
       enabled: str(a, "--enabled"),
       computed: str(a, "--computed"),
       filled: has(a, "--auto") ? "auto" : undefined,
+      fedBy: str(a, "--fed-by"),
       fields: str(a, "--fields"),
       relations: has(a, "--relations") ? "1" : undefined,
     };
@@ -343,7 +468,19 @@ export async function aspects(e: Env): Promise<unknown> {
       out[d] = await c.mgmt("GET", "aspects/size-conversions", { query: { domain: d } });
     return out;
   }
+  if (sub === "suggest") return c.mgmt("POST", "aspects/suggest", { body: suggestBody(a) });
+  if (sub === "map" || sub === "mappings") return mappings(e, c);
   if (sub === "custom") return custom(e, c);
+  if (sub === "usage") {
+    if (a.pos[2] === "scan") {
+      const days = usageDays(a);
+      return c.mgmt("POST", "aspects/usage/scan", { body: { days: days === undefined ? 30 : Number(days) } });
+    }
+    const q = usageQuery(a);
+    return has(a, "--all")
+      ? listAll(c, "aspects/usage", q, a, e.io.out)
+      : c.mgmt("GET", "aspects/usage", { query: q });
+  }
   if (sub === "version") {
     const j = (await c.mgmt("GET", "aspects", { query: { limit: "1" } })) as { version?: number };
     return { version: j?.version ?? 0 };

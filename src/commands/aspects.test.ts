@@ -54,6 +54,34 @@ const deps = {
 const bv = (argv: string[], f: typeof fetch, out = io()) =>
   run([...argv, "--token", "t"], out.io, { ...deps, fetch: f });
 
+describe("aspects usage", () => {
+  it("reads the report with its filters", async () => {
+    const { f, calls } = fakeFetch({
+      "GET /api/v1/aspects/usage": [200, { items: [], total: 0, nextCursor: null }],
+    });
+    const code = await bv(
+      ["aspects", "usage", "--event", "page_view", "--outcome", "type_rejected", "--days", "7", "--json"],
+      f,
+    );
+    expect(code).toBe(EXIT.OK);
+    const q = new URL(calls[0]?.url ?? "").searchParams;
+    expect([q.get("event"), q.get("outcome"), q.get("days")]).toEqual(["page_view", "type_rejected", "7"]);
+  });
+  it("scan posts the days, 30 by default", async () => {
+    const { f, calls } = fakeFetch({
+      "POST /api/v1/aspects/usage/scan": [200, { scannedDays: 30, rows: 0 }],
+    });
+    expect(await bv(["aspects", "usage", "scan", "--json"], f)).toBe(EXIT.OK);
+    expect(calls[0]?.body).toEqual({ days: 30 });
+  });
+  it("refuses an outcome or a window the API would", async () => {
+    const { f, calls } = fakeFetch({});
+    expect(await bv(["aspects", "usage", "--outcome", "lost"], f, io())).not.toBe(EXIT.OK);
+    expect(await bv(["aspects", "usage", "--days", "91"], f, io())).not.toBe(EXIT.OK);
+    expect(calls).toEqual([]);
+  });
+});
+
 describe("aspects", () => {
   it("list sends search/domain/sensitivity/sort", async () => {
     const { f, calls } = fakeFetch({
@@ -610,5 +638,87 @@ describe("lookalike score", () => {
     const q = new URL(calls[0]?.url ?? "").searchParams;
     expect([q.get("keys"), q.get("locale")]).toEqual(["a.b,c.d", "fr"]);
     expect(await bv(["aspects", "question", "--json"], f)).toBe(EXIT.USAGE);
+  });
+
+  it("suggest sends the event, or the fields of a file, and the limit (PF-52)", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "aspects-suggest-"));
+    const file = join(dir, "fields.json");
+    writeFileSync(file, JSON.stringify([{ name: "shipMode", sampleValues: ["self"] }]));
+    const { f, calls } = fakeFetch({ "POST /api/v1/aspects/suggest": [200, { items: [] }] });
+    expect(await bv(["aspects", "suggest", "--event", "listing_created", "--json"], f)).toBe(
+      EXIT.OK,
+    );
+    expect(calls[0]?.body).toEqual({ event: "listing_created" });
+    expect(
+      await bv(["aspects", "suggest", "--fields", file, "--limit", "5", "--json"], f),
+    ).toBe(EXIT.OK);
+    expect(calls[1]?.body).toEqual({
+      fields: [{ name: "shipMode", sampleValues: ["self"] }],
+      limit: 5,
+    });
+    // exactly one of the two, and a limit in range
+    expect(await bv(["aspects", "suggest", "--json"], f)).toBe(EXIT.USAGE);
+    expect(
+      await bv(["aspects", "suggest", "--event", "e", "--fields", file, "--json"], f),
+    ).toBe(EXIT.USAGE);
+    expect(
+      await bv(["aspects", "suggest", "--event", "e", "--limit", "11", "--json"], f),
+    ).toBe(EXIT.USAGE);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("map set, list and rm call /aspects/mappings (PF-52)", async () => {
+    const { f, calls } = fakeFetch({
+      "PUT /api/v1/aspects/mappings": [200, { event: "listing_created" }],
+      "GET /api/v1/aspects/mappings": [200, { items: [], total: 0, nextCursor: null }],
+      "DELETE /api/v1/aspects/mappings": [204, null],
+    });
+    expect(
+      await bv(
+        [
+          "aspects",
+          "map",
+          "set",
+          "listing_created",
+          "/shipMode",
+          "marketplace_seller.fulfilment_method",
+          "--value-map",
+          "self=self_ship",
+          "--value-map",
+          "drop=dropship",
+          "--unit",
+          "inch",
+          "--json",
+        ],
+        f,
+      ),
+    ).toBe(EXIT.OK);
+    expect(calls[0]?.body).toEqual({
+      event: "listing_created",
+      sourcePath: "/shipMode",
+      aspect: "marketplace_seller.fulfilment_method",
+      valueMap: { self: "self_ship", drop: "dropship" },
+      unit: "inch",
+    });
+    expect(await bv(["aspects", "map", "list", "--event", "*", "--json"], f)).toBe(EXIT.OK);
+    expect(Object.fromEntries(new URL(calls[1]?.url ?? "").searchParams)).toMatchObject({
+      event: "*",
+    });
+    expect(
+      await bv(
+        ["aspects", "map", "rm", "*", "/shipMode", "marketplace_seller.fulfilment_method", "--json"],
+        f,
+      ),
+    ).toBe(EXIT.OK);
+    expect(Object.fromEntries(new URL(calls[2]?.url ?? "").searchParams)).toEqual({
+      event: "*",
+      sourcePath: "/shipMode",
+      aspect: "marketplace_seller.fulfilment_method",
+    });
+    // a pair without = is refused, and so is a missing field
+    expect(
+      await bv(["aspects", "map", "set", "e", "/a", "x.y", "--value-map", "nope", "--json"], f),
+    ).toBe(EXIT.USAGE);
+    expect(await bv(["aspects", "map", "rm", "e", "--json"], f)).toBe(EXIT.USAGE);
   });
 });

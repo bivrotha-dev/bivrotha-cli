@@ -311,7 +311,8 @@ export async function wearer(e: Env): Promise<unknown> {
 /**
  * PRO-12: `group list [--after c] [--limit n] [--sort s] [--search t] [--kind k] [--member s [--role r]]
  * [--trait key=value]`, `group delete <id>`,
- * `group get <id> [--purpose p] [--limit n] [--after c]` (rolled-up group profile) and
+ * `group get <id> [--purpose p] [--limit n] [--after c] [--include traits,aspects,members,rollup,attributed,profile]
+ * [--cursor c] [--sort s] [--search t] [--wait-rollup]` (rolled-up group profile; --include traits is the cheap read) and
  * `group set <id> --data '{"kind","traits","members"|"addMembers"|"removeMembers"}'`.
  */
 export async function group(e: Env): Promise<unknown> {
@@ -339,6 +340,12 @@ export async function group(e: Env): Promise<unknown> {
     ...(str(a, "--purpose") ? { purpose: str(a, "--purpose") } : {}),
     ...(str(a, "--limit") ? { limit: str(a, "--limit") } : {}),
     ...(str(a, "--after") ? { after: str(a, "--after") } : {}),
+    // PF-26: the sections to read, the member page, and a roll-up computed inside the call
+    ...(str(a, "--include") ? { include: str(a, "--include") } : {}),
+    ...(str(a, "--cursor") ? { cursor: str(a, "--cursor") } : {}),
+    ...(str(a, "--sort") ? { sort: str(a, "--sort") } : {}),
+    ...(str(a, "--search") ? { search: str(a, "--search") } : {}),
+    ...(has(a, "--wait-rollup") ? { rollup: "wait" } : {}),
   };
   return c.edge("GET", `v1/groups/${enc(id)}`, { query });
 }

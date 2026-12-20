@@ -334,6 +334,8 @@ const VALUED = new Set([
   "--template",
   "--vertical",
   "--emit",
+  // aspects map set (PF-52)
+  "--aspect",
 ]);
 
 export interface Args {
