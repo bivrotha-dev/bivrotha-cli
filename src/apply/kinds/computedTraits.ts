@@ -6,7 +6,17 @@ export const order = 200;
 // PRO-11: counters and aggregates over events, returned on the profile.
 export const kind = {
   key: byName,
-  compare: ["event", "where", "field", "agg", "windowDays", "unit", "groupKind", "aspects"],
+  compare: [
+    "event",
+    "where",
+    "field",
+    "agg",
+    "windowDays",
+    "unit",
+    "groupKind",
+    "aspects",
+    "notify",
+  ],
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "computed-traits")).map((r) => ({
       ...without(r as Item, "property"),
@@ -110,6 +120,21 @@ export const schema = {
             type: "string",
             pattern: "^[a-z][a-z0-9_]{0,31}$",
             description: "The kind of group; required when unit is group.",
+          },
+          notify: {
+            type: "array",
+            maxItems: 8,
+            description:
+              "PF-107: thresholds at which the trait writes a computed_crossed change: [{op: gte | lte, value}]. A number aggregate only.",
+            items: {
+              type: "object",
+              required: ["op", "value"],
+              additionalProperties: false,
+              properties: {
+                op: { enum: ["gte", "lte"] },
+                value: { type: "number" },
+              },
+            },
           },
         },
       },
