@@ -10,6 +10,7 @@ export const IMPORTS_HELP = `bivrotha imports create (--url <https-url> | --file
 bivrotha imports upload <id> --file <path>
 bivrotha imports get <id>        bivrotha imports list [--status s] [--limit n] [--cursor c]
 bivrotha imports cancel <id>     bivrotha imports resume <id>
+bivrotha imports name <id> <label>     bivrotha imports delete <id> [--dry-run]
 bivrotha imports rejected <id> [--out file]
   Imports a CSV or NDJSON file of history as events (EV-96). With --url (alias --source) the service fetches the https
   file (a signed link works, .gz is inflated); with --file the CLI sends the file in chunks of 1,000 rows
@@ -20,7 +21,11 @@ bivrotha imports rejected <id> [--out file]
   nothing. The server keeps the run's cursor: if a send stops, run 'imports upload <id> --file <path>'
   again and it continues after the last row handled. 'imports resume' continues a failed or cancelled run of --url
   (its link is kept for 7 days). There is no checkpoint file: the run's cursor on the server is the checkpoint.
-  --wait polls until the run ends (exit 0 completed, 1 failed or cancelled).`;
+  --wait polls until the run ends (exit 0 completed, 1 failed or cancelled).
+  'imports list' also shows the runs a 'events import --backfill' request opened (mode request); 'imports name' sets
+  a run's label. 'imports delete' undoes a run (EV-97): it stops it when open and deletes the events it stored
+  (restorable for 7 days); --dry-run counts them first. A run of more than 50,000 events is deleted by a job:
+  the answer carries its jobId (bivrotha jobs get <id>).`;
 
 /** Rows per chunk; the edge refuses more. */
 export const CHUNK_ROWS = 1000;
@@ -216,6 +221,20 @@ export async function imports(e: Env): Promise<unknown> {
     });
   if (sub === "cancel") return c.mgmt("POST", `imports/${idOf("cancel")}/cancel`);
   if (sub === "resume") return c.mgmt("POST", `imports/${idOf("resume")}/resume`);
+  if (sub === "name") {
+    const label = a.pos[3];
+    if (label === undefined) throw usage("bivrotha imports name <id> <label>  (an empty label clears it)");
+    return c.mgmt("PATCH", `imports/${idOf("name")}`, { body: { label: label === "" ? null : label } });
+  }
+  if (sub === "delete") {
+    const id = idOf("delete");
+    const dry = has(a, "--dry-run");
+    if (!dry) {
+      const n = (await c.mgmt("DELETE", `imports/${id}`, { query: { dryRun: "1" } })) as { matched?: number };
+      e.io.err(`${n.matched ?? 0} events match; deleting them\n`);
+    }
+    return c.mgmt("DELETE", `imports/${id}`, { query: dry ? { dryRun: "1" } : {} });
+  }
   if (sub === "rejected") {
     const ctx = e.ctx();
     const id = idOf("rejected");
@@ -238,7 +257,7 @@ export async function imports(e: Env): Promise<unknown> {
 export const command: Command = {
   names: ["imports"],
   run: imports,
-  summary: "imports create|upload|get|list|cancel|resume|rejected: import a CSV or NDJSON file of history",
+  summary: "imports create|upload|get|list|cancel|resume|rejected|name|delete: import a CSV or NDJSON file of history",
   help: { imports: IMPORTS_HELP },
-  complete: { imports: ["create", "upload", "get", "list", "cancel", "resume", "rejected"] },
+  complete: { imports: ["create", "upload", "get", "list", "cancel", "resume", "rejected", "name", "delete"] },
 };

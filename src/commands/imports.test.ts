@@ -161,3 +161,29 @@ describe("bivrotha imports (EV-96)", () => {
     ]);
   });
 });
+
+describe("bivrotha imports name and delete (EV-97)", () => {
+  it("names a run and clears the label with an empty one", async () => {
+    const { f, calls } = fakeFetch({ [`PATCH /api/v1/imports/${ID}`]: [[200, { id: ID }]] });
+    expect(await bv(["imports", "name", ID, "2023 orders"], f)).toBe(EXIT.OK);
+    expect(await bv(["imports", "name", ID, ""], f)).toBe(EXIT.OK);
+    expect(calls.map((c) => JSON.parse(c.body ?? "{}"))).toEqual([{ label: "2023 orders" }, { label: null }]);
+  });
+
+  it("delete counts first and says how many it deletes; --dry-run only counts", async () => {
+    const { f, calls } = fakeFetch({ [`DELETE /api/v1/imports/${ID}`]: [[200, { matched: 12, importId: ID }]] });
+    const out = io();
+    expect(await bv(["imports", "delete", ID], f, out)).toBe(EXIT.OK);
+    expect(calls.map((c) => new URL(c.url).searchParams.get("dryRun"))).toEqual(["1", null]);
+    expect(out.e.join("")).toContain("12 events match");
+    calls.length = 0;
+    expect(await bv(["imports", "delete", ID, "--dry-run"], f)).toBe(EXIT.OK);
+    expect(calls.map((c) => new URL(c.url).searchParams.get("dryRun"))).toEqual(["1"]);
+  });
+
+  it("events delete takes --import-id alone", async () => {
+    const { f, calls } = fakeFetch({ "DELETE /api/v1/events": [[200, { matched: 3 }]] });
+    expect(await bv(["events", "delete", "--import-id", ID, "--dry-run"], f)).toBe(EXIT.OK);
+    expect(new URL((calls[0] as Call).url).searchParams.get("importId")).toBe(ID);
+  });
+});
