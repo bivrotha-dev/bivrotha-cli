@@ -48,6 +48,7 @@ import { resource as recommendSettingsResource } from "./recommend-settings.ts";
 import { resource as preferenceCentreResource } from "./preference-centre.ts";
 import { resource as billingResource } from "./billing.ts";
 import { resource as aspectsResource } from "./aspects.ts";
+import { resource as customAspectsResource } from "./custom-aspects.ts";
 import { resource as labelsResource } from "./labels.ts";
 import { resource as billingIdentityResource } from "./billing-identity.ts";
 import { resource as invoicesResource } from "./invoices.ts";
@@ -74,6 +75,8 @@ import { resource as milestonesResource } from "./milestones.ts";
 import { resource as ssoResource } from "./sso.ts";
 import { resource as scimTokensResource } from "./scim-tokens.ts";
 import { resource as scimGroupMappingsResource } from "./scim-group-mappings.ts";
+import { resource as destinationFunctionPreviewResource } from "./destination-function-preview.ts";
+import { resource as functionDestinationsResource } from "./function-destinations.ts";
 
 /** Every management resource, by `order` then file name. */
 export const RESOURCES: Resource[] = [
@@ -123,6 +126,7 @@ export const RESOURCES: Resource[] = [
   preferenceCentreResource,
   billingResource,
   aspectsResource,
+  customAspectsResource,
   labelsResource,
   billingIdentityResource,
   invoicesResource,
@@ -149,4 +153,6 @@ export const RESOURCES: Resource[] = [
   ssoResource,
   scimTokensResource,
   scimGroupMappingsResource,
+  destinationFunctionPreviewResource,
+  functionDestinationsResource,
 ];
