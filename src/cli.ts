@@ -92,7 +92,9 @@ bivrotha profile changes [--after cursor] [--subject s] [--kinds a,b] [--limit 1
 bivrotha profile alias <anonymousId> <accountId>   join at login: profileId, merged, eventsMoved`,
   group: `bivrotha group list [--after cursor] [--limit 100] [--kind store] [--trait plan=pro]
   [--member account:42 [--role owner]]   filter by kind, a group trait (up to 3) or a person's groups
-bivrotha group get <groupId> [--purpose analytics] [--limit 50] [--after cursor]
+bivrotha group get <groupId> [--purpose analytics] [--limit 50] [--cursor c] [--include traits,aspects,members,rollup,attributed,profile] [--wait-rollup]
+  --include picks the sections (traits is the cheap read of a group of any size); --wait-rollup computes the
+  roll-up inside the call (up to 2,000 members). The answer names memberCount, rollupStatus and rollupAsOf.
 bivrotha group delete <groupId>
 bivrotha group set <groupId> --data '{"kind":"company","traits":{},"addMembers":[{"subject":"u1"}]}'
   The reserved trait network: false (--data '{"traits":{"network":false}}') keeps every event that names the group out of the network.`,

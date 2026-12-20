@@ -912,6 +912,8 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `apply` | 0.2.0 |
 | `approval` | 0.4.0 |
 | `aspect` | 0.4.0 |
+| `aspect-collisions` | ? |
+| `aspect-domains` | ? |
 | `aspects` | 0.4.0 |
 | `audience` | 0.2.0 |
 | `audience members` | 0.2.0 |
@@ -934,6 +936,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `completion zsh` | 0.2.0 |
 | `computed-traits` | 0.2.0 |
 | `config` | 0.4.0 |
+| `conformance` | ? |
 | `connector` | 0.4.0 |
 | `connectors` | 0.4.0 |
 | `consent` | 0.2.0 |
@@ -942,11 +945,13 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `consent set` | 0.2.0 |
 | `consent tombstone` | 0.4.0 |
 | `consent-keys` | 0.4.0 |
+| `consent-notices` | next release |
 | `consent-purposes` | 0.2.0 |
 | `consent-region-groups` | ? |
 | `consent-settings` | 0.4.0 |
 | `consent-subject` | 0.2.0 |
 | `consent-subjects` | ? |
+| `custom-aspects` | ? |
 | `dashboards` | 0.4.0 |
 | `data-health` | next release |
 | `deprecations` | 0.4.0 |
@@ -956,6 +961,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `dev` | 0.2.0 |
 | `docs` | ? |
 | `doctor` | 0.2.0 |
+| `drift` | ? |
 | `dsr` | 0.4.0 |
 | `edge-limits` | ? |
 | `env` | 0.2.0 |
@@ -1015,10 +1021,12 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `logout` | 0.2.0 |
 | `lookalike` | 0.4.0 |
 | `lookalike backtest` | 0.4.0 |
+| `lookalike budget` | next release |
 | `lookalike config` | 0.4.0 |
 | `lookalike query` | 0.4.0 |
 | `lookalike seeds` | 0.4.0 |
 | `lookalikes` | 0.4.0 |
+| `lookup` | ? |
 | `mapping` | ? |
 | `mappings` | ? |
 | `member-policy` | 0.4.0 |
@@ -1028,6 +1036,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `monitors` | 0.4.0 |
 | `network` | 0.4.0 |
 | `open` | ? |
+| `operator-access` | ? |
 | `orgs` | 0.4.0 |
 | `plan` | 0.2.0 |
 | `prediction` | ? |
@@ -1069,6 +1078,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `requests` | 0.4.0 |
 | `retention` | 0.4.0 |
 | `revert` | 0.4.0 |
+| `rights` | ? |
 | `roles` | 0.4.0 |
 | `rules` | 0.4.0 |
 | `sandbox` | ? |
@@ -1089,6 +1099,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `security-policy-report` | 0.4.0 |
 | `service-account` | ? |
 | `service-accounts` | next release |
+| `shares` | ? |
 | `sla` | 0.4.0 |
 | `sla-claims` | 0.4.0 |
 | `source` | 0.4.0 |
@@ -1115,6 +1126,8 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `visitor-tokens` | ? |
 | `warehouse-connections` | 0.4.0 |
 | `warehouse-exports` | 0.2.0 |
+| `wearer` | ? |
+| `wearers` | ? |
 | `webhook` | 0.4.0 |
 | `webhook-endpoints` | next release |
 | `webhooks` | 0.2.0 |

@@ -8,7 +8,8 @@ import type { Env } from "./env.ts";
 export const ASPECTS_HELP = `bivrotha aspects list [--search q] [--domain d1,d2] [--sensitivity s1,s2] [--origin standard|org] [--sort f] [--limit n] [--all]
   [--type enum,multi_enum] [--sources declared] [--purposes advertising] [--pii none,indirect]
   [--explicit-consent true|false] [--overridden true|false] [--enabled true|false]
-  [--fields key,type,values] [--relations]
+  [--subject-kind person|group] [--fields key,type,values] [--relations]
+  --subject-kind group keeps the aspects a group (a store, company or account) can hold as a trait.
   --origin standard|org keeps the map's aspects or the org's own (x.<name>).
   Filters (comma = any of; the answer keeps the aspects that match all filters). --purposes reads the
   purposes this org has after its overrides. --search is a substring over key, label, description,
@@ -267,6 +268,7 @@ export async function aspects(e: Env): Promise<unknown> {
       purposes: str(a, "--purposes"),
       pii: str(a, "--pii"),
       explicitConsent: str(a, "--explicit-consent"),
+      subjectKind: str(a, "--subject-kind"),
       overridden: str(a, "--overridden"),
       enabled: str(a, "--enabled"),
       fields: str(a, "--fields"),
