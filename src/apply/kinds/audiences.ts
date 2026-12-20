@@ -1,4 +1,5 @@
-import { type Adapter, enc, rest, rowsOf, without } from "./_lib.ts";
+import { hasNameRefs, resolveNames } from "../audienceRefs.ts";
+import { type Adapter, type Ctx, enc, type Item, rest, rowsOf, without } from "./_lib.ts";
 
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 40;
@@ -7,12 +8,15 @@ export const order = 40;
  * AJ-17: `apply --dry-run` (and `plan`) say what a create or an edit would do to the people in the
  * audience, from the API's own dry run (`?dryRun=1`), which writes nothing.
  */
-export const kind = rest("audiences", {
+const base = rest("audiences", {
   // `emit` says how to apply the change; the API does not store it, so it is never compared
   writeOnly: ["emit"],
   async note(ctx, d) {
+    // an audience that reads one this run has not created yet cannot be dry-run
+    const item = await named(ctx, d).catch(() => null);
+    if (!item) return null;
     const live = rowsOf(await ctx.call("GET", "audiences")).find((r) => r.name === d.name);
-    const body = without(d, "property");
+    const body = without(item, "property");
     const r = (await (live
       ? ctx.call("PUT", `audiences/${enc(String(live.id))}?dryRun=1`, body)
       : ctx.call("POST", "audiences?dryRun=1", body))) as {
@@ -35,6 +39,29 @@ export const kind = rest("audiences", {
     return `would add ${r.wouldEnter} and remove ${r.wouldExit} people${after}${silent}`;
   },
 }) satisfies Adapter;
+
+/**
+ * AJ-7: `{"type":"audience","name":"staff"}` is turned into the audience's id before the write. The
+ * audiences of the file are applied in reading order (plan.ts), so one created in this run exists.
+ */
+async function named(ctx: Ctx, d: Item): Promise<Item> {
+  if (!hasNameRefs(d)) return d;
+  const ids = new Map(
+    rowsOf(await ctx.call("GET", "audiences")).map((r) => [String(r.name), String(r.id)] as const),
+  );
+  const { item, unresolved } = resolveNames(d, ids);
+  if (unresolved.length)
+    throw new Error(`"${d.name}": no audience named ${unresolved.map((n) => `"${n}"`).join(", ")}`);
+  return item;
+}
+
+export const kind: Adapter = {
+  ...base,
+  // a name has to be looked up first, so such an item cannot be part of an atomic apply
+  request: (ctx, op, d, l) => (d && hasNameRefs(d) ? null : (base.request?.(ctx, op, d, l) ?? null)),
+  create: async (ctx, d) => base.create(ctx, await named(ctx, d)),
+  update: async (ctx, d, l) => base.update(ctx, await named(ctx, d), l),
+};
 
 /** JSON Schema of the `audiences` key of the config file (schema/config.v1.json is generated from these). */
 export const schema = {
