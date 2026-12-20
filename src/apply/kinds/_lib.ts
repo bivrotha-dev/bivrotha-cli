@@ -218,8 +218,33 @@ export function consentRegions(v: unknown): Record<string, unknown>[] {
       gpcRemoves: signalList(r.gpcRemoves),
       dntRemoves: signalList(r.dntRemoves),
       verifyConsentRef: r.verifyConsentRef ?? false,
+      maxAgeDays: r.maxAgeDays ?? null,
     }))
     .sort((a, b) => (a.region < b.region ? -1 : a.region > b.region ? 1 : 0));
+}
+
+/** Consent notice versions (CS-18) with the API's defaults filled in and a stable order, so YAML and live compare equal. */
+export function consentNotices(v: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(v)) return [];
+  return (v as Record<string, unknown>[])
+    .map((n) => ({
+      version: String(n.version ?? ""),
+      effectiveAt: new Date(String(n.effectiveAt)).toISOString(),
+      material: n.material ?? false,
+      graceDays: n.graceDays ?? 0,
+      textHash: n.textHash ?? null,
+    }))
+    .sort((a, b) =>
+      a.effectiveAt !== b.effectiveAt
+        ? a.effectiveAt < b.effectiveAt
+          ? -1
+          : 1
+        : a.version < b.version
+          ? -1
+          : a.version > b.version
+            ? 1
+            : 0,
+    );
 }
 
 /** FLG-7 rollout guardrails ride on the flag itself (same checks as the API); null when fine. */

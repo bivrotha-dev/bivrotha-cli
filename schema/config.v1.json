@@ -3365,6 +3365,57 @@
                 "verifyConsentRef": {
                   "type": "boolean",
                   "default": false
+                },
+                "maxAgeDays": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "maximum": 3650,
+                  "description": "Days an answer given under this row counts, from the time it was given; past it the grant is expired. Omit or null for no expiry."
+                }
+              }
+            }
+          },
+          "notices": {
+            "type": "array",
+            "maxItems": 200,
+            "description": "The consent notice versions of this property (CS-18), one row per version. A material version asks everyone who answered under an older notice again once its graceDays are over. A property that lists any version uses its list instead of the org's. Omit to keep the live list; [] removes it.",
+            "items": {
+              "type": "object",
+              "required": [
+                "version",
+                "effectiveAt"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "version": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "effectiveAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "material": {
+                  "type": "boolean",
+                  "default": false
+                },
+                "graceDays": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 365,
+                  "default": 0
+                },
+                "textHash": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[0-9a-f]{64}$",
+                  "description": "SHA-256 of the notice text, lower-case hex."
                 }
               }
             }

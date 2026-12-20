@@ -11,6 +11,8 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
   kind `propertyAppClients` for the same as code. Several command files may now share a first word
   (`properties origins`, `properties app-clients`): the first whose `when` takes the arguments runs.
 - `bivrotha aspects search <q>` now calls the ranked `GET /aspects/search` (score and reason per hit); the substring filter is `aspects list --search`. `aspects list` gains `--type`, `--sources`, `--purposes`, `--pii`, `--explicit-consent`, `--overridden`, `--enabled`, `--fields` and `--relations`. `aspects export [--index] [--no-relations] [--out file]` downloads the public copy of the map without a login and keeps its ETag.
+
+- `consent-notices impact --data '{"notices":[...]}'` (CS-18): how many people each material notice version asks again, before the list is saved; `consent` apply kind: `notices` per property and `maxAgeDays` on a region.
 - Config kind `org` (`org.contacts`): the org's notice contacts (technical, billing, security, privacy; up to 10 emails each) kept as code. A category left out is declared empty and falls back to the org owners.
 - `bivrotha limits rates`: the edge's rate-limit buckets (scope, rate, burst, what each counts) from `GET /v1/limits`; no login needed.
 - Resources `webhook-endpoints` (`webhooks create|list|get|update|delete|test|deliveries|event-names`),
