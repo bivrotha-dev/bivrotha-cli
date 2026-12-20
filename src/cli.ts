@@ -123,7 +123,7 @@ bivrotha preferences list|update|delete ...      the definitions (preference-def
 bivrotha query funnel signup,activate,purchase [--window 86400] [--from 30d] [--by dim]
 bivrotha query retention [--from 2026-12-01] [--limit cohorts] [--by dim]
 bivrotha query paths <event> [--direction next|prev] [--steps 1..3] [--limit n] [--by dim]
-bivrotha query breakdown [<event>] --by country|attr.plan|flag.key [--measure count|uniques]
+bivrotha query breakdown [<event>] --by country|attr.plan|flag.key [--measure count|uniques|per_person|sum:revenue|avg:attr.x|min:|max:|median:|p90:|p99:|distinct:attr.x]
 bivrotha query content [<click event>] [--key post_id] [--conversion purchase] [--segments id,..]
 bivrotha query json '{"kind":"funnel","steps":["signup","purchase"],"by":"utm_source"}' | --file q.json
 ${LARGE_HELP}

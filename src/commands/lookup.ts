@@ -741,7 +741,8 @@ export function instant(v: string | undefined, fallback: number, now = Date.now(
 const QUERY_USAGE = "bivrotha query series|funnel|retention|paths|breakdown|content|attribution|json";
 const ATTRIBUTION_USAGE =
   "bivrotha query attribution [--touch marketing,partner] [--conversion <event>] [--group-by channel|touch_type|touch_id|campaign]\n" +
-  "  [--model first|last|linear|position_based] [--window-days 1..90] [--days 1..90 | --from 7d --to now] [--property <id>[,<id>]]";
+  "  [--model first|last|linear|position_based] [--window-days 1..90] [--days 1..90 | --from 7d --to now] [--property <id>[,<id>]]\n" +
+  "  [--currency EUR] [--tz America/New_York]";
 
 /** `--filter dim:op:value` (repeatable): `country:eq:DE`, `utm_source:in:google,bing`, `attr.price:gt:10`, `attr.plan:exists`. */
 function filterOf(v: string): Record<string, unknown> {
@@ -784,7 +785,18 @@ function scopeFlags(a: Env["args"]) {
     ...(str(a, "--audience") ? { audienceId: str(a, "--audience") } : {}),
     ...(filters.length ? { filters } : {}),
     ...(source ? { source } : {}),
+    // AJ-89, AJ-90, AJ-91: the zone days are cut in, what people figures count, point-in-time reads
+    ...(str(a, "--tz") ? { tz: str(a, "--tz") } : {}),
+    ...(str(a, "--count-by") ? { countBy: enumFlag(a, "--count-by", ["person", "subject"]) } : {}),
+    ...(str(a, "--trait-at") ? { traitAt: enumFlag(a, "--trait-at", ["event", "latest"]) } : {}),
+    ...(str(a, "--segment-at") ? { segmentAt: enumFlag(a, "--segment-at", ["event", "latest"]) } : {}),
   };
+}
+
+function enumFlag(a: Env["args"], flag: string, values: string[]): string {
+  const v = str(a, flag) as string;
+  if (!values.includes(v)) throw usage(`${flag} is ${values.join(" or ")}`);
+  return v;
 }
 
 /** Says on stderr how fresh an enveloped answer is, so stdout stays the data. */
@@ -883,7 +895,7 @@ export async function query(e: Env): Promise<unknown> {
     const by = str(a, "--by");
     if (!by)
       throw usage(
-        "bivrotha query breakdown [<event>] --by country|attr.plan|flag.key [--measure count|uniques]",
+        "bivrotha query breakdown [<event>] --by country|attr.plan|flag.key [--measure count|uniques|per_person|sum:revenue|avg:attr.x|min:|max:|median:|p90:|p99:|distinct:attr.x]",
       );
     return get("analytics/breakdown", {
       event: str(a, "--event") ?? a.pos[2],
@@ -921,6 +933,8 @@ export async function query(e: Env): Promise<unknown> {
       days: str(a, "--days"),
       ...(str(a, "--from") ? { from, to } : {}),
       propertyId: scope.propertyId,
+      currency: str(a, "--currency"),
+      tz: scope.tz,
     });
   }
   if (kind === "json" || kind === "sql") {
