@@ -14,6 +14,7 @@ export const kind = {
     "rules",
     "preferences",
     "limit",
+    "timeoutMs",
     "flagKey",
     "variantStrategies",
     "fallbacks",
@@ -135,6 +136,13 @@ export const schema = {
         type: "integer",
         minimum: 1,
         maximum: 100,
+      },
+      timeoutMs: {
+        type: ["integer", "null"],
+        minimum: 20,
+        maximum: 5000,
+        description:
+          "Default timeoutMs of calls to the slot, in ms (docs/recommendations.md, Latency): past it the edge answers the best non-personal list with fallback deadline. A request's own timeoutMs wins; null is no deadline.",
       },
       flagKey: {
         type: ["string", "null"],
