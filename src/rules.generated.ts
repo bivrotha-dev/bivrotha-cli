@@ -2906,5 +2906,187 @@ export const RULES: RuleEntry[] = [
     "action": "fix_sender",
     "fix": "A URL parameter that carries personal data was removed from the stored URL; stop sending it, or accept the stripped value.",
     "pattern": "^url_param_stripped:.+$"
+  },
+  {
+    "code": "string_1_to_256",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send a non-empty string of at most 256 characters."
+  },
+  {
+    "code": "not_with_previousAccountId",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send anonymousId and accountId to join an anonymous id, or previousAccountId and accountId to change an account id, not both."
+  },
+  {
+    "code": "differs_from_previousAccountId",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send an accountId that differs from previousAccountId."
+  },
+  {
+    "code": "purpose_not_for_group_subject",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Leave the purposes off an event about a group and no person; it carries analytics and security only."
+  },
+  {
+    "code": "group_mismatch",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Use the token bound to this group, or send the group the token is bound to."
+  },
+  {
+    "code": "scope_required",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Mint the group token with the scope the message names, or call with a key that has it."
+  },
+  {
+    "code": "embed_match",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send the embed token on the origin and for the group it was minted for."
+  },
+  {
+    "code": "embed_scope",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Ask only for the group, slots and filters the embed token was minted for."
+  },
+  {
+    "code": "https_origin",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send an exact https origin such as https://seller.example (no path, no wildcard)."
+  },
+  {
+    "code": "length_1_128",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send a value of 1 to 128 characters."
+  },
+  {
+    "code": "items_1_20",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send a list of 1 to 20 items."
+  },
+  {
+    "code": "slot_name",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Name a slot with 1 to 64 letters, digits, underscores, dots, colons or hyphens."
+  },
+  {
+    "code": "list",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send a JSON list."
   }
 ];
