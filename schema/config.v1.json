@@ -951,6 +951,26 @@
             "type": "string",
             "pattern": "^[a-z][a-z0-9_]{0,31}$",
             "description": "Group audiences only: the member role the audience is activated to (default owner)."
+          },
+          "enterAfterSecs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 604800,
+            "description": "AJ-16: seconds a person must match before entering the audience (0 = at once). A person who stops matching sooner never enters."
+          },
+          "exitGraceSecs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 604800,
+            "description": "AJ-16: seconds a person must stop matching before leaving the audience (0 = at once). A person who matches again sooner never leaves."
+          },
+          "emit": {
+            "type": "string",
+            "enum": [
+              "all",
+              "none"
+            ],
+            "description": "AJ-17: `none` applies a definition change to everyone already in or out of the audience without sending audience_entered or audience_exited, notifying destinations or starting journeys. Default `all`. Not stored: it only says how this apply is carried out."
           }
         }
       }
