@@ -431,7 +431,12 @@ export function parseArgs(argv: string[]): Args {
     // `apply <file> --org-group <id> --plan`: --plan alone prints the plans (a saved plan names a file)
     else if (k === "--plan" && (argv[i + 1] === undefined || argv[i + 1]?.startsWith("-"))) v = true;
     // `config fmt --check` is a switch; `generate --check <dir>` takes a value
-    else if (VALUED.has(k) && !(k === "--check" && a.pos[0] === "config")) {
+    // `audience-destinations detach --remove` is a switch; `traits --remove <name>` takes a value
+    else if (
+      VALUED.has(k) &&
+      !(k === "--check" && a.pos[0] === "config") &&
+      !(k === "--remove" && /^(audience-destinations?|bindings)$/.test(a.pos[0] ?? ""))
+    ) {
       const n = argv[i + 1];
       if (n === undefined || /^--[a-z][\w-]*$/.test(n)) throw usage(`${k} needs a value`);
       v = n;
