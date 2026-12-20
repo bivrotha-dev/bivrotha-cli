@@ -39,9 +39,7 @@ describe("token variables (DX-8)", () => {
       token: "f",
       tokenSource: "flag (--token)",
     });
-    expect(ctxOf({ BIVROTHA_API_TOKEN: "b" }).tokenSource).toBe(
-      "environment (BIVROTHA_API_TOKEN)",
-    );
+    expect(ctxOf({ BIVROTHA_API_TOKEN: "b" }).tokenSource).toBe("environment (BIVROTHA_API_TOKEN)");
     expect(ctxOf({}).tokenSource).toBeUndefined();
   });
 
@@ -56,7 +54,11 @@ describe("token variables (DX-8)", () => {
     const code = await run(
       ["whoami", "--json"],
       { out: (s) => void out.push(s), err: (s) => void err.push(s) },
-      { env: { BIVROTHA_TOKEN: "", BIVROTHA_API_TOKEN: "bvr_secret_9" }, dir: "/nonexistent", fetch: f },
+      {
+        env: { BIVROTHA_TOKEN: "", BIVROTHA_API_TOKEN: "bvr_secret_9" },
+        dir: "/nonexistent",
+        fetch: f,
+      },
     );
     expect(code).toBe(0);
     expect(seen).toEqual(["Bearer bvr_secret_9"]);

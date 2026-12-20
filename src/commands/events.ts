@@ -9,11 +9,11 @@ import { readBody } from "../resources.ts";
 import { fixFor } from "../rules.ts";
 import type { Env } from "./env.ts";
 import { excludeEvents } from "./events-exclude.ts";
-import { replaceEvent } from "./events-replace.ts";
-import { eventDeletions, restoreEvents } from "./restore.ts";
 import { heldAction, heldEvents } from "./events-held.ts";
 import { importPacer, importStatus } from "./events-import-status.ts";
+import { replaceEvent } from "./events-replace.ts";
 import { eventSensitiveTerms, sensitivityCheck } from "./events-sensitivity.ts";
+import { eventDeletions, restoreEvents } from "./restore.ts";
 
 const EVENT_SUBS =
   "send|id|tail|list|counts|get|held|replay|discard|import|import-status|delete|exclude|replace|deletions|restore|refund|refunds|revenue|policy|quarantine|schema-settings|violations|traces|explain|record|sensitivity-check|sensitive-terms";
@@ -655,7 +655,7 @@ export async function events(e: Env): Promise<unknown> {
       2,
       "bivrotha events import <file.ndjson|file.json> [--limit 100] [--atomic] [--dry-run] " +
         "[--backfill [--effects all|profile_only|none] [--import-id <label>]]\n" +
-        "  a file {\"events\": [...], \"defaults\": {...}} (or NDJSON starting with {\"defaults\": {...}}) is sent with its defaults untouched; its events are sent as written",
+        '  a file {"events": [...], "defaults": {...}} (or NDJSON starting with {"defaults": {...}}) is sent with its defaults untouched; its events are sent as written',
     );
     // --backfill sends to /v1/import: real past times up to 395 days, its own rate limit.
     const backfill = has(a, "--backfill");
@@ -773,7 +773,9 @@ export async function events(e: Env): Promise<unknown> {
           "[--approval=<id>] [--permanent]",
       );
     if (q.source && !q.subject && !(q.from && q.to))
-      throw usage("bivrotha events delete --source <name> needs --from <iso> --to <iso> or --subject <s>");
+      throw usage(
+        "bivrotha events delete --source <name> needs --from <iso> --to <iso> or --subject <s>",
+      );
     const approval = str(a, "--approval");
     if (q.from && q.to && !q.eventId && !q.subject && !q.dryRun && !q.confirm) {
       const dry = (await c.mgmt("DELETE", "events", { query: { ...q, dryRun: "1" } })) as {

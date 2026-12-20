@@ -27,7 +27,15 @@ export function valuesOf(pairs: string[]): Record<string, unknown> {
     const k = p.slice(0, i);
     const v = p.slice(i + 1);
     out[k] =
-      v === "true" ? true : v === "false" ? false : v === "null" ? null : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v;
+      v === "true"
+        ? true
+        : v === "false"
+          ? false
+          : v === "null"
+            ? null
+            : /^-?\d+(\.\d+)?$/.test(v)
+              ? Number(v)
+              : v;
   }
   return out;
 }

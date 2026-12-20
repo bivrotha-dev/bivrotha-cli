@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { parseArgs } from "../args.ts";
 import type { Ctx } from "../ctx.ts";
-import { command } from "./status.ts";
 import type { Env } from "./env.ts";
+import { command } from "./status.ts";
 
 const ctx = (o: Partial<Ctx> = {}): Ctx =>
   ({
@@ -20,7 +20,10 @@ function env(argv: string[], c: Ctx) {
     seen.push(`${init?.method ?? "GET"} ${url}${init?.body ? ` ${init.body}` : ""}`);
     return { ok: true, status: 200, headers: { get: () => null }, text: async () => "{}" };
   };
-  return { e: { args: parseArgs(argv), ctx: () => c, fetch: f as unknown as typeof fetch } as Env, seen };
+  return {
+    e: { args: parseArgs(argv), ctx: () => c, fetch: f as unknown as typeof fetch } as Env,
+    seen,
+  };
 }
 
 describe("bivrotha status", () => {
@@ -46,7 +49,11 @@ describe("bivrotha status", () => {
   });
 
   it("needs an id and a known subcommand", async () => {
-    await expect(command.run(env(["status", "impact"], ctx({ token: "t" })).e, [])).rejects.toThrow(/impact/);
-    await expect(command.run(env(["status", "nope"], ctx()).e, [])).rejects.toThrow(/unknown status/);
+    await expect(command.run(env(["status", "impact"], ctx({ token: "t" })).e, [])).rejects.toThrow(
+      /impact/,
+    );
+    await expect(command.run(env(["status", "nope"], ctx()).e, [])).rejects.toThrow(
+      /unknown status/,
+    );
   });
 });

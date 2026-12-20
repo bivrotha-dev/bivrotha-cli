@@ -10,7 +10,11 @@ describe("profile get --explain display (MK-98)", () => {
       explain: "display",
       locale: "es",
     });
-    expect(parseArgs(["profile", "get", "u7", "--explain", "display"]).pos).toEqual(["profile", "get", "u7"]);
+    expect(parseArgs(["profile", "get", "u7", "--explain", "display"]).pos).toEqual([
+      "profile",
+      "get",
+      "u7",
+    ]);
   });
 
   it("keeps --explain as the evidence switch", () => {
@@ -20,6 +24,8 @@ describe("profile get --explain display (MK-98)", () => {
 
   it("refuses a locale without display and a bad tag", () => {
     expect(() => q("profile", "get", "u7", "--locale", "es")).toThrow(/--explain display/);
-    expect(() => q("profile", "get", "u7", "--explain", "display", "--locale", "e s")).toThrow(/BCP 47/);
+    expect(() => q("profile", "get", "u7", "--explain", "display", "--locale", "e s")).toThrow(
+      /BCP 47/,
+    );
   });
 });

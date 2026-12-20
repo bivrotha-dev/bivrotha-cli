@@ -52,7 +52,8 @@ export function searchBody(e: Env): Record<string, unknown> {
 /** `search <subject> --query text ...`: the recommend call of a search (RC-72, RC-Q10). */
 export const command: Command = {
   names: ["search"],
-  summary: "recommend for a search: bivrotha search <subject> --query text [--catalog c] [--offset n]",
+  summary:
+    "recommend for a search: bivrotha search <subject> --query text [--catalog c] [--offset n]",
   help: { search: USE },
   run(e) {
     if (has(e.args, "--help")) return USE;

@@ -4,7 +4,8 @@ import type { Resource } from "./_types.ts";
 /** Position in the resource list (help, completion); a new resource picks a free number. */
 export const order = 1248;
 
-const decide = (action: "accept" | "dismiss"): NonNullable<Resource["custom"]>[string] =>
+const decide =
+  (action: "accept" | "dismiss"): NonNullable<Resource["custom"]>[string] =>
   async (c, a) => {
     const id = need(a, 2, `bivrotha group proposals ${action} <id>`);
     const groupId = str(a, "--group-id");

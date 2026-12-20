@@ -3,10 +3,12 @@ import { str, usage } from "../args.ts";
 import type { Resource } from "./_types.ts";
 
 const USE =
-  "bivrotha catalog-items patch [--catalog <name>] --data '{\"id\":..,\"price\":..}' | --file patches.json|ndjson";
+  'bivrotha catalog-items patch [--catalog <name>] --data \'{"id":..,"price":..}\' | --file patches.json|ndjson';
 
 /** The patches of --data/--file: one item object, {items: [...]}, a JSON array, or one object per ndjson line. */
-async function patches(a: Parameters<NonNullable<Resource["custom"]>[string]>[1]): Promise<unknown[]> {
+async function patches(
+  a: Parameters<NonNullable<Resource["custom"]>[string]>[1],
+): Promise<unknown[]> {
   const f = str(a, "--file");
   if (f && /\.(ndjson|jsonl)$/.test(f))
     return readFileSync(f, "utf8")
@@ -36,7 +38,12 @@ export const resource: Resource = {
   getQuery: true,
   create: "PUT",
   update: "PUT-collection",
-  flagQuery: { "--catalog": "catalog", "--cursor": "cursor", "--limit": "limit", "--fields": "fields" },
+  flagQuery: {
+    "--catalog": "catalog",
+    "--cursor": "cursor",
+    "--limit": "limit",
+    "--fields": "fields",
+  },
   bulk: "items",
   custom: {
     // PATCH merges (null clears, never creates); the generic router only knows PUT, 1000 items a call

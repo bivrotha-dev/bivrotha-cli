@@ -55,8 +55,11 @@ describe("analytics mrr", () => {
   it("calls GET /analytics/mrr with the grouping, time, unit and property", async () => {
     const { f, calls } = fakeFetch({ "GET /api/v1/analytics/mrr": [[200, rows]] });
     const code = await bv(
-      ["analytics", "mrr", "--by", "plan_id", "--at=2026-06-01", "--unit=group"]
-        .concat(["--property", "p1", "--json"]),
+      ["analytics", "mrr", "--by", "plan_id", "--at=2026-06-01", "--unit=group"].concat([
+        "--property",
+        "p1",
+        "--json",
+      ]),
       f,
     );
     expect(code).toBe(EXIT.OK);

@@ -13,7 +13,8 @@ const num = (a: Env["args"], flag: string, lo: number, hi: number): number | und
   const v = str(a, flag);
   if (v === undefined) return undefined;
   const n = Number(v);
-  if (!Number.isFinite(n) || n <= lo || n > hi) throw usage(`${flag} must be above ${lo} and at most ${hi}`);
+  if (!Number.isFinite(n) || n <= lo || n > hi)
+    throw usage(`${flag} must be above ${lo} and at most ${hi}`);
   return n;
 };
 

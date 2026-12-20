@@ -12,7 +12,13 @@ export interface PlanWarning {
 }
 
 interface Answer {
-  warnings?: { code?: string; path?: string; name?: string; suggestion?: string; message?: string }[];
+  warnings?: {
+    code?: string;
+    path?: string;
+    name?: string;
+    suggestion?: string;
+    message?: string;
+  }[];
 }
 
 /**
@@ -25,7 +31,14 @@ export async function planWarnings(api: Api, changes: Change[]): Promise<PlanWar
   for (const c of changes) {
     const d = c.desired as Record<string, unknown> | undefined;
     const def = d?.definition as { root?: unknown } | undefined;
-    if (c.kind !== "audiences" || c.op === "delete" || !d || !def || typeof def !== "object" || !def.root)
+    if (
+      c.kind !== "audiences" ||
+      c.op === "delete" ||
+      !d ||
+      !def ||
+      typeof def !== "object" ||
+      !def.root
+    )
       continue;
     const body = {
       definition: d.definition,
@@ -34,9 +47,11 @@ export async function planWarnings(api: Api, changes: Change[]): Promise<PlanWar
       ...(typeof d.kMin === "number" ? { kMin: d.kMin } : {}),
       leaves: false,
     };
-    const a = (await ctx.call("POST", "audiences/preview", body).catch(() => null)) as Answer | null;
+    const a = (await ctx
+      .call("POST", "audiences/preview", body)
+      .catch(() => null)) as Answer | null;
+    // the always_true / always_false notes carry no name; plan reports names only
     for (const w of a?.warnings ?? [])
-      // the always_true / always_false notes carry no name; plan reports names only
       if (w.code && w.name)
         out.push({
           resource: `audiences/${c.name}`,

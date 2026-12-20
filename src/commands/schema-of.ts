@@ -10,7 +10,10 @@ const USAGE = `bivrotha schema-of ${SCHEMA_NAMES.join("|")}`;
 /** The text of a bundled schema. */
 export function bundledSchema(name: string): string {
   if (!(SCHEMA_NAMES as readonly string[]).includes(name))
-    throw new CliError(`schema-of: unknown name "${name}" (${SCHEMA_NAMES.join(", ")})`, EXIT.USAGE);
+    throw new CliError(
+      `schema-of: unknown name "${name}" (${SCHEMA_NAMES.join(", ")})`,
+      EXIT.USAGE,
+    );
   const file = fileURLToPath(new URL(`../../schema/${name}.v1.json`, import.meta.url));
   if (!existsSync(file)) throw new CliError(`schema-of: ${file} is missing`, EXIT.ERROR);
   return readFileSync(file, "utf8");

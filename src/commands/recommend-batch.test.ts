@@ -55,9 +55,9 @@ describe("recommend batch (RC-48)", () => {
   it("posts the file to the edge batch route, the flags on top", async () => {
     calls.length = 0;
     const p = file({ requests: [{ slot: "hero" }, { slot: "new", limit: 8 }] });
-    expect(
-      await bv(["recommend", "batch", "--body", p, "--subject", "acct-1", "--dedupe"]),
-    ).toBe(EXIT.OK);
+    expect(await bv(["recommend", "batch", "--body", p, "--subject", "acct-1", "--dedupe"])).toBe(
+      EXIT.OK,
+    );
     const c = calls.at(-1);
     expect(c?.method).toBe("POST");
     expect(new URL(String(c?.url)).pathname).toBe("/v1/recommend/batch");

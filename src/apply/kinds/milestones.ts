@@ -65,7 +65,10 @@ export const schema = {
               },
             },
           },
-          aspect: { type: "string", description: "A date or datetime aspect that receives the time." },
+          aspect: {
+            type: "string",
+            description: "A date or datetime aspect that receives the time.",
+          },
           stageValue: { type: "string" },
           scope: { enum: ["profile", "group"] },
         },

@@ -42,7 +42,10 @@ export function eventsBucket(h: Headers): { remaining: number; rate: number } | 
 }
 
 /** Seconds to wait before the next chunk of `n` events so the events bucket holds it; 0 when it does. */
-export function waitFor(bucket: { remaining: number; rate: number } | undefined, n: number): number {
+export function waitFor(
+  bucket: { remaining: number; rate: number } | undefined,
+  n: number,
+): number {
   if (!bucket || bucket.rate <= 0 || bucket.remaining >= n) return 0;
   return Math.ceil((n - bucket.remaining) / bucket.rate);
 }

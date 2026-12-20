@@ -749,7 +749,11 @@ describe("config validate (DX-62)", () => {
   it("checks a field rule and an http.template request of a destination (IN-24, IN-38)", async () => {
     const d = dir();
     const doc = (extra: string) =>
-      put(d, `d${extra.length}.yaml`, `destinations:\n  - name: t\n    catalogId: http.template\n${extra}`);
+      put(
+        d,
+        `d${extra.length}.yaml`,
+        `destinations:\n  - name: t\n    catalogId: http.template\n${extra}`,
+      );
     const good = doc(
       '    events: [order_completed]\n    eventMap: {offer_made: Lead}\n    fieldMap:\n      email: {from: traits.email, hash: sha256_normalized}\n      total: attributes.total\n    template:\n      url: "https://x.test/{{ event.name }}"\n      purpose: analytics\n      auth: {type: bearer, token: "{{ secret.k }}"}\n      body: {id: "{{ event.id }}"}\n',
     );

@@ -23,7 +23,12 @@ const base = perProperty("consent/settings", "consent settings API (CON-2, CON-1
     const onRevoke = doc.onRevoke ?? "keep";
     // the notice list of this property only (CS-18); an older server answers none
     const notices = consentNotices(doc.notices ?? []);
-    if (regions.length === 0 && notices.length === 0 && cmpWithdrawal === "revoke" && onRevoke === "keep")
+    if (
+      regions.length === 0 &&
+      notices.length === 0 &&
+      cmpWithdrawal === "revoke" &&
+      onRevoke === "keep"
+    )
       return null;
     return { regions, notices, cmpWithdrawal, onRevoke };
   },
@@ -99,7 +104,10 @@ export const kind = {
     const top = (r.byCountry ?? [])
       .filter((c) => c.changedEvents > 0)
       .slice(0, 3)
-      .map((c) => `${c.country}${c.subdivision ? `-${c.subdivision}` : ""} ${Math.round(c.share * 100)}%`);
+      .map(
+        (c) =>
+          `${c.country}${c.subdivision ? `-${c.subdivision}` : ""} ${Math.round(c.share * 100)}%`,
+      );
     const pct = Math.round((r.share ?? 0) * 1000) / 10;
     return (
       `would change how ${r.changedEvents ?? 0} of ${r.totalEvents ?? 0} events (${pct}%) of the last ` +
@@ -150,7 +158,7 @@ export const schema = {
         maxItems: 1,
         items: { enum: ["gpc_below_required"] },
         description:
-          "Guard rails you accept, for example [\"gpc_below_required\"]: needed to save a row for the US, a US subdivision or a group with US subdivisions that honours GPC for fewer purposes than the built-in three. Sent with every write; not read back, so a plan never shows it as drift.",
+          'Guard rails you accept, for example ["gpc_below_required"]: needed to save a row for the US, a US subdivision or a group with US subdivisions that honours GPC for fewer purposes than the built-in three. Sent with every write; not read back, so a plan never shows it as drift.',
       },
       regions: {
         type: "array",

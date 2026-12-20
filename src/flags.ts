@@ -105,9 +105,7 @@ function resultText(r: Row): string {
     `decision: ${String(r.decision)}${r.winner ? ` (winner ${String(r.winner)})` : ""}`,
     `progress: ${pct(r.progress)} of ${String(r.sampleSizePerVariant ?? "-")} per variant`,
     ...(r.method
-      ? [
-          `method: ${String(r.method)}${r.analysis ? ` (${String(r.analysis)} analysis)` : ""}`,
-        ]
+      ? [`method: ${String(r.method)}${r.analysis ? ` (${String(r.analysis)} analysis)` : ""}`]
       : []),
     ...(srm
       ? [
@@ -137,7 +135,11 @@ function resultText(r: Row): string {
       ((v.metrics as Row[] | undefined) ?? []).map(
         (m) =>
           `metric ${String(v.variant)} ${String(m.key)} (${String(m.kind)}): n ${String(m.n)}, mean ${n3(m.mean)}, variance ${n3(m.variance)}, lift ${pct(m.lift)}, p ${
-            typeof m.pValue === "number" ? m.pValue.toFixed(4) : m.hiddenUntilSample ? "hidden" : "-"
+            typeof m.pValue === "number"
+              ? m.pValue.toFixed(4)
+              : m.hiddenUntilSample
+                ? "hidden"
+                : "-"
           }, interval ${
             typeof m.ciLow === "number" && typeof m.ciHigh === "number"
               ? `${n3(m.ciLow)} to ${n3(m.ciHigh)}`

@@ -74,4 +74,3 @@ export async function requestsQuery(e: Env, sub: "list" | "stats"): Promise<unkn
   const mode = explicitMode(a);
   return mode && mode !== "table" && mode !== "csv" ? body : (body?.requests ?? []);
 }
-

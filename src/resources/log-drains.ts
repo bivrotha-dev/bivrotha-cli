@@ -14,6 +14,6 @@ export const resource: Resource = {
   actions: { test: ["POST", "test"] },
   note:
     "log drains ship the requests, deliveries, alerts or audit stream to an HTTPS intake or an S3-compatible bucket; " +
-    "create takes --data '{\"kind\":\"https\",\"name\":\"intake\",\"stream\":\"requests\",\"config\":{\"url\":\"https://…\"},\"secrets\":{\"token\":\"…\"}}'. " +
+    'create takes --data \'{"kind":"https","name":"intake","stream":"requests","config":{"url":"https://…"},"secrets":{"token":"…"}}\'. ' +
     "update <id> --data '{\"enabled\":true}' switches a disabled drain back on; test <id> sends one sample record",
 };

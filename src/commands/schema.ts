@@ -2,9 +2,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from "node:path";
 import { type Args, CliError, EXIT, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
-import { type Annotation, annotate, githubFormat } from "../output.ts";
 import { trackedSites } from "../emit-langs.ts";
 import { client } from "../http.ts";
+import { type Annotation, annotate, githubFormat } from "../output.ts";
 import {
   bumpSatisfies,
   diffSchemas,

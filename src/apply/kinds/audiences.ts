@@ -27,7 +27,10 @@ export const kind = rest("audiences", {
     if (r?.dryRun !== true || r.wouldEnter === undefined) return null;
     if (r.belowKMin)
       return "would add or remove fewer people than the audience's k floor; the numbers are withheld";
-    const after = r.sizeAfter === null || r.sizeAfter === undefined ? "" : ` (size ${r.size} -> ${r.sizeAfter})`;
+    const after =
+      r.sizeAfter === null || r.sizeAfter === undefined
+        ? ""
+        : ` (size ${r.size} -> ${r.sizeAfter})`;
     const silent = d.emit === "none" ? ", without notifying anyone" : "";
     return `would add ${r.wouldEnter} and remove ${r.wouldExit} people${after}${silent}`;
   },

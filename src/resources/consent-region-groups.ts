@@ -17,7 +17,7 @@ export const resource: Resource = {
   },
   note:
     "list shows the built-in groups (EU, EEA, UK, US_OPT_OUT_STATES) and the org's own with the rows " +
-    "that use them; update <NAME> --data '{\"members\":[\"EEA\",\"UK\",\"CH\",\"CA-QC\"]}' creates or " +
+    'that use them; update <NAME> --data \'{"members":["EEA","UK","CH","CA-QC"]}\' creates or ' +
     "replaces one of your groups (4 to 32 characters: A-Z, 0-9, _); delete <NAME> is refused " +
     "(409 group_in_use) while a consent region row names it",
 };

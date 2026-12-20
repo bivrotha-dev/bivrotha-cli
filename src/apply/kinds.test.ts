@@ -741,7 +741,12 @@ describe("destinations: typed config, settings and PATCH (IN-19)", () => {
     expect(calls.at(-1)).toMatchObject({
       method: "PATCH",
       path: "destinations/d1",
-      body: { config: { access_token: "tok-2" }, acceptTestEvents: false, regions: [], filter: null },
+      body: {
+        config: { access_token: "tok-2" },
+        acceptTestEvents: false,
+        regions: [],
+        filter: null,
+      },
     });
   });
 
@@ -767,8 +772,16 @@ describe("destinations: typed config, settings and PATCH (IN-19)", () => {
   it("a delivery policy that names part of it compares against the full answer", async () => {
     const { ctx } = fake({ "GET destinations": { items: [live] } });
     const [row] = await adapters.destinations.list(ctx, []);
-    expect(plan({ destinations: [want({ delivery: { ordering: "none" } })] }, { destinations: [row as Item] })).toEqual([]);
-    const [c] = plan({ destinations: [want({ delivery: { maxBatch: 20 } })] }, { destinations: [row as Item] });
+    expect(
+      plan(
+        { destinations: [want({ delivery: { ordering: "none" } })] },
+        { destinations: [row as Item] },
+      ),
+    ).toEqual([]);
+    const [c] = plan(
+      { destinations: [want({ delivery: { maxBatch: 20 } })] },
+      { destinations: [row as Item] },
+    );
     expect(c).toMatchObject({ op: "update", kind: "destinations" });
   });
 });

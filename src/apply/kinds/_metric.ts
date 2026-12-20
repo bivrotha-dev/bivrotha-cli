@@ -9,7 +9,10 @@ const filterSchema = {
   required: ["dim", "op"],
   additionalProperties: false,
   properties: {
-    dim: { type: "string", description: "attr.<key> or an event dimension (country, currency, ...)" },
+    dim: {
+      type: "string",
+      description: "attr.<key> or an event dimension (country, currency, ...)",
+    },
     op: { enum: ["eq", "neq", "in", "contains", "exists", "gt", "lt"] },
     value: {},
   },
@@ -29,7 +32,10 @@ export const metricSchema = {
     event: { type: "string", minLength: 1, maxLength: 200 },
     where: whereSchema,
     kind: { enum: ["conversion", "count", "sum", "retention", "funnel"], default: "conversion" },
-    valueAttr: { type: "string", description: "kind sum: `revenue` (needs a where on currency) or `attr.<key>`." },
+    valueAttr: {
+      type: "string",
+      description: "kind sum: `revenue` (needs a where on currency) or `attr.<key>`.",
+    },
     value_attr: { type: "string", description: "Deprecated alias of valueAttr." },
     windowSecs: { type: "integer", minimum: 60, maximum: 7776000 },
     window_secs: { type: "integer", description: "Deprecated alias of windowSecs." },
@@ -64,7 +70,11 @@ export const experimentMetricSchema = {
     "Subject experiment: kind conversion (default), count, sum (valueAttr), retention (retention.fromDay/toDay) or funnel (after). Item experiment: {name, event, per}, per is exposure, item or item_day.",
   properties: {
     ...metricSchema.properties,
-    name: { type: "string", minLength: 1, description: "Item: the ready-made name or the name of the metric. Subject: the key." },
+    name: {
+      type: "string",
+      minLength: 1,
+      description: "Item: the ready-made name or the name of the metric. Subject: the key.",
+    },
     event: { type: "string", minLength: 1, maxLength: 200 },
     per: { type: "string", enum: PER, description: "Unit item only." },
   },
@@ -136,7 +146,8 @@ export function guardrailsError(gs: unknown, what = "guardrails"): string | null
     if (metric && g.event !== undefined && g.event !== metric.event)
       return `${what}: ${event}: event and metric.event differ`;
     if (metric) {
-      if (metric.kind === "funnel") return `${what}: ${event}: a guardrail metric cannot be a funnel`;
+      if (metric.kind === "funnel")
+        return `${what}: ${event}: a guardrail metric cannot be a funnel`;
       const err = metricError(metric, `${what}: ${event}`);
       if (err) return err;
     }
@@ -145,14 +156,20 @@ export function guardrailsError(gs: unknown, what = "guardrails"): string | null
       return `${what}: ${event}: direction must be drop or rise`;
     const limit = rise ? 10000 : 100;
     // camelCase is canonical (API-7); the snake_case names stay accepted.
-    const [maxChange, maxDrop] = [g.maxChangePct ?? g.max_change_pct, g.maxDropPct ?? g.max_drop_pct];
+    const [maxChange, maxDrop] = [
+      g.maxChangePct ?? g.max_change_pct,
+      g.maxDropPct ?? g.max_drop_pct,
+    ];
     const p = rise ? maxChange : (maxDrop ?? maxChange);
     if (rise && maxDrop !== undefined)
       return `${what}: ${event}: max_drop_pct only applies to direction drop; use max_change_pct`;
     if (!(typeof p === "number" && p > 0 && p <= limit))
       return `${what}: ${event}: ${rise ? "max_change_pct" : "max_drop_pct"} must be above 0 and at most ${limit}`;
     const min = g.minExposed ?? g.min_exposed;
-    if (min !== undefined && !(Number.isInteger(min) && (min as number) >= 50 && (min as number) <= 1000000))
+    if (
+      min !== undefined &&
+      !(Number.isInteger(min) && (min as number) >= 50 && (min as number) <= 1000000)
+    )
       return `${what}: ${event}: min_exposed must be a whole number from 50 to 1000000`;
     const id = `${(metric?.key as string | undefined) ?? keyOf(event)}\u0000${rise ? "rise" : "drop"}`;
     if (seen.has(id)) return `${what}: duplicate event "${event}"`;
@@ -188,7 +205,12 @@ export function canonMetric(m: unknown): unknown {
     ...(windowSecs !== undefined ? { windowSecs } : {}),
     ...(r.retention ? { retention: r.retention } : {}),
     ...(after
-      ? { after: { event: after.event, ...((after.where as Row[] | undefined)?.length ? { where: after.where } : {}) } }
+      ? {
+          after: {
+            event: after.event,
+            ...((after.where as Row[] | undefined)?.length ? { where: after.where } : {}),
+          },
+        }
       : {}),
   };
   return Object.keys(out).length === 1 ? event : out;

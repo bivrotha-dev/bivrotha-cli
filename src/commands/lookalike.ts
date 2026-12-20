@@ -234,7 +234,9 @@ export async function lookalike(e: Env): Promise<unknown> {
     throw usage("bivrotha lookalike config get|set");
   }
   if (sub === "index")
-    return c().mgmt("GET", "lookalike/index", { query: has(a, "--no-history") ? { history: "0" } : {} });
+    return c().mgmt("GET", "lookalike/index", {
+      query: has(a, "--no-history") ? { history: "0" } : {},
+    });
   if (sub === "seeds" || sub === "seed") {
     if (verb === "ls" || verb === "list") return c().mgmt("GET", "lookalike/seeds");
     if (verb === "add" || verb === "create") {

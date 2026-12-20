@@ -107,9 +107,9 @@ describe("connectors test", () => {
       EXIT.USAGE,
     );
     const body = sample("a.json", "{}");
-    expect(await t.go(["connectors", "test", "generic", "k", "--body", body, "--header=oops"])).toBe(
-      EXIT.USAGE,
-    );
+    expect(
+      await t.go(["connectors", "test", "generic", "k", "--body", body, "--header=oops"]),
+    ).toBe(EXIT.USAGE);
     expect(t.calls).toHaveLength(0);
   });
 });

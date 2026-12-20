@@ -40,8 +40,7 @@ export async function sdkVersionCheck(ctx: Ctx, f: Fetch): Promise<Check> {
     };
   }
   const sdks = rows.filter((r) => r.kind !== "source");
-  if (!sdks.length)
-    return { check, status: "pass", detail: "no SDK sent events in the last 24 h" };
+  if (!sdks.length) return { check, status: "pass", detail: "no SDK sent events in the last 24 h" };
   const bad = sdks.filter((r) => r.status === "below_min_supported" || r.status === "disabled");
   const old = sdks.filter((r) => r.status === "update_recommended");
   if (!bad.length && !old.length)

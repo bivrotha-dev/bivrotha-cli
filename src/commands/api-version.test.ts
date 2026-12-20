@@ -47,9 +47,9 @@ describe("API-Version pin (DX-85)", () => {
     expect(resolveCtx(parseArgs(["--api-version", "2026-12-19"]), {}, none).apiVersion).toBe(
       "2026-12-19",
     );
-    expect(
-      resolveCtx(parseArgs([]), { BIVROTHA_API_VERSION: "2026-12-01" }, none).apiVersion,
-    ).toBe("2026-12-01");
+    expect(resolveCtx(parseArgs([]), { BIVROTHA_API_VERSION: "2026-12-01" }, none).apiVersion).toBe(
+      "2026-12-01",
+    );
     expect(
       resolveCtx(parseArgs(["--api-version", "2026-12-19"]), { BIVROTHA_API_VERSION: "x" }, none)
         .apiVersion,

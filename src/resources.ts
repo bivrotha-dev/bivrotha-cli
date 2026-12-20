@@ -125,10 +125,7 @@ export async function* pages(c: Client, path: string, query: Query = {}): AsyncG
     const j = (await c.mgmt("GET", path, {
       query: cursor ? { ...query, cursor } : query,
       list: true,
-    })) as
-      | Record<string, unknown>
-      | unknown[]
-      | null;
+    })) as Record<string, unknown> | unknown[] | null;
     const list = Array.isArray(j) ? j : (PAGE_KEYS.map((k) => j?.[k]).find(Array.isArray) ?? []);
     yield* list as unknown[];
     cursor = Array.isArray(j) ? undefined : ((j?.nextCursor as string | null) ?? undefined);
@@ -220,11 +217,9 @@ export async function runResource(
     return c.mgmt(m, [r.path, sub].filter(Boolean).join("/"), { query: { ...q, [r.key]: id } });
   }
   if (!(r.verbs as string[]).includes(verb)) {
-    const all = [
-      ...r.verbs,
-      ...Object.keys(r.actions ?? {}),
-      ...Object.keys(r.custom ?? {}),
-    ].join(", ");
+    const all = [...r.verbs, ...Object.keys(r.actions ?? {}), ...Object.keys(r.custom ?? {})].join(
+      ", ",
+    );
     const why = r.why?.[verb as Verb];
     throw usage(
       `bivrotha ${r.name} ${all.replace(/, /g, "|")} (no "${verb}" for ${r.name}${why ? `: ${why}` : ""})`,

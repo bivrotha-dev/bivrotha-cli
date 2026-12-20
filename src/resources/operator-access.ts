@@ -25,5 +25,5 @@ export const resource: Resource = {
     "the requests Bivrotha staff made for access to the org. list [--status pending]; " +
     "approve <id> | deny <id> (owners) decide a pending request; revoke <id> ends an active grant at once. " +
     "Whether staff may ask at all is the org's supportAccess (allowed, on_approval, never): " +
-    "bivrotha orgs update <id> --data '{\"supportAccess\":\"never\"}'. Every step is in the audit log as operator.*",
+    'bivrotha orgs update <id> --data \'{"supportAccess":"never"}\'. Every step is in the audit log as operator.*',
 };

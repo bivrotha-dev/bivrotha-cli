@@ -62,8 +62,7 @@ export function heldSelector(a: Args, use: string, property?: string) {
   const filter = heldFilter(a, property);
   if (has(a, "--all")) filter.state = filter.state ?? "failed";
   const named = Object.keys(filter).filter((k) => !(k === "propertyId" && !str(a, "--property")));
-  if (ids.length && named.length)
-    throw usage(`name events by id or by filter, not both\n${use}`);
+  if (ids.length && named.length) throw usage(`name events by id or by filter, not both\n${use}`);
   if (!ids.length && !named.length) throw usage(use);
   return ids.length ? { ids } : { filter };
 }
@@ -103,7 +102,9 @@ export async function heldEvents(e: Env): Promise<unknown> {
     e.io.err(`more held events: bivrotha events held --cursor ${page.nextCursor}\n`);
   const table = outputMode(a) === "table";
   if (has(a, "--counts")) return table ? (page.counts ?? []) : { counts: page.counts ?? [] };
-  return table ? items.map(row) : { items, nextCursor: page.nextCursor ?? null, counts: page.counts };
+  return table
+    ? items.map(row)
+    : { items, nextCursor: page.nextCursor ?? null, counts: page.counts };
 }
 
 /**

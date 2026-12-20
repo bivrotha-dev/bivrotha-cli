@@ -77,7 +77,7 @@ export const resource: Resource = {
   note:
     "delete keeps the property 30 days (restore <id> brings it back; list --deleted shows them); " +
     "delete <id> --purge removes the data at once (owners); deletion-record <id> reads the signed record of a purged one; " +
-    "reset <id> --data '{\"confirm\":\"<name>\"}' and seed <id> work on non-production properties only (job <id> reset|seed shows progress). " +
+    'reset <id> --data \'{"confirm":"<name>"}\' and seed <id> work on non-production properties only (job <id> reset|seed shows progress). ' +
     "update <id> --guest-retention-days <1..395|default> keeps anonymous visitors that long after their last " +
     "event (default 30; above 30 only while the visitor's consent receipt is live)",
 };

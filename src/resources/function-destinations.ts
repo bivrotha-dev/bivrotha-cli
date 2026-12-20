@@ -20,6 +20,6 @@ export const resource: Resource = {
     "create --file fn.json makes a destination whose request your JavaScript builds (catalog id custom.function): " +
     '{"catalogId":"custom.function","name":"orders","consentPurpose":"analytics","config":{"API_KEY":"..."},' +
     '"function":{"source":"function request(e,c){return {method:\'POST\',url:\'https://api.vendor.example/in\',' +
-    "headers:{authorization:'Bearer {{ secret.API_KEY }}'},body:e}}\",\"allowedHosts\":[\"api.vendor.example\"]},\"transformation\":\"optional-name\"}. " +
+    'headers:{authorization:\'Bearer {{ secret.API_KEY }}\'},body:e}}","allowedHosts":["api.vendor.example"]},"transformation":"optional-name"}. ' +
     "Secrets are written {{ secret.NAME }}; the function never sees them. Try the code with `destination-function-preview create` first.",
 };

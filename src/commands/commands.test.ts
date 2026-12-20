@@ -793,7 +793,11 @@ describe("run (CLI-10, CLI-16)", () => {
       "group",
     ]);
     expect(
-      await run(["query", "json", '{"event":"x"}', "--group", "store-b", "--token", "t"], io().io, d),
+      await run(
+        ["query", "json", '{"event":"x"}', "--group", "store-b", "--token", "t"],
+        io().io,
+        d,
+      ),
     ).toBe(0);
     expect(calls[1]?.body).toMatchObject({ event: "x", groupId: "store-b" });
   });
@@ -863,7 +867,10 @@ describe("run (CLI-10, CLI-16)", () => {
     const d = { ...deps, env, fetch: f };
     const send = ["events", "send", "listing_created", "--subject", "u1", "--json"];
     expect(await run([...send, "--groups", "store=981,business=12"], io().io, d)).toBe(0);
-    expect((calls[0]?.body as { groups?: unknown }).groups).toEqual({ store: "981", business: "12" });
+    expect((calls[0]?.body as { groups?: unknown }).groups).toEqual({
+      store: "981",
+      business: "12",
+    });
     // a single reference as the group works too, and no flag sends no key
     expect(await run([...send, "--group", "store:981"], io().io, d)).toBe(0);
     expect(calls[1]?.body).toMatchObject({ groupId: "store:981" });
@@ -871,7 +878,10 @@ describe("run (CLI-10, CLI-16)", () => {
     // a bad pair, a bad kind, a repeated kind and nine kinds are usage errors
     for (const bad of ["store", "Store=1", "store=", "a=1,a=2", "=1"])
       expect(await run([...send, "--groups", bad], io().io, d), bad).toBe(EXIT.USAGE);
-    const nine = "abcdefghi".split("").map((k) => `${k}=1`).join(",");
+    const nine = "abcdefghi"
+      .split("")
+      .map((k) => `${k}=1`)
+      .join(",");
     expect(await run([...send, "--groups", nine], io().io, d)).toBe(EXIT.USAGE);
   });
   it("events import --backfill --from mixpanel converts rows and posts to /v1/import", async () => {
@@ -910,8 +920,7 @@ describe("run (CLI-10, CLI-16)", () => {
     const row = { eventName: "login", subject: { accountId: "a" } };
     writeFileSync(file, `${JSON.stringify(row)}\n`);
     const base = ["events", "import", file, "--backfill", "--json"];
-    const run1 = (extra: string[]) =>
-      run([...base, ...extra], io().io, { ...deps, env, fetch: f });
+    const run1 = (extra: string[]) => run([...base, ...extra], io().io, { ...deps, env, fetch: f });
     expect(await run1(["--effects", "all"])).toBe(0);
     expect(calls[0]).toMatch(/\/v1\/import\?effects=all$/);
     expect(await run1([])).toBe(0);

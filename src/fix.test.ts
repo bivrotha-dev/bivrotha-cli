@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseArgs } from "./args.ts";
 import { requestWriteApproval } from "./apply/client.ts";
+import { parseArgs } from "./args.ts";
 import { COMMAND_LIST } from "./commands/index.generated.ts";
 import { errorText } from "./http.ts";
 import { nextStep } from "./output.ts";
@@ -72,9 +72,10 @@ describe("approval request --kind --name", () => {
 // network/internal/edge/errors.go).
 describe("every fix.cli names a known command", () => {
   const read = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
-  const sources = [read("app/src/server/http/problem.ts"), read("network/internal/edge/errors.go")].join(
-    "\n",
-  );
+  const sources = [
+    read("app/src/server/http/problem.ts"),
+    read("network/internal/edge/errors.go"),
+  ].join("\n");
   const found = [
     ...sources.matchAll(/(?:cli:|CLI:)\s*[`"]([^`"\n]*bivrotha [^`"\n]+)[`"]/g),
     ...sources.matchAll(/CLI: +`(bivrotha [^`\n]+)`/g),

@@ -104,4 +104,3 @@ export async function profileExport(e: Env, now = Date.now()): Promise<unknown> 
   e.io.err(JSON.stringify(summary));
   return 0;
 }
-

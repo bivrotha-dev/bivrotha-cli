@@ -3,7 +3,13 @@ import { type Adapter, byName, enc, rowsOf } from "./_lib.ts";
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 145;
 
-const METRICS = ["event_volume", "rec_fallback_share", "rec_ctr_drop", "catalog_stale", "rec_fold_late"];
+const METRICS = [
+  "event_volume",
+  "rec_fallback_share",
+  "rec_ctr_drop",
+  "catalog_stale",
+  "rec_fold_late",
+];
 
 // AN-7, RC-89: monitors keyed by name. event_volume watches an event; the other metrics watch
 // recommendation quality and take `params`. The API gives an event monitor an `event`, and a
@@ -75,11 +81,13 @@ export const schema = {
         type: ["integer", "null"],
         minimum: 5,
         maximum: 1440,
-        description: "Alert when the target has had no event for this long (rule silent, or beside a recommendation metric).",
+        description:
+          "Alert when the target has had no event for this long (rule silent, or beside a recommendation metric).",
       },
       activeHours: {
         type: ["object", "null"],
-        description: "UTC hours {fromHour, toHour} inside which the monitor is checked, for any metric.",
+        description:
+          "UTC hours {fromHour, toHour} inside which the monitor is checked, for any metric.",
         required: ["fromHour", "toHour"],
         properties: {
           fromHour: { type: "integer", minimum: 0, maximum: 23 },

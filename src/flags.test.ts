@@ -222,9 +222,23 @@ describe("bivrotha flags / experiments", () => {
               expected: { control: 0.5, b: 0.5 },
               observed: { control: 0.6, b: 0.4 },
             },
-            warnings: [{ code: "flag_changed_while_running", fields: ["variants"], at: "2026-12-19T10:00:00Z" }],
+            warnings: [
+              {
+                code: "flag_changed_while_running",
+                fields: ["variants"],
+                at: "2026-12-19T10:00:00Z",
+              },
+            ],
             variants: [
-              { variant: "control", exposed: 600, converted: 60, rate: 0.1, lift: null, pValue: null, significant: false },
+              {
+                variant: "control",
+                exposed: 600,
+                converted: 60,
+                rate: 0.1,
+                lift: null,
+                pValue: null,
+                significant: false,
+              },
               {
                 variant: "b",
                 exposed: 400,
@@ -235,7 +249,18 @@ describe("bivrotha flags / experiments", () => {
                 significant: true,
                 ci: { level: 0.95, diffLow: 0.01, diffHigh: 0.19, alwaysValid: true },
                 metrics: [
-                  { key: "listings", kind: "count", n: 400, mean: 3, variance: 1, lift: 0.5, pValue: 0.02, ciLow: 0.2, ciHigh: 0.8, note: "secondary metrics are not corrected for multiple comparisons" },
+                  {
+                    key: "listings",
+                    kind: "count",
+                    n: 400,
+                    mean: 3,
+                    variance: 1,
+                    lift: 0.5,
+                    pValue: 0.02,
+                    ciLow: 0.2,
+                    ciHigh: 0.8,
+                    note: "secondary metrics are not corrected for multiple comparisons",
+                  },
                 ],
               },
             ],
@@ -253,9 +278,13 @@ describe("bivrotha flags / experiments", () => {
     expect(text).toContain("method: msprt_normal_mixture (sequential analysis)");
     expect(text).toContain("sample ratio: MISMATCH");
     expect(text).toContain("expected control 50.0%, b 50.0%; observed control 60.0%, b 40.0%");
-    expect(text).toContain("warning: flag_changed_while_running (variants) at 2026-12-19T10:00:00Z");
+    expect(text).toContain(
+      "warning: flag_changed_while_running (variants) at 2026-12-19T10:00:00Z",
+    );
     expect(text).toContain("interval b: 1.00% to 19.00% (95.0%, always valid)");
-    expect(text).toContain("metric b listings (count): n 400, mean 3.000, variance 1.000, lift 50.00%, p 0.0200, interval 0.200 to 0.800");
+    expect(text).toContain(
+      "metric b listings (count): n 400, mean 3.000, variance 1.000, lift 50.00%, p 0.0200, interval 0.200 to 0.800",
+    );
     expect(text).toContain("guardrail refund (rise) in b: 300.00% BREACHED");
     expect(text).toContain("guardrail refund (rise) in c: from 0");
   });

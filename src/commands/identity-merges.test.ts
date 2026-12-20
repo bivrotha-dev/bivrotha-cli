@@ -103,9 +103,9 @@ describe("identity merges and unmerge (EV-84)", () => {
   it("refuses unmerge without a window or with a bad limit, and sends nothing", async () => {
     calls.length = 0;
     expect(await bv(["identity", "unmerge", "--from", "2026-12-01"])).toBe(EXIT.USAGE);
-    expect(
-      await bv(["identity", "unmerge", "--from", "a", "--to", "b", "--limit", "5001"]),
-    ).toBe(EXIT.USAGE);
+    expect(await bv(["identity", "unmerge", "--from", "a", "--to", "b", "--limit", "5001"])).toBe(
+      EXIT.USAGE,
+    );
     expect(calls).toHaveLength(0);
   });
 });

@@ -23,7 +23,12 @@ async function call(...argv: string[]) {
     [...argv, "--json"],
     { out: (s) => void out.push(s), err: (s) => void err.push(s) },
     {
-      env: { BIVROTHA_TOKEN: "t", BIVROTHA_ORG: org, BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" },
+      env: {
+        BIVROTHA_TOKEN: "t",
+        BIVROTHA_ORG: org,
+        BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none",
+        CI: "1",
+      },
       fetch: f,
       secrets,
       tty: false,
@@ -94,7 +99,15 @@ describe("rights (CS-44)", () => {
       reasonCode: "legal_obligation",
       note: "tax records",
     });
-    const hold = await call("rights", "hold", "c1", "--reason", "other", "--until", "2027-01-05T00:00:00Z");
+    const hold = await call(
+      "rights",
+      "hold",
+      "c1",
+      "--reason",
+      "other",
+      "--until",
+      "2027-01-05T00:00:00Z",
+    );
     expect(hold.seen[0]?.body).toMatchObject({
       decision: "hold",
       reasonCode: "other",

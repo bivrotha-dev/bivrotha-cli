@@ -16,7 +16,7 @@ export const resource: Resource = {
     "are TokenScope in `bivrotha api GET /openapi.json` (<resource>:read|write, *:read, *:write). " +
     'update <id> --data \'{"name":"ci"}\' renames; scopes and read-only are fixed (create a new token). ' +
     'allowedIps pins a token to source addresses: create --data \'{"allowedIps":["203.0.113.7"]}\' ' +
-    'or update <id> --data \'{"allowedIps":[]}\' (empty = anywhere); an org with ' +
+    "or update <id> --data '{\"allowedIps\":[]}' (empty = anywhere); an org with " +
     "maxTokenLifetimeDays refuses a longer expiresInDays",
   actions: { revoke: ["DELETE", ""] },
 };

@@ -18,7 +18,8 @@ function cli(answers: unknown[]) {
       ok: true,
       status: 200,
       headers: { get: (k: string) => (k === "content-type" ? "application/json" : null) },
-      text: async () => (typeof answers[0] === "string" ? String(answers.shift()) : JSON.stringify(answers.shift())),
+      text: async () =>
+        typeof answers[0] === "string" ? String(answers.shift()) : JSON.stringify(answers.shift()),
     };
   };
   const out: string[] = [];
@@ -79,10 +80,9 @@ describe("requests list and stats (OP-84)", () => {
     expect(await c.bv(["requests", "list", "--all", "-o", "json"])).toBe(EXIT.OK);
     expect(c.calls).toHaveLength(2);
     expect(new URL(c.calls[1] ?? "").searchParams.get("cursor")).toBe("c1");
-    expect(JSON.parse(c.out.join("")).requests.map((r: { requestId: string }) => r.requestId)).toEqual([
-      "a",
-      "b",
-    ]);
+    expect(
+      JSON.parse(c.out.join("")).requests.map((r: { requestId: string }) => r.requestId),
+    ).toEqual(["a", "b"]);
   });
 
   it("stats asks /requests/stats with the grouping", async () => {

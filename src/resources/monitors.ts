@@ -80,7 +80,8 @@ export const resource: Resource = {
       const to = str(a, "--to");
       if (to !== undefined) body.channels = channels(to);
       const volume = (body.metric ?? "event_volume") === "event_volume";
-      if (!body.name || (volume && !(body.target || body.event)) || !body.channels) throw usage(USE);
+      if (!body.name || (volume && !(body.target || body.event)) || !body.channels)
+        throw usage(USE);
       return c.mgmt("POST", "analytics/monitors", { query: {}, body });
     },
   },

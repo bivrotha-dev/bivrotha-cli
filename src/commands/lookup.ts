@@ -3,22 +3,21 @@ import { aliasFile } from "../alias-pairs.ts";
 import { CliError, EXIT, has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { type Client, client } from "../http.ts";
-import { explicitMode } from "../output.ts";
-import { outputMode } from "../output.ts";
+import { explicitMode, outputMode } from "../output.ts";
 import { readBody } from "../resources.ts";
-import { stateRules } from "./profile-state-rules.ts";
-import type { Env } from "./env.ts";
-import { changeSettings } from "./profile-change-settings.ts";
-import { recommendReport } from "./recommend-report.ts";
-import { recommendBatch } from "./recommend-batch.ts";
-import { recommendSettings } from "./recommend-settings.ts";
-import { preferencesImport } from "./preferences-import.ts";
 import { consentChange } from "./consent-change.ts";
-import { signedFields, snippet, testWebhook } from "./consent-tools.ts";
 import { consentPolicy } from "./consent-policy.ts";
-import { sensitiveTerms } from "./sensitive-terms.ts";
+import { signedFields, snippet, testWebhook } from "./consent-tools.ts";
+import type { Env } from "./env.ts";
+import { preferencesImport } from "./preferences-import.ts";
+import { changeSettings } from "./profile-change-settings.ts";
 import { profileExport } from "./profile-export.ts";
+import { stateRules } from "./profile-state-rules.ts";
 import { profileUnmerge } from "./profile-unmerge.ts";
+import { recommendBatch } from "./recommend-batch.ts";
+import { recommendReport } from "./recommend-report.ts";
+import { recommendSettings } from "./recommend-settings.ts";
+import { sensitiveTerms } from "./sensitive-terms.ts";
 import { tombstone } from "./tombstone.ts";
 
 const enc = encodeURIComponent;
@@ -294,7 +293,7 @@ export async function traits(e: Env): Promise<unknown> {
 export async function wearer(e: Env): Promise<unknown> {
   const a = e.args;
   const use =
-    "bivrotha wearer list <subject> | get|set|delete <subject> <wearerId> [--data '{\"label\":\"Mia\",\"relation\":\"child\",\"sizes\":{\"footwear.size_kids\":[\"3Y\"]}}']";
+    'bivrotha wearer list <subject> | get|set|delete <subject> <wearerId> [--data \'{"label":"Mia","relation":"child","sizes":{"footwear.size_kids":["3Y"]}}\']';
   const sub = a.pos[1];
   const c = client(e.ctx(), e.fetch);
   const subject = need(a, 2, use);

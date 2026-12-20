@@ -23,12 +23,15 @@ export {
   stable,
   traitBody,
 } from "./kinds/_lib.ts";
+
 /** A kind may declare fewer parameters than the Adapter interface passes; callers use the interface's. */
 type Callable<K> = Omit<K, "list" | "update"> & {
   list(ctx: Ctx, desired?: Item[]): Promise<Item[]>;
   update(ctx: Ctx, d: Item, live?: Item): Promise<void>;
 };
-export const adapters = generated as { [K in keyof typeof generated]: Callable<(typeof generated)[K]> };
+export const adapters = generated as {
+  [K in keyof typeof generated]: Callable<(typeof generated)[K]>;
+};
 
 /** Apply order: properties first (others reference them), handoff last. */
 export const KINDS = Object.keys(adapters) as Kind[];

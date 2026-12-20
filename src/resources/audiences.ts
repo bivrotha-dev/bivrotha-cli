@@ -11,6 +11,5 @@ export const resource: Resource = {
   key: "path",
   getById: true,
   update: "PUT",
-  note:
-    "a preference rule's key is a standard key (size, brand, category, price_band, price_bands, condition, locale, channel_*, not_interested, hidden_brands, topics, paused_until) or a declared custom key (bivrotha preference-definitions list), optionally followed by a path into the value (price_band.max); an unknown key is a 422",
+  note: "a preference rule's key is a standard key (size, brand, category, price_band, price_bands, condition, locale, channel_*, not_interested, hidden_brands, topics, paused_until) or a declared custom key (bivrotha preference-definitions list), optionally followed by a path into the value (price_band.max); an unknown key is a 422",
 };

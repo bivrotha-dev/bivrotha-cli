@@ -22,7 +22,8 @@ export const kind = {
 /** JSON Schema of the `handoff` key of the config file (schema/config.v1.json is generated from these). */
 export const schema = {
   type: "array",
-  description: "Network-ID handoff per property (the sharing switch and its reach). Sensitive (CFG-8).",
+  description:
+    "Network-ID handoff per property (the sharing switch and its reach). Sensitive (CFG-8).",
   items: {
     type: "object",
     required: ["enabled"],

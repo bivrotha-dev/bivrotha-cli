@@ -17,7 +17,7 @@ export const resource: Resource = {
   actionFlags: { run: { "--format": "format" } },
   note:
     "saved analytics reports. run <id> [--format csv] runs one now and delivers nothing; " +
-    "share <id> [--data '{\"expiresInDays\":7,\"passcode\":\"...\"}'] makes a read-only link " +
+    'share <id> [--data \'{"expiresInDays":7,"passcode":"..."}\'] makes a read-only link ' +
     "that expires (90 days by default; the token is shown once; needs data.export); " +
     "unshare <id> revokes it; `shares list` shows every link of the org",
 };

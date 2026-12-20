@@ -46,7 +46,9 @@ describe("properties origins", () => {
     expect(await bv(["properties", "origins", "list", "--property", "p1"])).toBe(EXIT.OK);
     const add = ["properties", "origins", "add", "native", "tauri://localhost", "--property", "p1"];
     expect(await bv(add)).toBe(EXIT.OK);
-    expect(await bv(["properties", "origins", "remove", "native", "--property", "p1"])).toBe(EXIT.OK);
+    expect(await bv(["properties", "origins", "remove", "native", "--property", "p1"])).toBe(
+      EXIT.OK,
+    );
     expect(calls[0]?.method).toBe("GET");
     expect(calls[0]?.url).toContain("/api/v1/properties/p1/origins");
     expect(calls[1]?.method).toBe("PUT");

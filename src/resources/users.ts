@@ -43,6 +43,6 @@ export const resource: Resource = {
     "this org; sign-out <userId> ends every session and token here (alias of revoke-sessions); " +
     "a credential that also serves another org of the member stays valid there. delete prints " +
     "what the removal settled: revoked tokens and sessions, cancelled approvals, reassigned " +
-    "reports; bivrotha api DELETE \"/users/<userId>?revokeTokens=all\" also deletes every token of " +
+    'reports; bivrotha api DELETE "/users/<userId>?revokeTokens=all" also deletes every token of ' +
     "a SCIM-provisioned person who belongs to no other org",
 };

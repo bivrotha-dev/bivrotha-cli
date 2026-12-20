@@ -14,7 +14,11 @@ type Row = Record<string, unknown>;
 const delivery = (v: unknown): Row | undefined => {
   if (!v || typeof v !== "object") return undefined;
   const d = v as Row;
-  return { maxBatch: d.maxBatch ?? 1, maxPerSecond: d.maxPerSecond ?? 0, ordering: d.ordering ?? "none" };
+  return {
+    maxBatch: d.maxBatch ?? 1,
+    maxPerSecond: d.maxPerSecond ?? 0,
+    ordering: d.ordering ?? "none",
+  };
 };
 
 /**
@@ -93,7 +97,14 @@ export const kind = rest("destinations", {
       d.health && typeof d.health === "object"
         ? { health: { ...HEALTH_DEFAULTS, ...(d.health as object) } }
         : {};
-    const base = { ...d, ...rest, catalogId: id, ...health, ...regions, ...(dl ? { delivery: dl } : {}) };
+    const base = {
+      ...d,
+      ...rest,
+      catalogId: id,
+      ...health,
+      ...regions,
+      ...(dl ? { delivery: dl } : {}),
+    };
     if (!c || typeof c !== "object") return base;
     return {
       ...base,
@@ -306,9 +317,22 @@ export const schema = {
         additionalProperties: false,
         description: "Batch size, request rate and ordering; see guides/delivery-guarantees.",
         properties: {
-          maxBatch: { type: "integer", minimum: 1, description: "Events per request, at most the catalog entry's limits.maxBatch (default 1)." },
-          maxPerSecond: { type: "number", minimum: 0, description: "Requests per second at most; 0 = no limit." },
-          ordering: { type: "string", enum: ["none", "per_subject"], description: "per_subject: one person's events oldest first." },
+          maxBatch: {
+            type: "integer",
+            minimum: 1,
+            description:
+              "Events per request, at most the catalog entry's limits.maxBatch (default 1).",
+          },
+          maxPerSecond: {
+            type: "number",
+            minimum: 0,
+            description: "Requests per second at most; 0 = no limit.",
+          },
+          ordering: {
+            type: "string",
+            enum: ["none", "per_subject"],
+            description: "per_subject: one person's events oldest first.",
+          },
         },
       },
       maxAttempts: {

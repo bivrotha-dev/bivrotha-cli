@@ -1040,7 +1040,9 @@ export function createDevEdge(o: DevOptions) {
     const rid = header("x-request-id") || `dev-req-${++requests}`;
     const url = new URL(req.url, "http://localhost");
     // test mode (DX-94): ?test=1 or X-Bivrotha-Test: 1 is echoed as the edge does, `Bivrotha-Test: 1`
-    const isTest = /^(1|true)$/i.test(header("x-bivrotha-test") || url.searchParams.get("test") || "");
+    const isTest = /^(1|true)$/i.test(
+      header("x-bivrotha-test") || url.searchParams.get("test") || "",
+    );
     const headers = { ...CORS, "x-request-id": rid, ...(isTest ? { "bivrotha-test": "1" } : {}) };
     const send = (out: Out): DevResponse => {
       if (out.sse)

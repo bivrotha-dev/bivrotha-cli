@@ -47,7 +47,10 @@ export async function preferenceEntries(e: Env): Promise<unknown> {
   if (ttl !== undefined && !/^\d+$/.test(ttl)) throw usage("--ttl-days is a whole number of days");
   const body =
     verb === "add"
-      ? { add: { [key]: words.map((w) => entryOf(w, a)) }, ...(ttl ? { ttlDays: Number(ttl) } : {}) }
+      ? {
+          add: { [key]: words.map((w) => entryOf(w, a)) },
+          ...(ttl ? { ttlDays: Number(ttl) } : {}),
+        }
       : { remove: { [key]: words } };
   return c.mgmt("PATCH", "profiles/preferences", { query: { subject }, body });
 }

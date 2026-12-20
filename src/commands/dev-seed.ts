@@ -50,10 +50,14 @@ export async function devSeed(e: Env, settleMs = 8000): Promise<unknown> {
   const items = count(e, "--items", 200, MAX_ITEMS);
   const sessions = count(e, "--sessions", 300, MAX_SESSIONS);
   const seed = Number(str(a, "--seed") ?? 1);
-  if (!Number.isInteger(seed) || seed < 0) throw new CliError("--seed must be a whole number", EXIT.USAGE);
+  if (!Number.isInteger(seed) || seed < 0)
+    throw new CliError("--seed must be a whole number", EXIT.USAGE);
   const c = client(e.ctx(), e.fetch);
   const property = c.ctx.property;
-  if (!property) throw usage(`${DEV_SEED_HELP}\n  --property <id> (or BIVROTHA_PROPERTY_ID) names the property.`);
+  if (!property)
+    throw usage(
+      `${DEV_SEED_HELP}\n  --property <id> (or BIVROTHA_PROPERTY_ID) names the property.`,
+    );
 
   // refuse anything that is not a dev or test property before a single write
   const p = (await c.mgmt("GET", `properties/${encodeURIComponent(property)}`)) as {
@@ -73,11 +77,15 @@ export async function devSeed(e: Env, settleMs = 8000): Promise<unknown> {
     await c.mgmt("DELETE", "catalogs", { query: { name: catalog } });
     // the same call as `bivrotha consent revoke --erase`: withdraws consent and erases the profile and events
     for (const s of people)
-      await c.edge("DELETE", `v1/consent/${encodeURIComponent(s.subject)}`, { query: { erase: "true" } });
+      await c.edge("DELETE", `v1/consent/${encodeURIComponent(s.subject)}`, {
+        query: { erase: "true" },
+      });
     return { cleaned: { catalog, subjects: people.length } };
   }
 
-  await c.mgmt("PUT", "catalogs", { body: { name: catalog, description: "Made-up shop written by bivrotha dev seed" } });
+  await c.mgmt("PUT", "catalogs", {
+    body: { name: catalog, description: "Made-up shop written by bivrotha dev seed" },
+  });
   for (let i = 0; i < all.length; i += 1000)
     await c.mgmt("PUT", "catalogs/items", {
       body: { catalog, items: all.slice(i, i + 1000).map(toItem) },

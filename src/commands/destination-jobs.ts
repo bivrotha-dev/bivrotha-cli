@@ -39,11 +39,17 @@ async function follow(e: Env, destinationId: string, first: Job): Promise<unknow
   const timeout = seconds(e, "--timeout", 3600);
   const interval = seconds(e, "--interval", 5) * 1000;
   const until = Date.now() + timeout * 1000;
-  let j = (await c.mgmt("GET", `destinations/${enc(destinationId)}/jobs/${enc(first.jobId)}`)) as Job;
+  let j = (await c.mgmt(
+    "GET",
+    `destinations/${enc(destinationId)}/jobs/${enc(first.jobId)}`,
+  )) as Job;
   while (j.status === "running") {
     const left = until - Date.now();
     if (left <= 0)
-      throw new CliError(`job ${j.jobId} is still running after ${timeout} s (it keeps running)`, EXIT.UNAVAILABLE);
+      throw new CliError(
+        `job ${j.jobId} is still running after ${timeout} s (it keeps running)`,
+        EXIT.UNAVAILABLE,
+      );
     await sleep(Math.min(interval, left));
     j = (await c.mgmt("GET", `destinations/${enc(destinationId)}/jobs/${enc(j.jobId)}`)) as Job;
   }
@@ -61,12 +67,19 @@ export async function destinationJobs(e: Env): Promise<unknown> {
   if (sub === "sync-audience") {
     const audience = need(a, 2, DEST_JOBS_HELP);
     const binding = need(a, 3, DEST_JOBS_HELP);
-    const started = (await c.mgmt("POST", `audiences/${enc(audience)}/destinations/${enc(binding)}/sync`, {
-      body: {},
-    })) as Job;
+    const started = (await c.mgmt(
+      "POST",
+      `audiences/${enc(audience)}/destinations/${enc(binding)}/sync`,
+      {
+        body: {},
+      },
+    )) as Job;
     if (!has(a, "--wait")) return started;
     // the audience route does not name the destination: the binding view does
-    const list = (await c.mgmt("GET", `audiences/${enc(audience)}/destinations`)) as { id: string; destinationId: string }[];
+    const list = (await c.mgmt("GET", `audiences/${enc(audience)}/destinations`)) as {
+      id: string;
+      destinationId: string;
+    }[];
     const dest = list.find((b) => b.id === binding)?.destinationId;
     if (!dest) throw new CliError("the binding is not on this audience", EXIT.NOT_FOUND);
     return follow(e, dest, started);
@@ -76,12 +89,16 @@ export async function destinationJobs(e: Env): Promise<unknown> {
   if (sub === "sync") {
     const binding = a.pos[3];
     if (binding === undefined) return c.mgmt("POST", `${d}/sync`, { body: {} });
-    const started = (await c.mgmt("POST", `${d}/bindings/${enc(binding)}/sync`, { body: {} })) as Job;
+    const started = (await c.mgmt("POST", `${d}/bindings/${enc(binding)}/sync`, {
+      body: {},
+    })) as Job;
     return has(a, "--wait") ? follow(e, id, started) : started;
   }
   if (sub === "job") return c.mgmt("GET", `${d}/jobs/${enc(need(a, 3, DEST_JOBS_HELP))}`);
   if (sub === "replays")
-    return a.pos[3] ? c.mgmt("GET", `${d}/replays/${enc(a.pos[3])}`) : c.mgmt("GET", `${d}/replays`);
+    return a.pos[3]
+      ? c.mgmt("GET", `${d}/replays/${enc(a.pos[3])}`)
+      : c.mgmt("GET", `${d}/replays`);
   const status = [...(a.all.get("--status") ?? []), ...(has(a, "--failed") ? ["failed"] : [])];
   const ids = a.all.get("--event-id") ?? [];
   const names = a.all.get("--event") ?? [];

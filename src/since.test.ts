@@ -24,7 +24,10 @@ describe("DX-101: every command and flag says which release added it", () => {
     expect(sinceLine(undefined)).toBe("");
   });
   it("prints it from `help <cmd>` and `<cmd> --help`", async () => {
-    for (const argv of [["help", "events"], ["events", "--help"]]) {
+    for (const argv of [
+      ["help", "events"],
+      ["events", "--help"],
+    ]) {
       let out = "";
       const code = await run(argv, { out: (t) => (out += t), err: () => undefined });
       expect(code).toBe(0);

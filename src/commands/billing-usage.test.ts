@@ -80,7 +80,13 @@ describe("billing usage (OP-44)", () => {
   it("prints the server's CSV unchanged with --csv", async () => {
     const csv = "key.id,key.name,amount\r\nk1,web,30\r\n";
     const c = cli(csv, "text/csv");
-    const code = await c.bv(["billing", "usage", "--meter=activation_calls", "--group-by=key", "--csv"]);
+    const code = await c.bv([
+      "billing",
+      "usage",
+      "--meter=activation_calls",
+      "--group-by=key",
+      "--csv",
+    ]);
     expect(code).toBe(EXIT.OK);
     expect(new URL(c.calls[0] ?? "").searchParams.get("format")).toBe("csv");
     expect(c.out.join("")).toBe(csv);

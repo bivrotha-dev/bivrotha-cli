@@ -21,13 +21,7 @@ const body = (d: Item) => ({
 
 export const kind = {
   key: byName,
-  compare: [
-    "description",
-    "vector",
-    "sellScore",
-    "soldRetentionDays",
-    "stockFromEvents",
-  ],
+  compare: ["description", "vector", "sellScore", "soldRetentionDays", "stockFromEvents"],
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "catalogs")).map((r) => {
       // the API adds a coverage count to the declared vector space: it is not config

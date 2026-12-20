@@ -44,7 +44,10 @@ describe("explainTemplates (MK-98)", () => {
     const rows = await a.list(ctx, []);
     const d = {
       name: "es",
-      templates: { pref_stated: { other: "Lo dijiste." }, interest_events: { one: "Uno", other: "Varios" } },
+      templates: {
+        pref_stated: { other: "Lo dijiste." },
+        interest_events: { one: "Uno", other: "Varios" },
+      },
     } as Item;
     expect(plan({ explainTemplates: [a.view?.(d) ?? d] }, { explainTemplates: rows })).toEqual([]);
   });
@@ -76,7 +79,9 @@ describe("explainTemplates (MK-98)", () => {
   it("refuses a name that is not a locale, a bad text and an over-long text", () => {
     expect(() => a.check?.({ name: "xx", templates: {} })).toThrow(/locale/);
     expect(() => a.check?.({ name: "es", templates: { computed: 3 } })).toThrow(/a text/);
-    expect(() => a.check?.({ name: "es", templates: { computed: "x".repeat(301) } })).toThrow(/300/);
+    expect(() => a.check?.({ name: "es", templates: { computed: "x".repeat(301) } })).toThrow(
+      /300/,
+    );
     expect(() => a.check?.({ name: "es", templates: { computed: "ok" } })).not.toThrow();
   });
 });

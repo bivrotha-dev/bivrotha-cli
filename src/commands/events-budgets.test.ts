@@ -44,8 +44,8 @@ describe("events policy usage and quarantine release (EV-68)", () => {
       limit: 500,
       dryRun: true,
     });
-    expect(() => releaseBody(parseArgs(["events", "quarantine", "release", "--limit", "0"]))).toThrow(
-      /limit/,
-    );
+    expect(() =>
+      releaseBody(parseArgs(["events", "quarantine", "release", "--limit", "0"])),
+    ).toThrow(/limit/);
   });
 });

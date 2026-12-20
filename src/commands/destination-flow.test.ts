@@ -86,7 +86,9 @@ describe("destinations data-flow and connect", () => {
     expect(() => destinationFlow(env(["destinations", "data-flow", "--format", "xml"]))).toThrow(
       /format/,
     );
-    expect(() => destinationFlow(env(["destinations", "connect", "--group", "g"]))).toThrow(/usage/);
+    expect(() => destinationFlow(env(["destinations", "connect", "--group", "g"]))).toThrow(
+      /usage/,
+    );
   });
 
   it("connect posts the session", async () => {
