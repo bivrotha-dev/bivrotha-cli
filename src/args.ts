@@ -400,6 +400,17 @@ const VALUED = new Set([
 for (const f of ["--running", "--against", "--goal", "--window-secs", "--version"]) VALUED.add(f);
 // journey templates (AJ-60)
 VALUED.add("--destination");
+// query attribution (MK-53, AJ-98): the model, its window, the touch types, the conversion's conditions and value
+for (const f of [
+  "--model",
+  "--window-days",
+  "--touch",
+  "--where",
+  "--value-attr",
+  "--campaign",
+  "--code-params",
+])
+  VALUED.add(f);
 // events delete by order, source key, attribute or id list, and refunds by order (EV-102, EV-103, EV-105)
 for (const f of [
   "--order-id",

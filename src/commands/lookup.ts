@@ -738,11 +738,14 @@ export function instant(v: string | undefined, fallback: number, now = Date.now(
   return d.toISOString();
 }
 
-const QUERY_USAGE = "bivrotha query series|funnel|retention|paths|breakdown|content|attribution|json";
+const QUERY_USAGE =
+  "bivrotha query series|funnel|retention|paths|breakdown|content|attribution|attribution-paths|json";
 const ATTRIBUTION_USAGE =
-  "bivrotha query attribution [--touch marketing,partner] [--conversion <event>] [--group-by channel|touch_type|touch_id|campaign]\n" +
-  "  [--model first|last|linear|position_based] [--window-days 1..90] [--days 1..90 | --from 7d --to now] [--property <id>[,<id>]]\n" +
-  "  [--currency EUR] [--tz America/New_York]";
+  "bivrotha query attribution [--touch marketing,partner] [--conversion <event>] [--where dim:op:value]... [--value-attr revenue|attr.<key>]\n" +
+  "  [--group-by channel|source|campaign|code|touch_type|touch_id] [--model first|last|linear|position_based|time_decay] [--half-life-days 1..90]\n" +
+  "  [--window-days 1..90] [--days 1..90 | --from 7d --to now] [--property <id>[,<id>]] [--currency EUR] [--tz America/New_York]\n" +
+  "bivrotha query attribution-paths [the same] [--channel c] [--campaign c] [--limit 1..200]\n" +
+  "  Any event is a conversion; --where and --value-attr read the conversions from the events themselves.";
 
 /** `--filter dim:op:value` (repeatable): `country:eq:DE`, `utm_source:in:google,bing`, `attr.price:gt:10`, `attr.plan:exists`. */
 function filterOf(v: string): Record<string, unknown> {
@@ -830,7 +833,7 @@ export async function query(e: Env): Promise<unknown> {
   const ask = async (
     method: string,
     path: string,
-    query: Record<string, string | undefined>,
+    query: Record<string, string | string[] | undefined>,
     body?: unknown,
   ) => {
     const out = await c.mgmt(method, path, {
@@ -918,23 +921,35 @@ export async function query(e: Env): Promise<unknown> {
       propertyId: scope.propertyId,
       group: scope.group,
     });
-  if (kind === "attribution") {
-    // MK-53, MK-54: conversions credited to touches. The route takes no group or filter; the default
-    // range is its own (30 days), a range only when --from is given.
+  if (kind === "attribution" || kind === "attribution-paths") {
+    // MK-53, MK-54, AJ-98: conversions credited to touches. The route takes no group or filter; the
+    // default range is its own (30 days), a range only when --from is given. --where narrows the
+    // conversions (any event is one), so it is not the scope's --filter.
     const groupBy = str(a, "--group-by");
-    if (groupBy && !["channel", "touch_type", "touch_id", "campaign"].includes(groupBy))
+    if (
+      groupBy &&
+      !["channel", "source", "campaign", "code", "touch_type", "touch_id"].includes(groupBy)
+    )
       throw usage(ATTRIBUTION_USAGE);
-    return ask("GET", "analytics/attribution", {
+    const where = a.all.get("--where") ?? [];
+    const paths = kind === "attribution-paths";
+    return ask("GET", paths ? "analytics/attribution/paths" : "analytics/attribution", {
       model: str(a, "--model"),
+      halfLifeDays: str(a, "--half-life-days"),
       windowDays: str(a, "--window-days"),
       touch: str(a, "--touch"),
       conversion: str(a, "--conversion"),
+      ...(where.length ? { where } : {}),
+      valueAttr: str(a, "--value-attr"),
       groupBy,
       days: str(a, "--days"),
       ...(str(a, "--from") ? { from, to } : {}),
       propertyId: scope.propertyId,
       currency: str(a, "--currency"),
       tz: scope.tz,
+      ...(paths
+        ? { channel: str(a, "--channel"), campaign: str(a, "--campaign"), limit: str(a, "--limit") }
+        : {}),
     });
   }
   if (kind === "json" || kind === "sql") {
