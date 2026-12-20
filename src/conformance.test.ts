@@ -441,6 +441,136 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean; then?: strin
         ],
         ndjson: true,
       };
+    case "regionMoves.plan":
+      return call(
+        "POST",
+        "/region-moves",
+        {},
+        { ...pick(a, "propertyId", "to", "orgId"), dryRun: true },
+      );
+    case "regionMoves.cancel":
+      return call("POST", `/region-moves/${enc(a.id)}/cancel`, pick(a, "orgId"), {});
+    case "sandbox.seed":
+      return call("POST", "/sandbox/seed", pick(a, "orgId"), rest(a, "orgId"));
+    case "sandbox.clear":
+      return call("DELETE", "/sandbox/seed", pick(a, "orgId", "propertyId"));
+    case "legal.networkAgreement":
+      return call("GET", "/legal/network-agreement");
+    case "legal.signNetworkAgreement":
+      return call("POST", "/legal/network-agreement", {}, pick(a, "version"));
+    case "network.report":
+      return call("POST", "/network/reports", {}, rest(a));
+    case "network.reports":
+      return call("GET", "/network/reports");
+    case "audiences.update":
+      return call("PUT", `/audiences/${enc(a.id)}`, {}, a.body);
+    case "market.activate":
+      return call("POST", `/licenses/${enc(a.licenseId)}/activate`, {}, pick(a, "destinationId"));
+    case "market.exportLicense":
+      return call("POST", `/licenses/${enc(a.licenseId)}/exports`, {}, pick(a, "exportId"));
+    case "market.insight":
+      return call("GET", `/licenses/${enc(a.licenseId)}/insight`);
+    case "market.deliveries":
+      return call("GET", `/licenses/${enc(a.licenseId)}/deliveries`);
+    case "market.listingLicenses":
+      return call("GET", `/listings/${enc(a.listingId)}/licenses`);
+    case "market.ledger":
+      return call("GET", "/market/ledger", pick(a, "period"));
+    case "market.statements":
+      return call("GET", "/market/statements");
+    case "billing.profile":
+      return call("GET", "/billing/profile");
+    case "billing.setProfile":
+      return call("PUT", "/billing/profile", {}, rest(a));
+    case "billing.portal":
+      return call("GET", "/billing/portal");
+    case "billing.changePlan":
+      return call("POST", "/billing", {}, rest(a));
+    case "billing.estimate":
+      return call("POST", "/billing/estimate", {}, rest(a));
+    case "billing.usageExport":
+      return call("GET", "/billing/usage-export", {
+        ...pick(a, "period", "groupBy"),
+        format: "json",
+      });
+    case "requests.deprecated":
+      return call("GET", "/requests", { ...pick(a, "orgId", "since"), deprecated: "1" });
+    case "alertKinds.list":
+      return call("GET", "/observability/alert-kinds");
+    case "logDrains.replay":
+      return call("POST", `/log-drains/${enc(a.id)}/replay`, pick(a, "orgId"), pick(a, "afterSeq"));
+    case "properties.move":
+      return call(
+        "POST",
+        `/properties/${enc(a.id)}/move`,
+        pick(a, "orgId"),
+        pick(a, "toOrgId", "history"),
+      );
+    case "moves.accept":
+      return call("POST", `/properties/moves/${enc(a.moveId)}/accept`, pick(a, "orgId"));
+    case "properties.regionMove":
+      return call(
+        "POST",
+        `/properties/${enc(a.id)}/region-move`,
+        pick(a, "orgId"),
+        pick(a, "toRegion"),
+      );
+    case "orgs.regionMigrationReport":
+      return call("GET", `/orgs/${enc(a.orgId)}/region-migration`, pick(a, "to"));
+    case "orgs.get":
+      return call(
+        "GET",
+        `/orgs/${enc(a.orgId)}`,
+        a.adminEnvironment ? { orgId: a.orgId, environment: a.adminEnvironment } : {},
+      );
+    case "orgs.update":
+      return call("PATCH", `/orgs/${enc(a.orgId)}`, {}, a.body);
+    case "properties.promote":
+      return call("POST", `/properties/${enc(a.id)}/promote`, pick(a, "orgId"), {
+        ...pick(a, "to"),
+        dryRun: true,
+      });
+    case "propertyGroups.create":
+      return call("POST", "/property-groups", pick(a, "orgId"), rest(a, "orgId"));
+    case "propertyGroups.update":
+      return call(
+        "PATCH",
+        `/property-groups/${enc(a.id)}`,
+        pick(a, "orgId"),
+        rest(a, "orgId", "id"),
+      );
+    case "propertyGroups.properties":
+      return call("GET", `/property-groups/${enc(a.id)}/properties`, pick(a, "orgId"));
+    case "interests.settings.get":
+      return call("GET", "/interests/settings");
+    case "interests.settings.set":
+      return call("PUT", "/interests/settings", {}, rest(a));
+    case "aspects.usage":
+      return call("GET", "/aspects/usage", pick(a, "event", "days"));
+    case "aspects.scanUsage":
+      return call("POST", "/aspects/usage/scan", {}, pick(a, "days"));
+    case "aspects.suggest":
+      return call("POST", "/aspects/suggest", {}, a.req);
+    case "aspects.setMapping":
+      return call("PUT", "/aspects/mappings", {}, a.mapping);
+    case "aspects.coverage":
+      return call("GET", "/aspects/coverage", pick(a, "domain", "held", "minProfiles"));
+    case "aspects.refreshCoverage":
+      return call("POST", "/aspects/coverage/refresh");
+    case "computedTraits.update":
+      return call("PUT", "/computed-traits", {}, rest(a));
+    case "predictions.create":
+      return call("POST", "/predictions", {}, a.model);
+    case "recommend.bulk.create":
+      return call("POST", "/recommend/bulk", {}, rest(a));
+    case "recommend.bulk.get":
+      return call("GET", `/recommend/bulk/${enc(a.id)}`);
+    case "recommend.bulk.list":
+      return call("GET", "/recommend/bulk", pick(a, "limit"));
+    case "recommend.bulk.cancel":
+      return call("DELETE", `/recommend/bulk/${enc(a.id)}`);
+    case "recommend.bulk.download":
+      return { args: ["recommend", "bulk", "download", String(a.id)] };
   }
   throw new Error(`unmapped op ${c.op}`);
 }
