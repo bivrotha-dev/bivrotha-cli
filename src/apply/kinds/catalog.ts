@@ -25,6 +25,8 @@ const body = (d: Item) => ({
   ...(d.replaceMaxDeleteShare === undefined
     ? {}
     : { replaceMaxDeleteShare: d.replaceMaxDeleteShare }),
+  // RC-113: both or neither; left out keeps the stored derivation
+  ...(d.derivedFrom === undefined ? {} : { derivedFrom: d.derivedFrom, groupBy: d.groupBy }),
 });
 
 export const kind = {
@@ -38,6 +40,8 @@ export const kind = {
     "pairLevel",
     "groupFallback",
     "replaceMaxDeleteShare",
+    "derivedFrom",
+    "groupBy",
   ],
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "catalogs")).map((r) => {
@@ -140,6 +144,18 @@ export const schema = {
         maximum: 1,
         description:
           "Default 0.5. The share of a catalog of 20 items or more that a replace (session commit, single-request replace or feed run) may delete without force; a bigger one is refused with 409 replace_would_delete_too_much.",
+      },
+      derivedFrom: {
+        type: "string",
+        pattern: "^[a-z0-9][a-z0-9_-]{0,63}$",
+        description:
+          "RC-113: makes this catalog one item per group of the items of this catalog (which must exist and not be derived itself), rebuilt by the catalog job within 15 minutes of a change. Needs groupBy. Changing it empties the catalog and rebuilds it.",
+      },
+      groupBy: {
+        type: "string",
+        pattern: "^(owner|brand|category|attributes\\.[a-z0-9_]{1,64})$",
+        description:
+          "RC-113: the field of the source items whose value is a group: owner, brand, category or attributes.<key>. Needs derivedFrom.",
       },
       sellScore: {
         type: "object",
