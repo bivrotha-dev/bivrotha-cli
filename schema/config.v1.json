@@ -5103,6 +5103,10 @@
           "pattern": "^https://",
           "maxLength": 500
         },
+        "scoringToggle": {
+          "type": "boolean",
+          "description": "Show the 'do not score me' switch (the stored preference automated_decision_opt_out) on the page. On unless false."
+        },
         "defaultLocale": {
           "type": [
             "string",

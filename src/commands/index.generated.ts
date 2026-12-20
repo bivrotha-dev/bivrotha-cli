@@ -8,6 +8,7 @@ import { command as agentsCommand } from "./agents.ts";
 import { command as aiContextCommand } from "./ai-context.ts";
 import { command as ajP23AddressesCommand } from "./aj-p23-addresses.ts";
 import { command as alertsCommand } from "./alerts.ts";
+import { command as analyticsDimensionsCommand } from "./analytics-dimensions.ts";
 import { command as analyticsMrrCommand } from "./analytics-mrr.ts";
 import { command as analyticsSettingsCommand } from "./analytics-settings.ts";
 import { command as annotationsCommand } from "./annotations.ts";
@@ -155,6 +156,7 @@ export const COMMAND_LIST: Command[] = [
   aiContextCommand,
   ajP23AddressesCommand,
   alertsCommand,
+  analyticsDimensionsCommand,
   analyticsMrrCommand,
   analyticsSettingsCommand,
   annotationsCommand,
