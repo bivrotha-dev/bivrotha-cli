@@ -7203,6 +7203,335 @@
         }
       }
     },
+    "catalog_triggers": {
+      "type": "object",
+      "description": "Catalog triggers (RC-93), one set per org: item_price_dropped, item_back_in_stock, item_sold, new_item_from_followed_owner and item_matched, each switched on or off with its audience and cap. PUT /catalogs/triggers. A trigger the file does not name is left as it is; one named with a setting left out has that setting's default. Switching a trigger on starts it at the newest catalog change.",
+      "properties": {
+        "triggers": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "item_price_dropped": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "enabled"
+              ],
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "catalogs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Catalogs whose changes count. Default: all."
+                },
+                "interactions": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "enum": [
+                      "item_saved",
+                      "offer_made",
+                      "item_added",
+                      "item_viewed"
+                    ]
+                  },
+                  "description": "Interactions that make a person concerned. Default per trigger."
+                },
+                "windowDays": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 365,
+                  "description": "How far back an interaction counts. Default 60."
+                },
+                "minDropPct": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "The smallest drop, in percent. Default 5."
+                },
+                "purpose": {
+                  "type": "string",
+                  "description": "The purpose the consent check uses. Default marketing."
+                },
+                "cap": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "max",
+                    "perSecs"
+                  ],
+                  "properties": {
+                    "max": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "Events allowed in the period."
+                    },
+                    "perSecs": {
+                      "type": "integer",
+                      "minimum": 60,
+                      "description": "The period in seconds, 60 or more."
+                    }
+                  },
+                  "description": "Most events of this trigger per person. Default 3 a day."
+                }
+              }
+            },
+            "item_back_in_stock": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "enabled"
+              ],
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "catalogs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Catalogs whose changes count. Default: all."
+                },
+                "interactions": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "enum": [
+                      "item_saved",
+                      "offer_made",
+                      "item_added",
+                      "item_viewed"
+                    ]
+                  },
+                  "description": "Interactions that make a person concerned. Default per trigger."
+                },
+                "windowDays": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 365,
+                  "description": "How far back an interaction counts. Default 60."
+                },
+                "purpose": {
+                  "type": "string",
+                  "description": "The purpose the consent check uses. Default marketing."
+                },
+                "cap": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "max",
+                    "perSecs"
+                  ],
+                  "properties": {
+                    "max": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "Events allowed in the period."
+                    },
+                    "perSecs": {
+                      "type": "integer",
+                      "minimum": 60,
+                      "description": "The period in seconds, 60 or more."
+                    }
+                  },
+                  "description": "Most events of this trigger per person. Default 3 a day."
+                }
+              }
+            },
+            "item_sold": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "enabled"
+              ],
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "catalogs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Catalogs whose changes count. Default: all."
+                },
+                "interactions": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "enum": [
+                      "item_saved",
+                      "offer_made",
+                      "item_added",
+                      "item_viewed"
+                    ]
+                  },
+                  "description": "Interactions that make a person concerned. Default per trigger."
+                },
+                "windowDays": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 365,
+                  "description": "How far back an interaction counts. Default 60."
+                },
+                "purpose": {
+                  "type": "string",
+                  "description": "The purpose the consent check uses. Default marketing."
+                },
+                "cap": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "max",
+                    "perSecs"
+                  ],
+                  "properties": {
+                    "max": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "Events allowed in the period."
+                    },
+                    "perSecs": {
+                      "type": "integer",
+                      "minimum": 60,
+                      "description": "The period in seconds, 60 or more."
+                    }
+                  },
+                  "description": "Most events of this trigger per person. Default 3 a day."
+                }
+              }
+            },
+            "new_item_from_followed_owner": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "enabled"
+              ],
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "catalogs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Catalogs whose changes count. Default: all."
+                },
+                "windowDays": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 365,
+                  "description": "How far back an interaction counts. Default 60."
+                },
+                "purpose": {
+                  "type": "string",
+                  "description": "The purpose the consent check uses. Default marketing."
+                },
+                "cap": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "max",
+                    "perSecs"
+                  ],
+                  "properties": {
+                    "max": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "Events allowed in the period."
+                    },
+                    "perSecs": {
+                      "type": "integer",
+                      "minimum": 60,
+                      "description": "The period in seconds, 60 or more."
+                    }
+                  },
+                  "description": "Most events of this trigger per person. Default 3 a day."
+                }
+              }
+            },
+            "item_matched": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "enabled"
+              ],
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "catalogs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Catalogs whose changes count. Default: all."
+                },
+                "windowDays": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 365,
+                  "description": "How far back an interaction counts. Default 60."
+                },
+                "purpose": {
+                  "type": "string",
+                  "description": "The purpose the consent check uses. Default marketing."
+                },
+                "cap": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "max",
+                    "perSecs"
+                  ],
+                  "properties": {
+                    "max": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "Events allowed in the period."
+                    },
+                    "perSecs": {
+                      "type": "integer",
+                      "minimum": 60,
+                      "description": "The period in seconds, 60 or more."
+                    }
+                  },
+                  "description": "Most events of this trigger per person. Default 3 a day."
+                }
+              }
+            }
+          }
+        },
+        "subjectCap": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max",
+            "perSecs"
+          ],
+          "properties": {
+            "max": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Events allowed in the period."
+            },
+            "perSecs": {
+              "type": "integer",
+              "minimum": 60,
+              "description": "The period in seconds, 60 or more."
+            }
+          },
+          "description": "Most events of all triggers together per person. Default 5 a day."
+        }
+      },
+      "additionalProperties": false
+    },
     "profileFixtures": {
       "type": "array",
       "description": "Test profiles (PF-123) of a development property: a whole profile document for a subject, so reads of it answer from the document with `fixture: true` and need no events. PUT /profiles/fixtures per item. A production property is refused (409 fixtures_non_production). An existing test profile is left as it is: remove it (`bivrotha dev fixture rm`, or --prune) and apply again to change it.",

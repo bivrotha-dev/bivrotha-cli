@@ -56,6 +56,7 @@ import { kind as eventPolicyKind } from "./eventPolicy.ts";
 import { kind as schemaSettingsKind } from "./schemaSettings.ts";
 import { kind as recommend_settingsKind } from "./recommend_settings.ts";
 import { kind as profileStateRulesKind } from "./profileStateRules.ts";
+import { kind as catalog_triggersKind } from "./catalog_triggers.ts";
 import { kind as profileFixturesKind } from "./profileFixtures.ts";
 import { kind as rolesKind } from "./roles.ts";
 import { kind as usersKind } from "./users.ts";
@@ -138,6 +139,7 @@ export const adapters = {
   schemaSettings: schemaSettingsKind,
   recommend_settings: recommend_settingsKind,
   profileStateRules: profileStateRulesKind,
+  catalog_triggers: catalog_triggersKind,
   profileFixtures: profileFixturesKind,
   roles: rolesKind,
   users: usersKind,
