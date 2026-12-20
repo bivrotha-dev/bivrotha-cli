@@ -155,7 +155,7 @@ function scan(src: string): Ln[] {
   return out;
 }
 
-const KEY = /^("(?:[^"\\]|\\.)*"|'[^']*'|[^:]+?):(?:\s+(.*))?$/;
+const KEY = /^("(?:[^"\\]|\\.)*"|'[^']*'|(?:[^:]|:(?![\s]|$))+?):(?:\s+(.*))?$/;
 
 function keyName(k: string, at: Pos): string {
   if (k.startsWith('"'))
@@ -631,7 +631,7 @@ export interface PatchResult {
 }
 
 /** `key:` at the start of a line (the key quoted or plain), followed by a space or the end. */
-const KEY_AT = /^((?:"(?:[^"\\]|\\.)*"|'[^']*'|[^\s:#][^:#]*?)\s*:)(?=\s|$)/;
+const KEY_AT = /^((?:"(?:[^"\\]|\\.)*"|'[^']*'|[^\s:#](?:[^:#]|:(?!\s|$))*?)\s*:)(?=\s|$)/;
 const keyText = (k: string) => {
   const t = k.replace(/\s*:$/, "");
   return t.startsWith('"') ? (JSON.parse(t) as string) : t.startsWith("'") ? t.slice(1, -1) : t;
