@@ -40,6 +40,7 @@ const VALUED = new Set([
   "--profile",
   "--overlap-hours",
   "--env",
+  "--env-space",
   "--output",
   "-o",
   "--out",

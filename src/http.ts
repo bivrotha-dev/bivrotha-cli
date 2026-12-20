@@ -139,6 +139,8 @@ export function client(ctx: Ctx, f: Fetch = fetch): Client {
       // Both org conventions (C5) until the API settles on one.
       const q: Query = {
         ...(ctx.org ? { org: ctx.org, orgId: ctx.org } : {}),
+        // OP-12: the environment data space the call reads and writes (prod when absent)
+        ...(ctx.envSpace ? { environment: ctx.envSpace } : {}),
         ...o.query,
         ...(ctx.dryRun && method.toUpperCase() !== "GET" ? { dryRun: "1" } : {}),
       };
