@@ -26,6 +26,7 @@ export const COMMANDS: Record<string, string[]> = {
   audience: ["members"],
   attribution: ["touch-types", "settings"],
   conversions: ["get", "set", "reset"],
+  dimensions: ["list", "set", "backfill"],
   query: [
     "series",
     "funnel",
@@ -36,6 +37,8 @@ export const COMMANDS: Record<string, string[]> = {
     "content",
     "attribution",
     "attribution-paths",
+    "events",
+    "attributes",
     "json",
   ],
   plan: [],

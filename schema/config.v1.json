@@ -8749,6 +8749,41 @@
         }
       }
     },
+    "analyticsDimensions": {
+      "type": "object",
+      "description": "The attribute paths kept on every stored event as analytics dimensions (AJ-92), one per org: PUT /analytics/dimensions replaces the whole set, so a path left out stops being kept on new events. Values already stored stay; backfill is a separate call (`bivrotha analytics dimensions backfill`).",
+      "required": [
+        "dimensions"
+      ],
+      "properties": {
+        "dimensions": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "required": [
+              "path"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "event": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "description": "An event name; default * (every event)."
+              },
+              "path": {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]*(\\.[A-Za-z0-9_][A-Za-z0-9_-]*){0,3}$",
+                "description": "1 to 4 keys joined by a dot, e.g. item.category; read as attr.<path>."
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "logDrains": {
       "type": "array",
       "description": "Log drains (OP-84): ship the requests, deliveries, alerts or audit stream to an https intake or an S3-compatible bucket. Secret values only by reference; they are sealed server-side and never read back. Changing kind or stream replaces the drain.",
