@@ -45,6 +45,7 @@ import { command as fP41PushTokensCommand } from "./f-p41-push-tokens.ts";
 import { command as feedbackCommand } from "./feedback.ts";
 import { command as flagsCommand } from "./flags.ts";
 import { command as generateCommand } from "./generate.ts";
+import { command as groupBulkCommand } from "./group-bulk.ts";
 import { command as groupHierarchyCommand } from "./group-hierarchy.ts";
 import { command as groupProposalsCommand } from "./group-proposals.ts";
 import { command as groupSubjectCommand } from "./group-subject.ts";
@@ -151,6 +152,7 @@ export const COMMAND_LIST: Command[] = [
   feedbackCommand,
   flagsCommand,
   generateCommand,
+  groupBulkCommand,
   groupHierarchyCommand,
   groupProposalsCommand,
   groupSubjectCommand,
