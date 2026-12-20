@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `bivrotha predictions scores <name>` lists every score of a model (`--min-score`, `--min-percentile`, `--sort`, `--all`), `bivrotha predictions history <name> --subject <id>` reads one person's score history, and `bivrotha profiles changes settings set --model <name> --model-bands 0.3,0.7` sets a model's own `score_moved` rule; the `profileChanges` config kind takes `models` (AJ-65).
 - `bivrotha traits import <file.csv|file.ndjson>` (EV-75) writes traits for many accounts through `POST /v1/traits/batch`, 1000 rows per request; `traits set --scope property` and `profile get --trait-property <id>` (EV-76).
 - `bivrotha properties app-clients list|set`: the native apps registered on a property and what a
   public-key call with no Origin must prove (`open`, `visitor_token`, `attested`); and the config
