@@ -22,6 +22,12 @@ export function camelDefinition(def: unknown): unknown {
   const d = camelShallow(def);
   if (!isObj(d)) return d;
   for (const k of ["entry", "quietHours", "frequencyCap"]) if (k in d) d[k] = camelShallow(d[k]);
+  // AJ-35: exitOn entries may be {event, keyPath, anyKey}; AJ-36: the earlier spelling of the flag
+  if (Array.isArray(d.exitOn)) d.exitOn = d.exitOn.map(camelShallow);
+  if ("exitOnAudienceExit" in d && !("exitWhenNotMember" in d)) {
+    d.exitWhenNotMember = d.exitOnAudienceExit;
+    delete d.exitOnAudienceExit;
+  }
   if (isObj(d.steps))
     d.steps = Object.fromEntries(
       Object.entries(d.steps).map(([name, step]) => {
@@ -43,7 +49,13 @@ async function journeyWrite(ctx: Ctx, id: string, d: Item, l?: Item) {
       definition: d.definition,
     });
   if (d.status !== undefined && d.status !== l?.status)
-    await ctx.call("POST", `journeys/${enc(id)}/status`, { orgId: ctx.org, status: d.status });
+    // AJ-37: how to go live is a request, not state: only the call that changes the status carries it
+    await ctx.call("POST", `journeys/${enc(id)}/status`, {
+      orgId: ctx.org,
+      status: d.status,
+      ...(d.enrolExisting === true ? { enrolExisting: true } : {}),
+      ...(typeof d.onResume === "string" ? { onResume: d.onResume } : {}),
+    });
 }
 
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
@@ -67,8 +79,12 @@ export const kind = {
   },
   update: (ctx, d, l) => journeyWrite(ctx, String(l.id), d, l),
   // The file may spell the definition either way; live is requested in camelCase.
-  view: (d) =>
-    d.definition === undefined ? d : { ...d, definition: camelDefinition(d.definition) },
+  view: (d) => {
+    const { enrolExisting: _e, onResume: _r, ...rest } = d; // go-live requests are never drift
+    return rest.definition === undefined
+      ? rest
+      : { ...rest, definition: camelDefinition(rest.definition) };
+  },
   // No delete route: prune pauses instead of removing history.
   remove: async (ctx, l) =>
     void (await ctx.call("POST", `journeys/${enc(String(l.id))}/status`, {
@@ -93,6 +109,16 @@ export const schema = {
       definition: {
         $ref: "#/$defs/json",
         description: "A changed definition publishes the next immutable version.",
+      },
+      enrolExisting: {
+        type: "boolean",
+        description:
+          "Only when the file sets status live: an audience entry that enrols on enter also enrols the members already in. Used for the change to live; never compared.",
+      },
+      onResume: {
+        enum: ["continue", "skip_missed", "shift"],
+        description:
+          "Only when a paused journey goes live: what its overdue enrolments do. Used for the change to live; never compared.",
       },
     },
   },

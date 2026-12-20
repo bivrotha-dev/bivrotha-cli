@@ -64,6 +64,7 @@ const VALUED = new Set([
   "--name",
   "--subject",
   "--status",
+  "--on-resume",
   "--event",
   "--follow",
   "--request",

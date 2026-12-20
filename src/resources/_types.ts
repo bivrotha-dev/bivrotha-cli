@@ -26,6 +26,8 @@ export interface Resource {
   actionFlags?: Record<string, Record<string, string>>;
   /** Bodies of create/update carry the context org as orgId. */
   orgBody?: boolean;
+  /** Per `actionBody` action: boolean --switch -> body field set to true when it is given. */
+  actionSwitches?: Record<string, Record<string, string>>;
   /** Actions that send a JSON body: orgId plus --data/--file plus their actionFlags. */
   actionBody?: string[];
   /** `get <id>` sends ?{key}=<id> to the collection route (no item route, no list filter). */
