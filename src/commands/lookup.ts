@@ -738,7 +738,10 @@ export function instant(v: string | undefined, fallback: number, now = Date.now(
   return d.toISOString();
 }
 
-const QUERY_USAGE = "bivrotha query series|funnel|retention|paths|breakdown|content|json";
+const QUERY_USAGE = "bivrotha query series|funnel|retention|paths|breakdown|content|attribution|json";
+const ATTRIBUTION_USAGE =
+  "bivrotha query attribution [--touch marketing,partner] [--conversion <event>] [--group-by channel|touch_type|touch_id|campaign]\n" +
+  "  [--model first|last|linear|position_based] [--window-days 1..90] [--days 1..90 | --from 7d --to now] [--property <id>[,<id>]]";
 
 /** `--filter dim:op:value` (repeatable): `country:eq:DE`, `utm_source:in:google,bing`, `attr.price:gt:10`, `attr.plan:exists`. */
 function filterOf(v: string): Record<string, unknown> {
@@ -903,6 +906,23 @@ export async function query(e: Env): Promise<unknown> {
       propertyId: scope.propertyId,
       group: scope.group,
     });
+  if (kind === "attribution") {
+    // MK-53, MK-54: conversions credited to touches. The route takes no group or filter; the default
+    // range is its own (30 days), a range only when --from is given.
+    const groupBy = str(a, "--group-by");
+    if (groupBy && !["channel", "touch_type", "touch_id", "campaign"].includes(groupBy))
+      throw usage(ATTRIBUTION_USAGE);
+    return ask("GET", "analytics/attribution", {
+      model: str(a, "--model"),
+      windowDays: str(a, "--window-days"),
+      touch: str(a, "--touch"),
+      conversion: str(a, "--conversion"),
+      groupBy,
+      days: str(a, "--days"),
+      ...(str(a, "--from") ? { from, to } : {}),
+      propertyId: scope.propertyId,
+    });
+  }
   if (kind === "json" || kind === "sql") {
     // `sql` is the old name; there is no SQL endpoint, the JSON query (POST /analytics/query) replaces it.
     const raw = str(a, "--file")
