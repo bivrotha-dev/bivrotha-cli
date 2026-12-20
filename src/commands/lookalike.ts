@@ -26,7 +26,10 @@ bivrotha lookalike query [--context '{"utm":{"source":"tiktok"},"localHour":21}'
   [--anonymous-id a | --account-id u] [--consent personalization_site,...] [--scope site|network|auto (default site)]
   [--outcomes conversion,categories,...] [--explain] [--data '{...full request...}']
 bivrotha lookalike score --seed <seedId> [--anonymous-id a | --account-id u] [--context '{...}']
-  [--data '{...full request...}']   one visitor's similarity to a seed (edge POST /v1/lookalike/score)
+  [--explain] [--data '{...full request...}']   one visitor's similarity to a seed (edge POST /v1/lookalike/score)
+bivrotha lookalike item-audience --item <itemId> [--catalog default] [--min-cosine 0.6] [--save <name>]
+  [--attributes '{"category":"Dresses","brand":"Acme","size":"M"}']   who an item suits: size, arrival
+  sources, segment rates, conversion (50 or more people, else insufficient_support); --save creates the audience
 bivrotha lookalike budget [--property <propertyId>]
   Today's privacy budget per property: epsilon and answers spent against the daily caps, the level
   (ok, warning from 80%, critical from 95%, exhausted) and when it resets (00:00 UTC).
@@ -215,6 +218,34 @@ function listQuery(a: Args, max: number): Record<string, string> {
   return q;
 }
 
+/** POST body of `item-audience`: --item or --attributes (one of them), --catalog, --min-cosine, --save. */
+export function itemAudienceBody(a: Args): Record<string, unknown> {
+  const b: Record<string, unknown> = { ...readBody(a) };
+  const item = str(a, "--item");
+  const attrs = str(a, "--attributes");
+  const catalog = str(a, "--catalog");
+  const cos = str(a, "--min-cosine");
+  const save = str(a, "--save");
+  if (item) b.itemId = item;
+  if (attrs) {
+    try {
+      b.attributes = JSON.parse(attrs);
+    } catch {
+      throw usage("--attributes must be a JSON object");
+    }
+  }
+  if (catalog) b.catalog = catalog;
+  if (cos !== undefined) {
+    const n = Number(cos);
+    if (!Number.isFinite(n) || n < 0 || n > 1) throw usage("--min-cosine must be between 0 and 1");
+    b.minCosine = n;
+  }
+  if (save) b.save = { name: save };
+  if ((b.itemId === undefined) === (b.attributes === undefined))
+    throw usage("bivrotha lookalike item-audience --item <itemId> | --attributes '{...}'");
+  return b;
+}
+
 export async function lookalike(e: Env): Promise<unknown> {
   const a = e.args;
   const c = () => client(e.ctx(), e.fetch);
@@ -223,7 +254,7 @@ export async function lookalike(e: Env): Promise<unknown> {
     a.pos[1] ??
     (a.flags.size
       ? "query"
-      : need(a, 1, "bivrotha lookalike query|score|budget|config|seeds|backtest|tune"));
+      : need(a, 1, "bivrotha lookalike query|score|item-audience|budget|config|seeds|backtest|tune"));
   const verb = a.pos[2];
   if (sub === "config") {
     if (verb === "get") return c().mgmt("GET", "lookalike/config");
@@ -253,11 +284,15 @@ export async function lookalike(e: Env): Promise<unknown> {
     throw usage("bivrotha lookalike seeds ls|add|rm");
   }
   if (sub === "score") {
-    const { scope: _s, outcomes: _o, explain: _x, consent: _c, ...b } = queryBody(a);
+    const { scope: _s, outcomes: _o, consent: _c, ...b } = queryBody(a);
     const seed = str(a, "--seed") ?? b.seed;
     if (!seed)
       throw usage("bivrotha lookalike score --seed <seedId> [--anonymous-id a | --account-id u]");
     return c().edge("POST", "v1/lookalike/score", { body: { ...b, seed } });
+  }
+  if (sub === "item-audience" || sub === "item") {
+    const body = itemAudienceBody(a);
+    return c().mgmt("POST", "lookalike/item-audience", { body });
   }
   if (sub === "budget") {
     const property = str(a, "--property");
