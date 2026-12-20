@@ -915,6 +915,21 @@ export const RULES: RuleEntry[] = [
     "fix": "revenue differs from subtotal - discount + tax + shipping by more than one minor unit; the event was kept. Send the amount the buyer paid as revenue, or correct a part."
   },
   {
+    "code": "payments_sum_mismatch",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The payments[] amounts of a purchase or checkout_started do not add up to its revenue (or value) within one minor unit; the event was kept. Send one line per way of paying, together covering the total, or correct a line."
+  },
+  {
     "code": "currency_mismatch",
     "kind": "rule",
     "origin": "edge",

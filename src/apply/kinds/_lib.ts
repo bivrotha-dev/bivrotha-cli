@@ -528,6 +528,8 @@ export const eventPolicyView = (d: Record<string, unknown>) => ({
   // EV-107, EV-106: what a fully refunded purchase counts for, and the period a refund is reported in
   refundedPurchases: d.refundedPurchases ?? "count",
   revenueRefundsBy: d.revenueRefundsBy ?? "purchase",
+  // MK-116: how the revenue report treats the sale of a gift card
+  revenueRules: d.revenueRules ?? { giftCards: "deferred" },
 });
 
 /** Schema settings with the API's defaults; purposes are stored lower case without PURPOSE_. */
