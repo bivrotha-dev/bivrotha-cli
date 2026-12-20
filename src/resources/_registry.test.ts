@@ -98,6 +98,7 @@ const RESOURCE_NAMES = [
   "sso",
   "scim-tokens",
   "scim-group-mappings",
+  "drains",
 ];
 const KIND_NAMES = [
   "properties",
@@ -148,6 +149,7 @@ const KIND_NAMES = [
   "customAspects",
   "milestones",
   "profileChanges",
+  "logDrains",
 ];
 /** Every first word the hand-written dispatch switch handled. */
 const COMMAND_WORDS = [
@@ -271,6 +273,7 @@ const COMMAND_WORDS = [
   "schemas",
   "webhooks",
   "webhook",
+  "metrics",
 ];
 
 const sources = (dir: string) =>

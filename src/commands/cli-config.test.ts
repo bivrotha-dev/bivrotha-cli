@@ -169,6 +169,7 @@ describe("resources match config kinds (CLI-4a, CLI-4c)", () => {
       customAspects: "custom-aspects",
       // the property's own sub-documents are written through the properties resource
       propertyWriteProof: "properties",
+      logDrains: "log-drains",
     };
     // kinds the CLI serves with a command word (properties origins, profile state-rules, ...)
     const byCommand: Record<string, string> = {
