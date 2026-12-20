@@ -114,7 +114,12 @@ export const schema = {
       },
       definition: {
         $ref: "#/$defs/json",
-        description: "A changed definition publishes the next immutable version.",
+        description:
+          "A changed definition publishes the next immutable version. `property_ids` (or `propertyIds`) inside it, at most 20 property ids, limits the events the journey reacts to; left out, a journey entered from an audience inherits the audience's scope.",
+        properties: {
+          property_ids: { type: "array", items: { type: "string", format: "uuid" }, maxItems: 20 },
+          propertyIds: { type: "array", items: { type: "string", format: "uuid" }, maxItems: 20 },
+        },
       },
       enrolExisting: {
         type: "boolean",
