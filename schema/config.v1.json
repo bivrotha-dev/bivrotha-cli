@@ -3922,7 +3922,7 @@
           },
           "config": {
             "type": "object",
-            "description": "Non-secret settings (bucket, region, project, dataset, warehouse...).",
+            "description": "Non-secret settings (bucket, region, project, dataset, warehouse...). A postgres or mysql connection to a database that is not public goes through an SSH bastion: ssh_host, ssh_port (default 22), ssh_user, ssh_host_key (the bastion's pinned public host key) and the secret ssh_private_key, or ssh_generate_key: \"true\" to have the platform make the login key (read its public key from `sshTunnel.publicKey`).",
             "additionalProperties": {
               "type": "string",
               "maxLength": 512
