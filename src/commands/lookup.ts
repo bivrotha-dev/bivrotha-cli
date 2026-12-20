@@ -19,6 +19,7 @@ import { profileWhyNot } from "./profile-why-not.ts";
 import { allPages, asyncQuery } from "./query-large.ts";
 import { recommendBatch } from "./recommend-batch.ts";
 import { recommendBulk } from "./recommend-bulk.ts";
+import { recommendDemand } from "./recommend-demand.ts";
 import { recommendExposure } from "./recommend-exposure.ts";
 import { recommendReport } from "./recommend-report.ts";
 import { recommendSettings } from "./recommend-settings.ts";
@@ -527,6 +528,7 @@ export async function recommend(e: Env): Promise<unknown> {
   if (a.pos[1] === "evaluate") return evaluate(e);
   if (a.pos[1] === "report") return recommendReport(e); // RC-84: the performance report, not a subject
   if (a.pos[1] === "exposure") return recommendExposure(e); // RC-55: who the impressions went to
+  if (a.pos[1] === "demand") return recommendDemand(e); // RC-112: interest against supply, not a subject
   if (a.pos[1] === "batch") return recommendBatch(e); // RC-48: several rails, one call
   if (a.pos[1] === "bulk") return recommendBulk(e); // RC-49: a whole audience, in the background
   const use =

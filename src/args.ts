@@ -38,6 +38,9 @@ const VALUED = new Set([
   "--min-duration",
   "--path-prefix",
   "--why-not",
+  "--derived-from", // RC-113: catalogs put
+  "--dimension", // RC-112: recommend demand
+  "--min-interested",
   "--redirect-after",
   "--route",
   "--scale",
