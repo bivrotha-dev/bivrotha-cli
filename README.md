@@ -157,16 +157,16 @@ the project group. `--only` limits the run to the groups it names (comma-separat
 
 Account:
 
-| Check      | What it does                                                              |
-| ---------- | ------------------------------------------------------------------------- |
-| token      | `GET /orgs` with the token                                                |
-| org        | an org is selected and the token can see it                               |
-| property   | `GET /properties/{id}`                                                    |
-| domain     | the property's domain verification state                                  |
-| edge key   | a dry-run event with the property id and secret                           |
-| clock      | compares the local clock with the edge's `Date` header (fails beyond 60s) |
-| round trip | sends a test event and waits for its receipt (`GET /v1/events/{id}`)      |
-| profile    | reads the test subject's profile back                                     |
+| Check        | What it does                                                                  |
+| ------------ | ----------------------------------------------------------------------------- |
+| token        | `GET /orgs` with the token                                                    |
+| org          | an org is selected and the token can see it                                   |
+| property     | `GET /properties/{id}`                                                        |
+| domain       | the property's domain verification state                                      |
+| edge key     | a dry-run event with the property id and secret                               |
+| clock        | compares the local clock with the edge's `Date` header (fails beyond 60s)     |
+| round trip   | sends a test event and waits for its receipt (`GET /v1/events/{id}`)          |
+| profile      | reads the test subject's profile back                                         |
 | deprecations | the deprecated routes, parameters, fields and event names your org still uses |
 
 The `deprecations` row asks `GET /api/v1/deprecations` (the last 30 days): `pass` when nothing
@@ -455,58 +455,58 @@ Singletons (one object per org or property) read with `get` = `list` and write w
 listed in `bivrotha <resource> --help` with the reason (for example consent receipts are
 immutable, billing is computed from usage, and an empty member policy would drop every event).
 
-| Resource               | Aliases                              | Actions                     | Notes                                                                |
-| ---------------------- | ------------------------------------ | --------------------------- | -------------------------------------------------------------------- |
-| orgs                   | org                                  |                             | delete only an org with no properties                                |
-| properties             | property, props                      | verify                      |                                                                      |
-| keys                   | key                                  | rotate, revoke              | property-scoped                                                      |
-| tokens                 | token                                | revoke                      | `update` renames; scopes are fixed                                   |
-| sources                | source                               |                             |                                                                      |
-| schemas                | schema                               |                             | addressed by event name                                              |
-| audiences              | audience                             |                             | `audience members <id>`                                              |
-| flags                  | flag                                 | kill                        | property-scoped; `flags eval <subject>`                              |
-| experiments            | experiment                           | start, stop, results        | design fields change only in draft                                   |
-| journeys               | journey                              | run, publish, status, stats | `status <id> --status live`; delete needs it paused                  |
-| predictions            | prediction                           |                             | addressed by name                                                    |
-| destinations           | destination, dest                    | test                        |                                                                      |
-| connectors             | connector                            |                             | id is `<connector>/<sourceKey>`; update = purposes/mapping           |
-| transformations        | transformation, tx                   |                             |                                                                      |
-| models                 | warehouse, warehouse-models          | run                         | warehouse models                                                     |
-| warehouse-connections  | warehouse-connection, wh-connections |                             | update rotates secrets only                                          |
-| preference-definitions | preferences, prefs                   |                             | `update <key>` upserts a custom key                                  |
-| audience-catalog       | audiences-catalog                    |                             | audience template catalog                                            |
-| catalogs               | catalog, recommendation-catalogs     |                             | recommendation catalogs (kind `catalog`)                             |
-| catalog-items          | items                                |                             | `--catalog <name>`; upsert by id; `patch` changes only the fields sent |
-| catalog-imports        | catalog-import                       |                             | `create --url <https url>` loads a file in the background; `get`, `list`, `delete` (cancel), `rejects <id>` |
-| recommendation-slots   | slots, catalog-slots, slot           |                             | upsert by name                                                       |
-| catalog-feeds          | feeds, feed                          | run, rotate-token           | `run <id> [--full true]` pulls now; update changes the feed in place |
-| computed-traits        | computed-trait, traits               |                             | upsert by name                                                       |
-| warehouse-exports      | warehouse-export, exports            |                             | update changes `active` only                                         |
-| sdk-config             | sdkconfig                            |                             | property-scoped singleton; delete restores defaults                  |
-| handoff                |                                      |                             | `update <propertyId> --data '{"enabled":true}'`; delete turns it off |
-| rules                  | identity-rules, identity             |                             | singleton, versioned; delete saves the defaults                      |
-| users                  | user, members                        |                             | update changes role or scope; invite with `invitations`              |
-| consent-settings       | consent-config                       |                             | per property; delete clears overrides                                |
-| consent-purposes       | purposes                             |                             | read-only purpose vocabulary                                         |
-| consent-subject        | consent-receipts                     |                             | `get <subject>`; receipts are immutable                              |
-| billing                |                                      |                             | read-only: plan, usage, forecast                                     |
-| invoices               | invoice                              |                             | read-only billing invoices                                           |
-| invitations            | invitation, invites, invite          |                             | invite by email; no update (re-invite)                               |
-| event-policy           |                                      |                             | property-scoped singleton; delete restores defaults                  |
-| schema-settings        |                                      |                             | per event; delete restores defaults                                  |
-| member-policy          | member-policies                      |                             | singleton; no delete (would drop every event)                        |
-| preference-centre      | preference-center                    |                             | singleton; delete restores default branding                          |
-| billing-identity       |                                      |                             | singleton; delete unlinks                                            |
+| Resource               | Aliases                              | Actions                       | Notes                                                                                                             |
+| ---------------------- | ------------------------------------ | ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| orgs                   | org                                  |                               | delete only an org with no properties                                                                             |
+| properties             | property, props                      | verify                        |                                                                                                                   |
+| keys                   | key                                  | rotate, revoke                | property-scoped                                                                                                   |
+| tokens                 | token                                | revoke                        | `update` renames; scopes are fixed                                                                                |
+| sources                | source                               |                               |                                                                                                                   |
+| schemas                | schema                               |                               | addressed by event name                                                                                           |
+| audiences              | audience                             |                               | `audience members <id>`                                                                                           |
+| flags                  | flag                                 | kill                          | property-scoped; `flags eval <subject>`                                                                           |
+| experiments            | experiment                           | start, stop, results          | design fields change only in draft                                                                                |
+| journeys               | journey                              | run, publish, status, stats   | `status <id> --status live`; delete needs it paused                                                               |
+| predictions            | prediction                           |                               | addressed by name                                                                                                 |
+| destinations           | destination, dest                    | test                          |                                                                                                                   |
+| connectors             | connector                            |                               | id is `<connector>/<sourceKey>`; update = purposes/mapping                                                        |
+| transformations        | transformation, tx                   |                               |                                                                                                                   |
+| models                 | warehouse, warehouse-models          | run                           | warehouse models                                                                                                  |
+| warehouse-connections  | warehouse-connection, wh-connections |                               | update rotates secrets only                                                                                       |
+| preference-definitions | preferences, prefs                   |                               | `update <key>` upserts a custom key                                                                               |
+| audience-catalog       | audiences-catalog                    |                               | audience template catalog                                                                                         |
+| catalogs               | catalog, recommendation-catalogs     |                               | recommendation catalogs (kind `catalog`)                                                                          |
+| catalog-items          | items                                |                               | `--catalog <name>`; upsert by id; `patch` changes only the fields sent                                            |
+| catalog-imports        | catalog-import                       |                               | `create --url <https url>` loads a file in the background; `get`, `list`, `delete` (cancel), `rejects <id>`       |
+| recommendation-slots   | slots, catalog-slots, slot           |                               | upsert by name                                                                                                    |
+| catalog-feeds          | feeds, feed                          | run, rotate-token             | `run <id> [--full true]` pulls now; update changes the feed in place                                              |
+| computed-traits        | computed-trait, traits               |                               | upsert by name                                                                                                    |
+| warehouse-exports      | warehouse-export, exports            |                               | update changes `active` only                                                                                      |
+| sdk-config             | sdkconfig                            |                               | property-scoped singleton; delete restores defaults                                                               |
+| handoff                |                                      |                               | `update <propertyId> --data '{"enabled":true}'`; delete turns it off                                              |
+| rules                  | identity-rules, identity             |                               | singleton, versioned; delete saves the defaults                                                                   |
+| users                  | user, members                        |                               | update changes role or scope; invite with `invitations`                                                           |
+| consent-settings       | consent-config                       |                               | per property; delete clears overrides                                                                             |
+| consent-purposes       | purposes                             |                               | read-only purpose vocabulary                                                                                      |
+| consent-subject        | consent-receipts                     |                               | `get <subject>`; receipts are immutable                                                                           |
+| billing                |                                      |                               | read-only: plan, usage, forecast                                                                                  |
+| invoices               | invoice                              |                               | read-only billing invoices                                                                                        |
+| invitations            | invitation, invites, invite          |                               | invite by email; no update (re-invite)                                                                            |
+| event-policy           |                                      |                               | property-scoped singleton; delete restores defaults                                                               |
+| schema-settings        |                                      |                               | per event; delete restores defaults                                                                               |
+| member-policy          | member-policies                      |                               | singleton; no delete (would drop every event)                                                                     |
+| preference-centre      | preference-center                    |                               | singleton; delete restores default branding                                                                       |
+| billing-identity       |                                      |                               | singleton; delete unlinks                                                                                         |
 | webhook-endpoints      | webhooks, webhook                    | test, deliveries, event-names | `webhooks create\|list\|get\|update\|delete`; `event-names --names current\|legacy` switches audience event names |
-| service-accounts       | service-account                      | token                       | no update; `token <id> --name ci --expires-days 30` prints the token once |
-| roles                  | role                                 |                             | custom roles; `create` replaces one of the same name; assign as `custom:<name>` |
-| hostnames              | hostname                             | verify                      | `create --data '{"hostname":"data.example.com"}'`; `verify <hostname>` re-checks DNS and the certificate |
-| alert-channels         | alert-channel                        | deliveries                  | where alerts go; no update                                           |
-| monitors               | monitor                              | alerts                      | event volume monitors; `update <id> --data '{"paused":true}'`        |
-| reports                | report                               | run, share, unshare         | saved analytics reports; `run <id> [--format csv]`                   |
-| dashboards             | dashboard                            | share, unshare              | groups of saved reports with one read-only link                      |
-| usage                  |                                      |                             | read-only: events per property and name; `--days n` or `--hours n`   |
-| data-health            |                                      |                             | read-only: rates and levels over the last 30 days                    |
+| service-accounts       | service-account                      | token                         | no update; `token <id> --name ci --expires-days 30` prints the token once                                         |
+| roles                  | role                                 |                               | custom roles; `create` replaces one of the same name; assign as `custom:<name>`                                   |
+| hostnames              | hostname                             | verify                        | `create --data '{"hostname":"data.example.com"}'`; `verify <hostname>` re-checks DNS and the certificate          |
+| alert-channels         | alert-channel                        | deliveries                    | where alerts go; no update                                                                                        |
+| monitors               | monitor                              | alerts                        | event volume monitors; `update <id> --data '{"paused":true}'`                                                     |
+| reports                | report                               | run, share, unshare           | saved analytics reports; `run <id> [--format csv]`                                                                |
+| dashboards             | dashboard                            | share, unshare                | groups of saved reports with one read-only link                                                                   |
+| usage                  |                                      |                               | read-only: events per property and name; `--days n` or `--hours n`                                                |
+| data-health            |                                      |                               | read-only: rates and levels over the last 30 days                                                                 |
 
 Requests and the audit log are commands, not resources:
 
@@ -834,20 +834,20 @@ the items stream out as they arrive (one JSON line, YAML document or CSV row eac
 
 These names are shared with the MCP server and the SDKs.
 
-| Variable                      | Use                                                       |
-| ----------------------------- | --------------------------------------------------------- |
-| `BIVROTHA_TOKEN`              | management API token (overrides the keychain)             |
-| `BIVROTHA_API_URL`            | management API origin, default `https://app.bivrotha.com` |
-| `BIVROTHA_EDGE_URL`           | edge origin, default `https://edge.bivrotha.com`          |
-| `BIVROTHA_ORG`                | org id                                                    |
-| `BIVROTHA_PROPERTY_ID`        | property id for edge calls                                |
-| `BIVROTHA_API_KEY`            | property secret (`bvk_...`) for edge calls                |
-| `BIVROTHA_PROFILE`            | profile name                                              |
-| `BIVROTHA_ENV`                | environment name (same as `--env`)                        |
-| `BIVROTHA_CONFIG_DIR`         | config directory, default `~/.config/bivrotha` (`%APPDATA%\bivrotha` on Windows) |
-| `BIVROTHA_API_TOKEN`, `NET_API_TOKEN` | deprecated aliases of `BIVROTHA_TOKEN`, removed in 1.0 |
-| `BIVROTHA_WEBHOOK_SECRET`     | secret for `webhooks` commands                            |
-| `BIVROTHA_NO_UPDATE_NOTIFIER` | turns off the update notice                               |
+| Variable                              | Use                                                                              |
+| ------------------------------------- | -------------------------------------------------------------------------------- |
+| `BIVROTHA_TOKEN`                      | management API token (overrides the keychain)                                    |
+| `BIVROTHA_API_URL`                    | management API origin, default `https://app.bivrotha.com`                        |
+| `BIVROTHA_EDGE_URL`                   | edge origin, default `https://edge.bivrotha.com`                                 |
+| `BIVROTHA_ORG`                        | org id                                                                           |
+| `BIVROTHA_PROPERTY_ID`                | property id for edge calls                                                       |
+| `BIVROTHA_API_KEY`                    | property secret (`bvk_...`) for edge calls                                       |
+| `BIVROTHA_PROFILE`                    | profile name                                                                     |
+| `BIVROTHA_ENV`                        | environment name (same as `--env`)                                               |
+| `BIVROTHA_CONFIG_DIR`                 | config directory, default `~/.config/bivrotha` (`%APPDATA%\bivrotha` on Windows) |
+| `BIVROTHA_API_TOKEN`, `NET_API_TOKEN` | deprecated aliases of `BIVROTHA_TOKEN`, removed in 1.0                           |
+| `BIVROTHA_WEBHOOK_SECRET`             | secret for `webhooks` commands                                                   |
+| `BIVROTHA_NO_UPDATE_NOTIFIER`         | turns off the update notice                                                      |
 
 Precedence: flags, then `BIVROTHA_*`, then the deprecated `NET_API_URL`, `NET_API_TOKEN` and
 `NET_ORG` (with a warning), then the profile. For the token the order is `--token`, `BIVROTHA_TOKEN`,

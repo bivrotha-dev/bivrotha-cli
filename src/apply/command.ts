@@ -31,6 +31,7 @@ import {
   planDigest,
   redactItem,
 } from "./plan.ts";
+import { type Change, comparedFields, formatPlan, planDigest, redactItem } from "./plan.ts";
 import { formatProblem, type Problem, validateConfig } from "./validate.ts";
 import { formatWarning, planWarnings } from "./warnings.ts";
 import { stringifyYaml } from "./yaml.ts";
