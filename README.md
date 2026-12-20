@@ -1182,6 +1182,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `query breakdown` | 0.3.0 |
 | `query content` | 0.3.0 |
 | `query events` | ? |
+| `query explain` | ? |
 | `query funnel` | 0.2.0 |
 | `query json` | 0.3.0 |
 | `query retention` | 0.2.0 |

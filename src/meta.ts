@@ -39,6 +39,7 @@ export const COMMANDS: Record<string, string[]> = {
     "attribution-paths",
     "events",
     "attributes",
+    "explain",
     "json",
   ],
   plan: [],
