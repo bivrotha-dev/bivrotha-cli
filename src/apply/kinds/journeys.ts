@@ -36,6 +36,9 @@ export function camelDefinition(def: unknown): unknown {
         const s = camelShallow(step);
         if (isObj(s) && "cond" in s) s.cond = camelShallow(s.cond);
         if (isObj(s) && "to" in s) s.to = camelShallow(s.to);
+        // RC-92, RC-110: a send's recommend block and sendAt object (a string stays as it is)
+        for (const key of ["recommend", "sendAt"])
+          if (isObj(s) && key in s) s[key] = camelShallow(s[key]);
         return [name, s];
       }),
     );

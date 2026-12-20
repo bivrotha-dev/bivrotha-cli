@@ -91,6 +91,25 @@ describe("journeys config kind (AJ-32, AJ-33)", () => {
     });
   });
 
+  it("renames the recommend block and the lookalike sendAt of a send (RC-92, RC-110)", () => {
+    const send = {
+      type: "send",
+      send_at: { lookalike: "best_send_hour", fallback_hour: 9 },
+      recommend: { slot: "digest", min_items: 3, skip_if_not_personal: true },
+    };
+    const def = { steps: { d: send, e: { type: "send", send_at: "best_hour" } } };
+    expect(camelDefinition(def)).toEqual({
+      steps: {
+        d: {
+          type: "send",
+          sendAt: { lookalike: "best_send_hour", fallbackHour: 9 },
+          recommend: { slot: "digest", minItems: 3, skipIfNotPersonal: true },
+        },
+        e: { type: "send", sendAt: "best_hour" },
+      },
+    });
+  });
+
   it("an explicit snake_case key wins over its camelCase twin, as on the server", () => {
     expect(camelDefinition({ reentry_secs: 5, reentrySecs: 9 })).toEqual({ reentrySecs: 5 });
   });
