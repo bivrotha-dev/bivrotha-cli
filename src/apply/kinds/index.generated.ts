@@ -51,9 +51,12 @@ import { kind as eventPolicyKind } from "./eventPolicy.ts";
 import { kind as schemaSettingsKind } from "./schemaSettings.ts";
 import { kind as recommend_settingsKind } from "./recommend_settings.ts";
 import { kind as profileStateRulesKind } from "./profileStateRules.ts";
+import { kind as profileFixturesKind } from "./profileFixtures.ts";
 import { kind as rolesKind } from "./roles.ts";
 import { kind as usersKind } from "./users.ts";
 import { kind as serviceAccountsKind } from "./serviceAccounts.ts";
+import { kind as teamsKind } from "./teams.ts";
+import { kind as mappingValuesKind } from "./mappingValues.ts";
 import { kind as preferenceDefinitionsKind } from "./preferenceDefinitions.ts";
 import { kind as preferenceTopicsKind } from "./preferenceTopics.ts";
 import { kind as handoffKind } from "./handoff.ts";
@@ -64,6 +67,7 @@ import { kind as identityKindsKind } from "./identityKinds.ts";
 import { kind as networkControlsKind } from "./networkControls.ts";
 import { kind as profilePanelKind } from "./profilePanel.ts";
 import { kind as customAspectsKind } from "./customAspects.ts";
+import { kind as aspectMappingsKind } from "./aspectMappings.ts";
 import { kind as aspectOverridesKind } from "./aspectOverrides.ts";
 import { kind as milestonesKind } from "./milestones.ts";
 import { kind as explainTemplatesKind } from "./explainTemplates.ts";
@@ -122,9 +126,12 @@ export const adapters = {
   schemaSettings: schemaSettingsKind,
   recommend_settings: recommend_settingsKind,
   profileStateRules: profileStateRulesKind,
+  profileFixtures: profileFixturesKind,
   roles: rolesKind,
   users: usersKind,
   serviceAccounts: serviceAccountsKind,
+  teams: teamsKind,
+  mappingValues: mappingValuesKind,
   preferenceDefinitions: preferenceDefinitionsKind,
   preferenceTopics: preferenceTopicsKind,
   handoff: handoffKind,
@@ -135,6 +142,7 @@ export const adapters = {
   networkControls: networkControlsKind,
   profilePanel: profilePanelKind,
   customAspects: customAspectsKind,
+  aspectMappings: aspectMappingsKind,
   aspectOverrides: aspectOverridesKind,
   milestones: milestonesKind,
   explainTemplates: explainTemplatesKind,

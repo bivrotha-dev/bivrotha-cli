@@ -1923,6 +1923,20 @@ export const RULES: RuleEntry[] = [
     "fix": "The engine had already handled an event with this id; duplicateOf names it."
   },
   {
+    "code": "duplicate_lifecycle",
+    "kind": "reason",
+    "origin": "edge",
+    "appliesTo": [
+      "fate.reason"
+    ],
+    "statuses": [
+      "stored"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The same sign-up or sign-in already arrived from another source within ten minutes. Both events are kept; this one is left out of the counters and stores the id of the first as duplicateOf."
+  },
+  {
     "code": "not_stored",
     "kind": "reason",
     "origin": "edge",

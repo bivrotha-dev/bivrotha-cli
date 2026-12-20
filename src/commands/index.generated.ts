@@ -9,6 +9,9 @@ import { command as analyticsMrrCommand } from "./analytics-mrr.ts";
 import { command as apiCommand } from "./api.ts";
 import { command as appClientsCommand } from "./appClients.ts";
 import { command as aspectsCommand } from "./aspects.ts";
+import { command as audienceGroupsCommand } from "./audience-groups.ts";
+import { command as audienceMembersCommand } from "./audience-members.ts";
+import { command as audiencesSimilarInterestsCommand } from "./audiences-similar-interests.ts";
 import { command as authCommand } from "./auth.ts";
 import { command as billingLimitsCommand } from "./billing-limits.ts";
 import { command as billingUsageCommand } from "./billing-usage.ts";
@@ -21,7 +24,9 @@ import { command as configfileCommand } from "./configfile.ts";
 import { command as conformanceCommand } from "./conformance.ts";
 import { command as connectorsBackfillCommand } from "./connectors-backfill.ts";
 import { command as connectorsDiagnosisCommand } from "./connectors-diagnosis.ts";
+import { command as connectorsSettingsCommand } from "./connectors-settings.ts";
 import { command as debugTracesCommand } from "./debug-traces.ts";
+import { command as delegatedOriginsCommand } from "./delegated-origins.ts";
 import { command as deprecationsCommand } from "./deprecations.ts";
 import { command as destinationFlowCommand } from "./destination-flow.ts";
 import { command as destinationJobsCommand } from "./destination-jobs.ts";
@@ -34,6 +39,7 @@ import { command as docsCommand } from "./docs.ts";
 import { command as doctorCommand } from "./doctor.ts";
 import { command as dsrCommand } from "./dsr.ts";
 import { command as edgeLimitsCommand } from "./edge-limits.ts";
+import { command as embedTokenCommand } from "./embed-token.ts";
 import { command as eventsCommand } from "./events.ts";
 import { command as fP41PushTokensCommand } from "./f-p41-push-tokens.ts";
 import { command as feedbackCommand } from "./feedback.ts";
@@ -46,16 +52,20 @@ import { command as groupTokenCommand } from "./group-token.ts";
 import { command as historyCommand } from "./history.ts";
 import { command as identityKindsCommand } from "./identity-kinds.ts";
 import { command as identityMergesCommand } from "./identity-merges.ts";
+import { command as identityRekeyCommand } from "./identity-rekey.ts";
 import { command as identityReviewCommand } from "./identity-review.ts";
 import { command as identityCommand } from "./identity.ts";
 import { command as importCommand } from "./import.ts";
+import { command as importsCommand } from "./imports.ts";
 import { command as initCommand } from "./init.ts";
+import { command as integrationsCatalogCommand } from "./integrations-catalog.ts";
 import { command as integrationsCommand } from "./integrations.ts";
 import { command as interestsCommand } from "./interests.ts";
 import { command as jobsCommand } from "./jobs.ts";
 import { command as limitsCommand } from "./limits.ts";
 import { command as lookalikeCommand } from "./lookalike.ts";
 import { command as lookupCommand } from "./lookup.ts";
+import { command as mappingsValuesCommand } from "./mappings-values.ts";
 import { command as mappingsCommand } from "./mappings.ts";
 import { command as metaCommand } from "./meta.ts";
 import { command as metricsCommand } from "./metrics.ts";
@@ -64,6 +74,7 @@ import { command as openCommand } from "./open.ts";
 import { command as opsCommand } from "./ops.ts";
 import { command as originsCommand } from "./origins.ts";
 import { command as planCommand } from "./plan.ts";
+import { command as predictionsHistoryCommand } from "./predictions-history.ts";
 import { command as predictionsScoresCommand } from "./predictions-scores.ts";
 import { command as preferencesCommand } from "./preferences.ts";
 import { command as propertiesDebugLinkCommand } from "./properties-debug-link.ts";
@@ -101,6 +112,9 @@ export const COMMAND_LIST: Command[] = [
   apiCommand,
   appClientsCommand,
   aspectsCommand,
+  audienceGroupsCommand,
+  audienceMembersCommand,
+  audiencesSimilarInterestsCommand,
   authCommand,
   billingLimitsCommand,
   billingUsageCommand,
@@ -113,7 +127,9 @@ export const COMMAND_LIST: Command[] = [
   conformanceCommand,
   connectorsBackfillCommand,
   connectorsDiagnosisCommand,
+  connectorsSettingsCommand,
   debugTracesCommand,
+  delegatedOriginsCommand,
   deprecationsCommand,
   destinationFlowCommand,
   destinationJobsCommand,
@@ -126,6 +142,7 @@ export const COMMAND_LIST: Command[] = [
   doctorCommand,
   dsrCommand,
   edgeLimitsCommand,
+  embedTokenCommand,
   eventsCommand,
   fP41PushTokensCommand,
   feedbackCommand,
@@ -138,16 +155,20 @@ export const COMMAND_LIST: Command[] = [
   historyCommand,
   identityKindsCommand,
   identityMergesCommand,
+  identityRekeyCommand,
   identityReviewCommand,
   identityCommand,
   importCommand,
+  importsCommand,
   initCommand,
+  integrationsCatalogCommand,
   integrationsCommand,
   interestsCommand,
   jobsCommand,
   limitsCommand,
   lookalikeCommand,
   lookupCommand,
+  mappingsValuesCommand,
   mappingsCommand,
   metaCommand,
   metricsCommand,
@@ -156,6 +177,7 @@ export const COMMAND_LIST: Command[] = [
   opsCommand,
   originsCommand,
   planCommand,
+  predictionsHistoryCommand,
   predictionsScoresCommand,
   preferencesCommand,
   propertiesDebugLinkCommand,
