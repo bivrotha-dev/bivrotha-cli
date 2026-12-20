@@ -1651,6 +1651,20 @@ export const RULES: RuleEntry[] = [
     "fix": "The visitor sent a Global Privacy Control signal, which counts as an opt-out of sale and sharing."
   },
   {
+    "code": "consent:minor",
+    "kind": "reason",
+    "origin": "engine",
+    "appliesTo": [
+      "fate.reason"
+    ],
+    "statuses": [
+      "processed"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The person is below adult (CS-62): advertising, research and clean-room use are refused whatever was granted, and below the region's age of consent every consent-based purpose needs a parental receipt (PUT /v1/consent/{subject} with guardian)."
+  },
+  {
     "code": "consent:tombstoned",
     "kind": "reason",
     "origin": "engine",
@@ -1795,6 +1809,20 @@ export const RULES: RuleEntry[] = [
     "retryable": false,
     "action": "none",
     "fix": "The visitor sent a Global Privacy Control signal, which counts as an opt-out of sale and sharing."
+  },
+  {
+    "code": "minor",
+    "kind": "reason",
+    "origin": "engine",
+    "appliesTo": [
+      "fate.reason"
+    ],
+    "statuses": [
+      "dropped"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The person is below adult (CS-62): advertising, research and clean-room use are refused whatever was granted, and below the region's age of consent every consent-based purpose needs a parental receipt (PUT /v1/consent/{subject} with guardian)."
   },
   {
     "code": "tombstoned",
