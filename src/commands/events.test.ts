@@ -1,5 +1,8 @@
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseArgs } from "../args.ts";
+import { EXIT, parseArgs } from "../args.ts";
 import { run } from "../cli.ts";
 import {
   chunk,
@@ -10,6 +13,7 @@ import {
   listQuery,
   revenueQuery,
   seqOf,
+  sinceTime,
   toEnvelope,
   violationsQuery,
   schemaSettingsBody,
@@ -353,5 +357,77 @@ describe("events send --wait and batch files (EV-19, EV-20)", () => {
     expect(parseBatchFile('{"events":[{"eventName":"a"}]}')).toEqual({
       events: [{ eventName: "a" }],
     });
+  });
+});
+
+describe("events explain and record (DX-95, DX-96)", () => {
+  const calls: string[] = [];
+  const reply = (url: string) => {
+    calls.push(url);
+    const path = new URL(url).pathname;
+    const body =
+      path === "/api/v1/debug/explain"
+        ? {
+            eventId: "e1",
+            verdict: "dropped",
+            stage: "consent",
+            outcome: "dropped",
+            reason: "opt_in_no_consent",
+            message: "The subject has not consented.",
+            fix: { cli: "bivrotha consent set <subject> --grant analytics", docs: "d" },
+            stages: [{ stage: "consent", outcome: "dropped", at: "2026-12-19T10:00:00Z" }],
+            traceUrl: "https://app.test/developers/debugger?event=e1",
+          }
+        : { version: 1, recordedAt: "now", subject: "subject_1", events: [{}, {}] };
+    return {
+      ok: true,
+      status: 200,
+      headers: { get: (k: string) => (k === "content-type" ? "application/json" : null) },
+      text: async () => JSON.stringify(body),
+    };
+  };
+  const bv = async (argv: string[]) => {
+    const out: string[] = [];
+    const code = await run([...argv, "--token", "t", "--org", "o1"], {
+      out: (s: string) => void out.push(s),
+      err: () => undefined,
+    }, {
+      env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" },
+      tty: false,
+      fetch: reply as unknown as typeof fetch,
+    });
+    return { code, out: out.join("") };
+  };
+
+  it("explain prints the stage, the reason and the next step", async () => {
+    const r = await bv(["events", "explain", "e1"]);
+    expect(r.code).toBe(EXIT.OK);
+    expect(calls.at(-1)).toContain("eventId=e1");
+    expect(r.out).toContain("e1: dropped");
+    expect(r.out).toContain("reason: opt_in_no_consent");
+    expect(r.out).toContain("next: bivrotha consent set <subject> --grant analytics");
+    expect((await bv(["events", "explain"])).code).toBe(EXIT.USAGE);
+  });
+
+  it("record writes the scrubbed fixture, and --no-scrub asks for the real one", async () => {
+    const out = join(mkdtempSync(join(tmpdir(), "bv-rec-")), "f.json");
+    const r = await bv(["events", "record", "--subject", "u1", "--property", "p1", "--out", out]);
+    expect(r.code).toBe(EXIT.OK);
+    expect(calls.at(-1)).toContain("subject=u1");
+    expect(calls.at(-1)).not.toContain("scrub=0");
+    const saved = JSON.parse(readFileSync(out, "utf8"));
+    expect(saved).toMatchObject({ version: 1, subject: "subject_1" });
+    const raw = ["events", "record", "--subject", "u1", "--property", "p1", "--out", out];
+    await bv([...raw, "--no-scrub"]);
+    expect(calls.at(-1)).toContain("scrub=0");
+    expect((await bv(["events", "record", "--subject", "u1"])).code).toBe(EXIT.USAGE);
+  });
+
+  it("reads --since as a duration or a time", () => {
+    const now = Date.parse("2026-12-19T12:00:00Z");
+    expect(sinceTime("7d", now)).toBe("2026-12-12T12:00:00.000Z");
+    expect(sinceTime("90m", now)).toBe("2026-12-19T10:30:00.000Z");
+    expect(sinceTime("2026-12-01", now)).toBe("2026-12-01T00:00:00.000Z");
+    expect(() => sinceTime("soon", now)).toThrow(/since/);
   });
 });

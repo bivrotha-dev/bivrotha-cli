@@ -1,10 +1,10 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { type Args, CliError, EXIT, has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { eventIdFrom } from "../event-id.ts";
 import { client, envelope } from "../http.ts";
 import { fromHistory, HISTORY_SOURCES, type HistorySource } from "../import/history.ts";
-import { outputMode, streamLine } from "../output.ts";
+import { nextStep, outputMode, streamLine } from "../output.ts";
 import { readBody } from "../resources.ts";
 import { fixFor } from "../rules.ts";
 import type { Env } from "./env.ts";
@@ -13,7 +13,7 @@ import { replaceEvent } from "./events-replace.ts";
 import { heldAction, heldEvents } from "./events-held.ts";
 
 const EVENT_SUBS =
-  "send|id|tail|list|counts|get|held|replay|discard|import|delete|exclude|replace|refund|refunds|revenue|policy|quarantine|schema-settings|violations|traces";
+  "send|id|tail|list|counts|get|held|replay|discard|import|delete|exclude|replace|refund|refunds|revenue|policy|quarantine|schema-settings|violations|traces|explain|record";
 
 /** Today's budget use of `events policy usage` (EV-68): one row per event name, fullest first. */
 export function usageRows(policy: unknown): Record<string, unknown>[] {
@@ -724,16 +724,94 @@ export async function events(e: Env): Promise<unknown> {
     const property = str(a, "--property") ?? c.ctx.property;
     const subject = str(a, "--subject");
     const since = str(a, "--since");
+    const eventId = str(a, "--event");
+    const requestId = str(a, "--request");
     return c.mgmt("GET", "debug/traces", {
       query: {
         ...(property ? { propertyId: property } : {}),
         ...(subject ? { subject } : {}),
         ...(since ? { since } : {}),
+        ...(eventId ? { eventId } : {}),
+        ...(requestId ? { requestId } : {}),
         limit: str(a, "--limit") ?? "100",
       },
     });
   }
+  if (sub === "explain") return explain(e, c);
+  if (sub === "record") return record(e, c);
   throw usage(`bivrotha events ${EVENT_SUBS}`);
+}
+
+/** The `--since` of `events record`: `7d`, `12h`, `30m`, `2w` back from now, or an RFC 3339 time. */
+export function sinceTime(v: string, now = Date.now()): string {
+  const m = /^(\d+)([mhdw])$/.exec(v);
+  if (m) {
+    const unit = { m: 60_000, h: 3_600_000, d: 86_400_000, w: 604_800_000 }[m[2] as "m"];
+    return new Date(now - Number(m[1]) * unit).toISOString();
+  }
+  if (Number.isNaN(Date.parse(v)))
+    throw usage("--since takes a duration such as 7d, 12h or 30m, or an RFC 3339 time");
+  return new Date(v).toISOString();
+}
+
+interface Explanation {
+  eventId: string;
+  verdict: string;
+  stage: string;
+  outcome: string;
+  reason: string | null;
+  message: string;
+  fix: { cli?: string } | null;
+  stages: { stage: string; outcome: string; at: string }[];
+  traceUrl?: string;
+}
+
+/** `events explain <eventId>`: the dropping stage, the reason and the next step (DX-95). */
+async function explain(e: Env, c: ReturnType<typeof client>): Promise<unknown> {
+  const id = need(e.args, 2, "bivrotha events explain <eventId>");
+  const x = (await c.mgmt("GET", "debug/explain", { query: { eventId: id } })) as Explanation;
+  if (outputMode(e.args) !== "table") return x;
+  const lines = [
+    `${x.eventId}: ${x.verdict}`,
+    `stage: ${x.stage} (${x.outcome})`,
+    ...(x.reason ? [`reason: ${x.reason}`] : []),
+    x.message,
+    ...x.stages.map((s) => `  ${s.at}  ${s.stage}: ${s.outcome}`),
+    ...(x.traceUrl ? [`trace: ${x.traceUrl}`] : []),
+  ];
+  const next = nextStep(x);
+  e.io.out(`${lines.join("\n")}\n${next ? `${next}\n` : ""}`);
+  return undefined;
+}
+
+/**
+ * `events record --subject <id> --out fixtures.json [--since 7d] [--limit 100] [--no-scrub]`:
+ * writes a recorded fixture (DX-96). The server scrubs it; --no-scrub asks for the real ids and
+ * values and needs the data.export permission.
+ */
+async function record(e: Env, c: ReturnType<typeof client>): Promise<unknown> {
+  const a = e.args;
+  const usageText =
+    "bivrotha events record --subject <id> --out fixtures.json [--property p] [--since 7d] " +
+    "[--limit 100] [--no-scrub]";
+  const subject = str(a, "--subject");
+  const out = str(a, "--out");
+  if (!subject || !out) throw usage(usageText);
+  const property = str(a, "--property") ?? c.ctx.property;
+  if (!property) throw usage(`${usageText} (a property: --property or a profile that names one)`);
+  const since = str(a, "--since");
+  const scrub = !has(a, "--no-scrub");
+  const fixture = (await c.mgmt("GET", "debug/fixture", {
+    query: {
+      propertyId: property,
+      subject,
+      ...(since ? { since: sinceTime(since) } : {}),
+      limit: str(a, "--limit") ?? "100",
+      ...(scrub ? {} : { scrub: "0" }),
+    },
+  })) as { events?: unknown[] };
+  writeFileSync(out, `${JSON.stringify(fixture, null, 2)}\n`);
+  return { out, events: fixture.events?.length ?? 0, scrubbed: scrub };
 }
 
 /** Live stream: the debugger feed (events/tail) when the server has it, else the delivery log. */
@@ -744,10 +822,12 @@ async function tail(e: Env): Promise<number> {
   const mode = outputMode(e.args);
   let first = true;
   const source = str(e.args, "--source");
+  const follow = str(e.args, "--follow");
   const q =
     `orgId=${encodeURIComponent(ctx.org ?? "")}` +
     (ctx.property ? `&propertyId=${encodeURIComponent(ctx.property)}` : "") +
-    (source ? `&source=${encodeURIComponent(source)}` : "");
+    (source ? `&source=${encodeURIComponent(source)}` : "") +
+    (follow ? `&follow=${encodeURIComponent(follow)}` : "");
   const headers = { authorization: `Bearer ${ctx.token}`, accept: "text/event-stream" };
   let r = await c.fetch(`${ctx.apiUrl}/api/v1/events/tail?${q}`, { headers });
   if (r.status === 404 || r.status === 405)
@@ -764,11 +844,17 @@ async function tail(e: Env): Promise<number> {
   const reader = body.getReader();
   const dec = new TextDecoder();
   let buf = "";
-  e.io.err(`tailing ${ctx.org ?? "(no org)"}; Ctrl-C to stop\n`);
+  e.io.err(
+    follow
+      ? `following ${follow} across identities; Ctrl-C to stop\n`
+      : `tailing ${ctx.org ?? "(no org)"}; Ctrl-C to stop\n`,
+  );
   for (;;) {
     const { done, value } = await reader.read();
     if (done) return EXIT.OK;
     buf += dec.decode(value, { stream: true });
+    // `: following <id>`: the stream added an id a linking event tied to the person (DX-95)
+    for (const m of buf.matchAll(/^: following (\S+)$/gm)) e.io.err(`following ${m[1]}\n`);
     const [evs, rest] = parseSse(buf);
     buf = rest;
     for (const ev of evs) {
