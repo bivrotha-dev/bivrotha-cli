@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { arrangeAudiences } from "./audienceRefs.ts";
 import { adapter, type Item, KINDS, type Kind, stable } from "./kinds.ts";
 import { metaFieldsOf } from "./meta.ts";
 import { parseYaml } from "./yaml.ts";
@@ -99,8 +100,10 @@ const viewed = (kind: Kind, d: Item) => adapter(kind).view?.(d) ?? d;
 export function plan(desired: Config, live: Config, prune = false, state?: State): Change[] {
   const out: Change[] = [];
   for (const kind of KINDS) {
-    const want = desired[kind];
-    if (!want) continue; // kind not managed by this file
+    const given = desired[kind];
+    if (!given) continue; // kind not managed by this file
+    // AJ-7: audiences are written after the ones they read, with the names of existing ones as ids
+    const want = kind === "audiences" ? arrangeAudiences(given, live[kind] ?? []) : given;
     const a = adapter(kind);
     const have = new Map((live[kind] ?? []).map((i) => [a.key(i), i]));
     for (const d of want) {
