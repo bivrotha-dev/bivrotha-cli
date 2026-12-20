@@ -740,7 +740,8 @@ export function instant(v: string | undefined, fallback: number, now = Date.now(
 
 const QUERY_USAGE = "bivrotha query series|funnel|retention|paths|breakdown|content|attribution|json";
 const ATTRIBUTION_USAGE =
-  "bivrotha query attribution [--touch marketing,partner] [--conversion <event>] [--group-by channel|touch_type|touch_id|campaign]\n" +
+  "bivrotha query attribution [--touch marketing,partner] [--conversion <event>] [--group-by channel|touch_type|touch_id|campaign|link|meta.<key>]\n" +
+  "  [--link <ref>] [--source url|attribute|event|code|link] [--include-exposure]\n" +
   "  [--model first|last|linear|position_based] [--window-days 1..90] [--days 1..90 | --from 7d --to now] [--property <id>[,<id>]]\n" +
   "  [--currency EUR] [--tz America/New_York]";
 
@@ -922,7 +923,11 @@ export async function query(e: Env): Promise<unknown> {
     // MK-53, MK-54: conversions credited to touches. The route takes no group or filter; the default
     // range is its own (30 days), a range only when --from is given.
     const groupBy = str(a, "--group-by");
-    if (groupBy && !["channel", "touch_type", "touch_id", "campaign"].includes(groupBy))
+    if (
+      groupBy &&
+      !["channel", "touch_type", "touch_id", "campaign", "link"].includes(groupBy) &&
+      !/^meta\.[A-Za-z0-9_.-]{1,64}$/.test(groupBy)
+    )
       throw usage(ATTRIBUTION_USAGE);
     return ask("GET", "analytics/attribution", {
       model: str(a, "--model"),
@@ -930,6 +935,9 @@ export async function query(e: Env): Promise<unknown> {
       touch: str(a, "--touch"),
       conversion: str(a, "--conversion"),
       groupBy,
+      link: str(a, "--link"),
+      source: str(a, "--source"),
+      includeExposure: has(a, "--include-exposure") ? "true" : undefined,
       days: str(a, "--days"),
       ...(str(a, "--from") ? { from, to } : {}),
       propertyId: scope.propertyId,
