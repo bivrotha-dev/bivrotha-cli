@@ -315,6 +315,11 @@ const VALUED = new Set([
   "--items",
   "--sessions",
   "--simulate",
+  // audiences (AJ-22, AJ-31)
+  "--param",
+  "--template",
+  "--vertical",
+  "--emit",
 ]);
 
 export interface Args {

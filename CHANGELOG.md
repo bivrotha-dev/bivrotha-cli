@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `audiences versions|rollback|overlap|templates [--vertical v]|from-template`, `audiences create --template <id> --name n --param k=v`, `audiences rename <id> <name>`, `audiences update` sends PATCH, `audiences delete --force`, `audience history <id> [--from --to | --days]` (up to 800 days) and `audience members <id> --subject s --explain` (AJ-20 to AJ-24, AJ-31).
 - `bivrotha traits import <file.csv|file.ndjson>` (EV-75) writes traits for many accounts through `POST /v1/traits/batch`, 1000 rows per request; `traits set --scope property` and `profile get --trait-property <id>` (EV-76).
 - `bivrotha aspects propose --file p.json`, `aspects proposals list|show|withdraw` (PF-48) and `aspects question <key>... [--locale en]` (PF-57).
 - `bivrotha profile export [--updated-after t] [--audience id] [--include a,b] [--source first_party] [--out file.ndjson.gz]` (PF-110): the profile export as ndjson, following the cursors; prints the `asOf` to pass next time. `bivrotha warehouse contracts [--dataset d]` (PF-111) prints the versioned column contracts. `profile get --class A,B` (PF-Q12) keeps only the traits of those signal classes. The `warehouseExports` config kind takes `include`, `includeDerived`, `contractVersion` and `csvFormulaGuard`.

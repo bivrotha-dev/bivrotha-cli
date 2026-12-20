@@ -109,7 +109,7 @@ bivrotha preferences clear <subject> [--source stated|inferred|network|all]   st
 bivrotha preferences import <file.ndjson|file.csv> [--source stated] [--actor a] [--set-at-column set_at]
 bivrotha preferences list|update|delete ...      the definitions (preference-definitions)`,
   audience:
-    "bivrotha audience members <audienceId> [--subject s] [--purpose p] [--limit n] [--cursor c]",
+    "bivrotha audience members <audienceId> [--subject s [--explain]] [--purpose p] [--limit n] [--cursor c]\nbivrotha audience history <audienceId> [--from YYYY-MM-DD --to YYYY-MM-DD | --days n]   daily size, up to 800 days",
   consent:
     "bivrotha consent get <subject>\nbivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny p] [--notice v] [--region CA-QC] [--gpc|--no-gpc] [--age-band 13_15 [--guardian-ref g-77 --guardian-method email]]\nbivrotha consent revoke <subject> [--purpose p] [--erase [--scope property|org]]\nbivrotha consent tombstone get <subject>\nbivrotha consent tombstone lift <subject> --reason <text>\nbivrotha consent sensitive-terms [--list-version n]\nbivrotha consent sensitive-terms check [--event name] [--locale de] --data '{\"title\":\"Kids bike\"}'",
   query: `bivrotha query series <event> [--grain hour|day] [--from 7d] [--to now] [--by dim]
@@ -313,7 +313,7 @@ export async function run(argv: string[], io: IO, deps: Deps = {}): Promise<numb
   if (has(a, "--help", "-h")) {
     const r = findResource(cmd);
     const extra = r
-      ? `bivrotha ${r.name} ${[...r.verbs, ...Object.keys(r.actions ?? {}), ...Object.keys(r.custom ?? {})].join("|")} [id] [--data '{...}' | --file f.json|yaml]${r.property ? "  (property-scoped: --property or --env)" : ""}${r.note ? `\n  ${r.note}` : ""}${Object.entries(
+      ? `bivrotha ${r.name} ${[...new Set([...r.verbs, ...Object.keys(r.actions ?? {}), ...Object.keys(r.custom ?? {})])].join("|")} [id] [--data '{...}' | --file f.json|yaml]${r.property ? "  (property-scoped: --property or --env)" : ""}${r.note ? `\n  ${r.note}` : ""}${Object.entries(
           r.why ?? {},
         )
           .map(([v, w]) => `\n  no ${v}: ${w}`)

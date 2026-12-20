@@ -221,9 +221,7 @@ export async function runResource(
   }
   if (!(r.verbs as string[]).includes(verb)) {
     const all = [
-      ...r.verbs,
-      ...Object.keys(r.actions ?? {}),
-      ...Object.keys(r.custom ?? {}),
+      ...new Set([...r.verbs, ...Object.keys(r.actions ?? {}), ...Object.keys(r.custom ?? {})]),
     ].join(", ");
     const why = r.why?.[verb as Verb];
     throw usage(
