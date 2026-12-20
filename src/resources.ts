@@ -122,7 +122,10 @@ const PAGE_KEYS = ["items", "rows", "members", "nodes"];
 export async function* pages(c: Client, path: string, query: Query = {}): AsyncGenerator<unknown> {
   let cursor: string | undefined;
   do {
-    const j = (await c.mgmt("GET", path, { query: cursor ? { ...query, cursor } : query })) as
+    const j = (await c.mgmt("GET", path, {
+      query: cursor ? { ...query, cursor } : query,
+      list: true,
+    })) as
       | Record<string, unknown>
       | unknown[]
       | null;
@@ -230,7 +233,9 @@ export async function runResource(
   switch (verb as Verb) {
     case "list": {
       const q = { ...listQuery(a), ...pq };
-      return has(a, "--all") ? listAll(c, r.path, q, a, out) : c.mgmt("GET", r.path, { query: q });
+      return has(a, "--all")
+        ? listAll(c, r.path, q, a, out)
+        : c.mgmt("GET", r.path, { query: q, list: true });
     }
     case "get": {
       if (r.singleton && !a.pos[2]) return c.mgmt("GET", r.path, { query: pq });
@@ -239,7 +244,7 @@ export async function runResource(
         return c.mgmt("GET", r.path, { query: { ...pq, [r.key]: id } });
       if (r.getById) return c.mgmt("GET", `${r.path}/${idPath(id)}`, { query: pq });
       if (r.getQuery) return c.mgmt("GET", r.path, { query: { ...pq, [r.key]: id } });
-      const hit = rowsOf(await c.mgmt("GET", r.path, { query: pq })).find((x) =>
+      const hit = rowsOf(await c.mgmt("GET", r.path, { query: pq, list: true })).find((x) =>
         [x.id, x.name, x.key, x.eventName, x.slug, x[r.key]].includes(id),
       );
       if (!hit) throw new CliError(`${r.name} "${id}" not found`, EXIT.NOT_FOUND);
