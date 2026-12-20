@@ -1,0 +1,76 @@
+name: Bivrotha CI sandbox
+description: Mint a short-lived sandbox org for a CI job (an agent token bound to a throwaway org), or delete it again as the last step. The sandbox is deleted by itself when the token expires.
+inputs:
+  mode:
+    description: "create (default): mint the sandbox and its token. delete: remove the sandbox now."
+    default: create
+  token:
+    description: A token that may mint agent tokens (a personal access token of a service user). Pass a secret, e.g. secrets.BIVROTHA_TOKEN.
+    required: true
+  org:
+    description: The org the sandbox is made for (needs keys.manage there). The cap is 25 live sandboxes per org. Empty = your only org.
+    default: ""
+  api-url:
+    description: Bivrotha app URL.
+    default: https://app.bivrotha.com
+  sandbox-ttl-hours:
+    description: "create: the lifetime of the sandbox token in hours, 1 to 720. The sandbox is deleted within a minute after it ends."
+    default: "1"
+  name:
+    description: "create: the token's name; the sandbox org is called `Sandbox: <name>`."
+    default: ci
+  sandbox-org:
+    description: "delete: the sandbox org id to remove (the sandbox-org output of the create step)."
+    default: ""
+outputs:
+  sandbox-token:
+    description: "create: the sandbox's agent token (bound to the sandbox org). Masked in the log."
+    value: ${{ steps.run.outputs.sandbox-token }}
+  sandbox-org:
+    description: "create: the sandbox org id."
+    value: ${{ steps.run.outputs.sandbox-org }}
+  property-id:
+    description: "create: the sandbox's dev property id."
+    value: ${{ steps.run.outputs.property-id }}
+  public-key:
+    description: "create: the dev property's public key."
+    value: ${{ steps.run.outputs.public-key }}
+  server-key:
+    description: "create: the sandbox's server key secret. Masked in the log."
+    value: ${{ steps.run.outputs.server-key }}
+runs:
+  using: composite
+  steps:
+    # Inputs reach the shell only through env vars, never ${{ }} inside the script.
+    - id: run
+      shell: bash
+      env:
+        IN_MODE: ${{ inputs.mode }}
+        IN_TOKEN: ${{ inputs.token }}
+        IN_ORG: ${{ inputs.org }}
+        IN_API: ${{ inputs.api-url }}
+        IN_TTL: ${{ inputs.sandbox-ttl-hours }}
+        IN_NAME: ${{ inputs.name }}
+        IN_SANDBOX_ORG: ${{ inputs.sandbox-org }}
+      run: |
+        set -euo pipefail
+        api="${IN_API%/}/api/v1"
+        case "$IN_MODE" in
+          create)
+            case "$IN_TTL" in ''|*[!0-9]*) echo "sandbox-ttl-hours must be a whole number from 1 to 720" >&2; exit 1;; esac
+            body=$(node -e 'const o={name:process.env.IN_NAME,sandbox:true,ttlHours:Number(process.env.IN_TTL)};if(process.env.IN_ORG)o.orgId=process.env.IN_ORG;process.stdout.write(JSON.stringify(o))')
+            out=$(curl -fsS -X POST "$api/agents/tokens" -H "authorization: Bearer $IN_TOKEN" -H "content-type: application/json" -d "$body")
+            OUT="$out" node -e '
+              const d = JSON.parse(process.env.OUT);
+              const s = d.sandbox || {};
+              for (const v of [d.token, s.secret]) if (v) console.log(`::add-mask::${v}`);
+              const rows = [["sandbox-token", d.token], ["sandbox-org", s.orgId], ["property-id", s.propertyId], ["public-key", s.publicKey], ["server-key", s.secret]];
+              require("fs").appendFileSync(process.env.GITHUB_OUTPUT, rows.filter(([, v]) => v).map(([k, v]) => `${k}=${v}\n`).join(""));
+            '
+            ;;
+          delete)
+            [ -n "$IN_SANDBOX_ORG" ] || { echo "sandbox-org is required with mode delete" >&2; exit 1; }
+            curl -fsS -X DELETE "$api/agents/sandboxes/$IN_SANDBOX_ORG" -H "authorization: Bearer $IN_TOKEN" >/dev/null
+            ;;
+          *) echo "mode must be create or delete" >&2; exit 1;;
+        esac
