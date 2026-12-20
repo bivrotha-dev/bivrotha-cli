@@ -10,6 +10,7 @@ import { command as apiCommand } from "./api.ts";
 import { command as appClientsCommand } from "./appClients.ts";
 import { command as aspectsCommand } from "./aspects.ts";
 import { command as authCommand } from "./auth.ts";
+import { command as billingLimitsCommand } from "./billing-limits.ts";
 import { command as billingUsageCommand } from "./billing-usage.ts";
 import { command as billingCommand } from "./billing.ts";
 import { command as catalogMaturityCommand } from "./catalog-maturity.ts";
@@ -93,6 +94,7 @@ export const COMMAND_LIST: Command[] = [
   appClientsCommand,
   aspectsCommand,
   authCommand,
+  billingLimitsCommand,
   billingUsageCommand,
   billingCommand,
   catalogMaturityCommand,
