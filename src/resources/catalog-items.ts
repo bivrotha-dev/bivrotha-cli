@@ -70,8 +70,10 @@ export const resource: Resource = {
       const f = str(a, "--filter");
       if (!f) {
         const id = a.pos[2];
-        if (!id) throw usage("bivrotha catalog-items delete <id> | --filter owner=seller-12 [--dry-run]");
-        return c.mgmt("DELETE", "catalogs/items", { body: { catalog, ids: [id] } });
+        if (!id) throw usage("bivrotha catalog-items delete <id> [--purge-signals] | --filter owner=seller-12 [--dry-run]");
+        return c.mgmt("DELETE", "catalogs/items", {
+          body: { catalog, ids: [id], ...(has(a, "--purge-signals") ? { purgeSignals: true } : {}) },
+        });
       }
       const filter: Record<string, unknown> = {};
       for (const kv of f.split(",")) {
@@ -110,7 +112,7 @@ export const resource: Resource = {
     "--fields vector also returns each item's vector; create/update --file items.ndjson upserts a file of items (one JSON object per line, 1000 a call); " +
     "replace --file items.json swaps the whole catalog (replace session: nothing is deleted until commit); replace --owner seller-9 swaps only that owner's items, --force accepts a replace that would delete more than the catalog's replaceMaxDeleteShare, --takeover aborts another open session; " +
     "list filters: --owner --category --brand --available true|false --taxonomy-source auto|manual|none --updated-since <iso> --search <text> --sort id|updatedAt|createdAt (- descends) --count only; " +
-    "delete --filter owner=seller-12 [--dry-run] deletes every match and --dry-run only counts them; " +
+    "delete --filter owner=seller-12 [--dry-run] deletes every match and --dry-run only counts them; delete <id> --purge-signals also deletes the id's co-visit, popularity and interaction rows (for an id you will reuse); " +
     "status (active, reserved, sold, ended) and soldAt: a sold or ended item stays readable and works as a similar anchor until the catalog's soldRetentionDays pass, but is never recommended; a create/update without status puts it back to active, patch changes only the status; " +
     "create/update replace each item (omitted fields are cleared), patch changes only the fields you send (null clears, unknown ids come back in notFound); " +
     "bulk loads from a file url: `bivrotha catalog-imports`",
