@@ -949,6 +949,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `catalog-vectors` | 0.4.0 |
 | `catalogs` | 0.4.0 |
 | `changelog` | 0.4.0 |
+| `collaborations` | next release |
 | `completion` | 0.2.0 |
 | `completion bash` | 0.2.0 |
 | `completion fish` | 0.2.0 |
