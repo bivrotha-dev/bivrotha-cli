@@ -396,6 +396,8 @@ const VALUED = new Set([
 for (const f of ["--running", "--against", "--goal", "--window-secs", "--version"]) VALUED.add(f);
 // journey templates (AJ-60)
 VALUED.add("--destination");
+// events with parties (MK-63): --party role=account:<id>, repeated
+VALUED.add("--party");
 // events delete by order, source key, attribute or id list, and refunds by order (EV-102, EV-103, EV-105)
 for (const f of [
   "--order-id",

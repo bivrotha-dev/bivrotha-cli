@@ -551,6 +551,37 @@ export function rowLines(text: string, hasDefaults: boolean): number[] | undefin
   return hasDefaults ? lines.slice(1) : lines;
 }
 
+/**
+ * `--party seller=account:42 --party buyer=account:77` (MK-63): the other people the event is about.
+ * The subject is `account:<id>` (accountId), `anon:<id>` or a bare id (the property-scoped id).
+ * At most 4, one per role; the edge refuses them from anything but a server credential.
+ */
+export function partiesOf(
+  a: Args,
+): { role: string; subject: Record<string, string> }[] | undefined {
+  const raw = a.all.get("--party");
+  if (!raw?.length) return undefined;
+  if (raw.length > 4) throw usage("--party is given at most 4 times");
+  const out: { role: string; subject: Record<string, string> }[] = [];
+  for (const pair of raw) {
+    const at = pair.indexOf("=");
+    const role = pair.slice(0, at).trim();
+    const who = pair.slice(at + 1).trim();
+    if (at < 1 || !/^[a-z][a-z0-9_]{0,31}$/.test(role) || who === "")
+      throw usage(
+        `--party takes role=subject: ${JSON.stringify(pair)} (a role is a lower-case word; a subject is account:<id>, anon:<id> or an id)`,
+      );
+    if (out.some((p) => p.role === role)) throw usage(`--party names the role ${role} twice`);
+    const m = /^(account|anon):(.+)$/.exec(who);
+    const subject =
+      m?.[1] === "account"
+        ? { accountId: m[2] as string }
+        : { propertyIdScoped: m ? (m[2] as string) : who };
+    out.push({ role, subject });
+  }
+  return out;
+}
+
 /** `--groups store=981,business=12` as {store: "981", business: "12"}; at most 8 kinds, one id each. */
 function groupsOf(a: Args): Record<string, string> | undefined {
   const raw = str(a, "--groups");
@@ -579,7 +610,7 @@ export async function events(e: Env): Promise<unknown> {
     const name = need(
       a,
       2,
-      "bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--group-subject groupId] [--groups kind=id,kind=id] [--purpose p] [--event-id id] [--dedupe-key k] [--country US [--subdivision CA]] [--gpc] [--actor-kind k [--actor-id id] [--actor-on-behalf-of who]] [--seq n] [--revision n] [--role r] [--for-self true|false] [--recipient who] [--wearer id] [--non-interactive] [--dry-run] [--wait [--timeout-ms n]]",
+      "bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--group-subject groupId] [--groups kind=id,kind=id] [--party role=account:id ...] [--purpose p] [--event-id id] [--dedupe-key k] [--country US [--subdivision CA]] [--gpc] [--actor-kind k [--actor-id id] [--actor-on-behalf-of who]] [--seq n] [--revision n] [--role r] [--for-self true|false] [--recipient who] [--wearer id] [--non-interactive] [--dry-run] [--wait [--timeout-ms n]]",
     );
     const ev = toEnvelope(
       {
@@ -615,6 +646,13 @@ export async function events(e: Env): Promise<unknown> {
     // EV-91: the groups the event is about, one per kind (`--groups store=981,business=12`)
     const groups = groupsOf(a);
     if (groups) (ev as Record<string, unknown>).groups = groups;
+    // MK-63: the other people the event is about; without --subject the first party is the event's
+    const parties = partiesOf(a);
+    if (parties) {
+      (ev as Record<string, unknown>).parties = parties;
+      if (!str(a, "--subject") && groupSubject === undefined)
+        delete (ev as Record<string, unknown>).subject;
+    }
     const actor = actorOf(a);
     if (actor) (ev as Record<string, unknown>).actor = actor;
     // MK-22: not the customer acting (a script, a sync); a server key only
