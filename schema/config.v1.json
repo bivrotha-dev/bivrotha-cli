@@ -148,6 +148,15 @@
             "maxLength": 64,
             "description": "EV-30: IANA time zone (for example America/Los_Angeles) that defines the property's day: daily event budgets reset at its local midnight and analytics days start there. Default UTC."
           },
+          "guestRetentionDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 395,
+            "description": "PF-21: days an anonymous (guest) profile of the property is kept after its last event (default 30). Above 30 only while the visitor's consent receipt is live; cannot exceed the org's event retention. null follows the org default."
+          },
           "trustedProxies": {
             "type": "array",
             "items": {
@@ -2990,6 +2999,12 @@
             "type": "integer",
             "minimum": 1
           }
+        },
+        "sharedDeviceWeight": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "PF-22: how much an anonymous event from a device that carried more than one account counts (0 to 1, default 0.5; 1 turns the discount off). Left out, the active value stays."
         }
       }
     },
@@ -4435,6 +4450,32 @@
                 "item"
               ]
             }
+          },
+          "interestSignal": {
+            "enum": [
+              "none",
+              "weak",
+              "normal",
+              "strong"
+            ],
+            "default": "normal",
+            "description": "How much events of this name build interest (PF-18). none keeps the event and builds no interest, session or action (a listing created by a seller, a crosspost sent); weak is a quarter of the weight, strong double."
+          },
+          "interestSignalByRole": {
+            "type": "object",
+            "maxProperties": 20,
+            "description": "interestSignal per context.role. Roles staff and support build no interest unless set here.",
+            "propertyNames": {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$"
+            },
+            "additionalProperties": {
+              "enum": [
+                "none",
+                "weak",
+                "normal",
+                "strong"
+              ]
+            }
           }
         }
       }
@@ -4589,6 +4630,132 @@
         }
       },
       "additionalProperties": false
+    },
+    "profileStateRules": {
+      "type": "array",
+      "description": "Intent and lifecycle rules (PF-4): which events decide the `intent` (browse, research, compare, purchase_ready) and `lifecycle` (new, returning, engaged, lapsing) of a profile, and over what window. PUT /profiles/state-rules per item; an item without `property` is the org's rules, one with it replaces the org's for that property wholesale. A field left out takes the default (GET /profiles/state-rules shows them). Deleting an item and pruning restores the next level up.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Display name in the plan; defaults to the property or `org`."
+          },
+          "property": {
+            "$ref": "#/$defs/propertyRef",
+            "description": "The property these rules are for; without it they are the org's."
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lifecycle": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "lapsingAfterDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 366
+              },
+              "newMaxSessions": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              "engagedMinSessions": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "engagedWithinDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 366
+              },
+              "sessionEvents": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "maxItems": 50,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "minItems": 1
+              },
+              "activityEvents": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "maxItems": 50,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "minItems": 1
+              }
+            }
+          },
+          "intent": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "windowDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 366
+              },
+              "purchaseReadyEvents": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "compareEvents": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "researchEvents": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "viewEvents": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "researchMinViews": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              }
+            }
+          }
+        }
+      }
     },
     "users": {
       "type": "array",
@@ -4785,7 +4952,7 @@
               "object",
               "null"
             ],
-            "description": "Binds the key to an item field so recommend can rank by it: items whose field equals a stated value are lifted (x 1 + weight, default 0.5) or, with mode filter, kept only when they match.",
+            "description": "Binds the key to an item field so recommend can rank by it: items whose field equals a stated value are lifted (x 1 + weight, default 0.5) with mode filter, kept only when they match, or with mode exclude (a string_list or enum_list key) removed, with or without consent.",
             "required": [
               "field",
               "mode"
@@ -4799,7 +4966,8 @@
               "mode": {
                 "enum": [
                   "lift",
-                  "filter"
+                  "filter",
+                  "exclude"
                 ]
               },
               "weight": {
@@ -5086,6 +5254,191 @@
         }
       },
       "additionalProperties": false
+    },
+    "customAspects": {
+      "type": "array",
+      "description": "Aspects your org defines for itself (PF-47), named x.<name>: they get a type check, purposes, consent, decay and lookalike like the standard ones, and never reach network vectors. The type cannot change; removing an item stops the mapping and leaves stored values as plain traits.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "type"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^x\\.[a-z0-9_]{1,64}$",
+            "description": "The key, x.<name>."
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "type": {
+            "enum": [
+              "string",
+              "integer",
+              "number",
+              "boolean",
+              "date",
+              "datetime",
+              "enum",
+              "multi_enum",
+              "money",
+              "ratio",
+              "score",
+              "range",
+              "array",
+              "map",
+              "object",
+              "id",
+              "entity_list"
+            ]
+          },
+          "values": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]{1,64}$"
+            },
+            "maxItems": 200,
+            "description": "Members of an enum or multi_enum aspect."
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 32
+          },
+          "cardinality": {
+            "enum": [
+              "one",
+              "many"
+            ]
+          },
+          "pii": {
+            "enum": [
+              "none",
+              "indirect",
+              "direct"
+            ]
+          },
+          "sensitivity": {
+            "enum": [
+              "standard",
+              "personal",
+              "sensitive",
+              "special"
+            ]
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z0-9_]{1,64}$"
+          },
+          "explicitConsent": {
+            "type": "boolean"
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "declared",
+                "observed",
+                "inferred",
+                "derived",
+                "third_party",
+                "system",
+                "measured"
+              ]
+            }
+          },
+          "halfLifeDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 3650
+          },
+          "purposes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "security",
+                "analytics",
+                "personalization_site",
+                "measurement",
+                "advertising"
+              ]
+            },
+            "description": "Never a network or licensing purpose: an org's own key has no meaning outside the org."
+          },
+          "relations": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": [
+                "type",
+                "to"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "enum": [
+                    "derived_from",
+                    "aggregates",
+                    "part_of",
+                    "refines",
+                    "implies",
+                    "requires",
+                    "gated_by",
+                    "constrains",
+                    "conflicts_with",
+                    "correlates_with",
+                    "influences",
+                    "predicts",
+                    "triggers",
+                    "precedes",
+                    "supersedes",
+                    "validates",
+                    "enriches"
+                  ]
+                },
+                "to": {
+                  "type": "string",
+                  "description": "A standard key or another x.<name> of the org."
+                },
+                "weight": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1,
+                  "description": "Required for correlates_with, influences and predicts; none otherwise."
+                }
+              }
+            }
+          },
+          "inferable": {
+            "type": "boolean"
+          }
+        }
+      }
     },
     "milestones": {
       "type": "object",
