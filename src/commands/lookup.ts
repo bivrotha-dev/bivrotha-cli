@@ -12,6 +12,7 @@ import { signedFields, snippet, testWebhook } from "./consent-tools.ts";
 import type { Env } from "./env.ts";
 import { preferencesImport } from "./preferences-import.ts";
 import { changeSettings } from "./profile-change-settings.ts";
+import { withResyncHint } from "./profile-changes-expired.ts";
 import { profileExport } from "./profile-export.ts";
 import { stateRules } from "./profile-state-rules.ts";
 import { profileUnmerge } from "./profile-unmerge.ts";
@@ -198,7 +199,11 @@ export async function profile(e: Env): Promise<unknown> {
       ...(str(a, "--limit") ? { limit: str(a, "--limit") } : {}),
       ...(has(a, "--legacy") ? { names: "legacy" } : {}),
     };
-    return client(e.ctx(), e.fetch).edge("GET", "v1/profiles/changes", { query });
+    return client(e.ctx(), e.fetch)
+      .edge("GET", "v1/profiles/changes", { query })
+      .catch((err: unknown) => {
+        throw withResyncHint(err);
+      });
   }
   if (a.pos[1] === "unmerge") return profileUnmerge(e);
   if (a.pos[1] === "export") return profileExport(e);
