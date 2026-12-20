@@ -543,6 +543,8 @@ export const eventPolicyView = (d: Record<string, unknown>) => ({
   // EV-107, EV-106: what a fully refunded purchase counts for, and the period a refund is reported in
   refundedPurchases: d.refundedPurchases ?? "count",
   revenueRefundsBy: d.revenueRefundsBy ?? "purchase",
+  // MK-50: {} = the built-in table of what each return reason undoes
+  returnEffects: d.returnEffects ?? {},
 });
 
 /** Schema settings with the API's defaults; purposes are stored lower case without PURPOSE_. */
