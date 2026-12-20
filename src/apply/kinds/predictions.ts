@@ -80,6 +80,41 @@ export const schema = {
         pattern: "^[a-z][a-z0-9_]{0,31}$",
         description: "The kind of group; required when unit is group.",
       },
+      kind: {
+        enum: ["binary", "value", "next_event", "uplift"],
+        description:
+          "What the model predicts (default binary, the yes-or-no label). value needs target, next_event needs classes, uplift needs uplift; the other kinds score people only.",
+      },
+      target: {
+        type: "object",
+        description:
+          "kind value: {type: sum, event, path} adds up the numeric property `path` of `event` over horizon_days; {type: days_to_next, event} is the days until the next `event`.",
+        required: ["type", "event"],
+        properties: {
+          type: { enum: ["sum", "days_to_next"] },
+          event: { type: "string", minLength: 1, maxLength: 128 },
+          path: { type: "string", pattern: "^[A-Za-z0-9_]{1,64}$" },
+          horizon_days: { type: "integer", minimum: 1, maximum: 90 },
+        },
+      },
+      classes: {
+        type: "array",
+        minItems: 2,
+        maxItems: 20,
+        items: { type: "string", minLength: 1, maxLength: 128 },
+        description:
+          "kind next_event: 2 to 20 events; the model says which comes first within horizon_days (none when none does).",
+      },
+      uplift: {
+        type: "object",
+        description:
+          "kind uplift: the journey (it needs holdout_pct) whose treated and holdout people are compared, and the goal event.",
+        required: ["journey_id", "goal_event"],
+        properties: {
+          journey_id: { type: "string", format: "uuid" },
+          goal_event: { type: "string", minLength: 1, maxLength: 128 },
+        },
+      },
       label: {
         type: "object",
         description:
