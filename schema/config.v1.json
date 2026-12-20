@@ -3194,7 +3194,102 @@
           "minimum": 0,
           "maximum": 1,
           "description": "PF-22: how much an anonymous event from a device that carried more than one account counts (0 to 1, default 0.5; 1 turns the discount off). Left out, the active value stays."
+        },
+        "clusterCap": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 2,
+          "maximum": 1000,
+          "description": "EV-80: identifiers one profile may hold before it freezes (2 to 1000, at most what the plan allows; 50 when null). Left out, the active value stays."
         }
+      }
+    },
+    "identityPropertyRules": {
+      "type": "array",
+      "description": "A property's own identity rules (EV-83): the rules of the property that observed an event decide its merge. A property without an entry follows `identityRules`.",
+      "items": {
+        "type": "object",
+        "description": "Identity resolution rules (one per org). A change saves a new version for future observations.",
+        "required": [
+          "priority"
+        ],
+        "properties": {
+          "property": {
+            "$ref": "#/$defs/propertyRef"
+          },
+          "propertyId": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "network_handoff",
+                "contact_token",
+                "tenant_contact",
+                "account_id",
+                "external_id",
+                "property_id"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "limits": {
+            "type": "object",
+            "description": "Per-method link limits (keys per profile), and account_id_per_property_id: how many different accounts one anonymous id may be seen with (1 to 20) before it is a shared device; set it to the SDK's maxAccountsPerDevice.",
+            "propertyNames": {
+              "enum": [
+                "network_handoff",
+                "contact_token",
+                "tenant_contact",
+                "account_id",
+                "external_id",
+                "property_id",
+                "account_id_per_property_id"
+              ]
+            },
+            "properties": {
+              "account_id_per_property_id": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20
+              }
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "sharedDeviceWeight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "PF-22: how much an anonymous event from a device that carried more than one account counts (0 to 1, default 0.5; 1 turns the discount off). Left out, the active value stays."
+          },
+          "clusterCap": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 2,
+            "maximum": 1000,
+            "description": "EV-80: identifiers one profile may hold before it freezes (2 to 1000, at most what the plan allows; 50 when null). Left out, the active value stays."
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "property"
+            ]
+          },
+          {
+            "required": [
+              "propertyId"
+            ]
+          }
+        ]
       }
     },
     "memberPolicy": {

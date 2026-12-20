@@ -428,6 +428,10 @@ export const saveRules = async (ctx: Ctx, d: Item) => {
     limits: d.limits ?? {},
     // left out, the server keeps the active version's weight
     ...(d.sharedDeviceWeight !== undefined ? { sharedDeviceWeight: d.sharedDeviceWeight } : {}),
+    // EV-80: left out, the server keeps the active cap; null clears it back to the default (50)
+    ...(d.clusterCap !== undefined ? { clusterCap: d.clusterCap } : {}),
+    // EV-83: one property's own rules (the identityPropertyRules kind); absent = the org's
+    ...(d.propertyId !== undefined ? { propertyId: d.propertyId } : {}),
   });
 };
 

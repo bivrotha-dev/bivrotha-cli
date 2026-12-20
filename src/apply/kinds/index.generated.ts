@@ -22,6 +22,7 @@ import { kind as recommendationSlotsKind } from "./recommendationSlots.ts";
 import { kind as catalogFeedsKind } from "./catalogFeeds.ts";
 import { kind as monitorsKind } from "./monitors.ts";
 import { kind as identityRulesKind } from "./identityRules.ts";
+import { kind as identityPropertyRulesKind } from "./identityPropertyRules.ts";
 import { kind as memberPolicyKind } from "./memberPolicy.ts";
 import { kind as rightsPolicyKind } from "./rightsPolicy.ts";
 import { kind as preferenceCentreKind } from "./preferenceCentre.ts";
@@ -76,6 +77,7 @@ export const adapters = {
   catalogFeeds: catalogFeedsKind,
   monitors: monitorsKind,
   identityRules: identityRulesKind,
+  identityPropertyRules: identityPropertyRulesKind,
   memberPolicy: memberPolicyKind,
   rightsPolicy: rightsPolicyKind,
   preferenceCentre: preferenceCentreKind,
