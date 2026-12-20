@@ -140,7 +140,7 @@ export function client(ctx: Ctx, f: Fetch = fetch): Client {
       const q: Query = {
         ...(ctx.org ? { org: ctx.org, orgId: ctx.org } : {}),
         // OP-12: the environment data space the call reads and writes (prod when absent)
-        ...(ctx.envSpace ? { environment: ctx.envSpace } : {}),
+        ...(ctx.envSpace && ctx.envSpace !== "prod" ? { environment: ctx.envSpace } : {}),
         ...o.query,
         ...(ctx.dryRun && method.toUpperCase() !== "GET" ? { dryRun: "1" } : {}),
       };
