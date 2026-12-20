@@ -53,6 +53,7 @@ import { command as limitsCommand } from "./limits.ts";
 import { command as lookalikeCommand } from "./lookalike.ts";
 import { command as lookupCommand } from "./lookup.ts";
 import { command as mappingsCommand } from "./mappings.ts";
+import { command as metaCommand } from "./meta.ts";
 import { command as metricsCommand } from "./metrics.ts";
 import { command as networkCommand } from "./network.ts";
 import { command as openCommand } from "./open.ts";
@@ -140,6 +141,7 @@ export const COMMAND_LIST: Command[] = [
   lookalikeCommand,
   lookupCommand,
   mappingsCommand,
+  metaCommand,
   metricsCommand,
   networkCommand,
   openCommand,
