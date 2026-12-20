@@ -49,6 +49,8 @@ const VALUED = new Set([
   "--actor-on-behalf-of",
   "--seq",
   "--limit",
+  "--effects",
+  "--import-id",
   "-m",
   "--message",
   "--sdk",

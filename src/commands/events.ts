@@ -4,7 +4,7 @@ import type { Command } from "../command.ts";
 import { eventIdFrom } from "../event-id.ts";
 import { client, envelope } from "../http.ts";
 import { fromHistory, HISTORY_SOURCES, type HistorySource } from "../import/history.ts";
-import { outputMode, streamLine } from "../output.ts";
+import { outputMode, render, streamLine } from "../output.ts";
 import { readBody } from "../resources.ts";
 import { fixFor } from "../rules.ts";
 import type { Env } from "./env.ts";
@@ -455,6 +455,31 @@ export function tailMatch(row: Record<string, unknown>, a: Args): boolean {
   return true;
 }
 
+/** Receipt statuses of an imported row that are not a problem: stored, would be stored, or a re-run. */
+const IMPORT_OK = new Set(["accepted", "valid", "test", "duplicate"]);
+
+/**
+ * The physical line (1-based) of every row of an NDJSON file, after its {"defaults": ...} line, so a
+ * rejected row can be named `file:line`. undefined for a JSON array or {"events": [...]} file,
+ * whose rows are named by their position.
+ */
+export function rowLines(text: string, hasDefaults: boolean): number[] | undefined {
+  const t = text.trim();
+  if (t.startsWith("[")) return undefined;
+  if (t.startsWith("{")) {
+    try {
+      if (Array.isArray((JSON.parse(t) as { events?: unknown }).events)) return undefined;
+    } catch {
+      // several lines: NDJSON
+    }
+  }
+  const lines: number[] = [];
+  text.split(/\r?\n/).forEach((l, i) => {
+    if (l.trim()) lines.push(i + 1);
+  });
+  return hasDefaults ? lines.slice(1) : lines;
+}
+
 export async function events(e: Env): Promise<unknown> {
   const a = e.args;
   const sub = need(a, 1, `bivrotha events ${EVENT_SUBS}`);
@@ -596,8 +621,8 @@ export async function events(e: Env): Promise<unknown> {
     const file = need(
       a,
       2,
-      "bivrotha events import <file.ndjson|file.json> [--limit 100] [--atomic] " +
-        "[--backfill [--effects all|profile_only|none]]\n" +
+      "bivrotha events import <file.ndjson|file.json> [--limit 100] [--atomic] [--dry-run] " +
+        "[--backfill [--effects all|profile_only|none] [--import-id <label>]]\n" +
         "  a file {\"events\": [...], \"defaults\": {...}} (or NDJSON starting with {\"defaults\": {...}}) is sent with its defaults untouched; its events are sent as written",
     );
     // --backfill sends to /v1/import: real past times up to 395 days, its own rate limit.
@@ -610,15 +635,30 @@ export async function events(e: Env): Promise<unknown> {
     const from = str(a, "--from");
     if (from && !(HISTORY_SOURCES as readonly string[]).includes(from))
       throw usage(`bivrotha events import <file> --from ${HISTORY_SOURCES.join("|")} --backfill`);
-    const query = { ...(has(a, "--atomic") ? { atomic: 1 } : {}), ...(effects ? { effects } : {}) };
-    const failures: unknown[] = [];
-    const parsed = parseBatchFile(readFileSync(file, "utf8"));
+    // --import-id labels the run: the edge stamps it on every event as provenance.importId
+    const importId = str(a, "--import-id");
+    if (importId && !backfill) throw usage("--import-id needs --backfill (POST /v1/import)");
+    const dryRun = has(a, "--dry-run");
+    const query = {
+      ...(has(a, "--atomic") ? { atomic: 1 } : {}),
+      ...(effects ? { effects } : {}),
+      ...(dryRun ? { dryRun: 1 } : {}),
+      ...(importId ? { importId } : {}),
+    };
+    const failures: Record<string, unknown>[] = [];
+    const text = readFileSync(file, "utf8");
+    const parsed = parseBatchFile(text);
     const defaults = parsed.defaults;
+    const lines = rowLines(text, defaults !== undefined);
+    const origin: number[] = []; // the place in the file of every row that is sent
     const raw = parsed.events.flatMap((r, i) => {
-      if (!from) return [r];
-      const ev = fromHistory(from as HistorySource, r, has(a, "--account-ids"));
-      if (typeof ev === "string") failures.push({ row: i + 1, error: ev });
-      return typeof ev === "string" ? [] : [ev as unknown as Record<string, unknown>];
+      const ev = from ? fromHistory(from as HistorySource, r, has(a, "--account-ids")) : r;
+      if (typeof ev === "string") {
+        failures.push({ row: i + 1, error: ev });
+        return [];
+      }
+      origin.push(i);
+      return [ev as unknown as Record<string, unknown>];
     });
     // with defaults the events go as written: the edge fills what they lack from the defaults, where
     // toEnvelope would put its own subject and purposes on each one
@@ -626,6 +666,8 @@ export async function events(e: Env): Promise<unknown> {
     const max = backfill ? 1000 : 500;
     const size = Math.min(max, Math.max(1, Number(str(a, "--limit") ?? (backfill ? 1000 : 100))));
     let accepted = 0;
+    const counts = { valid: 0, quarantined: 0, duplicate: 0, rejected: 0 };
+    const rejectedLines: string[] = []; // `file:line code path`, one per field of every row not taken
     for (let i = 0; i < rows.length; i += size) {
       // --atomic: all or nothing per request; one rejected event is a 400 and nothing is stored.
       const r = (await c.edge("POST", backfill ? "v1/import" : "v1/batch", {
@@ -633,17 +675,56 @@ export async function events(e: Env): Promise<unknown> {
         body: { events: rows.slice(i, i + size), ...(defaults ? { defaults } : {}) },
       })) as {
         accepted?: number;
-        events?: { index: number; status: string; reason?: string; fields?: unknown[] }[];
+        valid?: number;
+        quarantined?: number;
+        duplicate?: number;
+        rejected?: number;
+        events?: {
+          index: number;
+          status: string;
+          reason?: string;
+          fields?: { path?: string }[];
+        }[];
       };
       accepted += r?.accepted ?? 0;
+      for (const k of ["valid", "quarantined", "duplicate", "rejected"] as const)
+        counts[k] += r?.[k] ?? 0;
       // The 202 counts rejected events; their receipts say which rows and why.
-      for (const ev of r?.events ?? [])
+      for (const ev of r?.events ?? []) {
+        const at = origin[i + ev.index] ?? i + ev.index;
         if (ev.status === "rejected")
-          failures.push({ row: i + ev.index + 1, error: ev.reason, fields: ev.fields });
+          failures.push({
+            row: (backfill ? at : i + ev.index) + 1,
+            ...(backfill && lines ? { line: lines[at] } : {}),
+            error: ev.reason,
+            fields: ev.fields,
+          });
+        if (backfill && !IMPORT_OK.has(ev.status)) {
+          const where = lines ? `${file}:${lines[at]}` : `${file}[${at}]`;
+          const paths = (ev.fields ?? []).map((f) => f.path ?? "").filter(Boolean);
+          for (const p of paths.length ? paths : [""])
+            rejectedLines.push(`${where} ${ev.reason ?? ev.status} ${p}`.trimEnd());
+        }
+      }
       if (!has(a, "--quiet", "-q"))
         e.io.err(`sent ${Math.min(i + size, rows.length)}/${rows.length}\n`);
     }
-    return { total: rows.length, accepted, failures };
+    if (!backfill) return { total: rows.length, accepted, failures };
+    // the import path: say what each row that was not taken was, by file line, and exit 2 when any
+    // row was rejected so a script can stop
+    for (const l of rejectedLines) e.io.err(`${l}\n`);
+    const result = {
+      total: rows.length,
+      accepted,
+      ...(dryRun ? { dryRun: true, valid: counts.valid } : {}),
+      quarantined: counts.quarantined,
+      duplicate: counts.duplicate,
+      rejected: counts.rejected,
+      failures,
+    };
+    if (counts.rejected === 0) return result;
+    if (!has(a, "--quiet", "-q")) e.io.out(render(result, outputMode(a)));
+    return EXIT.USAGE;
   }
   if (sub === "tail") return tail(e);
   if (sub === "delete") {
