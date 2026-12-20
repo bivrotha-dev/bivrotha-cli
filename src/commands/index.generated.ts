@@ -43,6 +43,7 @@ import { command as doctorCommand } from "./doctor.ts";
 import { command as dsrCommand } from "./dsr.ts";
 import { command as edgeLimitsCommand } from "./edge-limits.ts";
 import { command as embedTokenCommand } from "./embed-token.ts";
+import { command as evP21UnknownItemsCommand } from "./ev-p21-unknown-items.ts";
 import { command as eventsCommand } from "./events.ts";
 import { command as fP41PushTokensCommand } from "./f-p41-push-tokens.ts";
 import { command as feedbackCommand } from "./feedback.ts";
@@ -80,7 +81,10 @@ import { command as mappingsCommand } from "./mappings.ts";
 import { command as metaCommand } from "./meta.ts";
 import { command as metricsCommand } from "./metrics.ts";
 import { command as migrateCommand } from "./migrate.ts";
+import { command as networkAgreementCommand } from "./network-agreement.ts";
 import { command as networkReceivedCommand } from "./network-received.ts";
+import { command as networkReportCommand } from "./network-report.ts";
+import { command as networkTransparencyCommand } from "./network-transparency.ts";
 import { command as networkCommand } from "./network.ts";
 import { command as nextQuestionsCommand } from "./next-questions.ts";
 import { command as openCommand } from "./open.ts";
@@ -164,6 +168,7 @@ export const COMMAND_LIST: Command[] = [
   dsrCommand,
   edgeLimitsCommand,
   embedTokenCommand,
+  evP21UnknownItemsCommand,
   eventsCommand,
   fP41PushTokensCommand,
   feedbackCommand,
@@ -201,7 +206,10 @@ export const COMMAND_LIST: Command[] = [
   metaCommand,
   metricsCommand,
   migrateCommand,
+  networkAgreementCommand,
   networkReceivedCommand,
+  networkReportCommand,
+  networkTransparencyCommand,
   networkCommand,
   nextQuestionsCommand,
   openCommand,

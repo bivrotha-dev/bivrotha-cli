@@ -3,6 +3,7 @@
 // biome-ignore-all assist/source/organizeImports: generated, in registry order
 import type { Resource } from "./_types.ts";
 import { resource as orgsResource } from "./orgs.ts";
+import { resource as orgGroupsResource } from "./org-groups.ts";
 import { resource as propertiesResource } from "./properties.ts";
 import { resource as movesResource } from "./moves.ts";
 import { resource as keysResource } from "./keys.ts";
@@ -98,10 +99,13 @@ import { resource as collaborationsResource } from "./collaborations.ts";
 import { resource as propertyGroupsResource } from "./property-groups.ts";
 import { resource as profileJourneysResource } from "./profile-journeys.ts";
 import { resource as regionMovesResource } from "./region-moves.ts";
+import { resource as legalProcessingRecordResource } from "./legal-processing-record.ts";
+import { resource as consentTimelineResource } from "./consent-timeline.ts";
 
 /** Every management resource, by `order` then file name. */
 export const RESOURCES: Resource[] = [
   orgsResource,
+  orgGroupsResource,
   propertiesResource,
   movesResource,
   keysResource,
@@ -197,4 +201,6 @@ export const RESOURCES: Resource[] = [
   propertyGroupsResource,
   profileJourneysResource,
   regionMovesResource,
+  legalProcessingRecordResource,
+  consentTimelineResource,
 ];
