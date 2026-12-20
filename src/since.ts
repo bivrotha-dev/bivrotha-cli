@@ -240,6 +240,7 @@ export const COMMAND_SINCE: Record<string, string> = {
   "status-probes": "0.4.0",
   "store-retention": "0.4.0",
   support: "0.4.0",
+  suppressions: "unreleased",
   taxonomy: "0.4.0",
   "test-data": "0.4.0",
   token: "0.4.0",
