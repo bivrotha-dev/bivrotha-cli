@@ -67,6 +67,10 @@ const VALUED = new Set([
   "-o",
   "--out",
   "--format",
+  // AJ-28: audience export
+  "--columns",
+  "--channel",
+  "--dedupe",
   "--registry",
   "--map",
   "--target",

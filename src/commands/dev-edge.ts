@@ -672,6 +672,25 @@ export function createDevEdge(o: DevOptions) {
       ({ p }) => ({ body: { member: audiencesOf(p[1] ?? "").includes(p[0] ?? "") } }),
     ],
     [
+      "GET",
+      /^\/v1\/audiences\/([^/:]+)\/members\/([^/]+)$/,
+      ({ p }) => {
+        const member = audiencesOf(p[1] ?? "").includes(p[0] ?? "");
+        return { body: { subject: p[1], member, enteredAt: null, since: null } };
+      },
+    ],
+    [
+      "POST",
+      /^\/v1\/audiences\/([^/:]+)\/members:check$/,
+      ({ p, body }) => {
+        const subjects = strs(body.subjects);
+        const members = subjects
+          .filter((s) => audiencesOf(s).includes(p[0] ?? ""))
+          .map((subject) => ({ subject, enteredAt: null }));
+        return { body: { audienceId: p[0], checked: subjects.length, members, denied: 0 } };
+      },
+    ],
+    [
       "POST",
       /^\/v1\/recommend$/,
       ({ body }) => {
