@@ -88,21 +88,28 @@ export const schema = {
         description: "The kind of group; required when unit is group.",
       },
       kind: {
-        enum: ["binary", "value", "next_event", "uplift"],
+        enum: ["binary", "value", "next_event", "uplift", "time_to_event", "category"],
         description:
-          "What the model predicts (default binary, the yes-or-no label). value needs target, next_event needs classes, uplift needs uplift; the other kinds score people only.",
+          "What the model predicts (default binary, the yes-or-no label). value needs target, next_event needs classes, uplift needs uplift; time_to_event (days until label_event, and the chance of it within 7, 14, 30, 60 and 90 days) and category (the label_attribute value of the next label_event) take label_event; the other kinds score people only.",
       },
       target: {
         type: "object",
         description:
-          "kind value: {type: sum, event, path} adds up the numeric property `path` of `event` over horizon_days; {type: days_to_next, event} is the days until the next `event`.",
-        required: ["type", "event"],
+          "kind value: {type: revenue, currency?} is the net revenue (purchases less refunds) in one currency over horizon_days, the currency defaulting to the org's main one; {type: sum, event, path} adds up the numeric property `path` of `event`; {type: days_to_next, event} is the days until the next `event`.",
+        required: ["type"],
         properties: {
-          type: { enum: ["sum", "days_to_next"] },
+          type: { enum: ["sum", "days_to_next", "revenue"] },
           event: { type: "string", minLength: 1, maxLength: 128 },
           path: { type: "string", pattern: "^[A-Za-z0-9_]{1,64}$" },
-          horizon_days: { type: "integer", minimum: 1, maximum: 90 },
+          currency: { type: "string", pattern: "^[A-Z]{3}$" },
+          horizon_days: { type: "integer", minimum: 1, maximum: 365 },
         },
+      },
+      label_attribute: {
+        type: "string",
+        pattern: "^[A-Za-z0-9_]{1,64}$",
+        description:
+          "kind category: the top-level attribute of label_event whose value the model predicts (default category); the model names the three likeliest of the 20 commonest values.",
       },
       classes: {
         type: "array",
