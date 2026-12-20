@@ -3617,7 +3617,8 @@
               "profiles",
               "audience_membership",
               "consent_receipts",
-              "event_changes"
+              "event_changes",
+              "identity_changes"
             ]
           },
           "format": {

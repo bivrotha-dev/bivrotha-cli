@@ -97,6 +97,7 @@ const VALUED = new Set([
   "--contact",
   "--include",
   "--source",
+  "--method", // identity merges / unmerge (EV-84)
   "--trace-id",
   "--receipt",
   "--catalog",

@@ -37,6 +37,7 @@ import { command as flagsCommand } from "./flags.ts";
 import { command as generateCommand } from "./generate.ts";
 import { command as historyCommand } from "./history.ts";
 import { command as identityKindsCommand } from "./identity-kinds.ts";
+import { command as identityMergesCommand } from "./identity-merges.ts";
 import { command as identityCommand } from "./identity.ts";
 import { command as importCommand } from "./import.ts";
 import { command as initCommand } from "./init.ts";
@@ -115,6 +116,7 @@ export const COMMAND_LIST: Command[] = [
   generateCommand,
   historyCommand,
   identityKindsCommand,
+  identityMergesCommand,
   identityCommand,
   importCommand,
   initCommand,
