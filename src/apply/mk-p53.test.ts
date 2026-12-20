@@ -44,7 +44,7 @@ describe("computedTraitSets (MK-92)", () => {
   it("create and update post the install with merge, and the version when named", async () => {
     const { ctx, calls } = ctxOf([]);
     await kind.create(ctx, { name: "listing_priors" } as Item);
-    await kind.update(ctx, { name: "conversation_signals", version: 1 } as Item, {} as Item);
+    await kind.update(ctx, { name: "conversation_signals", version: 1 } as Item);
     expect(calls).toEqual([
       { method: "POST", path: "computed-traits/sets/listing_priors?merge=true" },
       { method: "POST", path: "computed-traits/sets/conversation_signals?merge=true&version=1" },

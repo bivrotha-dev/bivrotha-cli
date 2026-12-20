@@ -6,13 +6,14 @@ declare module "node:fs" {
   export function appendFileSync(p: string, data: string, o?: { mode?: number }): void;
   export function mkdirSync(p: string, o?: { recursive: boolean; mode?: number }): void;
   export function readdirSync(p: string): string[];
-  export function existsSync(p: string): boolean;
+  export function existsSync(p: string | URL): boolean;
   export function chmodSync(p: string, mode: number): void;
   export function rmSync(p: string, o?: { force?: boolean; recursive?: boolean }): void;
   export function statSync(p: string): {
     isDirectory(): boolean;
     isFile(): boolean;
     mtimeMs: number;
+    mode: number;
   };
   export function realpathSync(p: string): string;
   export function renameSync(from: string, to: string): void;
@@ -42,6 +43,7 @@ declare module "node:crypto" {
   export interface KeyObject {
     readonly type: string;
     export(o: { type: "pkcs8"; format: "pem" }): string;
+    export(o: { format: "jwk" }): { kty?: string; crv?: string; x?: string };
   }
   export function generateKeyPairSync(type: "ed25519"): {
     publicKey: KeyObject;
@@ -64,10 +66,10 @@ declare module "node:fs/promises" {
   export function readFile(p: string): Promise<Buffer>;
 }
 declare class Buffer extends Uint8Array {
-  static from(s: string, enc?: "hex" | "utf8"): Buffer;
+  static from(s: string, enc?: "hex" | "utf8" | "base64"): Buffer;
   static from(b: ArrayBuffer): Buffer;
   static byteLength(s: string): number;
-  toString(enc?: "hex" | "utf8"): string;
+  toString(enc?: "hex" | "utf8" | "base64"): string;
   equals(o: Uint8Array): boolean;
 }
 declare module "node:path" {

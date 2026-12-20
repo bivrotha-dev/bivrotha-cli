@@ -14,7 +14,7 @@ const secrets: Secrets = {
 };
 
 function cli(answers: unknown[]) {
-  const calls: { url: string; method: string; body?: unknown; type?: string }[] = [];
+  const calls: { url: string; method: string; body?: unknown; type?: string | undefined }[] = [];
   const f = async (
     url: string,
     init?: { method?: string; body?: unknown; headers?: Record<string, string> },

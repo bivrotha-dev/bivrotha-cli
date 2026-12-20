@@ -811,11 +811,7 @@ export async function audienceHistory(e: Env): Promise<unknown> {
 }
 
 /** The scope flags every `query` subcommand takes: `--property id[,id]` (repeatable), `--group id`, `--audience id`, `--filter`. */
-function scopeFlags(
-  a: Env["args"],
-  countBys: string[] = ["person", "subject"],
-  dataSource = true,
-) {
+function scopeFlags(a: Env["args"], countBys: string[] = ["person", "subject"], dataSource = true) {
   const property = (a.all.get("--property") ?? []).join(",");
   const filters = (a.all.get("--filter") ?? []).map(filterOf);
   // EV-100: whether imported history counts (the attribution report's --source is its touch source)

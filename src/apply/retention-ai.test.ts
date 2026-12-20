@@ -10,11 +10,11 @@ describe("retention policies for the AI purposes (MK-91)", () => {
   });
 
   it("keys ai and ai_training as the purposes they stand for", () => {
-    expect(retention.key({ days: 30, purpose: "ai" })).toBe(
-      retention.key({ days: 30, purpose: "ai_assist" }),
+    expect(retention.key({ name: "r", days: 30, purpose: "ai" })).toBe(
+      retention.key({ name: "r", days: 30, purpose: "ai_assist" }),
     );
-    expect(retention.key({ days: 30, purpose: "ai_training" })).toBe(
-      retention.key({ days: 30, purpose: "ai_improvement" }),
+    expect(retention.key({ name: "r", days: 30, purpose: "ai_training" })).toBe(
+      retention.key({ name: "r", days: 30, purpose: "ai_improvement" }),
     );
   });
 

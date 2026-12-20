@@ -14,7 +14,7 @@ const mem = (): Secrets => {
     delete: (k) => void delete m[k],
   };
 };
-const calls: { method: string; url: string; body?: string }[] = [];
+const calls: { method: string; url: string; body?: string | undefined }[] = [];
 const f = (async (url: string, init?: { method?: string; body?: string }) => {
   calls.push({ method: init?.method ?? "GET", url, body: init?.body });
   return {
