@@ -612,10 +612,19 @@ bivrotha generate --registry https://.../schemas --out ./gen
 bivrotha generate ./schemas --check ./src [--call analytics.track,trackEvent]
 bivrotha generate ./schemas --biome ./bivrotha-events.grit   # Biome 2 lint plugin: unknown event names
 bivrotha generate flags --live --property <id> --out ./gen
+bivrotha generate --api --out ./gen --format ts-augment       # the effective plan, vocabulary included (EV-64)
+bivrotha generate --api --property <id> --out ./gen --if-changed   # exits 0, writes nothing on a 304
 bivrotha schema validate ./schemas
 bivrotha schema compat ./old ./new             # exit 1 when a breaking change lacks a major bump
 bivrotha schema review ./old ./new --src ./src # the pull request comment (below)
 ```
+
+`--api` reads `GET /schemas/bundle` with your login: the property's schemas, else the org's, else the
+standard vocabulary, as one JSON Schema document. The trait plan (the schema registered as `traits`)
+becomes a `Traits` type (`Register.traits` in `ts-augment`) in every format, never an event.
+`--if-changed` sends the ETag saved with the last output (a `<file>.etag` beside it, or `x-bv-etag` in a
+`--format json-schema` file) and leaves the output alone on a `304`. `--registry` also reads a saved
+bundle file.
 
 Sources:
 

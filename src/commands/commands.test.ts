@@ -1,4 +1,11 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
@@ -1048,6 +1055,109 @@ describe("one generator (DX-12, DX-60, DX-61)", () => {
     expect(file).toContain("  checkout_done: Record<string, unknown>;");
     expect(file).toContain('declare module "@bivrotha/sdk" {');
     expect(a.o.join("")).toBe(`wrote ${out}/bivrotha-events.d.ts (2 events)\n`);
+  });
+  const bundle = {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    "x-bv-etag": "abc123",
+    $defs: {
+      signup: {
+        type: "object",
+        properties: { plan: { type: "string" } },
+        required: ["plan"],
+        "x-bv-source": "org",
+      },
+      checkout_done: {
+        type: "object",
+        properties: { total: { type: "number" } },
+        deprecated: true,
+        "x-bv-replacement": "order_paid",
+        "x-bv-source": "vocabulary",
+      },
+    },
+    "x-bv-traits": {
+      type: "object",
+      properties: { plan: { enum: ["free", "pro", "team"] }, seats: { type: "integer" } },
+    },
+  };
+
+  it("generate --api reads the bundle: events, vocabulary and the Traits type (EV-64)", async () => {
+    const { f, calls } = fakeFetch(
+      { "GET /api/v1/schemas/bundle": [200, bundle] },
+      { etag: '"abc123"' },
+    );
+    const d = { ...deps, env, fetch: f };
+    const out = tmp("api");
+    const a = io();
+    const args = ["generate", "--api", "--property", "p1", "--out", out];
+    expect(await run([...args, "--format", "ts-augment"], a.io, d)).toBe(EXIT.OK);
+    expect(calls[0]?.url).toBe(
+      "https://app.bivrotha.com/api/v1/schemas/bundle?format=jsonschema&orgId=o1&propertyId=p1",
+    );
+    expect(calls[0]?.headers?.authorization).toBe("Bearer bvpat_env");
+    const ts = readFileSync(`${out}/bivrotha-events.d.ts`, "utf8");
+    expect(ts).toContain("  signup: {\n    plan: string;\n  };");
+    expect(ts).toContain("  checkout_done: {");
+    expect(ts).toContain('export type Traits = {\n  plan?: "free" | "pro" | "team";');
+    expect(ts).toContain("traits: Traits;");
+    expect(ts).not.toContain("  traits: {");
+    expect(a.o.join("")).toBe(`wrote ${out}/bivrotha-events.d.ts (2 events)\n`);
+    // the three mobile generators: a Traits type that is no event
+    const swift = tmp("api-swift");
+    expect(await run([...args.slice(0, 4), "--out", swift, "--format", "swift"], io().io, d)).toBe(
+      EXIT.OK,
+    );
+    const sw = readFileSync(`${swift}/BivrothaEvents.swift`, "utf8");
+    expect(sw).toContain("public struct Traits: Codable, Equatable {");
+    expect(sw).toContain("public struct SignupEvent: BivrothaEvent, Codable, Equatable {");
+    expect(sw).not.toContain("TraitsEvent");
+    const kt = tmp("api-kt");
+    expect(await run(["generate", "--api", "--out", kt, "--format", "kotlin"], io().io, d)).toBe(
+      EXIT.OK,
+    );
+    const ktSrc = readFileSync(`${kt}/BivrothaEvents.kt`, "utf8");
+    expect(ktSrc).toContain("data class Traits(");
+    expect(ktSrc).toContain("data class SignupEvent(");
+    const dart = tmp("api-dart");
+    expect(await run(["generate", "--api", "--out", dart, "--format", "dart"], io().io, d)).toBe(
+      EXIT.OK,
+    );
+    const dt = readFileSync(`${dart}/bivrotha_events.dart`, "utf8");
+    expect(dt).toContain("class Traits {");
+    expect(dt).toContain("class SignupEvent implements BivrothaEvent {");
+  });
+  it("generate --api --if-changed sends the saved ETag and writes nothing on a 304", async () => {
+    const out = tmp("ifchanged");
+    const first = fakeFetch({ "GET /api/v1/schemas/bundle": [200, bundle] }, { etag: '"abc123"' });
+    const args = ["generate", "--api", "--out", out, "--format", "ts-augment", "--if-changed"];
+    expect(await run(args, io().io, { ...deps, env, fetch: first.f })).toBe(EXIT.OK);
+    expect(first.calls[0]?.headers?.["if-none-match"]).toBeUndefined();
+    const file = `${out}/bivrotha-events.d.ts`;
+    expect(readFileSync(`${file}.etag`, "utf8")).toBe('"abc123"\n');
+    writeFileSync(file, "// kept");
+    const second = fakeFetch({ "GET /api/v1/schemas/bundle": [304, undefined] });
+    const b = io();
+    expect(await run(args, b.io, { ...deps, env, fetch: second.f })).toBe(EXIT.OK);
+    expect(second.calls[0]?.headers?.["if-none-match"]).toBe('"abc123"');
+    expect(readFileSync(file, "utf8")).toBe("// kept");
+    expect(b.o.join("")).toMatch(/^unchanged: .* already holds the plan abc123\n$/);
+    // a saved bundle (--format json-schema) records its own ETag
+    const saved = tmp("saved");
+    const js = ["generate", "--api", "--out", saved, "--format", "json-schema"];
+    expect(await run(js, io().io, { ...deps, env, fetch: first.f })).toBe(EXIT.OK);
+    const files = readdirSync(saved);
+    expect(JSON.parse(readFileSync(`${saved}/${files[0]}`, "utf8"))["x-bv-etag"]).toBe("abc123");
+    // --if-changed without --api and --out is a usage error
+    expect(await run(["generate", "--live", "--if-changed"], io().io, { ...deps, env })).toBe(
+      EXIT.USAGE,
+    );
+  });
+  it("generate --registry reads a saved bundle file", async () => {
+    const dir = tmp("regfile");
+    writeFileSync(`${dir}/bundle.json`, JSON.stringify(bundle));
+    const out = tmp("regfile-out");
+    const args = ["generate", "--registry", `${dir}/bundle.json`, "--out", out, "--format", "ts"];
+    expect(await run(args, io().io, { ...deps, env })).toBe(EXIT.OK);
+    expect(readFileSync(`${out}/events.ts`, "utf8")).toContain("export interface Traits {");
   });
   it("generate --out <file>, --register, --no-register, --augment and --validators", async () => {
     const { f } = fakeFetch({ "GET /api/v1/schemas": [200, rows] });

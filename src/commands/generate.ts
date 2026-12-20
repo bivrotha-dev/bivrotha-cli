@@ -25,24 +25,86 @@ import {
   emitSwift,
   trackedCalls,
 } from "../emit-langs.ts";
-import { client } from "../http.ts";
+import { client, errorText, exitFor, pin } from "../http.ts";
 import { type Annotation, annotate } from "../output.ts";
 import {
   loadDir,
   registryToSchemas,
   type Schema,
+  TRAITS,
   validateEventSchema,
   validateSchema,
 } from "../schema.ts";
 import type { Env } from "./env.ts";
 
-/** `--registry <url>`: bare schemas or registry rows. The login's token is sent only to its own API host. */
+/**
+ * `--registry <url or file>`: bare schemas, registry rows or a tracking-plan bundle. The login's
+ * token is sent only to its own API host.
+ */
 async function fetchRegistry(url: string, e: Env): Promise<Schema[]> {
+  if (!/^https?:\/\//.test(url) && existsSync(url))
+    return registryToSchemas(JSON.parse(readFileSync(url, "utf8")));
   const c = e.ctx();
   const auth = c.token && url.startsWith(`${c.apiUrl}/`) ? `Bearer ${c.token}` : undefined;
   const r = await (auth ? e.fetch(url, { headers: { authorization: auth } }) : e.fetch(url));
   if (!r.ok) throw new Error(`registry ${url}: HTTP ${r.status}`);
   return registryToSchemas(await r.json());
+}
+
+/** What GET /schemas/bundle answered: the document, or that the ETag we sent still holds. */
+type Bundle = { unchanged: true; etag: string } | { unchanged: false; etag: string; doc: unknown };
+
+/** The unquoted ETag of a header value or of the bundle's own `x-bv-etag`. */
+const bare = (t: string) => t.replace(/^W\//, "").replace(/^"|"$/g, "");
+
+/**
+ * `--api` (EV-64): the effective tracking plan, vocabulary included, from GET /schemas/bundle with
+ * the login's token, for `--property` when given. With `known` (the saved plan's ETag) the call is
+ * conditional and a 304 comes back as `unchanged`.
+ */
+async function fetchBundle(e: Env, known?: string): Promise<Bundle> {
+  const c = e.ctx();
+  if (!c.token)
+    throw new CliError(
+      "not logged in: run `bivrotha login`, pass --token, or set BIVROTHA_TOKEN",
+      EXIT.AUTH,
+    );
+  const q = new URLSearchParams({ format: "jsonschema" });
+  if (c.org) q.set("orgId", c.org);
+  if (c.property) q.set("propertyId", c.property);
+  const url = `${c.apiUrl}/api/v1/schemas/bundle?${q}`;
+  const headers = {
+    authorization: `Bearer ${c.token}`,
+    "user-agent": "bivrotha-cli",
+    ...pin(c),
+    ...(known ? { "if-none-match": `"${known}"` } : {}),
+  };
+  let r: Awaited<ReturnType<typeof fetch>>;
+  try {
+    r = await e.fetch(url, { headers });
+  } catch (err) {
+    throw new CliError(`GET ${url}: ${err instanceof Error ? err.message : err}`, EXIT.UNAVAILABLE);
+  }
+  if (r.status === 304 && known) return { unchanged: true, etag: known };
+  const text = await r.text();
+  if (!r.ok)
+    throw new CliError(`GET ${url.split("?")[0]}: ${errorText(r.status, text)}`, exitFor(r.status));
+  const doc = JSON.parse(text) as { "x-bv-etag"?: string };
+  return { unchanged: false, etag: bare(r.headers.get("etag") ?? doc["x-bv-etag"] ?? ""), doc };
+}
+
+/**
+ * The ETag a saved plan records: the `x-bv-etag` of a saved bundle (`--format json-schema`), else the
+ * one in the `<file>.etag` next to a generated file.
+ */
+function savedEtag(path: string): string | undefined {
+  try {
+    if (path.endsWith(".json"))
+      return (JSON.parse(readFileSync(path, "utf8")) as { "x-bv-etag"?: string })["x-bv-etag"];
+    return bare(readFileSync(`${path}.etag`, "utf8").trim()) || undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** `--register[=pkg,pkg]`: packages whose `Register` the output merges into; `--no-register` for none. */
@@ -120,14 +182,30 @@ async function generate(a: Args, e: Env): Promise<number> {
   const dir = a.pos[1];
   const registry = str(a, "--registry");
   const live = has(a, "--live");
+  // `--api` alone (no URL after it) reads the plan from the API; `--api <url>` is the API host
+  const fromApi = a.flags.get("--api") === true;
   const check = str(a, "--check");
   // `--format github` (annotations) is for --check; for the code generators --format is the language
   const github = check !== undefined && str(a, "--format") === "github";
-  if (!dir && !registry && !live)
+  if (!dir && !registry && !live && !fromApi)
     throw usage(
-      "bivrotha generate (<schema-dir> | --live) --out <dir> | --biome <file.grit> | --check <src-dir>",
+      "bivrotha generate (<schema-dir> | --live | --api) --out <dir> | --biome <file.grit> | --check <src-dir>",
     );
+  if (fromApi && (dir || registry || live))
+    throw usage("--api reads the plan from the API: leave out <schema-dir>, --live and --registry");
+  if (has(a, "--if-changed") && !(fromApi && str(a, "--out")))
+    throw usage("--if-changed goes with --api and --out");
+  const ofBundle = (doc: unknown) => {
+    const schemas = registryToSchemas(doc);
+    for (const s of schemas)
+      for (const x of validateSchema(s)) e.io.err(`warning: ${s.title}: ${x}\n`);
+    return schemas;
+  };
   const load = async () => {
+    if (fromApi) {
+      const got = await fetchBundle(e); // no ETag sent: never a 304
+      return ofBundle(got.unchanged ? [] : got.doc);
+    }
     if (!live && !registry) {
       const schemas = loadDir(dir ?? "");
       const bad = schemas.flatMap((s) => validateEventSchema(s).map((x) => `${s.title}: ${x}`));
@@ -205,11 +283,25 @@ async function generate(a: Args, e: Env): Promise<number> {
     throw usage("--validators goes with --format ts or ts-augment");
   if (validators && !out) throw usage("--validators needs --out");
   const once = async () => {
-    const schemas = await load();
+    let got: Bundle | undefined;
+    if (fromApi) {
+      const known = has(a, "--if-changed") && out ? savedEtag(target(out, em[0])) : undefined;
+      got = await fetchBundle(e, known);
+      if (got.unchanged) {
+        e.io.out(`unchanged: ${target(out ?? "", em[0])} already holds the plan ${got.etag}\n`);
+        return;
+      }
+    }
+    const schemas = got ? ofBundle(got.doc) : await load();
+    // the trait plan is not an event (EV-63)
+    const events = schemas.filter((s) => s.title !== TRAITS).length;
     if (out) {
       const path = target(out, em[0]);
-      writeFileSync(path, em[1](schemas));
-      e.io.out(`wrote ${path} (${schemas.length} events)\n`);
+      // a saved bundle is the whole document (it records its ETag); the other formats leave the ETag beside the file
+      const saved = got && format === "json-schema";
+      writeFileSync(path, saved ? `${JSON.stringify(got?.doc, null, 2)}\n` : em[1](schemas));
+      if (got && !saved) writeFileSync(`${path}.etag`, `"${got.etag}"\n`);
+      e.io.out(`wrote ${path} (${events} events)\n`);
       if (validators) {
         const v = join(dirname(path), "events.validators.ts");
         writeFileSync(v, emitValidators(schemas));
@@ -220,7 +312,7 @@ async function generate(a: Args, e: Env): Promise<number> {
       const path = target(biome, "bivrotha-events.grit");
       const calls = [...(str(a, "--call")?.split(",") ?? []), ...configCalls()];
       writeFileSync(path, emitBiomeGrit(schemas, calls));
-      e.io.out(`wrote ${path} (${schemas.length} events)\n`);
+      e.io.out(`wrote ${path} (${events} events)\n`);
     }
   };
   await once();

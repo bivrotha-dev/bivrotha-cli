@@ -1,4 +1,4 @@
-import { deprecationNote, type Schema } from "./schema.ts";
+import { deprecationNote, type Schema, TRAITS } from "./schema.ts";
 
 /**
  * Typed tracking code for Swift, Kotlin, Python, Go and Dart (CLI-12). One type per event with its
@@ -49,13 +49,19 @@ function collect(name: string, s: Schema, out: [string, Schema][]): void {
     if (inner && isObj(inner) && inner.properties) collect(`${name}${pascal(f.wire)}`, inner, out);
   }
 }
+/**
+ * One entry per schema. The trait plan (EV-63, the schema titled `traits`) is the type `Traits`
+ * with `isEvent` false: it has no wire name and implements no event interface, it types the
+ * traits of identify and traits.
+ */
 const typesOf = (schemas: Schema[]) => {
-  const out: { event: string; root: string; types: [string, Schema][] }[] = [];
+  const out: { event: string; root: string; isEvent: boolean; types: [string, Schema][] }[] = [];
   for (const s of schemas) {
-    const root = `${pascal(s.title ?? "event")}Event`;
+    const isEvent = s.title !== TRAITS;
+    const root = isEvent ? `${pascal(s.title ?? "event")}Event` : "Traits";
     const types: [string, Schema][] = [];
     collect(root, s, types);
-    out.push({ event: s.title ?? "event", root, types });
+    out.push({ event: s.title ?? "event", root, isEvent, types });
   }
   return out;
 };
@@ -115,7 +121,7 @@ export function emitSwift(schemas: Schema[]): string {
       const all = fields(s);
       // Untyped objects have no Codable Swift type; they are left out and named in a comment.
       const fs = all.filter((f) => !t(f.schema, nestedName(name, f)).includes("?"));
-      const root = name === ev.root;
+      const root = name === ev.root && ev.isEvent;
       out.push(
         ...dep(s, (n) => `@available(*, deprecated, message: ${lit(n)})`),
         `public struct ${name}: ${root ? "BivrothaEvent, " : ""}Codable, Equatable {`,
@@ -173,7 +179,7 @@ export function emitKotlin(schemas: Schema[], pkg = "com.bivrotha.events"): stri
   for (const ev of typesOf(schemas)) {
     for (const [name, s] of ev.types) {
       const fs = fields(s);
-      const root = name === ev.root;
+      const root = name === ev.root && ev.isEvent;
       const params = fs.flatMap((f) => [
         ...dep(f.schema, (n) => `@Deprecated(${lit(n)})`, "    "),
         `    val ${camel(f.wire)}: ${t(f.schema, nestedName(name, f))}${f.required ? "" : "? = null"},`,
@@ -242,10 +248,11 @@ export function emitPython(schemas: Schema[]): string {
       out.push("", "");
     }
   }
-  out.push(`EventName = Literal[${all.map((e) => lit(e.event)).join(", ")}]`, "");
+  const events = all.filter((e) => e.isEvent);
+  out.push(`EventName = Literal[${events.map((e) => lit(e.event)).join(", ")}]`, "");
   out.push(
     "EVENT_TYPES: dict[str, type] = {",
-    ...all.map((e) => `    ${lit(e.event)}: ${e.root},`),
+    ...events.map((e) => `    ${lit(e.event)}: ${e.root},`),
     "}",
     "",
   );
@@ -283,7 +290,7 @@ export function emitGo(schemas: Schema[], pkg = "events"): string {
         );
       }
       out.push("}", "");
-      if (name === ev.root)
+      if (name === ev.root && ev.isEvent)
         out.push(
           `// EventName is the wire name.`,
           `func (${name}) EventName() string { return ${lit(ev.event)} }`,
@@ -322,7 +329,7 @@ export function emitDart(schemas: Schema[]): string {
   for (const ev of typesOf(schemas)) {
     for (const [name, s] of ev.types) {
       const fs = fields(s);
-      const root = name === ev.root;
+      const root = name === ev.root && ev.isEvent;
       out.push(
         ...dep(s, (n) => `@Deprecated(${lit(n)})`),
         `class ${name}${root ? " implements BivrothaEvent" : ""} {`,
