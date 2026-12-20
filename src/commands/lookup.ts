@@ -493,7 +493,7 @@ export async function recommend(e: Env): Promise<unknown> {
   if (a.pos[1] === "batch") return recommendBatch(e); // RC-48: several rails, one call
   if (a.pos[1] === "bulk") return recommendBulk(e); // RC-49: a whole audience, in the background
   const use =
-    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--wearer id] [--locale es] [--limit 10] [--context json] [--consent purposes] [--body file.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--simulate @file.json] [--purpose p]\n" +
+    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--wearer id] [--locale es] [--limit 10] [--context json] [--consent purposes] [--body file.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--simulate @file.json] [--links true|json|@file.json] [--purpose p]\n" +
     EVALUATE_USE;
   const context = contextFlag(a);
   const consent = consentFlag(a);
@@ -524,6 +524,7 @@ export async function recommend(e: Env): Promise<unknown> {
       ...json("--preferences"),
       ...json("--session"),
       ...json("--simulate"), // RC-88: a made-up person, server key on a dev or test property
+      ...json("--links"), // RC-91: true, or {"onUnavailable":"original","ttlDays":14,...}: clickUrl and imageUrl per item
       ...opt("subject", subject),
       ...opt("slot", slot),
       ...opt("catalog", catalog),

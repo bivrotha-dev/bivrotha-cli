@@ -26,6 +26,7 @@ export const kind = {
     "goals",
     "primaryGoal",
     "variants",
+    "links",
   ],
   // The API fills these defaults; without them a partial attribution or a goal with no match shows drift.
   view: (d) => ({
@@ -65,6 +66,7 @@ const STRATEGIES = [
   "newest",
   "recently_updated",
   "lookalike",
+  "from_followed",
 ];
 
 /** The strategies `fallbacks` may name (the app's FALLBACK_STRATEGIES). */
@@ -254,6 +256,23 @@ export const schema = {
         },
         description:
           "2 to 5 weighted strategies interleaved into one list; replaces strategy as the slot's default. A flag variant that maps to a strategy replaces the mix. A request's own strategy or mix wins (docs/recommendations.md, Blending strategies).",
+      },
+      links: {
+        description:
+          "Default of a recommend request's `links` (RC-91): every item gets a clickUrl (and imageUrl) that records the click and goes to the item, or to a similar one when it has sold. true is the defaults. Server callers only; a request's own links win and `links: false` turns it off.",
+        oneOf: [
+          { type: "boolean" },
+          {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              onUnavailable: { enum: ["similar", "original"] },
+              fallbackUrl: { type: "string", pattern: "^https://" },
+              ttlDays: { type: "integer", minimum: 1, maximum: 90 },
+              image: { type: "boolean" },
+            },
+          },
+        ],
       },
     },
   },

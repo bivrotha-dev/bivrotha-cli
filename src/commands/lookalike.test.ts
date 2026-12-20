@@ -6,6 +6,7 @@ import type { Secrets } from "../ctx.ts";
 import {
   backtestBody,
   configBody,
+  itemAudienceBody,
   outcomesOf,
   queryBody,
   tuneBody,
@@ -347,5 +348,24 @@ describe("lookalike backtest", () => {
     const o = io();
     expect(await run(["lookalike", "--help"], o.io, deps)).toBe(0);
     expect(o.o.join("")).toContain("bivrotha lookalike seeds add");
+  });
+});
+
+describe("RC-108, RC-111: score --explain, item-audience", () => {
+  it("score keeps explain; item-audience builds its body from flags", () => {
+    expect(queryBody(parseArgs(["lookalike", "score", "--seed", "s", "--explain"]))).toMatchObject({
+      explain: true,
+    });
+    const b = (...argv: string[]) => itemAudienceBody(parseArgs(["lookalike", "item-audience", ...argv]));
+    expect(b("--item", "sku-1", "--catalog", "shop", "--min-cosine", "0.7", "--save", "dress-fans")).toEqual({
+      itemId: "sku-1",
+      catalog: "shop",
+      minCosine: 0.7,
+      save: { name: "dress-fans" },
+    });
+    expect(b("--attributes", '{"category":"Dresses"}')).toEqual({ attributes: { category: "Dresses" } });
+    expect(() => b()).toThrow(/item-audience/);
+    expect(() => b("--item", "a", "--attributes", "{}")).toThrow(/item-audience/);
+    expect(() => b("--item", "a", "--min-cosine", "2")).toThrow(/min-cosine/);
   });
 });
