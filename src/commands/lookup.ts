@@ -741,6 +741,7 @@ export function instant(v: string | undefined, fallback: number, now = Date.now(
 const QUERY_USAGE = "bivrotha query series|funnel|retention|paths|breakdown|content|attribution|json";
 const ATTRIBUTION_USAGE =
   "bivrotha query attribution [--touch marketing,partner] [--conversion <event>] [--group-by channel|touch_type|touch_id|campaign]\n" +
+  "  [--channel <sales-channel>] [--by channel]\n" +
   "  [--model first|last|linear|position_based] [--window-days 1..90] [--days 1..90 | --from 7d --to now] [--property <id>[,<id>]]";
 
 /** `--filter dim:op:value` (repeatable): `country:eq:DE`, `utm_source:in:google,bing`, `attr.price:gt:10`, `attr.plan:exists`. */
@@ -912,8 +913,12 @@ export async function query(e: Env): Promise<unknown> {
     const groupBy = str(a, "--group-by");
     if (groupBy && !["channel", "touch_type", "touch_id", "campaign"].includes(groupBy))
       throw usage(ATTRIBUTION_USAGE);
+    const split = str(a, "--by");
+    if (split && split !== "channel") throw usage(ATTRIBUTION_USAGE);
     return ask("GET", "analytics/attribution", {
       model: str(a, "--model"),
+      channel: str(a, "--channel"),
+      by: split,
       windowDays: str(a, "--window-days"),
       touch: str(a, "--touch"),
       conversion: str(a, "--conversion"),
