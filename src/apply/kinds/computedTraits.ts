@@ -126,7 +126,7 @@ export const schema = {
             minLength: 1,
             maxLength: 256,
             description:
-              "F-P15: count, sum, avg, min or max per value of this event field; read one key as the trait `<name>.<key>`.",
+              "F-P15: count, sum, avg, min or max (MK-92: also most_frequent) per value of this event field; read one key as the trait `<name>.<key>`.",
           },
           maxKeys: {
             type: "integer",

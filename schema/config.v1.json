@@ -5114,6 +5114,31 @@
         }
       }
     },
+    "computedTraitSets": {
+      "type": "array",
+      "description": "Installable sets of computed traits (MK-92): applying installs the set with merge, so traits the org already has or lists under `computedTraits` keep their definitions. Removing a set from the file removes nothing.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "listing_priors",
+              "conversation_signals"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The set version; default the newest."
+          }
+        }
+      }
+    },
     "computedTraits": {
       "type": "array",
       "description": "Computed traits (PRO-11): counters and aggregates over events, returned in the profile's `computed` section; or (PF-120) a completeness set, the share of a list of aspects a person has an answer for, returned in the `completeness` section.",
@@ -5225,6 +5250,33 @@
                 "maximum": 366,
                 "description": "Days 1 to 366; 0 is the lifetime total (not for unique_count, most_frequent, top_k)."
               },
+              "groupBy": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "description": "F-P15: count, sum, avg, min or max (MK-92: also most_frequent) per value of this event field; read one key as the trait `<name>.<key>`."
+              },
+              "maxKeys": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50,
+                "description": "Keys kept with groupBy (default 20); the rest add up under `_other`."
+              },
+              "k": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20,
+                "description": "top_k: values reported (default 5)."
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$",
+                "description": "MK-Q9: sum, avg, min, max, first, last over an amount: keep only this currency. Without it the value exists only while every event has one currency."
+              },
+              "convert": {
+                "type": "boolean",
+                "description": "With currency: convert other currencies at the stored rates (approximate)."
+              },
               "unit": {
                 "enum": [
                   "person",
@@ -5260,33 +5312,6 @@
                     }
                   }
                 }
-              },
-              "groupBy": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 256,
-                "description": "F-P15: count, sum, avg, min or max per value of this event field; read one key as the trait `<name>.<key>`."
-              },
-              "maxKeys": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 50,
-                "description": "Keys kept with groupBy (default 20); the rest add up under `_other`."
-              },
-              "k": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 20,
-                "description": "top_k: values reported (default 5)."
-              },
-              "currency": {
-                "type": "string",
-                "pattern": "^[A-Z]{3}$",
-                "description": "MK-Q9: sum, avg, min, max, first, last over an amount: keep only this currency. Without it the value exists only while every event has one currency."
-              },
-              "convert": {
-                "type": "boolean",
-                "description": "With currency: convert other currencies at the stored rates (approximate)."
               }
             }
           },
