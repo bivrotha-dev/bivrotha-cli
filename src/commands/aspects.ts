@@ -7,9 +7,10 @@ import type { Env } from "./env.ts";
 
 export const ASPECTS_HELP = `bivrotha aspects list [--search q] [--domain d1,d2] [--sensitivity s1,s2] [--origin standard|org] [--sort f] [--limit n] [--all]
   [--type enum,multi_enum] [--sources declared] [--purposes advertising] [--pii none,indirect]
-  [--explicit-consent true|false] [--overridden true|false] [--enabled true|false]
+  [--explicit-consent true|false] [--overridden true|false] [--enabled true|false] [--fed-by interest]
   [--subject-kind person|group] [--computed rule,event,none] [--auto] [--fields key,type,values] [--relations]
   --subject-kind group keeps the aspects a group (a store, company or account) can hold as a trait.
+  --fed-by interest keeps the affinity aspects that are read-only projections of the person's interests.
   --origin standard|org keeps the map's aspects or the org's own (x.<name>).
   Filters (comma = any of; the answer keeps the aspects that match all filters). --purposes reads the
   purposes this org has after its overrides. --search is a substring over key, label, description,
@@ -35,7 +36,8 @@ bivrotha aspects sizes [--domain footwear|tops|bottoms|dresses|outerwear|vintage
 bivrotha aspects show <key> [--depth 1|2] [--types a,b] [--min-weight 0..1]
   the aspect with its value schema (the shape to send), range, unit, requiresConsent and the relation graph;
   computed: rule (the platform computes it; rule names the rule and its inputs), event (a standard
-  event fills it; filledFrom lists them) or none (you send it); filledBy: sent, derived (from) or counted (event, agg)
+  event fills it; filledFrom lists them) or none (you send it); filledBy: sent, derived (from) or counted (event, agg);
+  taxonomyNode and fedBy: the network node an affinity aspect stands for and the interests it is read from (null for any other aspect)
 bivrotha aspects relations <key> [--depth 1|2] [--types implies,derived_from] [--min-weight 0.4]
   incoming and outgoing relations with weight (-1..1; null for types without one), origin (hand or generated) and rule
 bivrotha aspects version   the release number of the standard map
@@ -306,6 +308,7 @@ export async function aspects(e: Env): Promise<unknown> {
       enabled: str(a, "--enabled"),
       computed: str(a, "--computed"),
       filled: has(a, "--auto") ? "auto" : undefined,
+      fedBy: str(a, "--fed-by"),
       fields: str(a, "--fields"),
       relations: has(a, "--relations") ? "1" : undefined,
     };
