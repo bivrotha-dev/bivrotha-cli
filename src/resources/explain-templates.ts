@@ -11,6 +11,10 @@ export const resource: Resource = {
   key: "locale",
   update: "PUT-collection",
   orgBody: true,
+  why: {
+    get: "list shows every code with the shipped sentence and the org's own",
+    create: "update sets a sentence: it is created the first time it is sent",
+  },
   note:
     "list --locale es shows every code with the shipped sentence, the org's own text and the one in " +
     'force; update --data \'{"locale":"en","templates":{"interest_events":"You {verb} {count} {label} pieces."}}\' ' +

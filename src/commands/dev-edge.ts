@@ -274,6 +274,7 @@ export function createDevEdge(o: DevOptions) {
   const changes: Obj[] = [];
   let requests = 0;
   let consentChanges = 0;
+  const wearers = new Map<string, Obj>();
 
   const fxProfile = (s: string): Obj | undefined => {
     const p = o.fixtures.profiles?.[s];
@@ -594,7 +595,7 @@ export function createDevEdge(o: DevOptions) {
       }),
     ],
     [
-      "GET PUT DELETE",
+      "GET PUT PATCH DELETE",
       /^\/v1\/profiles\/([^/]+)\/preferences$/,
       ({ m, p, q, body }) => {
         const s = p[0] ?? "";
@@ -1023,8 +1024,85 @@ export function createDevEdge(o: DevOptions) {
       },
     ],
     ["POST", /^\/v1\/(?:events|batch|import)$/, accept("")],
+    // the routes below answer the shape of the edge with nothing behind it: a dev session holds no
+    // contacts, no app tokens and no handoffs, and says so as the edge would
+    [
+      "POST",
+      /^\/v1\/alias\/batch$/,
+      ({ body }) => ({ status: 202, body: { accepted: arr(body.aliases).length } }),
+    ],
+    [
+      "POST",
+      /^\/v1\/app-tokens$/,
+      () => fail(400, "invalid_request", "dev edge issues no app tokens"),
+    ],
+    [
+      "GET",
+      /^\/v1\/app-tokens\/challenge$/,
+      ({ rid }) => ({ body: { challenge: `dev-${rid}`, expiresAt: now() } }),
+    ],
+    [
+      "GET",
+      /^\/v1\/consent\/changes\/([^/]+)$/,
+      ({ p }) => ({ body: { changeId: p[0], status: "applied" } }),
+    ],
+    ["PATCH", /^\/v1\/events\/([^/]+)$/, ({ p }) => ({ body: { id: p[0], status: "accepted" } })],
+    [
+      "POST",
+      /^\/v1\/handoff\/issue$/,
+      () => fail(400, "invalid_request", "dev edge issues no handoffs"),
+    ],
+    ["POST", /^\/v1\/handoff\/redeem$/, () => fail(404, "not_found", "no such handoff")],
+    ["POST", /^\/v1\/predictions\/scores\/lookup$/, () => ({ body: { scores: [] } })],
+    [
+      "GET",
+      /^\/v1\/profiles\/([^/]+)\/contacts$/,
+      ({ p }) => ({ body: { subject: p[0], contacts: [] } }),
+    ],
+    [
+      "DELETE",
+      /^\/v1\/profiles\/([^/]+)\/contacts\/([^/]+)$/,
+      () => fail(404, "not_found", "no such contact"),
+    ],
+    [
+      "GET",
+      /^\/v1\/profiles\/([^/]+)\/wearers$/,
+      ({ p }) => ({
+        body: {
+          subject: p[0],
+          wearers: [...wearers].filter(([k]) => k.startsWith(`${p[0]}/`)).map(([, w]) => w),
+        },
+      }),
+    ],
+    [
+      "GET PUT DELETE",
+      /^\/v1\/profiles\/([^/]+)\/wearers\/([^/]+)$/,
+      ({ m, p, body }) => {
+        const key = `${p[0]}/${p[1]}`;
+        if (m === "PUT") wearers.set(key, { wearerId: p[1], ...body });
+        const w = wearers.get(key);
+        if (m === "DELETE") wearers.delete(key);
+        return w
+          ? { body: m === "DELETE" ? { deleted: true } : w }
+          : fail(404, "not_found", "no such wearer");
+      },
+    ],
+    ["GET", /^\/v1\/recommend$/, () => fail(400, "invalid_request", "use POST /v1/recommend")],
+    ["GET", /^\/v1\/rules$/, () => ({ body: { rules: [] } })],
+    ["DELETE", /^\/v1\/visitor-tokens$/, () => ({ status: 202, body: { status: "accepted" } })],
+    [
+      "POST",
+      /^\/v1\/visitor-tokens\/revoke$/,
+      () => ({ status: 202, body: { status: "accepted" } }),
+    ],
+    ["GET", /^\/v1\/whoami$/, () => ({ body: { mode: "dev", property: "dev" } })],
     ["POST", /^\/v1\/identify$/, accept("identify")],
     ["POST", /^\/v1\/traits$/, accept("traits")],
+    ["POST", /^\/v1\/traits\/batch$/, accept("traits")],
+    // usage beacons are counted by the real edge and answered with a bare 202
+    ["POST", /^\/v1\/flags\/usage$/, () => ({ status: 202, body: { status: "accepted" } })],
+    ["GET", /^\/v1\/import\/status$/, () => ({ body: { imports: [] } })],
+    ["POST", /^\/v1\/recommend\/batch$/, () => ({ body: { results: [] } })],
   ];
 
   /** Whether the dev edge answers `method path` (the OpenAPI parity test). */

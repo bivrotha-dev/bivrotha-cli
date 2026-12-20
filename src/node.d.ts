@@ -18,6 +18,22 @@ declare module "node:fs" {
   export function renameSync(from: string, to: string): void;
   export function watch(p: string, l: () => void): { close(): void };
   export function mkdtempSync(prefix: string): string;
+  export interface WriteStream {
+    write(chunk: string | Uint8Array): boolean;
+    end(): void;
+  }
+  export function createWriteStream(p: string): WriteStream;
+}
+declare module "node:events" {
+  export function once(emitter: unknown, event: string): Promise<unknown[]>;
+}
+declare module "node:zlib" {
+  export function createGzip(): {
+    write(chunk: string | Uint8Array): boolean;
+    end(): void;
+    pipe(dest: unknown): unknown;
+  };
+  export function gunzipSync(b: Uint8Array): Buffer;
 }
 declare module "node:crypto" {
   export function createHash(alg: string): {

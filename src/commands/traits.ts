@@ -182,8 +182,9 @@ async function importTraits(e: Env): Promise<unknown> {
       body: { purposes, traits: rows.slice(i, i + 1000) },
       query: { ...sendQuery(a), ...(a.flags.has("--atomic") ? { atomic: 1 } : {}) },
     })) as Record<string, unknown> | undefined;
-    total.requests++;
-    for (const k of COUNTS) total[k] += typeof r?.[k] === "number" ? (r[k] as number) : 0;
+    total.requests = (total.requests ?? 0) + 1;
+    for (const k of COUNTS)
+      total[k] = (total[k] ?? 0) + (typeof r?.[k] === "number" ? (r[k] as number) : 0);
   }
   return total;
 }

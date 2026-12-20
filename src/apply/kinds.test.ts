@@ -49,6 +49,8 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
       piiKinds: {},
       urlStripParams: null,
       piiSubjectIds: "warn",
+      sensitiveItems: "keep",
+      sensitiveAllow: [],
     };
     expect(live).toEqual([{ ...doc, ...guard, name: P, propertyId: P }]);
     const dflt = fake({ [`GET events/policy?propertyId=${P}`]: { isDefault: true } });
@@ -343,6 +345,8 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
         gpcRemoves: ["advertising", "clean_room", "research"],
         dntRemoves: ["advertising", "clean_room", "research"],
         verifyConsentRef: false,
+        ageOfConsent: null,
+        maxAgeDays: null,
       },
       {
         region: "DE",
@@ -354,6 +358,8 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
         gpcRemoves: ["advertising", "measurement"],
         dntRemoves: [],
         verifyConsentRef: false,
+        ageOfConsent: null,
+        maxAgeDays: null,
       },
       {
         region: "UK",
@@ -364,6 +370,8 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
         gpcRemoves: ["advertising", "clean_room", "research"],
         dntRemoves: ["advertising", "clean_room", "research"],
         verifyConsentRef: false,
+        ageOfConsent: null,
+        maxAgeDays: null,
       },
     ]);
   });
@@ -762,7 +770,7 @@ describe("destinations: typed config, settings and PATCH (IN-19)", () => {
       }),
       row as Item,
     );
-    expect((calls.at(-1)?.body as Record<string, unknown>).config).toEqual({ pixel_id: null });
+    expect((calls.at(-1)?.body as Record<string, unknown>)?.config).toEqual({ pixel_id: null });
     expect(calls.at(-1)?.body).toMatchObject({
       regions: ["eu"],
       delivery: { maxBatch: 50, maxPerSecond: 0, ordering: "per_subject" },

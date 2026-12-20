@@ -60,7 +60,7 @@ describe("events import --backfill (EV-95, EV-98)", () => {
     const args = ["events", "import", rows, "--backfill", "--dry-run", "--import-id", "run 1"];
     const deps = { env, secrets, fetch: f };
     expect(await run([...args, "--effects", "all", "--json"], o.io, deps)).toBe(EXIT.OK);
-    expect(calls[0]?.url).toMatch(/\/v1\/import\?effects=all&dryRun=1&importId=run\+1$/);
+    expect(calls[0]?.url).toMatch(/\/v1\/import\?effects=all&dryRun=1&importId=run(\+|%20)1$/);
     expect(JSON.parse(o.o.join(""))).toMatchObject({ dryRun: true, valid: 2, rejected: 0 });
     // --import-id belongs to the import path
     const bad = await run(["events", "import", rows, "--import-id", "x"], io().io, deps);

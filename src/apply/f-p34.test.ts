@@ -196,8 +196,8 @@ describe("a failed apply (DX-69, DX-Q6)", () => {
     const [put, ...more] = puts(f.calls);
     expect(more).toHaveLength(0);
     expect(put?.body).toMatchObject({ partial: true, locked: true });
-    expect((put?.body?.resources as { name: string }[]).map((r) => r.name)).toEqual(["s1", "s2"]);
-    expect((put?.body?.changes as { name: string }[]).map((r) => r.name)).toEqual(["s1", "s2"]);
+    expect((put?.body?.resources as { name: string }[])?.map((r) => r.name)).toEqual(["s1", "s2"]);
+    expect((put?.body?.changes as { name: string }[])?.map((r) => r.name)).toEqual(["s1", "s2"]);
   });
 
   it("leaves a failed item of a label-named kind out of the partial state PUT", async () => {
@@ -206,7 +206,7 @@ describe("a failed apply (DX-69, DX-Q6)", () => {
     const { io } = sink();
     expect(await run(args("--yes"), io)).toBe(1);
     const [put] = puts(f.calls);
-    expect((put?.body?.resources as { kind: string }[]).map((r) => r.kind)).toEqual(["sources"]);
+    expect((put?.body?.resources as { kind: string }[])?.map((r) => r.kind)).toEqual(["sources"]);
   });
 
   it("--json prints applied, failed {kind, name, status, code}, pending and resume.digest", async () => {
@@ -260,7 +260,7 @@ describe("a failed apply (DX-69, DX-Q6)", () => {
     const [put] = puts(second.calls);
     expect(put?.body?.partial).toBeUndefined();
     expect(put?.body?.planDigest).toBe(digest);
-    expect((put?.body?.resources as unknown[]).length).toBe(5);
+    expect((put?.body?.resources as unknown[])?.length).toBe(5);
     expect(puts(first.calls)).toHaveLength(1);
   });
 

@@ -89,7 +89,9 @@ describe("profile get --class (PF-Q12)", () => {
     const before = urls.length;
     expect(await bv(["profile", "get", "u1", "--class", "A,D"])).toBe(EXIT.USAGE);
     expect(urls.length).toBe(before);
-    const bare = parseArgs(["profile", "get", "u1", "--class"]);
-    expect(() => classFlag(bare)).toThrow(/needs a value/);
+    // a bare --class is refused by the parser, which knows it takes a value
+    expect(() => classFlag(parseArgs(["profile", "get", "u1", "--class"]))).toThrow(
+      /needs a value/,
+    );
   });
 });

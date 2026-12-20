@@ -11,6 +11,7 @@ export const resource: Resource = {
   path: "destinations",
   verbs: ["list", "get", "create", "update", "delete"],
   key: "path",
+  orgBody: true,
   getById: true,
   update: "PUT",
   actions: { test: ["POST", "test"], resume: ["POST", "resume"] },

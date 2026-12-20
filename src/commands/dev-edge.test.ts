@@ -216,7 +216,7 @@ describe("dev edge reads (DX-59)", () => {
       {
         subject: "u1",
         kind: "preference_changed",
-        detail: { key: "newsletter", before: null, after: null, source: "stated", value: null },
+        detail: { key: "newsletter", before: true, after: null, source: "stated", value: null },
       },
     ]);
     expect(call("DELETE", `${url}?source=inferred`).json).toEqual({

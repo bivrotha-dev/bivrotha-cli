@@ -6,7 +6,7 @@ import { pages } from "./resources.ts";
 
 describe("list envelope (DX-87)", () => {
   const ctx = resolveCtx(parseArgs([]), { BIVROTHA_TOKEN: "t" }, { profiles: {} });
-  const seen: { url: string; accept?: string }[] = [];
+  const seen: { url: string; accept?: string | undefined }[] = [];
   const reply = (bodies: unknown[]) =>
     (async (u: string, init: { headers: Record<string, string> }) => {
       seen.push({ url: u, accept: init.headers.accept });

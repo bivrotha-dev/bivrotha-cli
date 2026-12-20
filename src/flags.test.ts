@@ -158,9 +158,11 @@ describe("bivrotha flags / experiments", () => {
     const Q = "22222222-2222-4222-8222-222222222222";
     const stale = ["list", "--stale", "--stale-days", "60", "--property", P];
     await runFlags("flags", stale, o.io, f.api);
-    expect(f.log.at(-1)?.path).toBe(`flags?propertyId=${P}&stale=true&staleDays=60`);
+    expect(f.log.at(-1)?.path).toBe(
+      `flags?propertyId=${P}&stale=true&staleDays=60&org=o1&orgId=o1`,
+    );
     await runFlags("flags", ["list", "--property", P], o.io, f.api);
-    expect(f.log.at(-1)?.path).toBe(`flags?propertyId=${P}`);
+    expect(f.log.at(-1)?.path).toBe(`flags?propertyId=${P}&org=o1&orgId=o1`);
 
     await runFlags(
       "flags",
@@ -168,9 +170,11 @@ describe("bivrotha flags / experiments", () => {
       o.io,
       f.api,
     );
-    expect(f.log.at(-1)?.path).toBe(`flags/new_nav/history?propertyId=${P}&limit=5&cursor=abc`);
+    expect(f.log.at(-1)?.path).toBe(
+      `flags/new_nav/history?propertyId=${P}&limit=5&cursor=abc&org=o1&orgId=o1`,
+    );
     await runFlags("flags", ["stats", "new_nav", "--property", P, "--days", "7"], o.io, f.api);
-    expect(f.log.at(-1)?.path).toBe(`flags/new_nav/stats?propertyId=${P}&days=7`);
+    expect(f.log.at(-1)?.path).toBe(`flags/new_nav/stats?propertyId=${P}&days=7&org=o1&orgId=o1`);
 
     await runFlags(
       "flags",
@@ -180,7 +184,7 @@ describe("bivrotha flags / experiments", () => {
     );
     const copy = f.log.at(-1);
     expect(copy?.method).toBe("POST");
-    expect(copy?.path).toBe(`flags/new_nav/copy?propertyId=${P}`);
+    expect(copy?.path).toBe(`flags/new_nav/copy?propertyId=${P}&org=o1&orgId=o1`);
     expect(copy?.body).toEqual({ toPropertyId: Q, enabled: true, overwrite: true });
     expect(copy?.headers["x-confirm-environment"]).toBe("prod");
     await runFlags("flags", ["copy", "new_nav", "--property", P, "--to", Q], o.io, f.api);
