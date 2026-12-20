@@ -49,7 +49,6 @@ bivrotha import <tool> cohorts <file> [--out bivrotha.json] [--members members.j
   'bivrotha apply'. The config goes to --out, or to stdout.`;
 
 const NAMESPACE = /^[a-z0-9][a-z0-9_.-]{0,63}$/;
-const TOOLS = [...new Set([...PEOPLE_TOOLS, ...COHORT_TOOLS])] as readonly string[];
 
 const readText = (file: string): string => {
   try {
@@ -235,7 +234,8 @@ export const command: Command = {
     const a = e.args;
     const tool = need(a, 1, `bivrotha import <tool> people|merges|cohorts <file>\n${IMPORT_PEOPLE_HELP}`);
     const what = a.pos[2] as string;
-    if (!TOOLS.includes(tool)) throw usage(`<tool> is ${TOOLS.join("|")}\n${IMPORT_PEOPLE_HELP}`);
+    const valid: readonly string[] = what === "cohorts" ? COHORT_TOOLS : PEOPLE_TOOLS;
+    if (!valid.includes(tool)) throw usage(`<tool> is ${valid.join("|")}\n${IMPORT_PEOPLE_HELP}`);
     const file = need(a, 3, `bivrotha import ${tool} ${what} <file>`);
     if (what === "cohorts") return cohorts(e, tool as CohortTool, file);
     return what === "people" ? people(e, tool as PeopleTool, file) : merges(e, tool as PeopleTool, file);
