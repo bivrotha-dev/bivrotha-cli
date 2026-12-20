@@ -81,6 +81,28 @@
         "$ref": "#/$defs/overlay"
       }
     },
+    "orgs": {
+      "type": "object",
+      "description": "Per-org variables for one file applied to the child orgs of an org group (`bivrotha apply <file> --org-group <parentId>` or `--orgs <id,id>`), keyed by the org's id or its name. A block's variables merge over `variables` and the environment's, like an environment overlay; `--var` still wins. A run for an org with no block uses the base variables.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "variables": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "array",
+                "object"
+              ]
+            }
+          }
+        }
+      }
+    },
     "codegen": {
       "type": "object",
       "description": "Settings of `bivrotha generate`; not a resource, plan and apply ignore it.",

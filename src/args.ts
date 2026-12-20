@@ -368,6 +368,9 @@ const VALUED = new Set([
   // events about a group, and group roll-ups (EV-92, EV-93)
   "--group-subject",
   "--rollup",
+  // config applied to many orgs (OP-101)
+  "--orgs",
+  "--org-group",
 ]);
 
 export interface Args {
@@ -402,6 +405,8 @@ export function parseArgs(argv: string[]): Args {
       v = "display";
       i++;
     }
+    // `apply <file> --org-group <id> --plan`: --plan alone prints the plans (a saved plan names a file)
+    else if (k === "--plan" && (argv[i + 1] === undefined || argv[i + 1]?.startsWith("-"))) v = true;
     // `config fmt --check` is a switch; `generate --check <dir>` takes a value
     else if (VALUED.has(k) && !(k === "--check" && a.pos[0] === "config")) {
       const n = argv[i + 1];

@@ -171,6 +171,7 @@ export const COMMAND_SINCE: Record<string, string> = {
   network: "0.4.0",
   open: "0.4.0",
   "operator-access": "unreleased",
+  "org-groups": "unreleased",
   orgs: "0.4.0",
   plan: "0.2.0",
   prediction: "0.4.0",

@@ -133,13 +133,16 @@ ${LARGE_HELP}
   plan: `bivrotha plan <config.yaml> [--env <name>] [--var k=v]... [--prune] [--on-drift overwrite|adopt|fail]
            [--detailed-exitcode] [--json] [--format github] [--markdown <file>] [--target kind[/name]]...
            [--target-file <path>] [--allow-outside] [--out plan.json]
-           [--on-drift adopt --write]
+           [--on-drift adopt --write] [--org-group <parentOrgId> | --orgs <id,id>]
   Diff the config against the live workspace; exit 2 on changes with --detailed-exitcode.
   Checks the file first like \`bivrotha config validate\` (exit 5 on problems).
   --json carries schemaVersion (bivrotha schema-of plan); --format github prints one annotation per change
   on the line where the item is written, and one error per problem of an invalid file.
   --target limits the plan to one kind or resource; --target-file to the items of one included file;
   --out saves it for \`apply --plan\`. \`include:\` splits the config over files.
+  --org-group <parentOrgId> or --orgs <id,id> runs it once per org (the children of an org group, or the
+  orgs named), each with its own plan, drift check and approval; \`orgs: {<id or name>: {variables}}\` in the
+  file gives one org its variables.
   --on-drift adopt --write puts the live value of every field edited outside config into the file it
   came from (comments and layout kept) and plans again from it.
   Secrets only by reference: \${env:NAME}, \${file:./path}, \${vault:kv/data/path#field}. Variables: \${var:name}.
@@ -148,6 +151,7 @@ Resource kinds:
 ${kindsHelp()}`,
   apply: `bivrotha apply <config.yaml> (plan flags) [--plan plan.json] [--yes] [--no-lock] [--confirm-env prod] [--source <label>] [--purge-preferences]
            [--atomic] [--resume <planDigest>] [--rotate-due --secrets-out <file|->]
+           [--org-group <parentOrgId> | --orgs <id,id>]
   Apply the diff (idempotent); asks first unless --yes; records state for drift. Exit 7: approval needed.
   A preference key that still has stored values (or whose change would orphan some) fails with the API's 409
   instead of deleting customer data; --purge-preferences sends purge=1 and removes or trims them.
@@ -159,6 +163,8 @@ ${kindsHelp()}`,
   NAME=secret to --secrets-out (a file, mode 0600; - is stdout); secrets never reach the log or state.
   --atomic sends every change as one all-or-nothing batch; kinds that need several calls cannot take part
   (\`--atomic: cannot include <kinds>\`, nothing is written).
+  With --org-group or --orgs, a bare --plan prints one plan per org and applies nothing; a real apply runs
+  org by org, goes on after a failing org, exits with the first failure and records the outcomes on the parent.
   --on-drift (overwrite|adopt|fail) defaults to overwrite in a terminal and to fail without one: a resource
   edited outside config stops the apply and is named.`,
   drift: `bivrotha drift [<config.yaml>] [--env <name>] [--exit-code] [--json]

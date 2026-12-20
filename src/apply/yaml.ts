@@ -874,7 +874,15 @@ export function patchJson(
 }
 
 /** The file-level keys, in the order `formatYaml` writes them before the kinds. */
-export const FILE_KEYS = ["$schema", "version", "include", "defaults", "variables", "environments"];
+export const FILE_KEYS = [
+  "$schema",
+  "version",
+  "include",
+  "defaults",
+  "variables",
+  "environments",
+  "orgs",
+];
 
 /** Drops repeated and edge blank lines. */
 const squeeze = (ls: string[]): string[] => {

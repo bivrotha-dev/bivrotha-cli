@@ -4,6 +4,7 @@
 import type { Command } from "../command.ts";
 import { command as accountImportCommand } from "./account-import.ts";
 import { command as accountCommand } from "./account.ts";
+import { command as agentsCommand } from "./agents.ts";
 import { command as alertsCommand } from "./alerts.ts";
 import { command as analyticsMrrCommand } from "./analytics-mrr.ts";
 import { command as apiCommand } from "./api.ts";
@@ -62,6 +63,7 @@ import { command as integrationsCatalogCommand } from "./integrations-catalog.ts
 import { command as integrationsCommand } from "./integrations.ts";
 import { command as interestsCommand } from "./interests.ts";
 import { command as jobsCommand } from "./jobs.ts";
+import { command as legalCommand } from "./legal.ts";
 import { command as limitsCommand } from "./limits.ts";
 import { command as lookalikeCommand } from "./lookalike.ts";
 import { command as lookupCommand } from "./lookup.ts";
@@ -97,6 +99,7 @@ import { command as supportCommand } from "./support.ts";
 import { command as taxonomyCommand } from "./taxonomy.ts";
 import { command as testDataCommand } from "./test-data.ts";
 import { command as tokensCreateAgentCommand } from "./tokens-create-agent.ts";
+import { command as tokensRotateCommand } from "./tokens-rotate.ts";
 import { command as traitsCommand } from "./traits.ts";
 import { command as versionCommand } from "./version.ts";
 import { command as visitorTokensCommand } from "./visitor-tokens.ts";
@@ -108,6 +111,7 @@ import { command as webhooksCommand } from "./webhooks.ts";
 export const COMMAND_LIST: Command[] = [
   accountImportCommand,
   accountCommand,
+  agentsCommand,
   alertsCommand,
   analyticsMrrCommand,
   apiCommand,
@@ -166,6 +170,7 @@ export const COMMAND_LIST: Command[] = [
   integrationsCommand,
   interestsCommand,
   jobsCommand,
+  legalCommand,
   limitsCommand,
   lookalikeCommand,
   lookupCommand,
@@ -201,6 +206,7 @@ export const COMMAND_LIST: Command[] = [
   taxonomyCommand,
   testDataCommand,
   tokensCreateAgentCommand,
+  tokensRotateCommand,
   traitsCommand,
   versionCommand,
   visitorTokensCommand,
