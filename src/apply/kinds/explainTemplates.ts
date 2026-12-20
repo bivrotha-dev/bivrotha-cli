@@ -89,7 +89,7 @@ export const kind = {
 export const schema = {
   type: "array",
   description:
-    "The org's own explanation sentences (MK-98), one item per locale, shown for explain=display profile reads and as the reason text of recommendations asked with a locale. `templates` maps a code (interest_events, interest_network, pref_stated, pref_inferred, segment_member, prediction, computed, or rec.<reason code>) to a text of at most 300 characters that uses only the {placeholders} its code allows (GET /explain-templates lists them); a code that names a count also takes {one, other}. A code left out keeps the shipped sentence.",
+    "The org's own explanation sentences (MK-98), one item per locale, shown for explain=display profile reads and as the reason text of recommendations asked with a locale. `templates` maps a code (interest_events, interest_network, pref_stated, pref_inferred, segment_member, prediction, computed, aspect_derived, aspect_implied, aspect_affinity, or rec.<reason code>) to a text of at most 300 characters that uses only the {placeholders} its code allows (GET /explain-templates lists them); a code that names a count also takes {one, other}. A code left out keeps the shipped sentence.",
   items: {
     type: "object",
     required: ["name", "templates"],
