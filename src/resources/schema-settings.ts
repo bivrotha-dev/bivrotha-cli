@@ -24,6 +24,13 @@ function signalBody(a: Args): Record<string, unknown> {
   }
   if (Object.keys(roles).length > 20) throw usage("--role-signal: at most 20 roles");
   if (Object.keys(roles).length) out.interestSignalByRole = roles;
+  // PF-38: --aspects auto|explicit|off|inherit
+  const mode = a.flags.get("--aspects");
+  if (mode !== undefined) {
+    if (typeof mode !== "string" || !["auto", "explicit", "off", "inherit"].includes(mode))
+      throw usage("--aspects is one of auto, explicit, off, inherit");
+    out.aspects = mode === "inherit" ? null : mode;
+  }
   return out;
 }
 
@@ -45,6 +52,7 @@ export const resource: Resource = {
       sensitive: {},
       interestSignal: "normal",
       interestSignalByRole: {},
+      aspects: null,
     },
   }),
   update: "PUT-collection",
@@ -55,6 +63,8 @@ export const resource: Resource = {
     "sets how much the event builds interest, overall and per context.role (PF-18); " +
     "the same with flags: update <event> --interest-signal none --role-signal staff=none " +
     "(--role-signal repeats); " +
+    "update <event> --aspects explicit reads only full aspect keys and x-aspect fields of the event " +
+    "(auto, explicit, off, inherit; PF-38); " +
     "delete <event> restores the defaults; list also shows the fields the vocabulary restricts " +
     "by default (source vocabulary, such as a seller's cost) and what is restricted now (effective); " +
     "--property <id> scopes to one property",

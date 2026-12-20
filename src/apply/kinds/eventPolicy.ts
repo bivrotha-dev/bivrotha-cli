@@ -42,6 +42,7 @@ export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)
           rules: doc.rules ?? {},
           clockSkew: doc.clockSkew ?? {},
           neverSample: doc.neverSample ?? null,
+          aspectsMode: doc.aspectsMode ?? "auto",
         },
   body: (d) => view(d),
   view: (d) => ({ ...d, ...view(d) }),
@@ -184,6 +185,12 @@ export const schema = {
         enum: ["warn", "block"],
         description:
           "What a PII-shaped subject.accountId or propertyIdScoped does (EV-66): warn (default) or refuse the event.",
+      },
+      aspectsMode: {
+        enum: ["auto", "explicit", "off"],
+        default: "auto",
+        description:
+          "How the fields of this property's events are read as aspects (PF-38). auto reads full aspect keys, retired names and objects named after an aspect domain; explicit reads only full keys and the schema fields annotated x-aspect; off reads nothing, identify traits included. An event's own aspects setting (schemaSettings) wins.",
       },
       neverSample: {
         type: ["array", "null"],

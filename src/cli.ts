@@ -77,6 +77,8 @@ bivrotha events schema-settings [<event>]   allowed changes, sensitive fields an
 bivrotha events schema-settings set --data '{"eventName":"buy","sensitive":{"email":["support"]}}'
 bivrotha events schema-settings set --event listing_view --item-field title --item-field items.brand   fields that describe an item, not the person (replaces the row; use --event '*' for every event)
 bivrotha events policy [set --data '{"piiMode":"redact","rules":{"*":{"sampleRate":0.5}}}']   piiMode: a new property redacts by default; a property made before keeps flag
+bivrotha events policy set --aspects-mode auto|explicit|off   how the property's fields are read as aspects (an event's own --aspects wins)
+bivrotha events schema-settings set --event e --aspects auto|explicit|off|inherit   how one event's fields are read as aspects (inherit: follow the property)
 bivrotha events policy usage [--property <id>]   today's use of every daily budget: used, budget, held, percent
 bivrotha events quarantine release [--name e] [--from iso] [--to iso] [--limit n] [--dry-run]   put events held past a budget back in the pipeline
 bivrotha events sensitivity-check (--file items.json | --data '{...}') [--property id] [--locale de]   the verdict ingest would give events, catalog items and texts (clean, redact, sensitive_item, quarantine); nothing is stored
