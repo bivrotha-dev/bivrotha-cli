@@ -99,6 +99,7 @@ import { command as taxonomyCommand } from "./taxonomy.ts";
 import { command as testDataCommand } from "./test-data.ts";
 import { command as tokensCreateAgentCommand } from "./tokens-create-agent.ts";
 import { command as traitsCommand } from "./traits.ts";
+import { command as usageByGroupCommand } from "./usage-by-group.ts";
 import { command as versionCommand } from "./version.ts";
 import { command as visitorTokensCommand } from "./visitor-tokens.ts";
 import { command as vocabularyCommand } from "./vocabulary.ts";
@@ -204,6 +205,7 @@ export const COMMAND_LIST: Command[] = [
   testDataCommand,
   tokensCreateAgentCommand,
   traitsCommand,
+  usageByGroupCommand,
   versionCommand,
   visitorTokensCommand,
   vocabularyCommand,
