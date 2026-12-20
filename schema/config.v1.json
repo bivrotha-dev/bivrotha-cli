@@ -3142,12 +3142,15 @@
               "newest",
               "recently_updated",
               "lookalike",
-              "from_followed"
+              "from_followed",
+              "ending_soon",
+              "more_from_owner",
+              "bundle_with"
             ]
           },
           "filters": {
             "type": "object",
-            "description": "The slot's default filters (docs/recommendations.md, section 6): priceMin, priceMax, currency, categories, brands, owners (at most 1000), locale, attributes, conditions, sizes (with sizeSystem), colors, materials, departments, genders, inStock, excludeSeen, excludePurchased, excludeIds, knownOnly, strict.",
+            "description": "The slot's default filters (docs/recommendations.md, section 6): priceMin, priceMax, currency, categories, brands, owners (at most 1000), locale, attributes, conditions, sizes (with sizeSystem), colors, materials, departments, genders, inStock, excludeSeen, excludeAnchors, excludePurchased, excludeIds, knownOnly, strict.",
             "properties": {
               "strict": {
                 "type": "boolean",
@@ -3161,7 +3164,7 @@
           },
           "rules": {
             "type": "object",
-            "description": "Business rules: pin, boost, bury, diversity. A boost or bury entry is {field, value, weight} and may carry op: eq (default), lt or gt; lt and gt compare numerically on the fields sell_score, price and stock, e.g. bury [{field: sell_score, op: lt, value: \"0.2\", weight: 0.6}]. A rule field is id, brand, category, owner, locale, currency, condition, size, sizeSystem, color, material, department, gender or attributes.<key>."
+            "description": "Business rules: pin, boost, bury, diversity, explore ({share: 0 to 0.5}: that share of the list is catalog items the strategy did not rank, flagged exploration). A boost or bury entry is {field, value, weight} and may carry op: eq (default), lt or gt; lt and gt compare numerically on the fields sell_score, price and stock, e.g. bury [{field: sell_score, op: lt, value: \"0.2\", weight: 0.6}]. A rule field is id, brand, category, owner, locale, currency, condition, size, sizeSystem, color, material, department, gender, groupId or attributes.<key>. rules.collapse is groupId (the default: one item per variation group) or none."
           },
           "preferences": {
             "type": "object",
@@ -3233,7 +3236,10 @@
                 "newest",
                 "recently_updated",
                 "lookalike",
-                "from_followed"
+                "from_followed",
+                "ending_soon",
+                "more_from_owner",
+                "bundle_with"
               ]
             }
           },
@@ -3338,6 +3344,9 @@
                     "recently_updated",
                     "lookalike",
                     "from_followed",
+                    "ending_soon",
+                    "more_from_owner",
+                    "bundle_with",
                     "none"
                   ]
                 },
@@ -3394,7 +3403,10 @@
                     "newest",
                     "recently_updated",
                     "lookalike",
-                    "from_followed"
+                    "from_followed",
+                    "ending_soon",
+                    "more_from_owner",
+                    "bundle_with"
                   ]
                 },
                 "share": {
@@ -3565,6 +3577,66 @@
             "minimum": 0,
             "maximum": 1,
             "description": "Mode replace: a run that would delete a larger share of a catalog of 20 items or more is paused (default 0.5)."
+          }
+        }
+      }
+    },
+    "catalogCategoryMap": {
+      "type": "array",
+      "description": "The category map of the organisation's catalogs (RC-41): a category path as items spell it maps to up to 5 shared taxonomy nodes (or your own private/<key>/<value> nodes) with weights. An item at or below the path takes them when it is written or re-mapped (`bivrotha catalogs remap <name>`). Removing an item deletes the entry; stored items keep their taxonomy until they are re-mapped.",
+      "items": {
+        "type": "object",
+        "required": [
+          "category",
+          "nodes"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "A path such as `Trading Cards > Pokemon`."
+          },
+          "nodes": {
+            "type": "object",
+            "minProperties": 1,
+            "maxProperties": 5,
+            "additionalProperties": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            "description": "Node id -> weight in (0, 1]."
+          }
+        }
+      }
+    },
+    "catalogSynonyms": {
+      "type": "array",
+      "description": "The synonyms of the organisation's catalogs (RC-41): when an item's title, category, brand or attribute holds every word of `term`, the words of `expandsTo` count too when the item is mapped. Expansions do not chain. Removing an item deletes the synonym.",
+      "items": {
+        "type": "object",
+        "required": [
+          "term",
+          "expandsTo"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "term": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "expandsTo": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
           }
         }
       }
@@ -4021,6 +4093,16 @@
           "items": {
             "type": "string"
           }
+        },
+        "outcomeEvents": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "description": "Events whose rate among the similar visitors an answer reports as eventRates (outcome event_rates), at most 10, each once. Changing the list queues a rebuild."
         },
         "networkOptIn": {
           "type": "boolean"
@@ -4887,6 +4969,59 @@
             ],
             "maxLength": 2000,
             "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          }
+        }
+      }
+    },
+    "groupBenchmarks": {
+      "type": "array",
+      "description": "Benchmarks between the groups of one kind (MK-15): quartiles per cohort and each group's percentile, computed daily.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "metric"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "kind": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "metric": {
+            "type": "string",
+            "description": "A group computed trait, or trait.<key> for a numeric group trait.",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "cohortBy": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "minGroups": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 10000
+          },
+          "epsilon": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0
+          },
+          "higherIsBetter": {
+            "type": "boolean"
           }
         }
       }
@@ -5838,6 +5973,22 @@
             ],
             "default": "auto",
             "description": "How the fields of this property's events are read as aspects (PF-38). auto reads full aspect keys, retired names and objects named after an aspect domain; explicit reads only full keys and the schema fields annotated x-aspect; off reads nothing, identify traits included. An event's own aspects setting (schemaSettings) wins."
+          },
+          "refundedPurchases": {
+            "enum": [
+              "count",
+              "exclude"
+            ],
+            "default": "count",
+            "description": "What a fully refunded or cancelled purchase counts for (EV-107). count (default): it stays a conversion. exclude: experiments, funnels, attribution, lookalike seeds and outcomes, prediction labels and recommendation signals leave it out. Revenue and lifetime value are net of refunds either way."
+          },
+          "revenueRefundsBy": {
+            "enum": [
+              "purchase",
+              "refund"
+            ],
+            "default": "purchase",
+            "description": "The period the revenue report puts a refund in (EV-106): that of its purchase (default) or that of the refund's own date."
           },
           "neverSample": {
             "type": [
@@ -7675,7 +7826,51 @@
           "type": "number",
           "exclusiveMinimum": 0,
           "maximum": 1,
-          "description": "An interest crossing it upwards records interest_crossed (default 0.5)."
+          "description": "An interest crossing it upwards records interest_crossed, and falling under it interest_dropped (default 0.5)."
+        },
+        "interestRules": {
+          "type": "array",
+          "maxItems": 100,
+          "description": "PF-106: thresholds by node-id prefix; the longest matching prefix decides, no match = interestThreshold. A null threshold means the node never records a change. Left out: none.",
+          "items": {
+            "type": "object",
+            "required": [
+              "prefix",
+              "threshold"
+            ],
+            "properties": {
+              "prefix": {
+                "type": "string",
+                "pattern": "^[a-z0-9_./> -]{1,128}$"
+              },
+              "threshold": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "scoreDeltas": {
+          "type": "object",
+          "description": "PF-106: `{<model>: delta}`, the shorthand for models.<model>.scoreDelta; merged into `models`.",
+          "additionalProperties": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          }
+        },
+        "kindsDisabled": {
+          "type": "array",
+          "description": "PF-106: change kinds the org does not record at all (interest_dropped, interest_crossed, ...). Left out: every kind is recorded.",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
         },
         "scoreDelta": {
           "type": "number",
@@ -7718,6 +7913,129 @@
                   "minimum": 0,
                   "maximum": 1
                 }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "interestSettings": {
+      "type": "object",
+      "description": "How the org's interests are built (PF-33, PF-34, PF-37), one per org: PUT /interests/settings. A field left out has its default.",
+      "properties": {
+        "eventWeights": {
+          "type": "object",
+          "description": "How much one event of a name adds to the interests it touches, 0 to 20 (0 builds none). A name not listed counts defaultEventWeight.",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20
+          }
+        },
+        "defaultEventWeight": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "Default 1."
+        },
+        "halfLifeDays": {
+          "type": "object",
+          "description": "Days a private interest of this kind (`brand`, `category`, `era`, ...) takes to lose half its score.",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650
+          }
+        },
+        "defaultPrivateHalfLifeDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650,
+          "description": "Half-life of a private kind halfLifeDays does not name (default 90)."
+        },
+        "purchaseEvents": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "string"
+          },
+          "description": "Event names that are a purchase (default [purchase])."
+        },
+        "afterPurchase": {
+          "type": "array",
+          "maxItems": 200,
+          "description": "What a purchase does to an interest: boost (times `boost`), neutral (no signal) or satisfied (the interest is left out for `days`).",
+          "items": {
+            "type": "object",
+            "required": [
+              "node",
+              "mode"
+            ],
+            "properties": {
+              "node": {
+                "type": "string",
+                "description": "A network node id or `private/<kind>/<value>`."
+              },
+              "mode": {
+                "enum": [
+                  "boost",
+                  "neutral",
+                  "satisfied"
+                ]
+              },
+              "days": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 365
+              },
+              "boost": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 20
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "defaultAfterPurchase": {
+          "enum": [
+            "boost",
+            "neutral"
+          ],
+          "description": "Default boost."
+        },
+        "interestAttributes": {
+          "type": "array",
+          "maxItems": 12,
+          "description": "The event attributes that become private interests (default category and brand). A property can set its own.",
+          "items": {
+            "type": "object",
+            "required": [
+              "attribute"
+            ],
+            "properties": {
+              "attribute": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,31}$"
+              },
+              "bands": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 10,
+                "items": {
+                  "type": "number"
+                }
+              },
+              "weight": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 20
               }
             },
             "additionalProperties": false

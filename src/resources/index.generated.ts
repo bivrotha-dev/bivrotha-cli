@@ -25,8 +25,11 @@ import { resource as catalogsResource } from "./catalogs.ts";
 import { resource as catalogItemsResource } from "./catalog-items.ts";
 import { resource as catalogImportsResource } from "./catalog-imports.ts";
 import { resource as catalogVectorsResource } from "./catalog-vectors.ts";
+import { resource as catalogOwnersResource } from "./catalog-owners.ts";
 import { resource as recommendationSlotsResource } from "./recommendation-slots.ts";
 import { resource as catalogFeedsResource } from "./catalog-feeds.ts";
+import { resource as catalogCategoryMapResource } from "./catalog-category-map.ts";
+import { resource as catalogSynonymsResource } from "./catalog-synonyms.ts";
 import { resource as computedTraitsResource } from "./computed-traits.ts";
 import { resource as warehouseExportsResource } from "./warehouse-exports.ts";
 import { resource as sdkConfigResource } from "./sdk-config.ts";
@@ -93,6 +96,8 @@ import { resource as functionDestinationsResource } from "./function-destination
 import { resource as operatorAccessResource } from "./operator-access.ts";
 import { resource as collaborationsResource } from "./collaborations.ts";
 import { resource as propertyGroupsResource } from "./property-groups.ts";
+import { resource as profileJourneysResource } from "./profile-journeys.ts";
+import { resource as regionMovesResource } from "./region-moves.ts";
 
 /** Every management resource, by `order` then file name. */
 export const RESOURCES: Resource[] = [
@@ -119,8 +124,11 @@ export const RESOURCES: Resource[] = [
   catalogItemsResource,
   catalogImportsResource,
   catalogVectorsResource,
+  catalogOwnersResource,
   recommendationSlotsResource,
   catalogFeedsResource,
+  catalogCategoryMapResource,
+  catalogSynonymsResource,
   computedTraitsResource,
   warehouseExportsResource,
   sdkConfigResource,
@@ -187,4 +195,6 @@ export const RESOURCES: Resource[] = [
   operatorAccessResource,
   collaborationsResource,
   propertyGroupsResource,
+  profileJourneysResource,
+  regionMovesResource,
 ];

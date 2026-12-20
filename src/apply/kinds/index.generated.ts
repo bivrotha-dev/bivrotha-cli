@@ -24,6 +24,8 @@ import { kind as connectorInboundKind } from "./connectorInbound.ts";
 import { kind as catalogKind } from "./catalog.ts";
 import { kind as recommendationSlotsKind } from "./recommendationSlots.ts";
 import { kind as catalogFeedsKind } from "./catalogFeeds.ts";
+import { kind as catalogCategoryMapKind } from "./catalogCategoryMap.ts";
+import { kind as catalogSynonymsKind } from "./catalogSynonyms.ts";
 import { kind as monitorsKind } from "./monitors.ts";
 import { kind as alertChannelsKind } from "./alertChannels.ts";
 import { kind as reportsKind } from "./reports.ts";
@@ -38,8 +40,8 @@ import { kind as preferenceCentreKind } from "./preferenceCentre.ts";
 import { kind as warehouseConnectionsKind } from "./warehouseConnections.ts";
 import { kind as warehouseModelsKind } from "./warehouseModels.ts";
 import { kind as computedTraitsKind } from "./computedTraits.ts";
-import { kind as groupBenchmarksKind } from "./groupBenchmarks.ts";
 import { kind as warehouseExportsKind } from "./warehouseExports.ts";
+import { kind as groupBenchmarksKind } from "./groupBenchmarks.ts";
 import { kind as consentGroupsKind } from "./consentGroups.ts";
 import { kind as consentKind } from "./consent.ts";
 import { kind as consentKeysKind } from "./consentKeys.ts";
@@ -73,6 +75,7 @@ import { kind as aspectOverridesKind } from "./aspectOverrides.ts";
 import { kind as milestonesKind } from "./milestones.ts";
 import { kind as explainTemplatesKind } from "./explainTemplates.ts";
 import { kind as profileChangesKind } from "./profileChanges.ts";
+import { kind as interestSettingsKind } from "./interestSettings.ts";
 import { kind as logDrainsKind } from "./logDrains.ts";
 import { kind as propertyGroupsKind } from "./propertyGroups.ts";
 
@@ -100,6 +103,8 @@ export const adapters = {
   catalog: catalogKind,
   recommendationSlots: recommendationSlotsKind,
   catalogFeeds: catalogFeedsKind,
+  catalogCategoryMap: catalogCategoryMapKind,
+  catalogSynonyms: catalogSynonymsKind,
   monitors: monitorsKind,
   alertChannels: alertChannelsKind,
   reports: reportsKind,
@@ -114,8 +119,8 @@ export const adapters = {
   warehouseConnections: warehouseConnectionsKind,
   warehouseModels: warehouseModelsKind,
   computedTraits: computedTraitsKind,
-  groupBenchmarks: groupBenchmarksKind,
   warehouseExports: warehouseExportsKind,
+  groupBenchmarks: groupBenchmarksKind,
   consentGroups: consentGroupsKind,
   consent: consentKind,
   consentKeys: consentKeysKind,
@@ -149,6 +154,7 @@ export const adapters = {
   milestones: milestonesKind,
   explainTemplates: explainTemplatesKind,
   profileChanges: profileChangesKind,
+  interestSettings: interestSettingsKind,
   logDrains: logDrainsKind,
   propertyGroups: propertyGroupsKind,
 } satisfies Record<string, Adapter>;

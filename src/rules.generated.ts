@@ -1469,6 +1469,22 @@ export const RULES: RuleEntry[] = [
     "fix": "The property's PII mode is block: remove the email, phone or card values named in fields."
   },
   {
+    "code": "past_retention",
+    "kind": "error",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "receipt.reason",
+      "error.code"
+    ],
+    "statuses": [
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The event is older than the retention policy that covers it, so it would be deleted at the next nightly run: do not import it, or lengthen the policy (PUT /api/v1/retention) first."
+  },
+  {
     "code": "schema:invalid_envelope",
     "kind": "reason",
     "origin": "engine",

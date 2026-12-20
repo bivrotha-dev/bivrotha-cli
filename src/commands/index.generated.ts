@@ -4,6 +4,8 @@
 import type { Command } from "../command.ts";
 import { command as accountImportCommand } from "./account-import.ts";
 import { command as accountCommand } from "./account.ts";
+import { command as agentsCommand } from "./agents.ts";
+import { command as ajP23AddressesCommand } from "./aj-p23-addresses.ts";
 import { command as alertsCommand } from "./alerts.ts";
 import { command as analyticsMrrCommand } from "./analytics-mrr.ts";
 import { command as apiCommand } from "./api.ts";
@@ -45,10 +47,11 @@ import { command as fP41PushTokensCommand } from "./f-p41-push-tokens.ts";
 import { command as feedbackCommand } from "./feedback.ts";
 import { command as flagsCommand } from "./flags.ts";
 import { command as generateCommand } from "./generate.ts";
+import { command as groupBenchmarkCommand } from "./group-benchmark.ts";
 import { command as groupBulkCommand } from "./group-bulk.ts";
+import { command as groupExportCommand } from "./group-export.ts";
 import { command as groupHierarchyCommand } from "./group-hierarchy.ts";
 import { command as groupProposalsCommand } from "./group-proposals.ts";
-import { command as groupBenchmarkCommand } from "./group-benchmark.ts";
 import { command as groupSubjectCommand } from "./group-subject.ts";
 import { command as groupTokenCommand } from "./group-token.ts";
 import { command as historyCommand } from "./history.ts";
@@ -56,15 +59,18 @@ import { command as identityKindsCommand } from "./identity-kinds.ts";
 import { command as identityMergesCommand } from "./identity-merges.ts";
 import { command as identityRekeyCommand } from "./identity-rekey.ts";
 import { command as identityReviewCommand } from "./identity-review.ts";
+import { command as identityRulesReapplyCommand } from "./identity-rules-reapply.ts";
 import { command as identityCommand } from "./identity.ts";
 import { command as importPeopleCommand } from "./import-people.ts";
 import { command as importCommand } from "./import.ts";
 import { command as importsCommand } from "./imports.ts";
 import { command as initCommand } from "./init.ts";
 import { command as integrationsCatalogCommand } from "./integrations-catalog.ts";
+import { command as integrationsConnectCommand } from "./integrations-connect.ts";
 import { command as integrationsCommand } from "./integrations.ts";
 import { command as interestsCommand } from "./interests.ts";
 import { command as jobsCommand } from "./jobs.ts";
+import { command as legalCommand } from "./legal.ts";
 import { command as limitsCommand } from "./limits.ts";
 import { command as lookalikeCommand } from "./lookalike.ts";
 import { command as lookupCommand } from "./lookup.ts";
@@ -73,6 +79,7 @@ import { command as mappingsCommand } from "./mappings.ts";
 import { command as metaCommand } from "./meta.ts";
 import { command as metricsCommand } from "./metrics.ts";
 import { command as migrateCommand } from "./migrate.ts";
+import { command as networkReceivedCommand } from "./network-received.ts";
 import { command as networkCommand } from "./network.ts";
 import { command as nextQuestionsCommand } from "./next-questions.ts";
 import { command as openCommand } from "./open.ts";
@@ -102,11 +109,13 @@ import { command as suppressionsCommand } from "./suppressions.ts";
 import { command as taxonomyCommand } from "./taxonomy.ts";
 import { command as testDataCommand } from "./test-data.ts";
 import { command as tokensCreateAgentCommand } from "./tokens-create-agent.ts";
+import { command as tokensRotateCommand } from "./tokens-rotate.ts";
 import { command as traitsCommand } from "./traits.ts";
 import { command as usageByGroupCommand } from "./usage-by-group.ts";
 import { command as versionCommand } from "./version.ts";
 import { command as visitorTokensCommand } from "./visitor-tokens.ts";
 import { command as vocabularyCommand } from "./vocabulary.ts";
+import { command as warehouseExportsCommand } from "./warehouse-exports.ts";
 import { command as warehouseCommand } from "./warehouse.ts";
 import { command as webhooksCommand } from "./webhooks.ts";
 
@@ -114,6 +123,8 @@ import { command as webhooksCommand } from "./webhooks.ts";
 export const COMMAND_LIST: Command[] = [
   accountImportCommand,
   accountCommand,
+  agentsCommand,
+  ajP23AddressesCommand,
   alertsCommand,
   analyticsMrrCommand,
   apiCommand,
@@ -157,6 +168,7 @@ export const COMMAND_LIST: Command[] = [
   generateCommand,
   groupBenchmarkCommand,
   groupBulkCommand,
+  groupExportCommand,
   groupHierarchyCommand,
   groupProposalsCommand,
   groupSubjectCommand,
@@ -166,15 +178,18 @@ export const COMMAND_LIST: Command[] = [
   identityMergesCommand,
   identityRekeyCommand,
   identityReviewCommand,
+  identityRulesReapplyCommand,
   identityCommand,
   importPeopleCommand,
   importCommand,
   importsCommand,
   initCommand,
   integrationsCatalogCommand,
+  integrationsConnectCommand,
   integrationsCommand,
   interestsCommand,
   jobsCommand,
+  legalCommand,
   limitsCommand,
   lookalikeCommand,
   lookupCommand,
@@ -183,6 +198,7 @@ export const COMMAND_LIST: Command[] = [
   metaCommand,
   metricsCommand,
   migrateCommand,
+  networkReceivedCommand,
   networkCommand,
   nextQuestionsCommand,
   openCommand,
@@ -212,11 +228,13 @@ export const COMMAND_LIST: Command[] = [
   taxonomyCommand,
   testDataCommand,
   tokensCreateAgentCommand,
+  tokensRotateCommand,
   traitsCommand,
   usageByGroupCommand,
   versionCommand,
   visitorTokensCommand,
   vocabularyCommand,
+  warehouseExportsCommand,
   warehouseCommand,
   webhooksCommand,
 ].flat();
