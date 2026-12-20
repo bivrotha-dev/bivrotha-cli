@@ -10,6 +10,7 @@ import { stateRules } from "./profile-state-rules.ts";
 import type { Env } from "./env.ts";
 import { changeSettings } from "./profile-change-settings.ts";
 import { recommendReport } from "./recommend-report.ts";
+import { recommendBatch } from "./recommend-batch.ts";
 import { recommendSettings } from "./recommend-settings.ts";
 import { preferencesImport } from "./preferences-import.ts";
 import { consentChange } from "./consent-change.ts";
@@ -437,6 +438,7 @@ export async function recommend(e: Env): Promise<unknown> {
   if (a.pos[1] === "settings") return recommendSettings(e); // MK-45: signal weights, not a subject
   if (a.pos[1] === "evaluate") return evaluate(e);
   if (a.pos[1] === "report") return recommendReport(e); // RC-84: the performance report, not a subject
+  if (a.pos[1] === "batch") return recommendBatch(e); // RC-48: several rails, one call
   const use =
     "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--wearer id] [--limit 10] [--context json] [--consent purposes] [--body file.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--purpose p]\n" +
     EVALUATE_USE;
@@ -851,7 +853,7 @@ export const command: Command[] = [
   historical.{complete, since}. flags, identities and groups are current-only and left out.`,
     },
   },
-  { names: ["recommend"], run: recommend, complete: { recommend: ["evaluate"] } },
+  { names: ["recommend"], run: recommend, complete: { recommend: ["evaluate", "batch"] } },
   { names: ["group", "groups"], run: group },
   { names: ["wearer", "wearers"], run: wearer },
   { names: ["consent"], run: consent },
