@@ -183,6 +183,7 @@ const VALUED = new Set([
   "--seed",
   "--audience",
   "--group",
+  "--ttl",
   "--group-match",
   "--filter",
   "--direction",
