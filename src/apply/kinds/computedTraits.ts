@@ -26,12 +26,15 @@ export const kind = {
     "convert",
     "window",
     "expr",
+    "net",
+    "propertyIds",
+    "sourceNames",
     "aspect",
   ],
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "computed-traits")).map((r) => ({
       // the build state (PF-85) is the server's, not part of the definition a file manages
-      ...without(r as Item, "property", "status", "backfill", "coverage", "lastComputedAt", "updatedAt"),
+      ...without(r as Item, "property", "status", "backfill", "coverage", "lastComputedAt", "updatedAt", "aspectErrors"),
       name: String(r.name),
       ...(r.property !== undefined ? { field: r.property } : {}),
     }));
@@ -216,6 +219,32 @@ export const schema = {
             type: "boolean",
             description:
               "With currency: convert other currencies at the stored rates (approximate).",
+          },
+          net: {
+            type: "boolean",
+            description:
+              "PF-84: net of refunds: what refunds took off a purchase is subtracted from its amount (sum, avg, min, max, first, last over a property).",
+          },
+          propertyIds: {
+            type: "array",
+            minItems: 1,
+            maxItems: 20,
+            items: { type: "string", format: "uuid" },
+            description: "PF-87: count only the events of these properties (not with propertyId).",
+          },
+          sourceNames: {
+            type: "array",
+            minItems: 1,
+            maxItems: 20,
+            items: { type: "string", minLength: 1, maxLength: 128 },
+            description: "PF-87: count only the events these sources sent (the credential's source name).",
+          },
+          aspect: {
+            type: "string",
+            minLength: 1,
+            maxLength: 200,
+            description:
+              "PF-88: the standard aspect key the result is written to as a derived value; the aspect's type must fit the aggregate.",
           },
           unit: {
             enum: ["person", "group"],
