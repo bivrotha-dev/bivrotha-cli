@@ -28,7 +28,11 @@ export const resource: Resource = {
       if (has(a, "--sandbox") && has(a, "--dry-run"))
         throw new Error("--dry-run and --sandbox are exclusive: choose one");
       return c.mgmt("POST", `collaborations/${enc(need(a, 2, RUN))}/runs`, {
-        ...(has(a, "--sandbox") ? { query: { sandbox: "1" } } : {}),
+        ...(has(a, "--dry-run")
+          ? { query: { dryRun: "1" } }
+          : has(a, "--sandbox")
+            ? { query: { sandbox: "1" } }
+            : {}),
         body: {},
       });
     },
