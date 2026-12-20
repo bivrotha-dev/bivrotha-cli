@@ -114,6 +114,8 @@ import { resource as marketLedgerResource } from "./market-ledger.ts";
 import { resource as marketStatementsResource } from "./market-statements.ts";
 import { resource as integrationsInstallResource } from "./integrations-install.ts";
 import { resource as standingQueriesResource } from "./standing-queries.ts";
+import { resource as scoresResource } from "./scores.ts";
+import { resource as senderDomainsResource } from "./sender-domains.ts";
 import { resource as catalogComplementsResource } from "./catalog-complements.ts";
 
 /** Every management resource, by `order` then file name. */
@@ -230,5 +232,7 @@ export const RESOURCES: Resource[] = [
   marketStatementsResource,
   integrationsInstallResource,
   standingQueriesResource,
+  scoresResource,
+  senderDomainsResource,
   catalogComplementsResource,
 ];

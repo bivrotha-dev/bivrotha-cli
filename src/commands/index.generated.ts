@@ -10,14 +10,17 @@ import { command as ajP23AddressesCommand } from "./aj-p23-addresses.ts";
 import { command as alertsCommand } from "./alerts.ts";
 import { command as analyticsMrrCommand } from "./analytics-mrr.ts";
 import { command as analyticsSettingsCommand } from "./analytics-settings.ts";
+import { command as annotationsCommand } from "./annotations.ts";
 import { command as apiCommand } from "./api.ts";
 import { command as appClientsCommand } from "./appClients.ts";
 import { command as aspectsCommand } from "./aspects.ts";
 import { command as attributionCodesCommand } from "./attribution-codes.ts";
+import { command as attributionSettingsCommand } from "./attribution-settings.ts";
 import { command as attributionTouchTypesCommand } from "./attribution-touch-types.ts";
 import { command as audienceExportCommand } from "./audience-export.ts";
 import { command as audienceGroupsCommand } from "./audience-groups.ts";
 import { command as audienceMembersCommand } from "./audience-members.ts";
+import { command as audiencesFromReportCommand } from "./audiences-from-report.ts";
 import { command as audiencesLintCommand } from "./audiences-lint.ts";
 import { command as audiencesSimilarInterestsCommand } from "./audiences-similar-interests.ts";
 import { command as authCommand } from "./auth.ts";
@@ -154,14 +157,17 @@ export const COMMAND_LIST: Command[] = [
   alertsCommand,
   analyticsMrrCommand,
   analyticsSettingsCommand,
+  annotationsCommand,
   apiCommand,
   appClientsCommand,
   aspectsCommand,
   attributionCodesCommand,
+  attributionSettingsCommand,
   attributionTouchTypesCommand,
   audienceExportCommand,
   audienceGroupsCommand,
   audienceMembersCommand,
+  audiencesFromReportCommand,
   audiencesLintCommand,
   audiencesSimilarInterestsCommand,
   authCommand,

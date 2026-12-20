@@ -43,7 +43,7 @@ bivrotha approval approve <id>
 ```
 
 <!-- facts:config-kinds:start -->
-88 config kinds: `include`, `defaults`, `codegen`, `properties`, `propertyOrigins`, `propertyAppClients`, `propertyWriteProof`, `org`, `sources`, `destinations`, `webhooks`, `audiences`, `vocabulary`, `schemas`, `transformations`, `flags`, `experiments`, `journeys`, `journeySettings`, `analyticsSettings`, `predictions`, `connectors`, `connectorInbound`, `catalog`, `recommendationSlots`, `catalogFeeds`, `catalogCategoryMap`, `catalogSynonyms`, `monitors`, `alertChannels`, `reports`, `dashboards`, `lookalike`, `lookalikeSeeds`, `identityRules`, `identityPropertyRules`, `lookalikeUrlMap`, `memberPolicy`, `rightsPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraits`, `warehouseExports`, `groupBenchmarks`, `attributionTouchTypes`, `attributionCodes`, `campaignLinks`, `consentGroups`, `consent`, `consentKeys`, `consentCategoryMap`, `consentScope`, `retention`, `storeRetention`, `sdkConfig`, `conversions`, `eventPolicy`, `schemaSettings`, `recommend_settings`, `profileStateRules`, `catalog_triggers`, `profileFixtures`, `roles`, `users`, `serviceAccounts`, `teams`, `mappingValues`, `preferenceDefinitions`, `preferenceTopics`, `handoff`, `hostnames`, `mappings`, `keys`, `identityKinds`, `networkControls`, `profilePanel`, `customAspects`, `aspectMappings`, `aspectOverrides`, `milestones`, `explainTemplates`, `profileChanges`, `interestSettings`, `eventUnits`, `riskFlagKeys`, `logDrains`, `propertyGroups`.
+92 config kinds: `include`, `defaults`, `codegen`, `properties`, `propertyOrigins`, `propertyAppClients`, `propertyWriteProof`, `org`, `sources`, `destinations`, `webhooks`, `audiences`, `vocabulary`, `schemas`, `transformations`, `flags`, `experiments`, `journeys`, `journeySettings`, `analyticsSettings`, `predictions`, `connectors`, `connectorInbound`, `catalog`, `recommendationSlots`, `catalogFeeds`, `catalogCategoryMap`, `catalogSynonyms`, `monitors`, `alertChannels`, `reports`, `dashboards`, `lookalike`, `lookalikeSeeds`, `identityRules`, `identityPropertyRules`, `lookalikeUrlMap`, `memberPolicy`, `rightsPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraitSets`, `computedTraits`, `scores`, `warehouseExports`, `groupBenchmarks`, `attributionTouchTypes`, `attributionCodes`, `attributionSettings`, `campaignLinks`, `consentGroups`, `consent`, `consentKeys`, `consentCategoryMap`, `consentScope`, `retention`, `storeRetention`, `sdkConfig`, `conversions`, `eventPolicy`, `schemaSettings`, `recommend_settings`, `profileStateRules`, `catalog_triggers`, `profileFixtures`, `roles`, `users`, `serviceAccounts`, `teams`, `mappingValues`, `preferenceDefinitions`, `preferenceTopics`, `handoff`, `hostnames`, `mappings`, `keys`, `identityKinds`, `networkControls`, `profilePanel`, `customAspects`, `aspectMappings`, `aspectOverrides`, `milestones`, `explainTemplates`, `profileChanges`, `interestSettings`, `eventUnits`, `analyticsDimensions`, `riskFlagKeys`, `logDrains`, `propertyGroups`.
 <!-- facts:config-kinds:end -->
 
 Environments overlay with `environments.<env>` or a sibling file `bivrotha.<env>.yaml`. Each apply records what it wrote, so the next plan flags dashboard edits as drift, and the server marks them as they happen (`bivrotha drift`). Without a terminal `apply` defaults to `--on-drift fail`. When an apply fails partway, what was applied stays applied and is recorded; the report ends with the `--resume` command that continues it. The JSON Schema ships in this package at `schema/config.v1.json`. Exit codes: 0 ok, 1 error, 2 changes, 7 approval needed. GitHub Action: `bivrotha-dev/bivrotha-action@v1`.
@@ -986,6 +986,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `aspect-mappings` | next release |
 | `aspects` | 0.4.0 |
 | `attribution` | next release |
+| `attribution settings` | next release |
 | `attribution touch-types` | next release |
 | `audience` | 0.2.0 |
 | `audience members` | 0.2.0 |
@@ -1001,7 +1002,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `catalog` | next release |
 | `catalog-category-map` | next release |
 | `catalog-changes` | next release |
-| `catalog-complements` | ? |
+| `catalog-complements` | next release |
 | `catalog-feeds` | 0.2.0 |
 | `catalog-imports` | 0.4.0 |
 | `catalog-items` | 0.2.0 |
@@ -1036,9 +1037,9 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `consent-subjects` | 0.4.0 |
 | `consent-timeline` | next release |
 | `conversions` | next release |
-| `conversions get` | ? |
-| `conversions reset` | ? |
-| `conversions set` | ? |
+| `conversions get` | next release |
+| `conversions reset` | next release |
+| `conversions set` | next release |
 | `custom-aspects` | 0.4.0 |
 | `dashboards` | 0.4.0 |
 | `data-health` | next release |
@@ -1050,6 +1051,10 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `destination-oauth` | next release |
 | `destinations` | 0.2.0 |
 | `dev` | 0.2.0 |
+| `dimensions` | next release |
+| `dimensions backfill` | next release |
+| `dimensions list` | next release |
+| `dimensions set` | next release |
 | `docs` | 0.4.0 |
 | `doctor` | 0.2.0 |
 | `drains` | next release |
@@ -1121,7 +1126,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `legal-processing-record` | next release |
 | `licenses` | next release |
 | `limits` | 0.4.0 |
-| `links` | ? |
+| `links` | next release |
 | `listings` | next release |
 | `login` | 0.2.0 |
 | `logout` | 0.2.0 |
@@ -1182,13 +1187,22 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `pull-sources` | next release |
 | `pulls` | next release |
 | `query` | 0.2.0 |
+| `query active` | next release |
+| `query attributes` | next release |
 | `query attribution` | next release |
+| `query attribution-paths` | next release |
 | `query breakdown` | 0.3.0 |
 | `query content` | 0.3.0 |
+| `query events` | next release |
+| `query explain` | next release |
 | `query funnel` | 0.2.0 |
 | `query json` | 0.3.0 |
+| `query paths` | next release |
 | `query retention` | 0.2.0 |
+| `query search-gaps` | next release |
 | `query series` | 0.2.0 |
+| `query subscriptions` | next release |
+| `query time-to-convert` | next release |
 | `readiness` | 0.4.0 |
 | `recommend` | 0.2.0 |
 | `recommend-settings` | 0.4.0 |
@@ -1214,13 +1228,14 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `schemas` | 0.4.0 |
 | `scim-group-mappings` | 0.4.0 |
 | `scim-tokens` | 0.4.0 |
-| `scores` | ? |
+| `scores` | next release |
 | `sdk-config` | 0.2.0 |
 | `sdks` | 0.4.0 |
 | `search` | 0.4.0 |
 | `security` | 0.4.0 |
 | `security-policy` | 0.4.0 |
 | `security-policy-report` | 0.4.0 |
+| `sender-domains` | next release |
 | `service-account` | next release |
 | `service-accounts` | next release |
 | `shares` | next release |

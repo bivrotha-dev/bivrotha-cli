@@ -1159,6 +1159,15 @@
             "pattern": "^[a-z][a-z0-9_]{0,31}$",
             "description": "Group audiences only: the member role the audience is activated to (default owner)."
           },
+          "propertyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 20,
+            "description": "AJ-12: count the events of these properties only (default: every property of the organization). Traits, preferences and scores stay organization-wide."
+          },
           "enterAfterSecs": {
             "type": "integer",
             "minimum": 0,
@@ -2661,7 +2670,25 @@
           },
           "definition": {
             "$ref": "#/$defs/json",
-            "description": "A changed definition publishes the next immutable version."
+            "description": "A changed definition publishes the next immutable version. `property_ids` (or `propertyIds`) inside it, at most 20 property ids, limits the events the journey reacts to; left out, a journey entered from an audience inherits the audience's scope.",
+            "properties": {
+              "property_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "maxItems": 20
+              },
+              "propertyIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "maxItems": 20
+              }
+            }
           },
           "enrolExisting": {
             "type": "boolean",
@@ -2756,15 +2783,77 @@
         "type": "object",
         "required": [
           "name",
-          "features",
-          "purpose",
-          "l2",
-          "learning_rate",
-          "epochs",
-          "holdout_pct",
-          "min_examples"
+          "purpose"
         ],
+        "if": {
+          "required": [
+            "source"
+          ],
+          "properties": {
+            "source": {
+              "const": "external"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "card"
+          ]
+        },
+        "else": {
+          "required": [
+            "features",
+            "l2",
+            "learning_rate",
+            "epochs",
+            "holdout_pct",
+            "min_examples"
+          ]
+        },
         "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "external"
+            ],
+            "description": "external: scores you compute yourself and upload (PUT /predictions/{name}/scores); never trained, so only purpose, card and stale_after_days apply."
+          },
+          "card": {
+            "type": "object",
+            "description": "source external: what the scores are. target is required.",
+            "required": [
+              "target"
+            ],
+            "properties": {
+              "target": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "owner": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "metrics": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              }
+            }
+          },
+          "stale_after_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365
+          },
           "name": {
             "type": "string",
             "maxLength": 64
@@ -2802,6 +2891,15 @@
           "min_examples": {
             "type": "integer",
             "minimum": 1
+          },
+          "property_ids": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Train and score on these properties' events only (at most 20). Omit for every property."
           },
           "unit": {
             "enum": [
@@ -2945,6 +3043,24 @@
               }
             }
           },
+          "anchor": {
+            "type": "object",
+            "description": "Score each person from their own starting point: {event, observe_hours}. A person is scored once, observe_hours after their first `event`, from what happened in that window, and the score is kept until the horizon passes. Omit to score everyone continuously.",
+            "properties": {
+              "event": {
+                "type": "string"
+              },
+              "observe_hours": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 720
+              }
+            },
+            "required": [
+              "event",
+              "observe_hours"
+            ]
+          },
           "population": {
             "type": "object",
             "description": "The audience the model trains and scores on: {audience_id}, or {definition} (saved as the audience prediction.<name>.population). Training uses who was in it at the cut-off, scoring who is in it now. Omit for everyone with events.",
@@ -2972,15 +3088,6 @@
             "type": "string",
             "format": "uuid",
             "description": "Train and score on this property's events only. Joined with property_ids."
-          },
-          "property_ids": {
-            "type": "array",
-            "maxItems": 20,
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "Train and score on these properties' events only (at most 20). Omit for every property."
           },
           "aspect": {
             "type": "string",
@@ -3519,12 +3626,13 @@
               "upcoming_for_you",
               "visually_similar",
               "complements",
-              "saved_search_matches"
+              "saved_search_matches",
+              "next_best"
             ]
           },
           "filters": {
             "type": "object",
-            "description": "The slot's default filters (docs/recommendations.md, section 6): priceMin, priceMax, currency, categories, brands, owners (at most 1000), locale, attributes, conditions, sizes (with sizeSystem), colors, materials, departments, genders, inStock, excludeSeen, excludeAnchors, excludePurchased, excludeIds, knownOnly, strict, excludeOwners (at most 1000), kinds (fixed, auction, drop, group_buy, show), includeFlagged (default false: flagged items are left out), endsWithinHours and startsWithinHours (1 to 720; the windows of ending_soon and upcoming), displayCurrency (convert; not with currency), minDropPercent (0 to 100) and withinDays (1 to 365).",
+            "description": "The slot's default filters (docs/recommendations.md, section 6): priceMin, priceMax, currency, categories, brands, owners (at most 1000), locale, attributes, conditions, sizes (with sizeSystem), colors, materials, departments, genders, inStock, excludeSeen, excludeAnchors, excludePurchased, excludeIds, knownOnly, strict, excludeOwners (at most 1000), kinds (fixed, auction, drop, group_buy, show), includeFlagged (default false: flagged items are left out), endsWithinHours and startsWithinHours (1 to 720; the windows of ending_soon and upcoming), displayCurrency (convert; not with currency), minDropPercent (0 to 100), withinDays (1 to 365) and channels (at most 20 channel slugs: keep items with an available listing on one of them, and return the matching `offer`; MK-72).",
             "properties": {
               "strict": {
                 "type": "boolean",
@@ -3618,7 +3726,8 @@
                 "upcoming_for_you",
                 "visually_similar",
                 "complements",
-                "saved_search_matches"
+                "saved_search_matches",
+                "next_best"
               ]
             }
           },
@@ -3731,6 +3840,7 @@
                     "visually_similar",
                     "complements",
                     "saved_search_matches",
+                    "next_best",
                     "none"
                   ]
                 },
@@ -3795,7 +3905,8 @@
                     "upcoming_for_you",
                     "visually_similar",
                     "complements",
-                    "saved_search_matches"
+                    "saved_search_matches",
+                    "next_best"
                   ]
                 },
                 "share": {
@@ -5414,8 +5525,7 @@
             "type": "object",
             "required": [
               "name",
-              "agg",
-              "windowDays"
+              "agg"
             ],
             "additionalProperties": false,
             "description": "Counts one event (`event`) or several (`events`, 1 to 10 names counted together); give one of the two.",
@@ -5464,10 +5574,17 @@
                         "lt",
                         "lte",
                         "contains",
-                        "exists"
+                        "exists",
+                        "not_exists",
+                        "known",
+                        "unknown"
                       ]
                     },
-                    "value": {}
+                    "value": {},
+                    "if_absent": {
+                      "type": "boolean",
+                      "description": "MK-Q10: what an event without this property means: true matches, false does not. Not with exists, not_exists, known, unknown."
+                    }
                   }
                 }
               },
@@ -5502,61 +5619,44 @@
                 ],
                 "minimum": 0,
                 "maximum": 366,
-                "description": "Days 1 to 366; null (or 0) is the lifetime: every event since the trait was defined, history included (PF-83)."
+                "description": "Days 1 to 366; null (or 0) is the lifetime: every event since the trait was defined, history included (PF-83; not for unique_count, most_frequent, top_k). Give this or window."
               },
-              "groupBy": {
+              "window": {
+                "type": "object",
+                "description": "MK-25: the span counted in place of windowDays: {type: rolling, days}, {type: calendar_month, utc_offset_minutes?} (the month so far) or {type: period, start_trait} (since the date a trait holds, such as a billing period start). Counted in UTC day buckets, so at most 366 days back.",
+                "required": [
+                  "type"
+                ],
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "rolling",
+                      "calendar_month",
+                      "period"
+                    ]
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 366
+                  },
+                  "utc_offset_minutes": {
+                    "type": "integer",
+                    "minimum": -840,
+                    "maximum": 840
+                  },
+                  "start_trait": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                }
+              },
+              "aspect": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 256,
-                "description": "F-P15: count, sum, avg, min or max per value of this event field; read one key as the trait `<name>.<key>`."
-              },
-              "maxKeys": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 50,
-                "description": "Keys kept with groupBy (default 20); the rest add up under `_other`."
-              },
-              "k": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 20,
-                "description": "top_k: values reported (default 5)."
-              },
-              "currency": {
-                "type": "string",
-                "pattern": "^[A-Z]{3}$",
-                "description": "MK-Q9: sum, avg, min, max, first, last over an amount: keep only this currency. Without it the value exists only while every event has one currency."
-              },
-              "convert": {
-                "type": "boolean",
-                "description": "With currency: convert other currencies at the stored rates (approximate)."
-              },
-              "groupBy": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 256,
-                "description": "F-P15: count, sum, avg, min or max per value of this event field; read one key as the trait `<name>.<key>`."
-              },
-              "maxKeys": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 50,
-                "description": "Keys kept with groupBy (default 20); the rest add up under `_other`."
-              },
-              "k": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 20,
-                "description": "top_k: values reported (default 5)."
-              },
-              "currency": {
-                "type": "string",
-                "pattern": "^[A-Z]{3}$",
-                "description": "MK-Q9: sum, avg, min, max, first, last over an amount: keep only this currency. Without it the value exists only while every event has one currency."
-              },
-              "convert": {
-                "type": "boolean",
-                "description": "With currency: convert other currencies at the stored rates (approximate)."
+                "maxLength": 200,
+                "description": "PF-88: the standard aspect key the result is written to as a derived value; the aspect's type must fit the aggregate."
               },
               "groupBy": {
                 "type": "string",
@@ -5584,6 +5684,31 @@
               "convert": {
                 "type": "boolean",
                 "description": "With currency: convert other currencies at the stored rates (approximate)."
+              },
+              "net": {
+                "type": "boolean",
+                "description": "PF-84: net of refunds: what refunds took off a purchase is subtracted from its amount (sum, avg, min, max, first, last over a property)."
+              },
+              "propertyIds": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "PF-87: count only the events of these properties (not with propertyId)."
+              },
+              "sourceNames": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "description": "PF-87: count only the events these sources sent (the credential's source name)."
               },
               "unit": {
                 "enum": [
@@ -5659,8 +5784,191 @@
                 }
               }
             }
+          },
+          {
+            "type": "object",
+            "required": [
+              "name",
+              "agg",
+              "expr"
+            ],
+            "additionalProperties": false,
+            "description": "A formula (MK-25) over other computed traits and profile traits: `crossposts_this_period / trait:limits.crossposts`, `days_until(trait:billing.period_end)`, min(), max(). No value when an operand is missing or the divisor is 0.",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              },
+              "agg": {
+                "const": "expr"
+              },
+              "expr": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "aspect": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            }
           }
         ]
+      }
+    },
+    "scores": {
+      "type": "array",
+      "description": "Scores defined by a formula (MK-23): weighted terms over a trait, a computed trait, an audience or another score, each turned into 0..1; the score is the weighted mean and its band the first band it is below. At most 20 scores per org and 20 terms per score; the name is shared with predictions.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "terms",
+          "bands"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]{1,64}$"
+          },
+          "purpose": {
+            "$ref": "#/$defs/purpose"
+          },
+          "scope": {
+            "enum": [
+              "profile"
+            ],
+            "description": "What is scored: the person (groups are not available yet)."
+          },
+          "terms": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "weight",
+                "input",
+                "transform"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_]{1,64}$"
+                },
+                "weight": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "input": {
+                  "type": "object",
+                  "required": [
+                    "type"
+                  ],
+                  "description": "{type: trait, path} | {type: computed, name} | {type: audience, audienceId} | {type: prediction, model}",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "trait",
+                        "computed",
+                        "audience",
+                        "prediction"
+                      ]
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "audienceId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "model": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "transform": {
+                  "type": "object",
+                  "required": [
+                    "type"
+                  ],
+                  "description": "{type: linear, min, max} (min and below 0, max and above 1) | {type: step, op, value} | {type: present}",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "linear",
+                        "step",
+                        "present"
+                      ]
+                    },
+                    "min": {
+                      "type": "number"
+                    },
+                    "max": {
+                      "type": "number"
+                    },
+                    "op": {
+                      "type": "string"
+                    },
+                    "value": {}
+                  }
+                },
+                "invert": {
+                  "type": "boolean",
+                  "description": "The term counts as 1 minus its value."
+                },
+                "missing": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "The term's value when the input holds nothing (not inverted)."
+                }
+              }
+            }
+          },
+          "bands": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 7,
+            "description": "Ascending; a score below `below` is in the band; the last band has no `below`.",
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z_]{1,32}$"
+                },
+                "below": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1
+                }
+              }
+            }
+          },
+          "aspect": {
+            "type": "string",
+            "description": "An enum aspect the band fills as a derived value."
+          },
+          "bandValues": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Band name -> the aspect value it fills."
+          }
+        }
       }
     },
     "warehouseExports": {
@@ -5972,6 +6280,91 @@
           }
         }
       }
+    },
+    "attributionSettings": {
+      "type": "object",
+      "description": "How touches are grouped into channels and where a referral code is read from (AJ-98), one per org: PUT /analytics/attribution/settings. A part left out has its default.",
+      "properties": {
+        "channelRules": {
+          "type": "array",
+          "maxItems": 50,
+          "description": "Ordered, first match wins: a marketing touch that meets every condition of `when` reports under `channel`. Applies to past touches too.",
+          "items": {
+            "type": "object",
+            "required": [
+              "channel",
+              "when"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "channel": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "when": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": false,
+                "properties": {
+                  "source": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "medium": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "referrerHost": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Host suffix: example.com also matches www.example.com."
+                  },
+                  "code": {
+                    "anyOf": [
+                      {
+                        "const": "any"
+                      },
+                      {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 50,
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    ],
+                    "description": "\"any\" (the touch carries a referral code) or the codes that count."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "codeParams": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,40}$"
+          },
+          "description": "URL parameters and event attributes a referral code is read from, in order (default ref, referral_code, partner, via)."
+        }
+      },
+      "additionalProperties": false
     },
     "campaignLinks": {
       "type": "array",
@@ -6461,7 +6854,7 @@
           },
           "purpose": {
             "type": "string",
-            "description": "One of personalization, analytics, advertising, recommendations, measurement, research, security, clean_room (or its PURPOSE_ form)."
+            "description": "One of personalization, analytics, advertising, recommendations, measurement, research, security, clean_room, ai_assist, ai_improvement (or its PURPOSE_ form)."
           },
           "property": {
             "$ref": "#/$defs/propertyRef"
@@ -7424,6 +7817,20 @@
                     ]
                   }
                 }
+              }
+            }
+          },
+          "revenueRules": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "How the revenue report treats what is not an ordinary sale (MK-116). giftCards: deferred (default) leaves the sale of a gift card out of revenue and counts what is spent on purchases; at_sale counts the sale and not the spend. Read from the stored events, so a change moves past totals.",
+            "properties": {
+              "giftCards": {
+                "enum": [
+                  "deferred",
+                  "at_sale"
+                ],
+                "default": "deferred"
               }
             }
           },
@@ -9863,6 +10270,41 @@
           }
         }
       }
+    },
+    "analyticsDimensions": {
+      "type": "object",
+      "description": "The attribute paths kept on every stored event as analytics dimensions (AJ-92), one per org: PUT /analytics/dimensions replaces the whole set, so a path left out stops being kept on new events. Values already stored stay; backfill is a separate call (`bivrotha analytics dimensions backfill`).",
+      "required": [
+        "dimensions"
+      ],
+      "properties": {
+        "dimensions": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "required": [
+              "path"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "event": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "description": "An event name; default * (every event)."
+              },
+              "path": {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]*(\\.[A-Za-z0-9_][A-Za-z0-9_-]*){0,3}$",
+                "description": "1 to 4 keys joined by a dot, e.g. item.category; read as attr.<path>."
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": false
     },
     "riskFlagKeys": {
       "type": "array",
