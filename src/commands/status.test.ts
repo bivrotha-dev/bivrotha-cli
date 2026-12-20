@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { parseArgs } from "../args.ts";
 import type { Ctx } from "../ctx.ts";
-import { command } from "./status.ts";
 import type { Env } from "./env.ts";
+import { command } from "./status.ts";
 
 const ctx = (o: Partial<Ctx> = {}): Ctx =>
   ({
@@ -20,7 +20,15 @@ function env(argv: string[], c: Ctx, vars: Record<string, string> = {}) {
     seen.push(`${init?.method ?? "GET"} ${url}${init?.body ? ` ${init.body}` : ""}`);
     return { ok: true, status: 200, headers: { get: () => null }, text: async () => "{}" };
   };
-  return { e: { args: parseArgs(argv), env: vars, ctx: () => c, fetch: f as unknown as typeof fetch } as Env, seen };
+  return {
+    e: {
+      args: parseArgs(argv),
+      env: vars,
+      ctx: () => c,
+      fetch: f as unknown as typeof fetch,
+    } as Env,
+    seen,
+  };
 }
 
 describe("bivrotha status", () => {
@@ -36,9 +44,13 @@ describe("bivrotha status", () => {
     const a = env(["status", "show"], ctx(), { BIVROTHA_STATUS_URL: "https://status.example/" });
     await command.run(a.e, []);
     expect(a.seen).toEqual(["GET https://status.example/api/v1/status"]);
-    const b = env(["status", "incidents", "--days", "7", "--status-url", "https://other.example"], ctx(), {
-      BIVROTHA_STATUS_URL: "https://status.example",
-    });
+    const b = env(
+      ["status", "incidents", "--days", "7", "--status-url", "https://other.example"],
+      ctx(),
+      {
+        BIVROTHA_STATUS_URL: "https://status.example",
+      },
+    );
     await command.run(b.e, []);
     expect(b.seen).toEqual(["GET https://other.example/api/v1/status/incidents?days=7"]);
     const c = env(["status", "incidents", "--kind", "maintenance"], ctx());
@@ -60,7 +72,11 @@ describe("bivrotha status", () => {
   });
 
   it("needs an id and a known subcommand", async () => {
-    await expect(command.run(env(["status", "impact"], ctx({ token: "t" })).e, [])).rejects.toThrow(/impact/);
-    await expect(command.run(env(["status", "nope"], ctx()).e, [])).rejects.toThrow(/unknown status/);
+    await expect(command.run(env(["status", "impact"], ctx({ token: "t" })).e, [])).rejects.toThrow(
+      /impact/,
+    );
+    await expect(command.run(env(["status", "nope"], ctx()).e, [])).rejects.toThrow(
+      /unknown status/,
+    );
   });
 });

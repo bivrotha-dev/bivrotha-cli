@@ -39,7 +39,8 @@ async function publicGet(e: Env, path: string, q: URLSearchParams): Promise<unkn
     throw new CliError(`GET ${url}: ${why}`, EXIT.UNAVAILABLE);
   }
   const text = await res.text();
-  if (!res.ok) throw new CliError(`GET ${url}: ${errorText(res.status, text)}`, exitFor(res.status));
+  if (!res.ok)
+    throw new CliError(`GET ${url}: ${errorText(res.status, text)}`, exitFor(res.status));
   return JSON.parse(text) as unknown;
 }
 
@@ -55,7 +56,8 @@ const query = (e: Env, names: string[]) => {
 /** `status [show|incidents|maintenance|impact|subscriptions test]`: the status page from the terminal. */
 export const command: Command = {
   names: ["status"],
-  summary: "the status page, scheduled maintenance, whether an incident touched your org, test a status subscription",
+  summary:
+    "the status page, scheduled maintenance, whether an incident touched your org, test a status subscription",
   help: { status: USAGE },
   complete: { status: ["show", "incidents", "maintenance", "impact", "subscriptions"] },
   async run(e) {
@@ -67,7 +69,10 @@ export const command: Command = {
     if (sub === "impact") {
       const id = e.args.pos[2];
       if (!id) throw usage("bivrotha status impact <incident-id>");
-      return client(e.ctx(), e.fetch).mgmt("GET", `status/incidents/${encodeURIComponent(id)}/impact`);
+      return client(e.ctx(), e.fetch).mgmt(
+        "GET",
+        `status/incidents/${encodeURIComponent(id)}/impact`,
+      );
     }
     if (sub === "subscriptions" && e.args.pos[2] === "test") {
       const id = e.args.pos[3];
