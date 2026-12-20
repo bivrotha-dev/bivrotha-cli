@@ -154,6 +154,16 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
     });
   });
 
+  it("a schema's interestContext reaches PUT schemas (MK-6)", async () => {
+    const { ctx, calls } = fake({});
+    await adapters.schemas.create(ctx, { name: "listing_created", interestContext: "sell" });
+    expect(calls.at(-1)).toEqual({
+      method: "PUT",
+      path: "schemas",
+      body: { interestContext: "sell", eventName: "listing_created" },
+    });
+  });
+
   it("schemaSettings keys by event name and PUTs normalised purposes", async () => {
     const { ctx, calls } = fake({
       "GET schemas/settings": [{ eventName: "purchase", compatibility: "minor", sensitive: {} }],

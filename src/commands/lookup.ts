@@ -24,6 +24,7 @@ const enc = encodeURIComponent;
 const purpose = (e: Env) => str(e.args, "--purpose") ?? "personalization";
 
 const PROFILE_USE = `bivrotha profile get <subject> [--explain] [--purpose p] [--include a] [--keys k] [--scope merged|property] [--at time]
+  [--scope-property <property id>] [--interest-context buy|sell|source|all]
   [--interests-limit n] [--interests-prefix p] [--min-score x] [--last-events-limit n]
   [--after-event id [--wait-ms 0..2000]]
 bivrotha profile get <subject> --wearer <id>
@@ -64,6 +65,20 @@ export function sectionOptions(a: Env["args"]): Record<string, string> {
   if (scope !== undefined) {
     if (scope !== "merged" && scope !== "property") throw usage("--scope is merged or property");
     out.scope = scope;
+  }
+  // MK-5: read the person as one named property sees it (a server credential)
+  const named = val(a, "--scope-property");
+  if (named !== undefined) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(named))
+      throw usage("--scope-property is a property id (uuid)");
+    out.property = named;
+  }
+  // MK-6: whose interests the document lists
+  const context = val(a, "--interest-context");
+  if (context !== undefined) {
+    if (!["buy", "sell", "source", "all"].includes(context))
+      throw usage("--interest-context is buy, sell, source or all");
+    out.interestContext = context;
   }
   const limit = intFlag(a, "--interests-limit", 1, 500);
   if (limit) out["interests.limit"] = limit;
