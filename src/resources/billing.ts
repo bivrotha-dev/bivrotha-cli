@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs";
 import { CliError, EXIT, str } from "../args.ts";
 import { readBody } from "../resources.ts";
 import type { Resource } from "./_types.ts";
@@ -33,6 +34,18 @@ export const resource: Resource = {
       }
       return c.mgmt("POST", "billing/estimate", { body });
     },
+    // OP-104: `usage-export --period 2026-11 --group-by label:brand [--out usage.csv]`; a .csv name
+    // (or --format csv) fetches the CSV, anything else the JSON rows
+    "usage-export": async (c, a) => {
+      const out = str(a, "--out");
+      const format = str(a, "--format") ?? (out?.endsWith(".csv") ? "csv" : "json");
+      const res = await c.mgmt("GET", "billing/usage-export", {
+        query: { period: str(a, "--period"), groupBy: str(a, "--group-by"), format },
+      });
+      if (!out) return res;
+      writeFileSync(out, typeof res === "string" ? res : `${JSON.stringify(res, null, 2)}\n`);
+      return { written: out };
+    },
   },
   why: {
     create: "billing data is computed from metered usage, not written by hand",
@@ -40,9 +53,10 @@ export const resource: Resource = {
   },
   note:
     "plan, usage against quota and the month-end forecast (`forecast.method`, `low` and `high` give the range); " +
-    "`charged` says whether the org's invoices are bills or statements, `paymentStatus` and `graceUntil` a failed payment, " +
+    "`charged` says whether the org's invoices are bills (a payment account exists) or statements, `planChanges` lists this month's plan changes, `paymentStatus` and `graceUntil` a failed payment, " +
     "`addons`, `interval` and `trial` how the plan is billed. " +
     'update --data \'{"plan":"growth","interval":"year","addons":{"events_5m":1}}\' changes the plan ' +
     '(`{"plan":"growth","trial":true}` starts the 30-day trial; add --dry-run to preview); ' +
-    "estimate --events 8000000 --profiles 200000 --lookups 500000 prices a month on every plan (no credential needed)",
+    "estimate --events 8000000 --profiles 200000 --lookups 500000 prices a month on every plan (no credential needed); " +
+    "usage-export --period YYYY-MM --group-by property|propertyGroup|org|label:<key> [--out file.csv] splits an invoice for rebilling",
 };

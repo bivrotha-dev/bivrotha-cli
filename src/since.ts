@@ -281,6 +281,7 @@ export const COMMAND_SINCE: Record<string, string> = {
   security: "0.4.0",
   "security-policy": "0.4.0",
   "security-policy-report": "0.4.0",
+  "sender-domains": "unreleased",
   "service-account": "unreleased",
   "service-accounts": "unreleased",
   shares: "unreleased",
