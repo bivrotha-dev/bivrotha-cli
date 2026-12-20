@@ -1,9 +1,9 @@
 import { type Adapter, byName, enc, type Item, pid, rowsOf, without } from "./_lib.ts";
 import {
   canonExperiment,
+  experimentMetricSchema,
   guardrailProperties,
   guardrailsError,
-  experimentMetricSchema,
   metricError,
 } from "./_metric.ts";
 

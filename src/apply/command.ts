@@ -21,8 +21,8 @@ import {
 import { adapter, type Item, KINDS, type Kind } from "./kinds.ts";
 import { loadWithOrigins, originOf } from "./load.ts";
 import { type Change, comparedFields, formatPlan, planDigest, redactItem } from "./plan.ts";
-import { formatWarning, planWarnings } from "./warnings.ts";
 import { formatProblem, type Problem, validateConfig } from "./validate.ts";
+import { formatWarning, planWarnings } from "./warnings.ts";
 import { stringifyYaml } from "./yaml.ts";
 
 /**

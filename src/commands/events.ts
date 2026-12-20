@@ -9,8 +9,8 @@ import { readBody } from "../resources.ts";
 import { fixFor } from "../rules.ts";
 import type { Env } from "./env.ts";
 import { excludeEvents } from "./events-exclude.ts";
-import { replaceEvent } from "./events-replace.ts";
 import { heldAction, heldEvents } from "./events-held.ts";
+import { replaceEvent } from "./events-replace.ts";
 
 const EVENT_SUBS =
   "send|id|tail|list|counts|get|held|replay|discard|import|delete|exclude|replace|refund|refunds|revenue|policy|quarantine|schema-settings|violations|traces";

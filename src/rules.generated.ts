@@ -1623,6 +1623,20 @@ export const RULES: RuleEntry[] = [
     "fix": "The visitor sent a Global Privacy Control signal, which counts as an opt-out of sale and sharing."
   },
   {
+    "code": "consent:sale_share_opt_out",
+    "kind": "reason",
+    "origin": "engine",
+    "appliesTo": [
+      "fate.reason"
+    ],
+    "statuses": [
+      "processed"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The visitor opted out of the sale or sharing of their data through the consent platform, which removes the advertising, research and clean-room purposes."
+  },
+  {
     "code": "consent:tombstoned",
     "kind": "reason",
     "origin": "engine",
@@ -1747,6 +1761,20 @@ export const RULES: RuleEntry[] = [
     "retryable": false,
     "action": "none",
     "fix": "The visitor sent a Global Privacy Control signal, which counts as an opt-out of sale and sharing."
+  },
+  {
+    "code": "sale_share_opt_out",
+    "kind": "reason",
+    "origin": "engine",
+    "appliesTo": [
+      "fate.reason"
+    ],
+    "statuses": [
+      "dropped"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The visitor opted out of the sale or sharing of their data through the consent platform, which removes the advertising, research and clean-room purposes."
   },
   {
     "code": "tombstoned",

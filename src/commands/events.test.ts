@@ -9,10 +9,10 @@ import {
   idsFromFile,
   listQuery,
   revenueQuery,
+  schemaSettingsBody,
   seqOf,
   toEnvelope,
   violationsQuery,
-  schemaSettingsBody,
 } from "./events.ts";
 
 describe("events violations query (EV-62)", () => {

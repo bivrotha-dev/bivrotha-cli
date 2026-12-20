@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseArgs } from "./args.ts";
 import { requestWriteApproval } from "./apply/client.ts";
+import { parseArgs } from "./args.ts";
 import { COMMAND_LIST } from "./commands/index.generated.ts";
 import { errorText } from "./http.ts";
 import { nextStep } from "./output.ts";

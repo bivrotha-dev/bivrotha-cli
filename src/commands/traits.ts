@@ -3,7 +3,7 @@ import type { Command } from "../command.ts";
 import { client, envelope } from "../http.ts";
 import { readBody } from "../resources.ts";
 import type { Env } from "./env.ts";
-import { actorOf, seqOf, sendNotes, sendQuery } from "./events.ts";
+import { actorOf, sendNotes, sendQuery, seqOf } from "./events.ts";
 
 const USAGE = `bivrotha traits set <subject> [--data '{"plan":"pro","old":null}'] [--set-once k=v]...
     [--inc k=n]... [--append k=v[,v]]... [--remove k=v[,v]]... [--unset k]...

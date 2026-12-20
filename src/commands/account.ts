@@ -3,8 +3,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { CliError, EXIT, has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
-import { accountImport } from "./account-import.ts";
 import { client } from "../http.ts";
+import { accountImport } from "./account-import.ts";
 import type { Env } from "./env.ts";
 
 export const ACCOUNT_HELP = `bivrotha account export [--scope=config|data|all] [--tables=a,b] [--since=<time>]

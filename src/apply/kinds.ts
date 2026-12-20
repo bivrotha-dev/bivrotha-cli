@@ -22,6 +22,7 @@ export {
   stable,
   traitBody,
 } from "./kinds/_lib.ts";
+
 /** A kind may declare fewer parameters than the Adapter interface passes; callers use the interface's. */
 type Callable<K> = Omit<K, "list" | "update"> & {
   list(ctx: Ctx, desired?: Item[]): Promise<Item[]>;

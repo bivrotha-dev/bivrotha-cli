@@ -8,8 +8,8 @@ import { run } from "../cli.ts";
 import { configDir, type Dpapi, dpapiSecrets, type Secrets } from "../ctx.ts";
 import { streamLine } from "../output.ts";
 import { findResource } from "../resources.ts";
-import { COMMAND_LIST } from "./index.generated.ts";
 import type { Env } from "./env.ts";
+import { COMMAND_LIST } from "./index.generated.ts";
 import {
   bodyText,
   handleDelivery,

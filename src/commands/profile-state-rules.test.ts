@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { kind, schema } from "../apply/kinds/profileStateRules.ts";
 import { EXIT } from "../args.ts";
 import { run } from "../cli.ts";
 import type { Secrets } from "../ctx.ts";
-import { kind, schema } from "../apply/kinds/profileStateRules.ts";
 
 const mem = (): Secrets => {
   const m: Record<string, string> = {};

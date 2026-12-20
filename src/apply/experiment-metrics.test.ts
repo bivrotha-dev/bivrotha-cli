@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { plan } from "./plan.ts";
-import { adapters } from "./kinds.ts";
+import { flagGuardrailError, type Item } from "./kinds/_lib.ts";
 import {
   canonExperiment,
   canonGuardrail,
@@ -8,7 +7,8 @@ import {
   guardrailsError,
   metricError,
 } from "./kinds/_metric.ts";
-import { flagGuardrailError, type Item } from "./kinds/_lib.ts";
+import { adapters } from "./kinds.ts";
+import { plan } from "./plan.ts";
 
 describe("metric checks (AJ-78)", () => {
   it("passes what the API passes and says what it would refuse", () => {
