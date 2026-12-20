@@ -53,6 +53,7 @@ import { kind as milestonesKind } from "./milestones.ts";
 import { kind as explainTemplatesKind } from "./explainTemplates.ts";
 import { kind as profileChangesKind } from "./profileChanges.ts";
 import { kind as logDrainsKind } from "./logDrains.ts";
+import { kind as propertyGroupsKind } from "./propertyGroups.ts";
 
 /** Every config kind, in apply order (`order`, then file name). */
 export const adapters = {
@@ -107,4 +108,5 @@ export const adapters = {
   explainTemplates: explainTemplatesKind,
   profileChanges: profileChangesKind,
   logDrains: logDrainsKind,
+  propertyGroups: propertyGroupsKind,
 } satisfies Record<string, Adapter>;

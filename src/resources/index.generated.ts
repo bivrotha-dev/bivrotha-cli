@@ -86,6 +86,7 @@ import { resource as logDrainsResource } from "./log-drains.ts";
 import { resource as destinationFunctionPreviewResource } from "./destination-function-preview.ts";
 import { resource as functionDestinationsResource } from "./function-destinations.ts";
 import { resource as operatorAccessResource } from "./operator-access.ts";
+import { resource as propertyGroupsResource } from "./property-groups.ts";
 
 /** Every management resource, by `order` then file name. */
 export const RESOURCES: Resource[] = [
@@ -173,4 +174,5 @@ export const RESOURCES: Resource[] = [
   destinationFunctionPreviewResource,
   functionDestinationsResource,
   operatorAccessResource,
+  propertyGroupsResource,
 ];
