@@ -31,6 +31,7 @@ import { kind as dashboardsKind } from "./dashboards.ts";
 import { kind as lookalikeKind } from "./lookalike.ts";
 import { kind as lookalikeSeedsKind } from "./lookalikeSeeds.ts";
 import { kind as identityRulesKind } from "./identityRules.ts";
+import { kind as identityPropertyRulesKind } from "./identityPropertyRules.ts";
 import { kind as memberPolicyKind } from "./memberPolicy.ts";
 import { kind as rightsPolicyKind } from "./rightsPolicy.ts";
 import { kind as preferenceCentreKind } from "./preferenceCentre.ts";
@@ -101,6 +102,7 @@ export const adapters = {
   lookalike: lookalikeKind,
   lookalikeSeeds: lookalikeSeedsKind,
   identityRules: identityRulesKind,
+  identityPropertyRules: identityPropertyRulesKind,
   memberPolicy: memberPolicyKind,
   rightsPolicy: rightsPolicyKind,
   preferenceCentre: preferenceCentreKind,

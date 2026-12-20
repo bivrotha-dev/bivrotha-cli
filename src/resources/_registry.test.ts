@@ -123,6 +123,7 @@ const KIND_NAMES = [
   "catalogFeeds",
   "monitors",
   "identityRules",
+  "identityPropertyRules",
   "memberPolicy",
   "preferenceCentre",
   "warehouseConnections",

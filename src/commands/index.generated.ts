@@ -46,6 +46,7 @@ import { command as groupTokenCommand } from "./group-token.ts";
 import { command as historyCommand } from "./history.ts";
 import { command as identityKindsCommand } from "./identity-kinds.ts";
 import { command as identityMergesCommand } from "./identity-merges.ts";
+import { command as identityReviewCommand } from "./identity-review.ts";
 import { command as identityCommand } from "./identity.ts";
 import { command as importCommand } from "./import.ts";
 import { command as initCommand } from "./init.ts";
@@ -137,6 +138,7 @@ export const COMMAND_LIST: Command[] = [
   historyCommand,
   identityKindsCommand,
   identityMergesCommand,
+  identityReviewCommand,
   identityCommand,
   importCommand,
   initCommand,
