@@ -49,6 +49,7 @@ export const GLOBAL_FLAGS = [
   "--token",
   "--profile",
   "--env",
+  "--env-space",
   "--org",
   "--property",
   "--api",

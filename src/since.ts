@@ -5,6 +5,7 @@ export const COMMAND_SINCE: Record<string, string> = {
   "--dry-run": "unreleased",
   "--edge": "0.2.0",
   "--env": "0.2.0",
+  "--env-space": "unreleased",
   "--help": "0.2.0",
   "--json": "0.2.0",
   "--no-color": "0.2.0",

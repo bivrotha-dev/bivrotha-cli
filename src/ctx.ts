@@ -210,6 +210,12 @@ export interface Ctx {
   /** Edge property secret (bvk_...), for edge calls. */
   apiKey?: string | undefined;
   envName?: string | undefined;
+  /**
+   * `--env-space prod|staging|dev` or BIVROTHA_ENV_SPACE (OP-12): the environment data space every
+   * management call reads and writes, sent as `?environment=`. Absent: production. Not the same as
+   * `--env`, which names a saved property.
+   */
+  envSpace?: EnvSpace | undefined;
   /** `--dry-run`: every management write runs rolled back and answers what it would do (DX-86). */
   dryRun?: boolean | undefined;
   /** Test mode (`--test` or BIVROTHA_TEST=1): every edge call carries `X-Bivrotha-Test: 1`. */
@@ -222,6 +228,9 @@ export interface Ctx {
   /** Notes for stderr, e.g. deprecated NET_* variables. */
   warnings: string[];
 }
+
+export const ENV_SPACES = ["prod", "staging", "dev"] as const;
+export type EnvSpace = (typeof ENV_SPACES)[number];
 
 const on = (s: string | undefined) => s === "1" || s?.toLowerCase() === "true";
 
@@ -276,6 +285,12 @@ export function resolveCtx(
     property = str(a, "--property") ?? e.property;
   }
   property ??= profile.property;
+  const space = str(a, "--env-space") ?? v("ENV_SPACE");
+  if (space !== undefined && !(ENV_SPACES as readonly string[]).includes(space))
+    throw new CliError(
+      `--env-space is prod, staging or dev, not "${space}"`,
+      EXIT.USAGE,
+    );
   // Only touch the keychain for a saved profile, so CI and tests never spawn keychain tools.
   const vault = file.profiles[profileName] ? secrets : undefined;
   const given = str(a, "--token") ?? v("TOKEN");
@@ -309,6 +324,7 @@ export function resolveCtx(
     property,
     apiKey,
     envName,
+    envSpace: space as EnvSpace | undefined,
     dryRun: has(a, "--dry-run"),
     test: testSwitch(a, env.BIVROTHA_TEST),
     apiVersion: str(a, "--api-version") ?? env.BIVROTHA_API_VERSION,
