@@ -75,6 +75,8 @@ const VALUED = new Set([
   "--sql",
   "--data",
   "--file",
+  "-f",
+  "--allowed-host",
   "--port",
   "--forward-to",
   "--secret",
