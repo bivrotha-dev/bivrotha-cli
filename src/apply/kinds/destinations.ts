@@ -72,6 +72,13 @@ export const schema = {
         maximum: 168,
         description: "Hours a delivery is retried after it was queued (default 24).",
       },
+      ratePerSec: {
+        type: "number",
+        minimum: 0,
+        maximum: 10000,
+        description:
+          "Requests per second sent to the destination; 0 or left out is unlimited. Protects one destination from a backlog.",
+      },
     },
   },
 };
