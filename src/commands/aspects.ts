@@ -40,6 +40,13 @@ bivrotha aspects show <key> [--depth 1|2] [--types a,b] [--min-weight 0..1]
   taxonomyNode and fedBy: the network node an affinity aspect stands for and the interests it is read from (null for any other aspect)
 bivrotha aspects relations <key> [--depth 1|2] [--types implies,derived_from] [--min-weight 0.4]
   incoming and outgoing relations with weight (-1..1; null for types without one), origin (hand or generated) and rule
+bivrotha aspects coverage [--domain d1,d2] [--held] [--min-profiles n] [--sort -profiles] [--limit n] [--cursor c] [--all]
+bivrotha aspects coverage refresh   count now instead of at the next 6-hourly run (a background job, see "jobs get <id>")
+  which aspects your org actually holds: per aspect the profiles with a live value, split by source (declared,
+  observed, inferred), the median confidence and the events dropped in the last 30 days (consent, explicitConsent,
+  type, disabled). --held keeps the aspects some profile holds or some event was dropped for. An aspect held by
+  fewer than 10 profiles (50 when sensitive or special) shows null counts and suppressed true; its drops are
+  still given. --sort takes aspect, domain, profiles, medianConfidence, dropped (default -profiles).
 bivrotha aspects usage [--property id] [--event e] [--key aspect.key] [--outcome o] [--days 1..90] [--limit n] [--cursor c] [--all]
   which fields of your events were read as which aspects, how (key, alias, domain_object, annotation) and what
   became of their values: accepted, coerced, consent_dropped, explicit_consent_dropped, type_rejected, disabled,
@@ -133,6 +140,20 @@ export function usageQuery(a: Args): Record<string, string | undefined> {
     key: str(a, "--key"),
     outcome,
     days: usageDays(a),
+  };
+}
+
+/** GET /aspects/coverage query from flags. */
+export function coverageQuery(a: Args): Record<string, string | undefined> {
+  const min = str(a, "--min-profiles");
+  if (min !== undefined && !/^\d{1,9}$/.test(min)) throw usage("--min-profiles n (0 or more)");
+  return {
+    sort: str(a, "--sort"),
+    limit: str(a, "--limit"),
+    cursor: str(a, "--cursor"),
+    domain: str(a, "--domain"),
+    minProfiles: min,
+    held: has(a, "--held") ? "true" : undefined,
   };
 }
 
@@ -471,6 +492,13 @@ export async function aspects(e: Env): Promise<unknown> {
   if (sub === "suggest") return c.mgmt("POST", "aspects/suggest", { body: suggestBody(a) });
   if (sub === "map" || sub === "mappings") return mappings(e, c);
   if (sub === "custom") return custom(e, c);
+  if (sub === "coverage") {
+    if (a.pos[2] === "refresh") return c.mgmt("POST", "aspects/coverage/refresh");
+    const q = coverageQuery(a);
+    return has(a, "--all")
+      ? listAll(c, "aspects/coverage", q, a, e.io.out)
+      : c.mgmt("GET", "aspects/coverage", { query: q });
+  }
   if (sub === "usage") {
     if (a.pos[2] === "scan") {
       const days = usageDays(a);
