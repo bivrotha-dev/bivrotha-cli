@@ -11,5 +11,5 @@ export const resource: Resource = {
   key: "name",
   create: "PUT",
   update: "PUT-collection",
-  note: "recommendation catalogs (config kind `catalog`); create/update upsert by name",
+  note: "recommendation catalogs (config kind `catalog`); create/update upsert by name; soldRetentionDays (1-365, default 90) is how long sold and ended items are kept, stockFromEvents (default false) lowers stock from server purchase events",
 };
