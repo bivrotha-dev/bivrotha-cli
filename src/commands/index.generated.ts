@@ -16,6 +16,7 @@ import { command as changelogCommand } from "./changelog.ts";
 import { command as completionCommand } from "./completion.ts";
 import { command as configCommand } from "./config.ts";
 import { command as configfileCommand } from "./configfile.ts";
+import { command as conformanceCommand } from "./conformance.ts";
 import { command as connectorsBackfillCommand } from "./connectors-backfill.ts";
 import { command as deprecationsCommand } from "./deprecations.ts";
 import { command as destinationFlowCommand } from "./destination-flow.ts";
@@ -86,6 +87,7 @@ export const COMMAND_LIST: Command[] = [
   completionCommand,
   configCommand,
   configfileCommand,
+  conformanceCommand,
   connectorsBackfillCommand,
   deprecationsCommand,
   destinationFlowCommand,

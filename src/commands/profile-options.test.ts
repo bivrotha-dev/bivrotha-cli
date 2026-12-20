@@ -82,6 +82,25 @@ describe("profile get section options (PF-6)", () => {
   });
 });
 
+describe("property and interest context options (MK-5, MK-6)", () => {
+  const P = "6f1c2d3e-0000-4000-8000-000000000002";
+  it("maps --scope-property to property and --interest-context to interestContext", () => {
+    expect(
+      sectionOptions(
+        parseArgs(["profile", "get", "u1", "--scope-property", P, "--interest-context", "sell"]),
+      ),
+    ).toEqual({ property: P, interestContext: "sell" });
+  });
+  it("refuses a property that is not an id and a context that is not one", () => {
+    expect(() =>
+      sectionOptions(parseArgs(["profile", "get", "u1", "--scope-property", "shop"])),
+    ).toThrow(/property id/);
+    expect(() =>
+      sectionOptions(parseArgs(["profile", "get", "u1", "--interest-context", "none"])),
+    ).toThrow(/buy, sell, source or all/);
+  });
+});
+
 describe("group list filters (PF-27)", () => {
   it("sends kind, member, role and trait filters", async () => {
     expect(

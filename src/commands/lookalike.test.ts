@@ -109,6 +109,27 @@ describe("lookalike config", () => {
   });
 });
 
+describe("lookalike budget", () => {
+  it("reads the property budget, narrowed with --property", async () => {
+    const urls: string[] = [];
+    const f = (async (url: string) => {
+      urls.push(url);
+      const text = JSON.stringify({ day: "2026-12-19", properties: [] });
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: (k: string) => (k === "content-type" ? "application/json" : null) },
+        text: async () => text,
+      };
+    }) as unknown as typeof fetch;
+    expect(await bv(["lookalike", "budget"], f)).toBe(0);
+    expect(await bv(["lookalike", "budget", "--property", "p_1"], f)).toBe(0);
+    expect(urls[0]).toContain("/api/v1/lookalike/budget");
+    expect(urls[0]).not.toContain("propertyId");
+    expect(urls[1]).toContain("propertyId=p_1");
+  });
+});
+
 describe("lookalike seeds", () => {
   it("ls, add and rm", async () => {
     const { f, calls } = fakeFetch({

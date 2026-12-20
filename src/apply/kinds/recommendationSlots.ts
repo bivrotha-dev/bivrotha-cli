@@ -16,6 +16,9 @@ export const kind = {
     "limit",
     "flagKey",
     "variantStrategies",
+    "fallbacks",
+    "minItems",
+    "topUp",
   ],
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "catalogs/slots")).map((r) => ({
@@ -43,7 +46,18 @@ const STRATEGIES = [
   "price_dropped",
   "popular",
   "newest",
+  "recently_updated",
   "lookalike",
+];
+
+/** The strategies `fallbacks` may name (the app's FALLBACK_STRATEGIES). */
+const FALLBACK_STRATEGIES = [
+  "trending",
+  "popular",
+  "newest",
+  "popular_in_segment",
+  "back_in_stock",
+  "price_dropped",
 ];
 
 /** JSON Schema of the `recommendationSlots` key of the config file (schema/config.v1.json is generated from these). */
@@ -119,6 +133,25 @@ export const schema = {
           type: "string",
           enum: STRATEGIES,
         },
+      },
+      fallbacks: {
+        type: "array",
+        maxItems: 5,
+        items: { type: "string", enum: FALLBACK_STRATEGIES },
+        description:
+          "Non-personal strategies tried in order when the slot's strategy finds nothing; [] tries none. Absent: trending, popular, newest. A request's own fallbacks win (docs/recommendations.md, section 5).",
+      },
+      minItems: {
+        type: "integer",
+        minimum: 0,
+        maximum: 100,
+        description:
+          "At most limit. Fewer items than this answers items [] with fallback below_min. A request's own minItems wins.",
+      },
+      topUp: {
+        type: "boolean",
+        description:
+          "true fills a list shorter than limit from the fallbacks; each added item is marked fallback: true. A request's own topUp wins.",
       },
     },
   },

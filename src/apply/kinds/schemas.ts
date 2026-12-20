@@ -61,6 +61,11 @@ export const schema = {
       version: {
         type: "string",
       },
+      interestContext: {
+        enum: ["buy", "sell", "source", "none"],
+        description:
+          "Whose interest this event builds (MK-6): buy (the default), sell, source or none. Without it the vocabulary's own context applies.",
+      },
     },
   },
 };

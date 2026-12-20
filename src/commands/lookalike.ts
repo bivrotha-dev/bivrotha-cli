@@ -23,10 +23,13 @@ bivrotha lookalike seeds add <name> --source segment|audience|list|predicate --r
   [--group-kind <kind>]   seed from groups of that kind (source audience or list of groups)
 bivrotha lookalike seeds rm <seedId>
 bivrotha lookalike query [--context '{"utm":{"source":"tiktok"},"localHour":21}' | --context @ctx.json]
-  [--anonymous-id a | --account-id u] [--consent personalization_site,...] [--scope site|network|auto]
+  [--anonymous-id a | --account-id u] [--consent personalization_site,...] [--scope site|network|auto (default site)]
   [--outcomes conversion,categories,...] [--explain] [--data '{...full request...}']
 bivrotha lookalike score --seed <seedId> [--anonymous-id a | --account-id u] [--context '{...}']
   [--data '{...full request...}']   one visitor's similarity to a seed (edge POST /v1/lookalike/score)
+bivrotha lookalike budget [--property <propertyId>]
+  Today's privacy budget per property: epsilon and answers spent against the daily caps, the level
+  (ok, warning from 80%, critical from 95%, exhausted) and when it resets (00:00 UTC).
 bivrotha lookalike [query flags]   same as \`lookalike query\`
 bivrotha lookalike backtest run [--horizon 7..180] [--preset=cold_start | --weights=A=0.2,F=0.4]
   [--data '{...params...}']   under other block weights the live index and settings are untouched
@@ -220,7 +223,7 @@ export async function lookalike(e: Env): Promise<unknown> {
     a.pos[1] ??
     (a.flags.size
       ? "query"
-      : need(a, 1, "bivrotha lookalike query|score|config|seeds|backtest|tune"));
+      : need(a, 1, "bivrotha lookalike query|score|budget|config|seeds|backtest|tune"));
   const verb = a.pos[2];
   if (sub === "config") {
     if (verb === "get") return c().mgmt("GET", "lookalike/config");
@@ -256,6 +259,10 @@ export async function lookalike(e: Env): Promise<unknown> {
       throw usage("bivrotha lookalike score --seed <seedId> [--anonymous-id a | --account-id u]");
     return c().edge("POST", "v1/lookalike/score", { body: { ...b, seed } });
   }
+  if (sub === "budget") {
+    const property = str(a, "--property");
+    return c().mgmt("GET", "lookalike/budget", { query: property ? { propertyId: property } : {} });
+  }
   if (sub === "query") return c().mgmt("POST", "lookalike/query", { body: queryBody(a) });
   if (sub === "tune") return c().mgmt("POST", "lookalike/tune", { body: tuneBody(a) });
   if (sub === "backtest" || sub === "backtests") {
@@ -276,7 +283,7 @@ export async function lookalike(e: Env): Promise<unknown> {
     }
     throw usage("bivrotha lookalike backtest run|ls|show|series");
   }
-  throw usage("bivrotha lookalike query|score|config|seeds|backtest|tune");
+  throw usage("bivrotha lookalike query|score|budget|config|seeds|backtest|tune");
 }
 
 export const command: Command = { names: ["lookalike", "lookalikes"], run: lookalike };

@@ -61,6 +61,8 @@ const RESOURCE_NAMES = [
   "preference-centre",
   "billing",
   "aspects",
+  "aspect-domains",
+  "aspect-collisions",
   "labels",
   "billing-identity",
   "invoices",

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { EXIT } from "../args.ts";
 import { run } from "../cli.ts";
 import type { Secrets } from "../ctx.ts";
-import { parseMatch } from "./mappings.ts";
+import { interestContextsBody, parseMatch } from "./mappings.ts";
 
 const mem = (): Secrets => ({
   kind: "memory",
@@ -97,6 +97,15 @@ describe("taxonomy (PF-29)", () => {
     const { f, calls } = fake({ items: [], nextCursor: null });
     await bv(["taxonomy", "proposals", "--state", "pending"], f);
     expect(new URL(calls[0]?.url ?? "").searchParams.get("state")).toBe("pending");
+  });
+});
+
+describe("mappings interest-contexts (MK-6)", () => {
+  it("builds the PUT body, default being null", () => {
+    expect(interestContextsBody("listing_created=sell, sale_recorded=none,x=default")).toEqual({
+      interestContexts: { listing_created: "sell", sale_recorded: "none", x: null },
+    });
+    expect(() => interestContextsBody("a=nope")).toThrow();
   });
 });
 

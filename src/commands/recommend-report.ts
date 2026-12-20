@@ -11,12 +11,14 @@ export const REPORT_DIMENSIONS = [
   "personalized",
   "device",
   "position",
+  "surface",
 ];
 
-const USE = `bivrotha recommend report [--slot s] [--from iso] [--to iso] [--group-by day,fallback] [--csv]
+const USE = `bivrotha recommend report [--slot s] [--from iso] [--to iso] [--surface name] [--group-by day,fallback] [--csv]
   Shown, viewed, clicked, converted, revenue, click-through, conversion rate and revenue per shown
   item per slot, strategy and variant, with the lift of each experiment arm (ctr, conversionRate,
   revenuePerShown) and how each slot's answers were served ("answers").
+  --surface   only the feedback of this surface (embed, web, app, ...); --group-by surface cuts by it
   --group-by  up to 3 of ${REPORT_DIMENSIONS.join(", ")} (owner and category: at most 31 days)
   --csv       the lines as CSV on stdout (one header row)`;
 
@@ -42,6 +44,7 @@ export function recommendReport(e: Env): Promise<unknown> {
     ["--slot", "slot"],
     ["--from", "from"],
     ["--to", "to"],
+    ["--surface", "surface"],
   ] as const) {
     const v = val(flag);
     if (v !== undefined) query[key] = v;

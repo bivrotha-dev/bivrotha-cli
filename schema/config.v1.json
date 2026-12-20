@@ -1006,6 +1006,15 @@
           },
           "version": {
             "type": "string"
+          },
+          "interestContext": {
+            "enum": [
+              "buy",
+              "sell",
+              "source",
+              "none"
+            ],
+            "description": "Whose interest this event builds (MK-6): buy (the default), sell, source or none. Without it the vocabulary's own context applies."
           }
         }
       }
@@ -2612,6 +2621,7 @@
               "price_dropped",
               "popular",
               "newest",
+              "recently_updated",
               "lookalike"
             ]
           },
@@ -2690,9 +2700,36 @@
                 "price_dropped",
                 "popular",
                 "newest",
+                "recently_updated",
                 "lookalike"
               ]
             }
+          },
+          "fallbacks": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "type": "string",
+              "enum": [
+                "trending",
+                "popular",
+                "newest",
+                "popular_in_segment",
+                "back_in_stock",
+                "price_dropped"
+              ]
+            },
+            "description": "Non-personal strategies tried in order when the slot's strategy finds nothing; [] tries none. Absent: trending, popular, newest. A request's own fallbacks win (docs/recommendations.md, section 5)."
+          },
+          "minItems": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "At most limit. Fewer items than this answers items [] with fallback below_min. A request's own minItems wins."
+          },
+          "topUp": {
+            "type": "boolean",
+            "description": "true fills a list shorter than limit from the fallbacks; each added item is marked fallback: true. A request's own topUp wins."
           }
         }
       }
@@ -4127,6 +4164,23 @@
               "truncate"
             ],
             "description": "What to do with a string over 4096 characters (EV-43): reject the event (default) or cut the string and warn (receipt rule truncated)."
+          },
+          "sensitiveItems": {
+            "enum": [
+              "keep",
+              "quarantine"
+            ],
+            "description": "A sensitive term only in a field that describes an item (title, name, category, description; brand is never scanned under keep) (MK-51): keep (default) stores and counts the event, builds no interest and keeps it inside your org; quarantine holds it back as before. A term in any other field always quarantines."
+          },
+          "sensitiveAllow": {
+            "type": "array",
+            "description": "Terms of the sensitive-term list you accept in those item fields (MK-51), lower case, at most 200, for example kids. Free text still quarantines them. Changes are on the audit trail.",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
           },
           "piiRules": {
             "type": "array",

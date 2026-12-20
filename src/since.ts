@@ -120,6 +120,7 @@ export const COMMAND_SINCE: Record<string, string> = {
   logout: "0.2.0",
   lookalike: "0.4.0",
   "lookalike backtest": "0.4.0",
+  "lookalike budget": "unreleased",
   "lookalike config": "0.4.0",
   "lookalike query": "0.4.0",
   "lookalike seeds": "0.4.0",

@@ -79,6 +79,8 @@ bivrotha events schema-settings set --event listing_view --item-field title --it
 bivrotha events policy [set --data '{"piiMode":"redact","rules":{"*":{"sampleRate":0.5}}}']   piiMode: a new property redacts by default; a property made before keeps flag
 bivrotha events policy usage [--property <id>]   today's use of every daily budget: used, budget, held, percent
 bivrotha events quarantine release [--name e] [--from iso] [--to iso] [--limit n] [--dry-run]   put events held past a budget back in the pipeline
+bivrotha events sensitivity-check (--file items.json | --data '{...}') [--property id] [--locale de]   the verdict ingest would give events, catalog items and texts (clean, redact, sensitive_item, quarantine); nothing is stored
+bivrotha events sensitive-terms [--list-version n]   the term list with languages, strength and scope
 bivrotha events traces [--subject s] [--event id] [--request id] [--since <iso>] [--limit 100]   debugger rows
 bivrotha events explain <eventId>   why the event was dropped, or applied, and what to do next
 bivrotha events record --subject s --out fixtures.json [--since 7d] [--limit 100] [--no-scrub]   a test fixture`,
@@ -237,7 +239,7 @@ Data
   events send|tail|get|replay|import|delete|exclude|refund|refunds|revenue|policy|schema-settings|traces|explain|record,
   profile get|changes|alias, group list|get|set|delete, recommend [settings get|set], flags eval, audience members,
   requests get|list, audit list|tail|export,
-  lookalike query|score|config|seeds|backtest, aspects list|search|show|relations|override,
+  lookalike query|score|budget|config|seeds|backtest, aspects list|search|show|relations|override,
   consent get|set|revoke, preferences get|history|set|clear,
   query series|funnel|retention|paths|breakdown|content|json
 Resources (list|get|create|update|delete, plus actions)
