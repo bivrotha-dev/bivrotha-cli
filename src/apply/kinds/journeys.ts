@@ -21,12 +21,15 @@ function camelShallow(v: unknown): unknown {
 export function camelDefinition(def: unknown): unknown {
   const d = camelShallow(def);
   if (!isObj(d)) return d;
-  for (const k of ["entry", "quietHours", "frequencyCap"]) if (k in d) d[k] = camelShallow(d[k]);
+  // AJ-52: a frequency cap is one entry or a list of entries
+  for (const k of ["entry", "quietHours", "frequencyCap", "throttle"])
+    if (k in d) d[k] = Array.isArray(d[k]) ? d[k].map(camelShallow) : camelShallow(d[k]);
   if (isObj(d.steps))
     d.steps = Object.fromEntries(
       Object.entries(d.steps).map(([name, step]) => {
         const s = camelShallow(step);
         if (isObj(s) && "cond" in s) s.cond = camelShallow(s.cond);
+        if (isObj(s) && "to" in s) s.to = camelShallow(s.to);
         return [name, s];
       }),
     );
