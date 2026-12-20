@@ -19,6 +19,8 @@ const body = (d: Item) => ({
   ...(d.stockFromEvents === undefined ? {} : { stockFromEvents: d.stockFromEvents }),
   // MK-39: left out keeps the stored value (default auto)
   ...(d.pairLevel === undefined ? {} : { pairLevel: d.pairLevel }),
+  // MK-39: the key of an item without a productKey; left out keeps the stored value
+  ...(d.groupFallback === undefined ? {} : { groupFallback: d.groupFallback }),
   // RC-38: left out keeps the stored value (default 0.5)
   ...(d.replaceMaxDeleteShare === undefined
     ? {}
@@ -34,6 +36,7 @@ export const kind = {
     "soldRetentionDays",
     "stockFromEvents",
     "pairLevel",
+    "groupFallback",
     "replaceMaxDeleteShare",
   ],
   async list(ctx) {
@@ -108,6 +111,28 @@ export const schema = {
         enum: ["auto", "item", "group"],
         description:
           "Default auto. Which level viewed_together, bought_together, for_you, popular_in_segment and lookalike count at: auto reads what people did with the item and, where it has none, with the items of its product group (productKey, else the same brand and category); item reads the item only; group reads the product group first.",
+      },
+      groupFallback: {
+        type: "object",
+        description:
+          "The key an item without a productKey takes in this catalog (MK-39): fields (1-6 of brand, category, owner, attributes.<key>) joined, plus the price band when priceBands is set. An item whose fields are all empty has no fallback key. Unset: the brand, the top of the category path and the best taxonomy node. Changing it recomputes the keys of the catalog's items.",
+        required: ["fields"],
+        additionalProperties: false,
+        properties: {
+          fields: {
+            type: "array",
+            minItems: 1,
+            maxItems: 6,
+            uniqueItems: true,
+            items: { type: "string", pattern: "^(brand|category|owner|attributes\\.[A-Za-z0-9_-]{1,64})$" },
+          },
+          priceBands: {
+            type: ["array", "null"],
+            maxItems: 20,
+            items: { type: "number", minimum: 0 },
+            description: "Ascending upper bounds of the price bands; null for none.",
+          },
+        },
       },
       replaceMaxDeleteShare: {
         type: "number",
