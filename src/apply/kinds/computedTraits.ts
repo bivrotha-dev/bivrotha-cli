@@ -192,13 +192,6 @@ export const schema = {
               start_trait: { type: "string", minLength: 1, maxLength: 256 },
             },
           },
-          aspect: {
-            type: "string",
-            minLength: 1,
-            maxLength: 200,
-            description:
-              "MK-25: also write the value to this number, ratio or score aspect as a derived aspect.",
-          },
           groupBy: {
             type: "string",
             minLength: 1,
