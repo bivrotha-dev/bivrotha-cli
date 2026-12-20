@@ -24,6 +24,8 @@ export const COMMAND_SINCE: Record<string, string> = {
   aspects: "0.4.0",
   audience: "0.2.0",
   "audience members": "0.2.0",
+  "audience members add": "unreleased",
+  "audience members remove": "unreleased",
   "audience-catalog": "0.2.0",
   audiences: "0.4.0",
   audit: "0.4.0",
