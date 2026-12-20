@@ -51,6 +51,9 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
       piiSubjectIds: "warn",
       sensitiveItems: "keep",
       sensitiveAllow: [],
+      lanes: [],
+      securityLane: false,
+      externalSubjects: { crossScopeMerge: false },
     };
     expect(live).toEqual([{ ...doc, ...guard, name: P, propertyId: P }]);
     const dflt = fake({ [`GET events/policy?propertyId=${P}`]: { isDefault: true } });

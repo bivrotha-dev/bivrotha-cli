@@ -6365,6 +6365,17 @@
             "default": false,
             "description": "Security lane (MK-99): every event of the property also carries the security purpose, so a visitor who gave no answer is kept for fraud and abuse checks, with security-only values readable with purpose=security. Off by default. Needs the consent permission."
           },
+          "externalSubjects": {
+            "type": "object",
+            "description": "External subjects, people known only by an id of another system (MK-65). crossScopeMerge true: an external subject's verified email or phone merges its profiles across scopes (the same buyer at two stores becomes one profile); false (default): only inside one scope. Needs the consent permission to change.",
+            "additionalProperties": false,
+            "properties": {
+              "crossScopeMerge": {
+                "type": "boolean",
+                "default": false
+              }
+            }
+          },
           "piiRules": {
             "type": "array",
             "description": "Your own PII patterns (EV-65), at most 20: a match reports as pii:<name> and acts by the rule's own action. RE2 syntax: no lookaround, no backreferences.",

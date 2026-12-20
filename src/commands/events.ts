@@ -934,6 +934,13 @@ export async function events(e: Env): Promise<unknown> {
         if (!["on", "off"].includes(secure)) throw usage("--security-lane on|off");
         body.securityLane = secure === "on";
       }
+      // MK-65: whether an external subject's verified contact merges its profiles across scopes
+      const crossScope = str(a, "--external-cross-scope-merge");
+      if (crossScope !== undefined) {
+        if (!["on", "off"].includes(crossScope))
+          throw usage("--external-cross-scope-merge on|off");
+        body.externalSubjects = { crossScopeMerge: crossScope === "on" };
+      }
       return c.mgmt("PUT", "events/policy", { query: q, body });
     }
     // EV-68: today's use of every daily budget

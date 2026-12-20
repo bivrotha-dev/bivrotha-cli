@@ -19,6 +19,8 @@ const view = (d: Record<string, unknown>) => ({
   // MK-66 / MK-99: no lane and no security lane unless the file sets them (the PUT replaces them)
   lanes: d.lanes ?? [],
   securityLane: d.securityLane ?? false,
+  // MK-65: the PUT replaces it, so a file that leaves it out must not switch an enabled setting off
+  externalSubjects: d.externalSubjects ?? { crossScopeMerge: false },
 });
 
 export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)", {
@@ -44,6 +46,7 @@ export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)
           sensitiveAllow: doc.sensitiveAllow ?? [],
           lanes: doc.lanes ?? [],
           securityLane: doc.securityLane ?? false,
+          externalSubjects: doc.externalSubjects ?? { crossScopeMerge: false },
           rules: doc.rules ?? {},
           clockSkew: doc.clockSkew ?? {},
           neverSample: doc.neverSample ?? null,
@@ -186,6 +189,15 @@ export const schema = {
         default: false,
         description:
           "Security lane (MK-99): every event of the property also carries the security purpose, so a visitor who gave no answer is kept for fraud and abuse checks, with security-only values readable with purpose=security. Off by default. Needs the consent permission.",
+      },
+      externalSubjects: {
+        type: "object",
+        description:
+          "External subjects, people known only by an id of another system (MK-65). crossScopeMerge true: an external subject's verified email or phone merges its profiles across scopes (the same buyer at two stores becomes one profile); false (default): only inside one scope. Needs the consent permission to change.",
+        additionalProperties: false,
+        properties: {
+          crossScopeMerge: { type: "boolean", default: false },
+        },
       },
       piiRules: {
         type: "array",
