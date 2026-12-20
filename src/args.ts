@@ -149,6 +149,7 @@ const VALUED = new Set([
   "--ref",
   "--context",
   "--scope",
+  "--trait-property",
   "--anonymous-id",
   "--account-id",
   "--consent",

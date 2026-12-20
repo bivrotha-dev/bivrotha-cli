@@ -22,7 +22,7 @@ import { tombstone } from "./tombstone.ts";
 const enc = encodeURIComponent;
 const purpose = (e: Env) => str(e.args, "--purpose") ?? "personalization";
 
-const PROFILE_USE = `bivrotha profile get <subject> [--explain] [--purpose p] [--include a] [--keys k] [--scope merged|property] [--at time]
+const PROFILE_USE = `bivrotha profile get <subject> [--explain] [--purpose p] [--include a] [--keys k] [--scope merged|property] [--trait-property <property id>] [--at time]
   [--interests-limit n] [--interests-prefix p] [--min-score x] [--last-events-limit n]
   [--after-event id [--wait-ms 0..2000]]
 bivrotha profile get <subject> --wearer <id>
@@ -55,7 +55,8 @@ function intFlag(a: Env["args"], flag: string, lo: number, hi: number): string |
 /**
  * The section options of a profile read as the API's query parameters (PF-6):
  * `--interests-limit 1..500`, `--interests-prefix a/,b/` (up to 10), `--min-score 0..1` and
- * `--last-events-limit 0..50`, and `--scope merged|property` (PF-17).
+ * `--last-events-limit 0..50`, `--scope merged|property` (PF-17) and `--trait-property <property id>`
+ * (EV-76: read each trait as that property holds it; `--property` is the property of the call).
  */
 export function sectionOptions(a: Env["args"]): Record<string, string> {
   const out: Record<string, string> = {};
@@ -63,6 +64,12 @@ export function sectionOptions(a: Env["args"]): Record<string, string> {
   if (scope !== undefined) {
     if (scope !== "merged" && scope !== "property") throw usage("--scope is merged or property");
     out.scope = scope;
+  }
+  const traitProperty = val(a, "--trait-property");
+  if (traitProperty !== undefined) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(traitProperty))
+      throw usage("--trait-property is a property id (a uuid)");
+    out.traitProperty = traitProperty;
   }
   const limit = intFlag(a, "--interests-limit", 1, 500);
   if (limit) out["interests.limit"] = limit;
