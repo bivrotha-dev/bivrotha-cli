@@ -47,6 +47,11 @@ export interface Api {
   /** Approved approval sent as x-config-approval: the server gates sensitive writes on it (CFG-8). */
   approvalId?: string | undefined;
   /**
+   * `apply --emergency --reason <why>` (OP-29): sent as x-config-emergency and x-config-reason on
+   * every write, so a refused sensitive write is recorded as an emergency write to review instead.
+   */
+  emergency?: { reason: string } | undefined;
+  /**
    * Sent as `x-config-apply` on every call: the write is the apply itself, so the server does not
    * mark the resource as edited outside config (DX-68). The plan digest, or the tool's name.
    */
@@ -78,6 +83,10 @@ export async function call(
   if (api.confirmProd) headers["x-confirm-environment"] = "prod";
   if (api.approvalId) headers["x-config-approval"] = api.approvalId;
   if (api.applyDigest) headers["x-config-apply"] = api.applyDigest;
+  if (api.emergency && method !== "GET") {
+    headers["x-config-emergency"] = "true";
+    headers["x-config-reason"] = api.emergency.reason;
+  }
   const o = api.org ? encodeURIComponent(api.org) : "";
   const q = api.org ? `${path.includes("?") ? "&" : "?"}org=${o}&orgId=${o}` : "";
   const send = () =>
@@ -408,6 +417,15 @@ export interface Approval {
   summary?: { op: string; kind: string; name: string }[];
   requestedBy?: string;
   decidedBy?: string | null;
+  /** OP-29: when the request lapses, and how many of how many approvers have approved. */
+  expiresAt?: string | null;
+  requiredApprovals?: number;
+  approvals?: number;
+  emergency?: boolean;
+  reviewDueAt?: string | null;
+  reviewedBy?: string | null;
+  /** What creating or deciding the request led to (emails sent, webhook deliveries queued). */
+  notified?: { emails: number; webhooks: number };
 }
 
 /**
@@ -426,7 +444,8 @@ export async function findApproval(
   ) as unknown as Approval[];
   const by = (s: string) => rows.find((r) => r.status === s);
   const exact = by("approved") ?? by("pending");
-  if (exact || !cover?.length) return exact ?? null;
+  // an expired request is told to the user (OP-29) only when no open one covers the plan
+  if (exact || !cover?.length) return exact ?? by("expired") ?? null;
   const approved = rowsOf(
     await optional404(call(api, "GET", "config/approvals?status=approved"), []),
   ) as unknown as Approval[];
@@ -435,15 +454,25 @@ export async function findApproval(
       cover.every((c) =>
         a.summary?.some((s) => s.kind === c.kind && s.name === c.name && s.op === c.op),
       ),
-    ) ?? null
+    ) ??
+    by("expired") ??
+    null
   );
 }
 
-export const requestApproval = async (api: Api, digest: string, changes: Change[], comment = "") =>
+export const requestApproval = async (
+  api: Api,
+  digest: string,
+  changes: Change[],
+  comment = "",
+  /** OP-29: hours the request stays open (1 to 720); the policy's default when absent. */
+  expiresInHours?: number,
+) =>
   (await call(api, "POST", "config/approvals", {
     planDigest: digest,
     summary: summarize(changes),
     comment,
+    ...(expiresInHours === undefined ? {} : { expiresInHours }),
   })) as Approval;
 
 /**
@@ -451,20 +480,27 @@ export const requestApproval = async (api: Api, digest: string, changes: Change[
  * (`bivrotha approval request --kind <kind> --name <name>`, DX-91). The digest is the one the
  * dashboard uses for the same request: sha256 of the one-change summary.
  */
-export const requestWriteApproval = async (api: Api, kind: string, name: string, comment = "") => {
+export const requestWriteApproval = async (
+  api: Api,
+  kind: string,
+  name: string,
+  comment = "",
+  expiresInHours?: number,
+) => {
   const summary = [{ op: "update", kind, name, fields: [] as string[] }];
   const planDigest = createHash("sha256").update(JSON.stringify(summary)).digest("hex");
   return (await call(api, "POST", "config/approvals", {
     planDigest,
     summary,
     comment,
+    ...(expiresInHours === undefined ? {} : { expiresInHours }),
   })) as Approval;
 };
 
 export const decideApproval = async (
   api: Api,
   id: string,
-  decision: "approve" | "reject",
+  decision: "approve" | "reject" | "review",
   comment = "",
 ) =>
   (await call(api, "POST", `config/approvals/${encodeURIComponent(id)}`, {

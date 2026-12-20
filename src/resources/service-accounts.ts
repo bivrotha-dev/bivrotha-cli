@@ -1,5 +1,6 @@
 import { type Args, str, usage } from "../args.ts";
 import type { Client } from "../http.ts";
+import { allowedIpsFlag } from "./_allowed-ips.ts";
 import type { Resource } from "./_types.ts";
 
 /** Position in the resource list (help, completion); a new resource picks a free number. */
@@ -7,7 +8,7 @@ export const order = 430;
 
 const TOKEN_USE =
   "bivrotha service-accounts token <id> --name <name> [--expires-days 90] " +
-  "[--scopes keys:read,properties:read] [--read-only]";
+  "[--scopes keys:read,properties:read] [--read-only] [--allowed-ips cidr,...]";
 const REVOKE_USE = "bivrotha service-accounts revoke-token <id> <tokenId>";
 
 /** Mints a token; the body carries numbers, a list and a flag, which the generic action flags cannot send. */
@@ -28,6 +29,7 @@ const token = (c: Client, a: Args) => {
       ...(n === undefined ? {} : { expiresInDays: n }),
       ...(scopes?.length ? { scopes } : {}),
       ...(a.flags.has("--read-only") ? { readOnly: true } : {}),
+      ...allowedIpsFlag(a),
     },
   });
 };
@@ -61,6 +63,7 @@ export const resource: Resource = {
     'update <id> --data \'{"role":"viewer"}\' narrows the role without recreating the account; ' +
     "token <id> --name ci [--expires-days 90] [--scopes keys:read | catalogs/shop:write] [--read-only] (alias mint-token; catalogs/<name>:write limits the token to one catalog) " +
     "mints an access token, printed once; tokens <id> lists them; revoke-token <id> <tokenId> " +
-    "revokes one; delete <id> removes the account. Purpose and collaboration limits: " +
+    "revokes one; rotate-token <id> <tokenId> [--overlap-hours n] replaces one with a new token of the same scopes " +
+    "(the old one works for the overlap, default 24 hours); delete <id> removes the account. Purpose and collaboration limits: " +
     '--data \'{"purposes":["analytics"],"collaborationId":"<id>"}\'',
 };

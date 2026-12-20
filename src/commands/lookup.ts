@@ -5,6 +5,7 @@ import type { Command } from "../command.ts";
 import { type Client, client } from "../http.ts";
 import { explicitMode, outputMode } from "../output.ts";
 import { readBody } from "../resources.ts";
+import { consentImport, consentLookup, consentProof } from "./consent-bulk.ts";
 import { consentChange } from "./consent-change.ts";
 import { consentPolicy } from "./consent-policy.ts";
 import { signedFields, snippet, testWebhook } from "./consent-tools.ts";
@@ -608,12 +609,15 @@ export async function audienceMembers(e: Env): Promise<unknown> {
  * `consent get|set|revoke <subject> [--purpose p ...] [--source s] [--receipt r]` (CON-4, CON-6)
  * `consent tombstone get|lift <subject>` (tombstone.ts), `consent change <changeId>` (consent-change.ts), `consent test-webhook` and `consent snippet`
  * (consent-tools.ts), `consent sensitive-terms [check]` (sensitive-terms.ts), and `consent resolve`,
- * `consent groups list` and `consent settings history|show|activate` (consent-policy.ts).
+ * `consent groups list` and `consent settings history|show|activate` (consent-policy.ts), and `consent import|lookup|proof` (consent-bulk.ts).
  */
 export async function consent(e: Env): Promise<unknown> {
   const a = e.args;
   if (a.pos[1] === "tombstone") return tombstone(e);
   if (a.pos[1] === "change") return consentChange(e);
+  if (a.pos[1] === "import") return consentImport(e);
+  if (a.pos[1] === "lookup") return consentLookup(e);
+  if (a.pos[1] === "proof") return consentProof(e);
   if (a.pos[1] === "test-webhook") return testWebhook(e);
   if (a.pos[1] === "snippet") return snippet(e);
   if (a.pos[1] === "sensitive-terms") return sensitiveTerms(e);
@@ -621,7 +625,7 @@ export async function consent(e: Env): Promise<unknown> {
   const sub = need(
     a,
     1,
-    "bivrotha consent get|set|revoke <subject> | test-webhook | snippet | sensitive-terms | resolve | groups | settings",
+    "bivrotha consent get|set|revoke <subject> | import | lookup | proof | test-webhook | snippet | sensitive-terms | resolve | groups | settings",
   );
   const subject = need(a, 2, `bivrotha consent ${sub} <subject>`);
   const c: Client = client(e.ctx(), e.fetch);

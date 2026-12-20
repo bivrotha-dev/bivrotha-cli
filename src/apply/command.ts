@@ -4,11 +4,13 @@ import { EXIT, parseArgs } from "../args.ts";
 import { annotate, githubFormat, outputMode, render } from "../output.ts";
 import { type AdoptResult, adoptWrite, displayer, formatAdopted } from "./adopt.ts";
 import { planAnnotations, problemAnnotations } from "./annotations.ts";
+import { approvalDetail, emergencyFrom, expiresInHours, notifiedLine } from "./approval-op-p38.ts";
 import {
   type Api,
   ApiError,
   ApplyError,
   applyChanges,
+  type Approval,
   call,
   decideApproval,
   fetchPolicy,
@@ -65,6 +67,8 @@ const VALUED = [
   "--source",
   "--confirm-env",
   "--comment",
+  "--expires-in",
+  "--reason",
   "--target",
   "--target-file",
   "--out",
@@ -358,13 +362,19 @@ async function runConfigChecked(
       "--rotate-due needs --secrets-out <file>: the new secrets are shown once and go to that file (mode 0600); - writes them to stdout",
     );
   if (secretsOut && !rotate) throw new Error("--secrets-out belongs to apply --rotate-due");
+  // OP-29: `--emergency --reason <why>` writes a refused sensitive change at once, to be reviewed
+  const emergency = cmd === "apply" ? emergencyFrom(rest, opt(rest, "--reason")) : undefined;
   let p = await prepare(rest, file, defaults, interactive);
+  if (emergency) p = { ...p, api: { ...p.api, emergency } };
   // --on-drift adopt --write: put the live values into the files, then plan again from them
   let adoption: AdoptResult | undefined;
   const adoptedFrom = p.drifted;
   if (rest.includes("--write") && adoptedFrom.length) {
     adoption = adoptWrite(adoptedFrom, p.loaded, displayer(file));
-    if (adoption.files.length) p = await prepare(rest, file, defaults, interactive);
+    if (adoption.files.length) {
+      p = await prepare(rest, file, defaults, interactive);
+      if (emergency) p = { ...p, api: { ...p.api, emergency } };
+    }
   }
   // a resumed apply may differ from the plan it was saved with: it is the rest of it
   if (savedText && !(resume && savedDigest(savedText) === resume))
@@ -378,7 +388,7 @@ async function runConfigChecked(
     const a = await findApproval(p.api, resume ?? p.digest, p.sens);
     if (a?.status === "approved") approved = a;
     approvalNote = a
-      ? `Approval ${a.status} (${a.id}).`
+      ? `Approval ${a.status} (${a.id}).${a.status === "expired" ? " It lapsed: run `bivrotha approval request` again." : ""}`
       : `Needs a second approver: ${p.sens.map((s) => `${s.kind}/${s.name}`).join(", ")}. ` +
         "Run `bivrotha approval request`.";
   }
@@ -492,7 +502,7 @@ async function runConfigChecked(
   // `apply --dry-run` stops here: the plan and its notes are printed, nothing is written.
   if (rest.includes("--dry-run")) return 0;
 
-  if (p.sens.length && !approved) {
+  if (p.sens.length && !approved && !emergency) {
     io.err(
       "apply refused: this plan changes sensitive settings and needs an approval for its digest\n",
     );
@@ -591,7 +601,7 @@ async function checkResume(
 /** `bivrotha apply <file> [--env e] ... --resume <digest>`: the flags that shape the plan, not --yes. */
 function resumeCommand(rest: string[], file: string): (digest: string) => string {
   const keep: string[] = [];
-  const FLAGS = ["--prune", "--no-lock", "--allow-outside", "--atomic"];
+  const FLAGS = ["--prune", "--no-lock", "--allow-outside", "--atomic", "--emergency"];
   const VALUES = [
     "--env",
     "--var",
@@ -600,6 +610,7 @@ function resumeCommand(rest: string[], file: string): (digest: string) => string
     "--on-drift",
     "--source",
     "--confirm-env",
+    "--reason",
   ];
   for (const [i, a] of rest.entries()) {
     if (FLAGS.includes(a)) keep.push(a);
@@ -788,24 +799,32 @@ async function drift(rest: string[], io: IO, defaults: Partial<Api> = {}): Promi
 
 async function approval(rest: string[], io: IO, defaults: Partial<Api> = {}): Promise<number> {
   const [sub, ...args] = rest;
+  // OP-29: `--expires-in 48h` says how long a new request stays open
+  const expiresIn = opt(args, "--expires-in");
+  const hours = expiresIn === undefined ? undefined : expiresInHours(expiresIn);
+  const shown = (a: Approval) => {
+    const sent = notifiedLine(a);
+    return `${approvalDetail(a)}\n${sent ? `${sent}\n` : ""}`;
+  };
   if (sub === "request" && (opt(args, "--kind") || opt(args, "--name"))) {
     // a direct write the server refused with approval_required: ask for that one resource
     const kind = opt(args, "--kind");
     const name = opt(args, "--name");
     if (!kind || !name)
       throw new Error(
-        "usage: bivrotha approval request --kind <kind> --name <name> [--comment <text>]",
+        "usage: bivrotha approval request --kind <kind> --name <name> [--comment <text>] [--expires-in 48h]",
       );
     const a = await requestWriteApproval(
       apiFrom(args, process.env, defaults),
       kind,
       name,
       opt(args, "--comment") ?? "",
+      hours,
     );
     const mode = outputMode(parseArgs(args));
     io.out(
       mode === "table"
-        ? `Approval ${a.status}: ${a.id}\nAn approver runs: bivrotha approval approve ${a.id}\n` +
+        ? `${shown(a)}An approver runs: bivrotha approval approve ${a.id}\n` +
             `Once approved, repeat the write with x-config-approval: ${a.id}\n`
         : render(a, mode),
     );
@@ -813,22 +832,26 @@ async function approval(rest: string[], io: IO, defaults: Partial<Api> = {}): Pr
   }
   if (sub === "request") {
     const file = positional(args);
-    if (!file) throw new Error("usage: bivrotha approval request <config.yaml>");
+    if (!file) throw new Error("usage: bivrotha approval request <config.yaml> [--expires-in 48h]");
     const p = await prepare(args, file, defaults);
     const mode = outputMode(parseArgs(args));
     if (!p.changes.length) {
       io.out(mode === "table" ? "No changes; nothing to approve.\n" : render({ changes: 0 }, mode));
       return 0;
     }
-    const a = await requestApproval(p.api, p.digest, p.changes, opt(args, "--comment") ?? "");
+    const a = await requestApproval(
+      p.api,
+      p.digest,
+      p.changes,
+      opt(args, "--comment") ?? "",
+      hours,
+    );
     if (mode !== "table") io.out(render(a, mode));
-    else
-      io.out(
-        `Approval ${a.status}: ${a.id}\nAn approver runs: bivrotha approval approve ${a.id}\n`,
-      );
+    else io.out(`${shown(a)}An approver runs: bivrotha approval approve ${a.id}\n`);
     return 0;
   }
-  if ((sub === "approve" || sub === "reject") && args[0]) {
+  if ((sub === "approve" || sub === "reject" || sub === "review") && args[0]) {
+    // `review` closes an emergency write that another approver made (OP-29)
     const a = await decideApproval(
       apiFrom(args, process.env, defaults),
       args[0],
@@ -836,13 +859,13 @@ async function approval(rest: string[], io: IO, defaults: Partial<Api> = {}): Pr
       opt(args, "--comment") ?? "",
     );
     const mode = outputMode(parseArgs(args));
-    io.out(mode === "table" ? `Approval ${a.id}: ${a.status}\n` : render(a, mode));
+    io.out(mode === "table" ? shown(a) : render(a, mode));
     return 0;
   }
   throw new Error(
-    "usage: bivrotha approval request <config.yaml> | " +
-      "bivrotha approval request --kind <kind> --name <name> | " +
-      "bivrotha approval approve|reject <id> [--comment text]",
+    "usage: bivrotha approval request <config.yaml> [--expires-in 48h] | " +
+      "bivrotha approval request --kind <kind> --name <name> [--expires-in 48h] | " +
+      "bivrotha approval approve|reject|review <id> [--comment text]",
   );
 }
 

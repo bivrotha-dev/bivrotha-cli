@@ -844,6 +844,7 @@ These names are shared with the MCP server and the SDKs.
 | `BIVROTHA_API_KEY`                    | property secret (`bvk_...`) for edge calls                                       |
 | `BIVROTHA_PROFILE`                    | profile name                                                                     |
 | `BIVROTHA_ENV`                        | environment name (same as `--env`)                                               |
+| `BIVROTHA_ENV_SPACE`                  | environment data space of management calls (same as `--env-space`)               |
 | `BIVROTHA_CONFIG_DIR`                 | config directory, default `~/.config/bivrotha` (`%APPDATA%\bivrotha` on Windows) |
 | `BIVROTHA_API_TOKEN`, `NET_API_TOKEN` | deprecated aliases of `BIVROTHA_TOKEN`, removed in 1.0                           |
 | `BIVROTHA_WEBHOOK_SECRET`             | secret for `webhooks` commands                                                   |
@@ -853,6 +854,13 @@ Precedence: flags, then `BIVROTHA_*`, then the deprecated `NET_API_URL`, `NET_AP
 `NET_ORG` (with a warning), then the profile. For the token the order is `--token`, `BIVROTHA_TOKEN`,
 `BIVROTHA_API_TOKEN`, `NET_API_TOKEN`, then the stored login; the two deprecated names print a
 warning on stderr.
+
+## Environment data spaces
+
+`--env-space prod|staging|dev` (or `BIVROTHA_ENV_SPACE`) sends `?environment=` on every management call of
+the command, so `bivrotha profiles list --env-space dev` reads the dev space of an org with environment
+isolation instead of production. Default `prod`; a space of an org without isolation is
+`409 environment_isolation_off`. A command that names a property finds the space itself.
 
 ## Test mode
 
