@@ -73,7 +73,7 @@ describe("-f and --allowed-host (IN-96)", () => {
     ]);
     expect(call?.[0]).toBe("POST");
     expect(call?.[1]).toBe("destinations");
-    expect((call?.[2] as { body: Record<string, unknown> }).body).toMatchObject({
+    expect((call?.[2] as { body: Record<string, unknown> })?.body).toMatchObject({
       orgId: "o1",
       name: "orders",
       catalogId: "custom.function",
@@ -92,7 +92,7 @@ describe("-f and --allowed-host (IN-96)", () => {
       '{"event":{"name":"order_completed"}}',
     ]);
     expect(call?.[1]).toBe("destinations/functions/preview");
-    expect((call?.[2] as { body: Record<string, unknown> }).body).toMatchObject({
+    expect((call?.[2] as { body: Record<string, unknown> })?.body).toMatchObject({
       event: { name: "order_completed" },
       function: { allowedHosts: ["api.vendor.example"] },
     });

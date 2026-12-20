@@ -7,6 +7,9 @@ import { EXIT } from "./args.ts";
 import { run } from "./cli.ts";
 import type { Secrets } from "./ctx.ts";
 
+// `then` is the second event of a sequence leaf; a computed key keeps it from reading as a thenable
+const THEN = "then";
+
 type Ex = { request: Record<string, unknown>; status: number; response: unknown };
 type Case = {
   name: string;
@@ -416,7 +419,7 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean; then?: strin
       // the case lists the tokens, then ends one: two invocations, the last one's output is the result
       return {
         ...first,
-        then: call("DELETE", `/users/${enc(a.userId)}/tokens/${enc(a.revoke)}`, pick(a, "orgId"))
+        [THEN]: call("DELETE", `/users/${enc(a.userId)}/tokens/${enc(a.revoke)}`, pick(a, "orgId"))
           .args,
       };
     }

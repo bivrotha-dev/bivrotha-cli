@@ -770,7 +770,7 @@ describe("destinations: typed config, settings and PATCH (IN-19)", () => {
       }),
       row as Item,
     );
-    expect((calls.at(-1)?.body as Record<string, unknown>).config).toEqual({ pixel_id: null });
+    expect((calls.at(-1)?.body as Record<string, unknown>)?.config).toEqual({ pixel_id: null });
     expect(calls.at(-1)?.body).toMatchObject({
       regions: ["eu"],
       delivery: { maxBatch: 50, maxPerSecond: 0, ordering: "per_subject" },

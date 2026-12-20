@@ -854,7 +854,7 @@ describe("run (CLI-10, CLI-16)", () => {
     expect(
       await run([...send, "--country", "CA", "--subdivision", "QC", "--gpc"], io().io, d),
     ).toBe(0);
-    expect((calls[2]?.body as { context?: unknown }).context).toEqual({
+    expect((calls[2]?.body as { context?: unknown })?.context).toEqual({
       country: "CA",
       subdivision: "QC",
       gpc: true,
@@ -867,7 +867,7 @@ describe("run (CLI-10, CLI-16)", () => {
     const d = { ...deps, env, fetch: f };
     const send = ["events", "send", "listing_created", "--subject", "u1", "--json"];
     expect(await run([...send, "--groups", "store=981,business=12"], io().io, d)).toBe(0);
-    expect((calls[0]?.body as { groups?: unknown }).groups).toEqual({
+    expect((calls[0]?.body as { groups?: unknown })?.groups).toEqual({
       store: "981",
       business: "12",
     });
