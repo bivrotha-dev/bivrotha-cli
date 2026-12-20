@@ -112,6 +112,13 @@ export const schema = {
         description:
           "Group audiences only: the member role the audience is activated to (default owner).",
       },
+      propertyIds: {
+        type: "array",
+        items: { type: "string", format: "uuid" },
+        maxItems: 20,
+        description:
+          "AJ-12: count the events of these properties only (default: every property of the organization). Traits, preferences and scores stay organization-wide.",
+      },
       enterAfterSecs: {
         type: "integer",
         minimum: 0,
