@@ -11,6 +11,7 @@ import { kind as sourcesKind } from "./sources.ts";
 import { kind as destinationsKind } from "./destinations.ts";
 import { kind as webhooksKind } from "./webhooks.ts";
 import { kind as audiencesKind } from "./audiences.ts";
+import { kind as vocabularyKind } from "./vocabulary.ts";
 import { kind as schemasKind } from "./schemas.ts";
 import { kind as transformationsKind } from "./transformations.ts";
 import { kind as flagsKind } from "./flags.ts";
@@ -78,6 +79,7 @@ export const adapters = {
   destinations: destinationsKind,
   webhooks: webhooksKind,
   audiences: audiencesKind,
+  vocabulary: vocabularyKind,
   schemas: schemasKind,
   transformations: transformationsKind,
   flags: flagsKind,

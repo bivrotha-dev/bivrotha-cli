@@ -1082,6 +1082,38 @@
         }
       }
     },
+    "vocabulary": {
+      "type": "object",
+      "description": "The standard event packs the org installs (EV-47): applying registers the events of each named pack the org has no schema for yet; existing schemas are left alone. Removing a pack from the file removes nothing.",
+      "required": [
+        "packs"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "description": "The vocabulary version; default v1."
+        },
+        "packs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "core",
+              "marketplace",
+              "app_lifecycle",
+              "live_commerce"
+            ]
+          }
+        },
+        "merge": {
+          "type": "boolean",
+          "description": "Also add the vocabulary's fields missing from events the org registered itself, as optional fields."
+        }
+      },
+      "additionalProperties": false
+    },
     "schemas": {
       "type": "array",
       "items": {

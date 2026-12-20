@@ -1,10 +1,12 @@
-import { has } from "../args.ts";
+import { has, str } from "../args.ts";
 import type { Command } from "../command.ts";
 import { client } from "../http.ts";
 
 /**
- * `schemas vocabulary install [version] [--merge] [--property id]`: POST /schemas/vocabulary
- * installs the standard event vocabulary into the org, or for one property only (EV-57).
+ * `schemas vocabulary install [version] [--pack name] [--merge] [--property id]`: POST
+ * /schemas/vocabulary installs the standard event vocabulary into the org, or for one property only
+ * (EV-57); `--pack marketplace` installs one named pack (marketplace, app_lifecycle, live_commerce,
+ * core) and no other event (EV-47).
  */
 export const command: Command = {
   names: ["schemas"],
@@ -15,6 +17,7 @@ export const command: Command = {
       query: {
         version: e.args.pos[3],
         merge: has(e.args, "--merge") ? "true" : undefined,
+        pack: str(e.args, "--pack"),
         propertyId: e.ctx().property,
       },
     }),
