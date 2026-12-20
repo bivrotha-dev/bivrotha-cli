@@ -1043,7 +1043,12 @@ export async function preferences(e: Env): Promise<unknown> {
 }
 
 export const command: Command[] = [
-  { names: ["profile", "profiles"], run: profile },
+  {
+    names: ["profile", "profiles"],
+    // `profiles flags` and `profiles flag-keys` are their own command files (MK-102)
+    when: (a) => a.pos[1] !== "flags" && a.pos[1] !== "flag-keys",
+    run: profile,
+  },
   {
     names: ["lookup"],
     run: lookup,

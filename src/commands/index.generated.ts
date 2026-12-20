@@ -67,6 +67,7 @@ import { command as historyCommand } from "./history.ts";
 import { command as identityKindsCommand } from "./identity-kinds.ts";
 import { command as identityMergesCommand } from "./identity-merges.ts";
 import { command as identityRekeyCommand } from "./identity-rekey.ts";
+import { command as identityRelationsCommand } from "./identity-relations.ts";
 import { command as identityReviewCommand } from "./identity-review.ts";
 import { command as identityRulesReapplyCommand } from "./identity-rules-reapply.ts";
 import { command as identityCommand } from "./identity.ts";
@@ -103,6 +104,8 @@ import { command as planCommand } from "./plan.ts";
 import { command as predictionsHistoryCommand } from "./predictions-history.ts";
 import { command as predictionsScoresCommand } from "./predictions-scores.ts";
 import { command as preferencesCommand } from "./preferences.ts";
+import { command as profilesFlagKeysCommand } from "./profiles-flag-keys.ts";
+import { command as profilesFlagsCommand } from "./profiles-flags.ts";
 import { command as promoteCommand } from "./promote.ts";
 import { command as propertiesDebugLinkCommand } from "./properties-debug-link.ts";
 import { command as pullsCommand } from "./pulls.ts";
@@ -202,6 +205,7 @@ export const COMMAND_LIST: Command[] = [
   identityKindsCommand,
   identityMergesCommand,
   identityRekeyCommand,
+  identityRelationsCommand,
   identityReviewCommand,
   identityRulesReapplyCommand,
   identityCommand,
@@ -238,6 +242,8 @@ export const COMMAND_LIST: Command[] = [
   predictionsHistoryCommand,
   predictionsScoresCommand,
   preferencesCommand,
+  profilesFlagKeysCommand,
+  profilesFlagsCommand,
   promoteCommand,
   propertiesDebugLinkCommand,
   pullsCommand,
