@@ -17,6 +17,8 @@ const body = (d: Item) => ({
   // RC-21, RC-23: left out keeps the stored value
   ...(d.soldRetentionDays === undefined ? {} : { soldRetentionDays: d.soldRetentionDays }),
   ...(d.stockFromEvents === undefined ? {} : { stockFromEvents: d.stockFromEvents }),
+  // MK-39: left out keeps the stored value (default auto)
+  ...(d.pairLevel === undefined ? {} : { pairLevel: d.pairLevel }),
   // RC-38: left out keeps the stored value (default 0.5)
   ...(d.replaceMaxDeleteShare === undefined
     ? {}
@@ -31,6 +33,7 @@ export const kind = {
     "sellScore",
     "soldRetentionDays",
     "stockFromEvents",
+    "pairLevel",
     "replaceMaxDeleteShare",
   ],
   async list(ctx) {
@@ -99,6 +102,12 @@ export const schema = {
         type: "boolean",
         description:
           "Default false. When true, a server-authenticated purchase, order_completed or inventory_sold event lowers the stock of the items it names; an item at stock 0 becomes sold.",
+      },
+      pairLevel: {
+        type: "string",
+        enum: ["auto", "item", "group"],
+        description:
+          "Default auto. Which level viewed_together, bought_together, for_you, popular_in_segment and lookalike count at: auto reads what people did with the item and, where it has none, with the items of its product group (productKey, else the same brand and category); item reads the item only; group reads the product group first.",
       },
       replaceMaxDeleteShare: {
         type: "number",
