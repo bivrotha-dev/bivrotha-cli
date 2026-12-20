@@ -19,6 +19,11 @@ bivrotha lookalike config set [--k 50..1000] [--horizon 7..180] [--outcomes conv
   [--preset=balanced|cold_start|behaviour|unique_inventory | --weights=A=0.2,F=0.4]
   [--data '{"blockWeights":{..}}']   settings left out keep their value; weights are relative
   (only ratios matter) and a change queues an index rebuild (pendingRebuild in the answer)
+bivrotha lookalike url-map get
+bivrotha lookalike url-map set --file map.json | --data '{"rules":[{"pattern":"/c/{category}/*"},{"pattern":"/listing/{itemId}"},{"pattern":"/sale/*","category":"lifestyle"}]}'
+  The URL map turns a landing URL into a category, an item or an owner (at most 200 rules, first match
+  wins; {category} {itemId} {owner} capture a segment, a final * takes the rest). set replaces the whole map.
+bivrotha lookalike url-map test <url>   which rule matches, what it captured and the node it resolves to
 bivrotha lookalike index [--no-history]
   The site index: status, rows against rowCap (the capacity your plan commits), lastError of a failed
   build and the last 50 status changes (--no-history leaves them out)
@@ -38,6 +43,7 @@ bivrotha lookalike seeds set-best --metric revenue|orders|aov|property [--proper
   [--window 30..730] [--percentile 50..99] [--within <audienceId>]   who best_customers are
 bivrotha lookalike seeds rm <seedId>
 bivrotha lookalike query [--context '{"utm":{"source":"tiktok"},"localHour":21}' | --context @ctx.json]
+  [--landing-item sku1 | --landing-category lifestyle.fashion | --landing-owner shop_9] (what the landing page is about)
   [--anonymous-id a | --account-id u] [--consent personalization_site,...] [--scope site|network|auto (default site)]
   [--outcomes conversion,categories,next_attributes,price_band,condition,owners,engagement,attribute:attributes.era,...] [--explain] [--data '{...full request...}']
 bivrotha lookalike score --seed <seedId> [--anonymous-id a | --account-id u] [--context '{...}']
@@ -56,6 +62,8 @@ bivrotha lookalike backtest show <backtestId> [--outcomes=all|sizes,best_send_ho
 bivrotha lookalike backtest series [--metric=modes.full.top_decile_lift] [--auto | --no-auto] [--limit n]
 bivrotha lookalike tune [--metric=top_decile_lift|auc|log_loss|category_hit_rate] [--horizon 7..180]
   [--data '{"candidates":[{"blockWeights":{"F":0.5}}],"sampleMax":2000}']   compares weights, applies none
+  Session events in --context: viewed, searched, added_to_cart, saved, offer_made, followed_owner (owner), filtered
+  (category, priceMin, priceMax), each with optional brand and size.
   What visitors like this one went on to do, from at least ${K_FLOOR} similar past visitors (docs/lookalikes.md).`;
 
 const list = (v: string | undefined) =>
@@ -226,6 +234,14 @@ export function queryBody(a: Args): Record<string, unknown> {
       ? json(readFileSync(ctx.slice(1), "utf8"), "--context")
       : json(ctx, "--context");
   }
+  // RC-98: what the landing page is about, over whatever --context holds
+  const landing = {
+    ...(str(a, "--landing-item") ? { landingItemId: str(a, "--landing-item") } : {}),
+    ...(str(a, "--landing-category") ? { landingCategory: str(a, "--landing-category") } : {}),
+    ...(str(a, "--landing-owner") ? { landingOwner: str(a, "--landing-owner") } : {}),
+  };
+  if (Object.keys(landing).length)
+    b.context = { ...(b.context as Record<string, unknown> | undefined), ...landing };
   const anon = str(a, "--anonymous-id");
   const acct = str(a, "--account-id");
   if (anon && acct) throw usage("--anonymous-id or --account-id, not both");
@@ -322,6 +338,16 @@ export function itemAudienceBody(a: Args): Record<string, unknown> {
   return b;
 }
 
+/** PUT body of `url-map set`: `--file map.json` or `--data '{"rules":[...]}'` (the document GET answers). */
+export function urlMapBody(a: Args): Record<string, unknown> {
+  const { rules } = readBody(a);
+  if (!Array.isArray(rules))
+    throw usage(
+      `bivrotha lookalike url-map set --file map.json   ({"rules":[{"pattern":"/c/{category}/*"}]})`,
+    );
+  return { rules };
+}
+
 export async function lookalike(e: Env): Promise<unknown> {
   const a = e.args;
   const c = () => client(e.ctx(), e.fetch);
@@ -333,13 +359,22 @@ export async function lookalike(e: Env): Promise<unknown> {
       : need(
           a,
           1,
-          "bivrotha lookalike query|score|item-audience|budget|config|index|seeds|backtest|tune",
+          "bivrotha lookalike query|score|item-audience|budget|config|url-map|index|seeds|backtest|tune",
         ));
   const verb = a.pos[2];
   if (sub === "config") {
     if (verb === "get") return c().mgmt("GET", "lookalike/config");
     if (verb === "set") return c().mgmt("PUT", "lookalike/config", { body: configBody(a) });
     throw usage("bivrotha lookalike config get|set");
+  }
+  if (sub === "url-map") {
+    if (verb === "get") return c().mgmt("GET", "lookalike/url-map");
+    if (verb === "set") return c().mgmt("PUT", "lookalike/url-map", { body: urlMapBody(a) });
+    if (verb === "test") {
+      const url = need(a, 3, "bivrotha lookalike url-map test <url>");
+      return c().mgmt("POST", "lookalike/url-map/test", { body: { url } });
+    }
+    throw usage("bivrotha lookalike url-map get|set|test");
   }
   if (sub === "index")
     return c().mgmt("GET", "lookalike/index", {
@@ -403,7 +438,7 @@ export async function lookalike(e: Env): Promise<unknown> {
     }
     throw usage("bivrotha lookalike backtest run|ls|show|series");
   }
-  throw usage("bivrotha lookalike query|score|budget|config|index|seeds|backtest|tune");
+  throw usage("bivrotha lookalike query|score|budget|config|url-map|index|seeds|backtest|tune");
 }
 
 export const command: Command = { names: ["lookalike", "lookalikes"], run: lookalike };

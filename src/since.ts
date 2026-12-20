@@ -181,6 +181,7 @@ export const COMMAND_SINCE: Record<string, string> = {
   "lookalike index": "unreleased",
   "lookalike query": "0.4.0",
   "lookalike seeds": "0.4.0",
+  "lookalike url-map": "unreleased",
   lookalikes: "0.4.0",
   lookup: "0.4.0",
   mapping: "0.4.0",
