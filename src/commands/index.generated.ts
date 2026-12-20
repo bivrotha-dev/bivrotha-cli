@@ -101,6 +101,7 @@ import { command as predictionsHistoryCommand } from "./predictions-history.ts";
 import { command as predictionsScoresCommand } from "./predictions-scores.ts";
 import { command as preferencesCommand } from "./preferences.ts";
 import { command as profilesFlagKeysCommand } from "./profiles-flag-keys.ts";
+import { command as profilesFlagsCommand } from "./profiles-flags.ts";
 import { command as promoteCommand } from "./promote.ts";
 import { command as propertiesDebugLinkCommand } from "./properties-debug-link.ts";
 import { command as pullsCommand } from "./pulls.ts";
@@ -234,6 +235,7 @@ export const COMMAND_LIST: Command[] = [
   predictionsScoresCommand,
   preferencesCommand,
   profilesFlagKeysCommand,
+  profilesFlagsCommand,
   promoteCommand,
   propertiesDebugLinkCommand,
   pullsCommand,

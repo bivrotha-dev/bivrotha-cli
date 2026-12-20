@@ -81,6 +81,7 @@ import { kind as explainTemplatesKind } from "./explainTemplates.ts";
 import { kind as profileChangesKind } from "./profileChanges.ts";
 import { kind as interestSettingsKind } from "./interestSettings.ts";
 import { kind as eventUnitsKind } from "./eventUnits.ts";
+import { kind as riskFlagKeysKind } from "./riskFlagKeys.ts";
 import { kind as logDrainsKind } from "./logDrains.ts";
 import { kind as propertyGroupsKind } from "./propertyGroups.ts";
 
@@ -165,6 +166,7 @@ export const adapters = {
   profileChanges: profileChangesKind,
   interestSettings: interestSettingsKind,
   eventUnits: eventUnitsKind,
+  riskFlagKeys: riskFlagKeysKind,
   logDrains: logDrainsKind,
   propertyGroups: propertyGroupsKind,
 } satisfies Record<string, Adapter>;

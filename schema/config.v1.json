@@ -9165,6 +9165,33 @@
         }
       }
     },
+    "riskFlagKeys": {
+      "type": "array",
+      "description": "Risk flag keys (MK-102): whether a key's observed entries are hidden from audiences, journeys and predictions until a risk_flag_corroborated event confirms one. A key the file does not list is inert; removing one makes it inert again (entries already on profiles stay). At most 200 keys.",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "description": "The flag key: lower-case letters, digits and _, starting with a letter."
+          },
+          "inert": {
+            "type": "boolean",
+            "description": "true (default): observed entries stay on the profile but are not read until corroborated. false: the first signal counts."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      }
+    },
     "logDrains": {
       "type": "array",
       "description": "Log drains (OP-84): ship the requests, deliveries, alerts or audit stream to an https intake or an S3-compatible bucket. Secret values only by reference; they are sealed server-side and never read back. Changing kind or stream replaces the drain.",

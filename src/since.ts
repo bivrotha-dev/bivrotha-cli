@@ -228,6 +228,7 @@ export const COMMAND_SINCE: Record<string, string> = {
   "profile-panel": "0.4.0",
   profiles: "0.4.0",
   "profiles flag-keys": "unreleased",
+  "profiles flags": "unreleased",
   promote: "0.2.0",
   properties: "0.4.0",
   property: "0.4.0",
