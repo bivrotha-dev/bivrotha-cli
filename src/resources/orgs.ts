@@ -11,5 +11,8 @@ export const resource: Resource = {
   key: "path",
   getById: true,
   update: "PATCH",
-  note: "delete only removes an org with no properties left (409 org_not_empty otherwise)",
+  actions: { restore: ["POST", "restore"] },
+  note:
+    "delete keeps an org with no live properties for 30 days and restore <id> brings it back " +
+    "(409 org_not_empty while a property is not deleted, 409 restore_window_passed afterwards)",
 };
