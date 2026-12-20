@@ -67,6 +67,7 @@ const STRATEGIES = [
   "recently_updated",
   "lookalike",
   "from_followed",
+  "ending_soon",
 ];
 
 /** The strategies `fallbacks` may name (the app's FALLBACK_STRATEGIES). */
@@ -122,7 +123,7 @@ export const schema = {
       rules: {
         type: "object",
         description:
-          'Business rules: pin, boost, bury, diversity. A boost or bury entry is {field, value, weight} and may carry op: eq (default), lt or gt; lt and gt compare numerically on the fields sell_score, price and stock, e.g. bury [{field: sell_score, op: lt, value: "0.2", weight: 0.6}]. A rule field is id, brand, category, owner, locale, currency, condition, size, sizeSystem, color, material, department, gender or attributes.<key>.',
+          'Business rules: pin, boost, bury, diversity. A boost or bury entry is {field, value, weight} and may carry op: eq (default), lt or gt; lt and gt compare numerically on the fields sell_score, price and stock, e.g. bury [{field: sell_score, op: lt, value: "0.2", weight: 0.6}]. A rule field is id, brand, category, owner, locale, currency, condition, size, sizeSystem, color, material, department, gender, groupId or attributes.<key>. rules.collapse is groupId (the default: one item per variation group) or none.',
       },
       preferences: {
         type: "object",
