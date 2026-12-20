@@ -404,6 +404,7 @@ VALUED.add("--destination");
 VALUED.add("--party");
 // risk flag keys (MK-102): --inert true|false
 VALUED.add("--inert");
+VALUED.add("--subject-metadata-key");
 // events delete by order, source key, attribute or id list, and refunds by order (EV-102, EV-103, EV-105)
 for (const f of [
   "--order-id",
