@@ -30,10 +30,9 @@ export function profileContext(e: Env): Promise<unknown> {
   const a = e.args;
   if (has(a, "--help", "-h")) return Promise.resolve(PROFILE_CONTEXT_HELP);
   const subject = need(a, 2, PROFILE_CONTEXT_HELP);
-  // args.ts reads a word after a flag as the flag's value only for the flags in its VALUED list;
-  // until --max-tokens and --topics are there, `--max-tokens=200` is the form that works
+  // a flag with no value after it reads as true
   for (const f of ["--max-tokens", "--topics"])
-    if (a.flags.get(f) === true) throw usage(`${PROFILE_CONTEXT_HELP}\n\nwrite ${f}=<value>`);
+    if (a.flags.get(f) === true) throw usage(`${PROFILE_CONTEXT_HELP}\n\n${f} needs a value`);
   const maxTokens = str(a, "--max-tokens");
   if (
     maxTokens !== undefined &&

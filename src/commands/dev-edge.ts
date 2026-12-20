@@ -47,6 +47,8 @@ const ALIAS: Record<string, string> = {
   marketing: "advertising",
   recommendation: "recommendations",
   cleanroom: "clean_room",
+  ai: "ai_assist", // MK-91
+  ai_training: "ai_improvement",
 };
 export const PURPOSES = [
   "personalization",
@@ -58,6 +60,8 @@ export const PURPOSES = [
   "security",
   "clean_room",
   "messaging",
+  "ai_assist",
+  "ai_improvement",
 ];
 /** The short purpose name of any accepted spelling (PURPOSE_ANALYTICS, analytics, ads, ...). */
 export function purposeName(p: unknown): string {
