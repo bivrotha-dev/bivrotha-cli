@@ -68,7 +68,7 @@ export const kind = {
 export const schema = {
   type: "array",
   description:
-    "Experiments on a flag (FLG-2): POST /experiments, PATCH /experiments/{id} while draft.",
+    "Experiments on a flag (FLG-2): POST /experiments, PATCH /experiments/{id} while draft (endAt and stopAtSampleSize also while running).",
   items: {
     type: "object",
     required: ["name", "flagKey", "primaryMetric"],
@@ -237,6 +237,24 @@ export const schema = {
       },
       autoRollback: {
         type: "boolean",
+      },
+      varianceReduction: {
+        type: "boolean",
+        default: true,
+        description:
+          "AJ-84: adjust each conversion, count and sum metric by what each person did before their first exposure (CUPED), when there is enough history. Draft only.",
+      },
+      endAt: {
+        type: ["string", "null"],
+        format: "date-time",
+        description:
+          "AJ-83: the planned end; the 5-minute job stops the experiment and switches its flag off at this time. Must be after the start. Editable while running.",
+      },
+      stopAtSampleSize: {
+        type: "boolean",
+        default: false,
+        description:
+          "AJ-83: stop (and switch the flag off) as soon as every arm has the planned sample. Editable while running.",
       },
     },
   },

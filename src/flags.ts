@@ -15,10 +15,17 @@ export const FLAGS_HELP = `  bivrotha flags list --property <id>             fla
                                        copy a flag to another property of the org (off unless --enable)
   bivrotha flags kill <key> --property <id> --reason <text> [--confirm-prod]
                                        kill switch: off now; SDKs serve the default on refresh
-  bivrotha experiments list [--property <id>] [--flag <key>]
-  bivrotha experiments results <id>       readout: every metric with lift, p-value and interval, sample ratio, guardrails, decision
+  bivrotha experiments list [--property <id>] [--flag <key>] [--archived]
+  bivrotha experiments results <id> [--by <dimension>] [--from <date>] [--to <date>] [--interval day]
+                                       readout: every metric with lift, p-value and interval, sample ratio, guardrails, decision;
+                                       --by splits it by country, device, attr.<key>, subject_age ...; --interval day: the lift per day
   bivrotha experiments start <id> [--confirm-prod]
-  bivrotha experiments stop <id> [--ship <variant>] [--confirm-prod]
+  bivrotha experiments pause <id> [--confirm-prod]      flag off; paused time is not counted
+  bivrotha experiments resume <id> [--confirm-prod]     flag on again; SDKs send their exposures again
+  bivrotha experiments stop <id> [--ship <variant>] [--disable-flag] [--confirm-prod]
+  bivrotha experiments archive <id>       hide a finished experiment from the list
+  bivrotha experiments unarchive <id>
+  bivrotha experiments clone <id>         a new draft with the same design (run it again)
   (all take --api <url> --org <id> and --json | --output table|json|yaml|csv;
    token from BIVROTHA_TOKEN)`;
 
@@ -90,6 +97,29 @@ const shares = (m: unknown) =>
     .map(([k, v]) => `${k} ${(v * 100).toFixed(1)}%`)
     .join(", ");
 const n3 = (v: unknown) => (typeof v === "number" ? v.toFixed(3) : "-");
+
+/** AJ-82: `--by` answers one block per group, `--interval day` one line per day and variant. */
+function slicedText(r: Row): string | null {
+  if (Array.isArray(r.groups)) {
+    const rows = (r.groups as Row[]).flatMap((g) =>
+      ((g.variants as Row[] | undefined) ?? []).map(
+        (v) =>
+          `${String(g.value)}\t${String(v.variant)}\t${String(v.exposed)}\t${String(v.converted)}\t${pct(v.rate)}\t${pct(v.lift)}\t${typeof v.pValue === "number" ? v.pValue.toFixed(4) : "-"}\t${v.significant ? "yes" : "no"}`,
+      ),
+    );
+    return `by ${String(r.by)}: ${String(r.comparisons)} comparisons, each tested at alpha ${String(r.alphaAdjusted)}\n${String(r.note ?? "")}\ngroup\tvariant\texposed\tconverted\trate\tlift\tp-value\tsignificant\n${rows.join("\n")}\n`;
+  }
+  if (Array.isArray(r.series)) {
+    const rows = (r.series as Row[]).flatMap((d) =>
+      ((d.variants as Row[] | undefined) ?? []).map(
+        (v) =>
+          `${String(d.to)}\t${String(v.variant)}\t${String(v.exposed)}\t${n3(v.mean)}\t${pct(v.lift)}\t${v.ci ? ciText(v.ci as Row) : "-"}`,
+      ),
+    );
+    return `${String(r.metric)} by day\nday\tvariant\texposed\tmean\tlift\tinterval\n${rows.join("\n")}\n`;
+  }
+  return null;
+}
 
 /** The interval of a variant's difference to the control, as the readout gives it (AJ-79). */
 function ciText(ci: Row | null | undefined): string {
@@ -253,6 +283,7 @@ export async function runFlags(
       if (prop) q.set("propertyId", prop);
       const flag = opt(args, "--flag");
       if (flag) q.set("flagKey", flag);
+      if (args.includes("--archived")) q.set("archived", "true");
       const rows = ((await call(a, "GET", `experiments?${q}`)) as Row[] | null) ?? [];
       if (json) print(rows);
       else
@@ -265,9 +296,19 @@ export async function runFlags(
     }
     const id = enc(need(pos[0], `bivrotha experiments ${sub} <id>`));
     if (sub === "results") {
-      const r = (await call(a, "GET", `experiments/${id}/results`)) as Row;
+      const q = new URLSearchParams();
+      for (const [flag, name] of [
+        ["--by", "by"],
+        ["--from", "from"],
+        ["--to", "to"],
+        ["--interval", "interval"],
+      ] as const) {
+        const v = opt(args, flag);
+        if (v) q.set(name, v);
+      }
+      const r = (await call(a, "GET", `experiments/${id}/results${q.size ? `?${q}` : ""}`)) as Row;
       if (json) print(r);
-      else io.out(resultText(r));
+      else io.out(slicedText(r) ?? resultText(r));
       return 0;
     }
     if (sub === "start") {
@@ -276,7 +317,17 @@ export async function runFlags(
     }
     if (sub === "stop") {
       const ship = opt(args, "--ship");
-      print(await call(a, "POST", `experiments/${id}/stop`, ship ? { ship } : {}));
+      const disableFlag = args.includes("--disable-flag");
+      print(
+        await call(a, "POST", `experiments/${id}/stop`, {
+          ...(ship ? { ship } : {}),
+          ...(disableFlag ? { disableFlag } : {}),
+        }),
+      );
+      return 0;
+    }
+    if (["pause", "resume", "archive", "unarchive", "clone"].includes(sub)) {
+      print(await call(a, "POST", `experiments/${id}/${sub}`));
       return 0;
     }
   }
