@@ -22,7 +22,7 @@ export function camelDefinition(def: unknown): unknown {
   const d = camelShallow(def);
   if (!isObj(d)) return d;
   // AJ-52: a frequency cap is one entry or a list of entries
-  for (const k of ["entry", "quietHours", "frequencyCap", "throttle"])
+  for (const k of ["entry", "quietHours", "frequencyCap", "throttle", "goal"])
     if (k in d) d[k] = Array.isArray(d[k]) ? d[k].map(camelShallow) : camelShallow(d[k]);
   // AJ-35: exitOn entries may be {event, keyPath, anyKey}; AJ-36: the earlier spelling of the flag
   if (Array.isArray(d.exitOn)) d.exitOn = d.exitOn.map(camelShallow);

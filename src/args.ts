@@ -365,6 +365,8 @@ const VALUED = new Set([
   "--group-subject",
   "--rollup",
 ]);
+// journey versions and goal stats (AJ-42, AJ-55)
+for (const f of ["--running", "--against", "--goal", "--window-secs", "--version"]) VALUED.add(f);
 
 export interface Args {
   pos: string[];
