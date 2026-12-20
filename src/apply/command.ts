@@ -230,7 +230,9 @@ export function formatMarkdown(
   const sym = { create: "+", update: "~", delete: "-" };
   const rows = changes.map((c) => {
     const fields = Object.keys(c.fields ?? {}).join(", ") || "-";
-    const drift = c.drift ? "**edited outside config**" : "";
+    const drift = c.drift
+      ? `**edited outside config**${c.driftBy ? ` by ${c.driftBy}` : ""}${c.driftAt ? ` at ${c.driftAt}` : ""}`
+      : "";
     const file = o.origin?.(c);
     return `| \`${sym[c.op]}\` ${c.op} | \`${c.kind}/${c.name}\`${file ? ` (${file})` : ""} | ${fields} | ${drift} |`;
   });
@@ -267,12 +269,19 @@ async function prepare(
   const problems = (await validateConfig(file, lo)).filter((p) => p.rule !== "duplicate");
   if (problems.length) throw new InvalidConfig(problems);
   const { config: desired, loaded } = await loadWithOrigins(file, lo);
-  const { state, foreign } = await fetchStateRows(api);
+  const { state, foreign, marks } = await fetchStateRows(api);
   const {
     changes: all,
     desired: resolved,
     live,
   } = await planWithState(api, desired, args.includes("--prune"), state);
+  // OP-30: name who edited a drifted resource and when, as the server recorded it
+  for (const c of all) {
+    const item = (c.desired ?? c.live ?? { name: c.name }) as Item;
+    const m = c.drift ? marks.get(`${c.kind}/${adapter(c.kind).key(item)}`) : undefined;
+    if (m?.by) c.driftBy = m.by;
+    if (m?.at) c.driftAt = m.at;
+  }
   const rootRel = (loaded.parts[0] as { rel: string }).rel;
   // the file an item is defined in, only when it is not the root file
   const origin = (c: Change) => {
@@ -481,7 +490,7 @@ async function runConfigChecked(
   }
   if (p.drifted.length && p.onDrift === "fail") {
     io.err(
-      `${p.drifted.length} resource(s) edited outside config: ${p.drifted.map((c) => `${c.kind}/${c.name}`).join(", ")}\n` +
+      `${p.drifted.length} resource(s) edited outside config: ${p.drifted.map((c) => `${c.kind}/${c.name}${c.driftBy ? ` (by ${c.driftBy})` : ""}`).join(", ")}\n` +
         "refusing (--on-drift fail); use --on-drift overwrite to replace the edits with the file, " +
         "or --on-drift adopt to keep them and copy them into the file\n",
     );
