@@ -161,6 +161,7 @@ describe("resources match config kinds (CLI-4a, CLI-4c)", () => {
       profilePanel: "profile-panel",
       eventPolicy: "event-policy",
       schemaSettings: "schema-settings",
+      logDrains: "log-drains",
     };
     for (const k of KINDS) expect(findResource(byKind[k] ?? k), k).toBeDefined();
   });

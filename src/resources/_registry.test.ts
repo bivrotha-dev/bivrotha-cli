@@ -81,6 +81,7 @@ const RESOURCE_NAMES = [
   "sla-claims",
   "status-probes",
   "profile-panel",
+  "drains",
 ];
 const KIND_NAMES = [
   "properties",
@@ -120,6 +121,7 @@ const KIND_NAMES = [
   "handoff",
   "identityKinds",
   "profilePanel",
+  "logDrains",
 ];
 /** Every first word the hand-written dispatch switch handled. */
 const COMMAND_WORDS = [
@@ -181,6 +183,7 @@ const COMMAND_WORDS = [
   "requests",
   "request",
   "audit",
+  "metrics",
 ];
 
 const sources = (dir: string) =>

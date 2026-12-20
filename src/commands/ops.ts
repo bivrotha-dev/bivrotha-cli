@@ -5,9 +5,9 @@ import { type Client, client } from "../http.ts";
 import { explicitMode, outputMode, streamLine } from "../output.ts";
 import type { Env } from "./env.ts";
 import { instant } from "./lookup.ts";
+import { REQUESTS_QUERY_HELP, REQUESTS_QUERY_USE, requestsQuery } from "./requests.ts";
 
-const REQUESTS_USE = `bivrotha requests get <requestId>
-bivrotha requests list [--status error|ok] [--source api|edge] [--since 1h] [--limit 50]`;
+const REQUESTS_USE = REQUESTS_QUERY_USE;
 
 const AUDIT_USE = `bivrotha audit list [--log admin|data] [--actor a] [--actor-type t] [--token-id id] [--request-id id] [--subject id] [--action x] [--target t] [--since 24h] [--until iso] [--limit n] [--cursor seq] [--all]
 bivrotha audit actions [--log admin|data]
@@ -24,9 +24,7 @@ const AUDIT_HELP = `${AUDIT_USE}
   export: tamper-evident NDJSON (one entry per line, then a chain_proof line) of the entries from --from
     up to (not including) --to. Without --out it goes to stdout.`;
 
-const REQUESTS_HELP = `${REQUESTS_USE}
-  Recent management API and edge requests of the org, newest first. get takes the x-request-id of a
-  response or the request id in an error message; it exits 4 when no such request is found.`;
+const REQUESTS_HELP = REQUESTS_QUERY_HELP;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -55,17 +53,9 @@ export async function requests(e: Env): Promise<unknown> {
       throw new CliError(`no request ${id} found for this org`, EXIT.NOT_FOUND);
     return body;
   }
-  if (sub !== "list" && sub !== "ls") throw usage(REQUESTS_USE);
-  const since = str(a, "--since");
-  const body = (await c.mgmt("GET", "requests", {
-    query: {
-      status: oneOf(a, "--status", ["error", "ok"]),
-      source: oneOf(a, "--source", ["api", "edge"]),
-      since: since && instant(since, 0),
-      limit: str(a, "--limit"),
-    },
-  })) as { requests?: unknown[] } | null;
-  return shown(e, body, body?.requests ?? []);
+  if (sub === "list" || sub === "ls") return requestsQuery(e, "list");
+  if (sub === "stats") return requestsQuery(e, "stats");
+  throw usage(REQUESTS_USE);
 }
 
 interface AuditEntry {
@@ -262,7 +252,7 @@ export const command: Command[] = [
     names: ["requests", "request"],
     run: requests,
     help: { requests: REQUESTS_HELP },
-    complete: { requests: ["get", "list"] },
+    complete: { requests: ["get", "list", "stats"] },
   },
   {
     names: ["audit"],
