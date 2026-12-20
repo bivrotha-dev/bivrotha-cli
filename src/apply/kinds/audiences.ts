@@ -43,6 +43,11 @@ export const schema = {
       name: {
         $ref: "#/$defs/name",
       },
+      description: {
+        type: "string",
+        maxLength: 500,
+        description: "AJ-21: what the audience is for, shown in the audience list.",
+      },
       definition: {
         $ref: "#/$defs/json",
       },

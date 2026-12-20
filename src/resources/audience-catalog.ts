@@ -15,5 +15,5 @@ export const resource: Resource = {
   why: {
     delete: "catalog items are upserted only: update the item with an empty taxonomy to clear it",
   },
-  note: "the audience template catalog (was `catalog`, which now means recommendation catalogs)",
+  note: "catalog items used for interest matching (was `catalog`, which now means recommendation catalogs)",
 };

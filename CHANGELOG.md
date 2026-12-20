@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `audiences versions|rollback|overlap|templates|from-template`, `audiences update` sends PATCH, `audiences delete --force`, `audience history <id> [--from --to | --days]` (up to 800 days) and `audience members <id> --subject s --explain` (AJ-20 to AJ-24, AJ-31).
 - `bivrotha traits import <file.csv|file.ndjson>` (EV-75) writes traits for many accounts through `POST /v1/traits/batch`, 1000 rows per request; `traits set --scope property` and `profile get --trait-property <id>` (EV-76).
 - `bivrotha properties app-clients list|set`: the native apps registered on a property and what a
   public-key call with no Origin must prove (`open`, `visitor_token`, `attested`); and the config
