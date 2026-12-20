@@ -74,7 +74,7 @@ describe("customAspects (PF-47)", () => {
     expect(plan({ customAspects: [changed] }, { customAspects: rows }).map((c) => c.op)).toEqual([
       "update",
     ]);
-    const gone = plan({ customAspects: [] }, { customAspects: rows });
+    const gone = plan({ customAspects: [] }, { customAspects: rows }, true);
     expect(gone.map((c) => c.op)).toEqual(["delete"]);
     await a.remove(ctx, rows[0] as Item);
     expect(calls.at(-1)).toMatchObject({

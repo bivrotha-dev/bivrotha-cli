@@ -20,7 +20,8 @@ const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.i
 export const SECRET_FIELDS =
   /^(secret|password|passwd|apiToken|apiKey|api_key|token|accessToken|privateKey|private_key|clientSecret|client_secret|accessKey|secretKey|dsn|connectionString|credentials|webhookSecret|signingSecret|writeKey)$/;
 export const REF = /\$\{(env|file|var|vault):([^}]+)\}/g;
-const ONLY_REF = /^\$\{(env|file|vault):[^}]+\}$/;
+// `{{ secret.NAME }}` is the http.template reference to a secret stored on the destination (IN-38)
+const ONLY_REF = /^(\$\{(env|file|vault):[^}]+\}|\{\{\s*secret\.[\w-]+\s*\}\})$/;
 
 /** Deepest include chain: the root file is depth 0. */
 export const MAX_INCLUDE_DEPTH = 5;
