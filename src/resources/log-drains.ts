@@ -11,9 +11,13 @@ export const resource: Resource = {
   key: "path",
   getById: true,
   update: "PATCH",
-  actions: { test: ["POST", "test"] },
+  actions: { test: ["POST", "test"], replay: ["POST", "replay"] },
+  actionBody: ["replay"],
   note:
     "log drains ship the requests, deliveries, alerts or audit stream to an HTTPS intake or an S3-compatible bucket; " +
     "create takes --data '{\"kind\":\"https\",\"name\":\"intake\",\"stream\":\"requests\",\"config\":{\"url\":\"https://…\"},\"secrets\":{\"token\":\"…\"}}'. " +
-    "update <id> --data '{\"enabled\":true}' switches a disabled drain back on; test <id> sends one sample record",
+    "update <id> --data '{\"enabled\":true}' switches a disabled drain back on; test <id> sends one sample record. " +
+    "`create --data '{\"kind\":\"https\",\"name\":\"siem\",\"stream\":\"audit\",\"config\":{\"url\":\"https://…\"}}'` makes the continuous audit stream " +
+    "(needs audit.read and org.manage: every audit entry in order, at least once, signed; `list` shows lastSeq); " +
+    "replay <id> --data '{\"afterSeq\":0}' sends an audit stream again from that seq",
 };
