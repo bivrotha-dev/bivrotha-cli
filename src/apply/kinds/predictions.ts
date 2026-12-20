@@ -22,17 +22,41 @@ export const schema = {
   type: "array",
   items: {
     type: "object",
-    required: [
-      "name",
-      "features",
-      "purpose",
-      "l2",
-      "learning_rate",
-      "epochs",
-      "holdout_pct",
-      "min_examples",
-    ],
+    required: ["name", "purpose"],
+    // scores you compute yourself (PF-96) need only a card; the others are trained from their settings
+    if: { required: ["source"], properties: { source: { const: "external" } } },
+    then: { required: ["card"] },
+    else: {
+      required: [
+        "features",
+        "l2",
+        "learning_rate",
+        "epochs",
+        "holdout_pct",
+        "min_examples",
+      ],
+    },
     properties: {
+      source: {
+        type: "string",
+        enum: ["external"],
+        description:
+          "external: scores you compute yourself and upload (PUT /predictions/{name}/scores); never trained, so only purpose, card and stale_after_days apply.",
+      },
+      card: {
+        type: "object",
+        description: "source external: what the scores are. target is required.",
+        required: ["target"],
+        properties: {
+          target: { type: "string" },
+          description: { type: "string" },
+          owner: { type: "string" },
+          version: { type: "string" },
+          metrics: { type: "object", additionalProperties: { type: "number" } },
+          url: { type: "string", format: "uri" },
+        },
+      },
+      stale_after_days: { type: "integer", minimum: 1, maximum: 365 },
       name: {
         type: "string",
         maxLength: 64,
