@@ -10,7 +10,7 @@ export const kind = {
   key: byProperty,
   label: (r) => String(r.property ?? r.propertyId),
   property: true,
-  compare: ["priority", "limits", "sharedDeviceWeight", "clusterCap"],
+  compare: ["priority", "limits", "sharedDeviceWeight"],
   async list(ctx, desired) {
     const out: Item[] = [];
     for (const p of propIds(ctx, desired)) {
@@ -30,6 +30,8 @@ export const kind = {
 } satisfies Adapter;
 
 /** JSON Schema of the `identityPropertyRules` key of the config file (schema/config.v1.json is generated from these). */
+const { clusterCap: _org, ...perProperty } = orgRules.properties;
+
 export const schema = {
   type: "array",
   description:
@@ -40,7 +42,7 @@ export const schema = {
     properties: {
       property: { $ref: "#/$defs/propertyRef" },
       propertyId: { type: "string" },
-      ...orgRules.properties,
+      ...perProperty,
     },
   },
 };

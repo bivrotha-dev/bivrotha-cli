@@ -1508,7 +1508,7 @@ export const RULES: RuleEntry[] = [
     ],
     "retryable": false,
     "action": "none",
-    "fix": "The subject's identity is frozen (for example during a rights request); events are held until it is released."
+    "fix": "This profile is past its key cap, so it takes no new keys or merges until someone reviews it (POST /identity/review); events are held until then."
   },
   {
     "code": "schema:transform_failed",

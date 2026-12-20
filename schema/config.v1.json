@@ -3267,15 +3267,6 @@
             "minimum": 0,
             "maximum": 1,
             "description": "PF-22: how much an anonymous event from a device that carried more than one account counts (0 to 1, default 0.5; 1 turns the discount off). Left out, the active value stays."
-          },
-          "clusterCap": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "minimum": 2,
-            "maximum": 1000,
-            "description": "EV-80: identifiers one profile may hold before it freezes (2 to 1000, at most what the plan allows; 50 when null). Left out, the active value stays."
           }
         },
         "anyOf": [
