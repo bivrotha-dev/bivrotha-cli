@@ -5127,6 +5127,79 @@
                 "strong"
               ]
             }
+          },
+          "deprecated": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "since"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "since": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "sunset": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "replacement": {
+                "type": "string"
+              }
+            },
+            "description": "EV-60: the event is on its way out. Senders get a deprecated warning from since; after sunset the use follows the schema mode. replacement names what to send instead."
+          },
+          "aliases": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.]{0,127}$"
+            },
+            "description": "EV-60: old event names that now mean this event. The edge stores them under this name and warns renamed:use_<name>, so old app builds keep working."
+          },
+          "fieldAliases": {
+            "type": "object",
+            "maxProperties": 50,
+            "description": "EV-60: old attribute -> new attribute, moved by the edge when the new one is absent.",
+            "propertyNames": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+            }
+          },
+          "deprecatedFields": {
+            "type": "object",
+            "maxProperties": 50,
+            "description": "EV-60: attributes on their way out, each with since, sunset and replacement.",
+            "propertyNames": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "since"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "since": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "sunset": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "replacement": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }

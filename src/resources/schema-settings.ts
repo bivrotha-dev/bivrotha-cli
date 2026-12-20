@@ -45,6 +45,10 @@ export const resource: Resource = {
       sensitive: {},
       interestSignal: "normal",
       interestSignalByRole: {},
+      deprecated: null,
+      aliases: [],
+      fieldAliases: {},
+      deprecatedFields: {},
     },
   }),
   update: "PUT-collection",
@@ -55,6 +59,10 @@ export const resource: Resource = {
     "sets how much the event builds interest, overall and per context.role (PF-18); " +
     "the same with flags: update <event> --interest-signal none --role-signal staff=none " +
     "(--role-signal repeats); " +
+    'update <event> --data \'{"aliases":["old_name"],"fieldAliases":{"old_attr":"new_attr"}}\' renames an event ' +
+    "and an attribute: the edge stores a send under the old name under the new one and warns renamed:use_<name> (EV-60); " +
+    'update <event> --data \'{"deprecated":{"since":"2026-12-19T00:00:00Z","sunset":"2027-03-01T00:00:00Z","replacement":"new_name"}}\' ' +
+    "marks it deprecated (deprecatedFields does the same for attributes; after the sunset the use follows the schema mode); " +
     "delete <event> restores the defaults; list also shows the fields the vocabulary restricts " +
     "by default (source vocabulary, such as a seller's cost) and what is restricted now (effective); " +
     "--property <id> scopes to one property",

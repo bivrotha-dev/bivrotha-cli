@@ -67,6 +67,7 @@ import { command as rulesCommand } from "./rules.ts";
 import { command as sandboxCommand } from "./sandbox.ts";
 import { command as schemaOfCommand } from "./schema-of.ts";
 import { command as schemaCommand } from "./schema.ts";
+import { command as schemasLearnedCommand } from "./schemas-learned.ts";
 import { command as sdksCommand } from "./sdks.ts";
 import { command as securityCommand } from "./security.ts";
 import { command as serviceAccountFederationsCommand } from "./service-account-federations.ts";
@@ -150,6 +151,7 @@ export const COMMAND_LIST: Command[] = [
   sandboxCommand,
   schemaOfCommand,
   schemaCommand,
+  schemasLearnedCommand,
   sdksCommand,
   securityCommand,
   serviceAccountFederationsCommand,

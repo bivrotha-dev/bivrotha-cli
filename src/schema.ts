@@ -13,6 +13,34 @@ export interface Schema {
   format?: string;
   additionalProperties?: boolean;
   "x-version"?: string;
+  /** EV-60: the event or attribute is on its way out; the emitters write a @deprecated note. */
+  deprecated?: boolean;
+  "x-bv-sunset"?: string;
+  "x-bv-replacement"?: string;
+}
+
+/** What GET /schemas says of a deprecated event or attribute (EV-60). */
+export interface RowDeprecation {
+  since?: string;
+  sunset?: string;
+  replacement?: string;
+}
+
+/** `d` as the JSON Schema keywords of a deprecation. */
+export const deprecationKeywords = (d: RowDeprecation): Schema => ({
+  deprecated: true,
+  ...(d.sunset ? { "x-bv-sunset": d.sunset } : {}),
+  ...(d.replacement ? { "x-bv-replacement": d.replacement } : {}),
+});
+
+/** The note of a deprecated node, for a doc comment: "Use X instead. Stops being accepted after 2027-03-01." */
+export function deprecationNote(s: Schema): string | undefined {
+  if (!s.deprecated) return undefined;
+  const use = s["x-bv-replacement"] ? `Use ${s["x-bv-replacement"]} instead.` : "";
+  const sunset = s["x-bv-sunset"]
+    ? `Stops being accepted after ${s["x-bv-sunset"].slice(0, 10)}.`
+    : "";
+  return [use, sunset].filter(Boolean).join(" ") || "This is deprecated.";
 }
 
 /** A row of GET /api/v1/schemas. */
@@ -21,6 +49,26 @@ export interface RegistryRow {
   version: number;
   status?: string;
   jsonSchema: Schema;
+  /** EV-60: the event's deprecation, and the deprecated attributes. */
+  deprecated?: RowDeprecation | null;
+  deprecatedFields?: Record<string, RowDeprecation>;
+}
+
+/** The event's own deprecation and each deprecated attribute, as the keywords `deprecated`, `x-bv-sunset` and `x-bv-replacement` (EV-60). */
+function withDeprecations(s: Schema, r: RegistryRow): Schema {
+  const props = s.properties
+    ? Object.fromEntries(
+        Object.entries(s.properties).map(([k, v]) => {
+          const d = r.deprecatedFields?.[k];
+          return [k, d ? { ...v, ...deprecationKeywords(d) } : v];
+        }),
+      )
+    : undefined;
+  return {
+    ...s,
+    ...(props ? { properties: props } : {}),
+    ...(r.deprecated ? deprecationKeywords(r.deprecated) : {}),
+  };
 }
 
 /**
@@ -36,7 +84,7 @@ export function registryToSchemas(res: unknown): Schema[] {
   for (const r of rows as (RegistryRow | Schema)[]) {
     const row =
       "eventName" in r
-        ? { v: r.version, s: { ...r.jsonSchema, title: r.eventName } }
+        ? { v: r.version, s: withDeprecations({ ...r.jsonSchema, title: r.eventName }, r) }
         : { v: 0, s: r };
     const name = row.s.title;
     if (!name) continue;

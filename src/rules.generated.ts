@@ -577,6 +577,76 @@ export const RULES: RuleEntry[] = [
     "pattern": "^unknown_event:use_[a-z0-9_]+$"
   },
   {
+    "code": "renamed:use_<name>",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted",
+      "quarantined",
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The event or attribute was sent under an old name the org renamed; it was stored under the new one. Update the sender to use the name in the rule.",
+    "pattern": "^renamed:use_[A-Za-z0-9_]+$"
+  },
+  {
+    "code": "deprecated",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted",
+      "quarantined",
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "This event or attribute is deprecated and will stop being accepted at its sunset date; see GET /schemas/settings for the date."
+  },
+  {
+    "code": "deprecated:use_<name>",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted",
+      "quarantined",
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "This event or attribute is deprecated; send the replacement the rule names before the sunset date.",
+    "pattern": "^deprecated:use_[A-Za-z0-9_]+$"
+  },
+  {
+    "code": "deprecated_sunset",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted",
+      "quarantined",
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "This event or attribute was deprecated and its sunset date has passed, so it follows the schema mode: warn, quarantine or reject. Send the replacement."
+  },
+  {
     "code": "pii:email",
     "kind": "rule",
     "origin": "edge",
