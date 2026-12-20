@@ -6,7 +6,7 @@ export const order = 200;
 // PRO-11: counters and aggregates over events, returned on the profile.
 export const kind = {
   key: byName,
-  compare: ["event", "where", "field", "agg", "windowDays", "unit", "groupKind"],
+  compare: ["event", "where", "field", "agg", "windowDays", "unit", "groupKind", "aspects"],
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "computed-traits")).map((r) => ({
       ...without(r as Item, "property"),
@@ -23,74 +23,95 @@ export const kind = {
 export const schema = {
   type: "array",
   description:
-    "Computed traits (PRO-11): counters and aggregates over events, returned in the profile's `computed` section.",
+    "Computed traits (PRO-11): counters and aggregates over events, returned in the profile's `computed` section; or (PF-120) a completeness set, the share of a list of aspects a person has an answer for, returned in the `completeness` section.",
   items: {
-    type: "object",
-    required: ["name", "event", "agg", "windowDays"],
-    additionalProperties: false,
-    properties: {
-      name: {
-        type: "string",
-        pattern: "^[a-z][a-z0-9_]{0,63}$",
-      },
-      event: {
-        type: "string",
-        minLength: 1,
-        maxLength: 128,
-      },
-      where: {
-        type: "array",
-        maxItems: 20,
-        items: {
-          type: "object",
-          required: ["path", "op"],
-          properties: {
-            path: {
-              type: "string",
-              minLength: 1,
-              maxLength: 256,
-            },
-            op: {
-              enum: ["eq", "ne", "gt", "gte", "lt", "lte", "contains", "exists"],
-            },
-            value: {},
+    oneOf: [
+      {
+        type: "object",
+        required: ["name", "agg", "aspects"],
+        additionalProperties: false,
+        description:
+          "A completeness set (PF-120): scores 0..1 the share of these aspects the person has an answer for (a value, or marked unknown).",
+        properties: {
+          name: { type: "string", pattern: "^[a-z][a-z0-9_]{0,63}$" },
+          agg: { const: "completeness" },
+          aspects: {
+            type: "array",
+            minItems: 1,
+            maxItems: 50,
+            items: { type: "string", minLength: 1, maxLength: 128 },
           },
         },
       },
-      field: {
-        type: "string",
-        minLength: 1,
-        maxLength: 256,
-        description: "Event field the aggregate reads; required unless agg is count or last_at.",
+      {
+        type: "object",
+        required: ["name", "event", "agg", "windowDays"],
+        additionalProperties: false,
+        properties: {
+          name: {
+            type: "string",
+            pattern: "^[a-z][a-z0-9_]{0,63}$",
+          },
+          event: {
+            type: "string",
+            minLength: 1,
+            maxLength: 128,
+          },
+          where: {
+            type: "array",
+            maxItems: 20,
+            items: {
+              type: "object",
+              required: ["path", "op"],
+              properties: {
+                path: {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 256,
+                },
+                op: {
+                  enum: ["eq", "ne", "gt", "gte", "lt", "lte", "contains", "exists"],
+                },
+                value: {},
+              },
+            },
+          },
+          field: {
+            type: "string",
+            minLength: 1,
+            maxLength: 256,
+            description: "Event field the aggregate reads; required unless agg is count or last_at.",
+          },
+          agg: {
+            enum: [
+              "count",
+              "sum",
+              "avg",
+              "min",
+              "max",
+              "first",
+              "last",
+              "unique_count",
+              "last_at",
+              "most_frequent",
+            ],
+          },
+          windowDays: {
+            type: "integer",
+            minimum: 1,
+            maximum: 366,
+          },
+          unit: {
+            enum: ["person", "group"],
+            description: "What is evaluated: a person (default) or a group of groupKind (MK-4).",
+          },
+          groupKind: {
+            type: "string",
+            pattern: "^[a-z][a-z0-9_]{0,31}$",
+            description: "The kind of group; required when unit is group.",
+          },
+        },
       },
-      agg: {
-        enum: [
-          "count",
-          "sum",
-          "avg",
-          "min",
-          "max",
-          "first",
-          "last",
-          "unique_count",
-          "last_at",
-          "most_frequent",
-        ],
-      },
-      windowDays: {
-        type: "integer",
-        minimum: 1,
-        maximum: 366,
-      },
-      unit: {
-        enum: ["person", "group"],
-        description: "What is evaluated: a person (default) or a group of groupKind (MK-4).",
-      },
-      groupKind: {
-        type: "string",
-        pattern: "^[a-z][a-z0-9_]{0,31}$",
-        description: "The kind of group; required when unit is group.",
-      },
-    },
+    ],
   },
 };

@@ -1061,6 +1061,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `models` | 0.4.0 |
 | `monitors` | 0.4.0 |
 | `network` | 0.4.0 |
+| `next-questions` | ? |
 | `open` | 0.4.0 |
 | `operator-access` | ? |
 | `orgs` | 0.4.0 |
