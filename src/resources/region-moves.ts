@@ -34,6 +34,12 @@ export const resource: Resource = {
   custom: {
     // CS-58: the dry run: rows per store, an estimate, the blockers; nothing changes
     plan: (c, a) => c.mgmt("POST", "region-moves", { body: { ...body(c, a, PLAN), dryRun: true } }),
+    // CS-58: the progress of one move (the same as get)
+    status: (c, a) => {
+      const id = a.pos[2];
+      if (!id) throw usage("bivrotha region-moves status <id>");
+      return c.mgmt("GET", `region-moves/${encodeURIComponent(id)}`);
+    },
     // CS-58: start the move (the whole org without --property)
     start: (c, a) => c.mgmt("POST", "region-moves", { body: body(c, a, START) }),
   },
