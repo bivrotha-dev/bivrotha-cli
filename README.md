@@ -984,6 +984,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `aspect-mappings` | next release |
 | `aspects` | 0.4.0 |
 | `attribution` | next release |
+| `attribution settings` | ? |
 | `attribution touch-types` | next release |
 | `audience` | 0.2.0 |
 | `audience members` | 0.2.0 |
@@ -1177,16 +1178,21 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `pull-sources` | next release |
 | `pulls` | next release |
 | `query` | 0.2.0 |
+| `query active` | ? |
 | `query attributes` | ? |
 | `query attribution` | next release |
+| `query attribution-paths` | ? |
 | `query breakdown` | 0.3.0 |
 | `query content` | 0.3.0 |
 | `query events` | ? |
 | `query explain` | ? |
 | `query funnel` | 0.2.0 |
 | `query json` | 0.3.0 |
+| `query paths` | ? |
 | `query retention` | 0.2.0 |
 | `query series` | 0.2.0 |
+| `query subscriptions` | next release |
+| `query time-to-convert` | next release |
 | `readiness` | 0.4.0 |
 | `recommend` | 0.2.0 |
 | `recommend-settings` | 0.4.0 |
