@@ -5637,6 +5637,62 @@
         }
       }
     },
+    "teams": {
+      "type": "array",
+      "description": "Teams (OP-27): people and the roles they hold together. Identity is the name. `members` are the emails of people who already belong to the org; `grants` are roles (never owner), each optionally limited to one property and environment. A list left out is not managed; a list given is exact. Sensitive (CFG-8).",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "email"
+            }
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "role"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "description": "admin, analyst, developer, approver, viewer, billing or custom:<name>; never owner."
+                },
+                "propertyId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "environment": {
+                  "enum": [
+                    "dev",
+                    "staging",
+                    "prod"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "preferenceDefinitions": {
       "type": "array",
       "description": "Custom preference keys (PREF-3). Standard keys are built in.",

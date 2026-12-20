@@ -64,6 +64,7 @@ import { resource as modelPreviewResource } from "./model-preview.ts";
 import { resource as profilePanelResource } from "./profile-panel.ts";
 import { resource as webhookEndpointsResource } from "./webhook-endpoints.ts";
 import { resource as serviceAccountsResource } from "./service-accounts.ts";
+import { resource as teamsResource } from "./teams.ts";
 import { resource as rolesResource } from "./roles.ts";
 import { resource as hostnamesResource } from "./hostnames.ts";
 import { resource as alertChannelsResource } from "./alert-channels.ts";
@@ -152,6 +153,7 @@ export const RESOURCES: Resource[] = [
   profilePanelResource,
   webhookEndpointsResource,
   serviceAccountsResource,
+  teamsResource,
   rolesResource,
   hostnamesResource,
   alertChannelsResource,
