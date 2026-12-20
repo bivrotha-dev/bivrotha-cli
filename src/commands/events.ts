@@ -243,6 +243,7 @@ export function deleteQuery(a: Args, property?: string): Record<string, string> 
     ["source", str(a, "--source")],
     ["propertyId", str(a, "--property") ?? property],
     ["dryRun", has(a, "--dry-run") ? "1" : undefined],
+    ["confirm", str(a, "--confirm")],
   ];
   return Object.fromEntries(pairs.filter((p): p is [string, string] => !!p[1]));
 }
@@ -647,16 +648,30 @@ export async function events(e: Env): Promise<unknown> {
   }
   if (sub === "tail") return tail(e);
   if (sub === "delete") {
-    // EV-10: DELETE /events; --dry-run only counts what would go.
+    // EV-10: DELETE /events; --dry-run only counts what would go. CS-73: a delete by range (at most
+    // 31 days) is counted first and sent with that count as confirm; --approval=<id> carries the
+    // approved request when the org requires a second approver for events.delete.
     const q = deleteQuery(a, c.ctx.property);
     if (!q.eventId && !q.subject && !(q.from && q.to))
       throw usage(
         "bivrotha events delete --event-id <id> | --subject <s> | --from <iso> --to <iso> " +
-          "[--name <event>] [--source <name>] [--property <id>] [--dry-run]",
+          "[--name <event>] [--source <name>] [--property <id>] [--dry-run] [--confirm=<n>] " +
+          "[--approval=<id>]",
       );
     if (q.source && !q.subject && !(q.from && q.to))
       throw usage("bivrotha events delete --source <name> needs --from <iso> --to <iso> or --subject <s>");
-    return c.mgmt("DELETE", "events", { query: q });
+    const approval = str(a, "--approval");
+    if (q.from && q.to && !q.eventId && !q.subject && !q.dryRun && !q.confirm) {
+      const dry = (await c.mgmt("DELETE", "events", { query: { ...q, dryRun: "1" } })) as {
+        matched?: number;
+      };
+      e.io.err(`${dry.matched ?? 0} events match; deleting them\n`);
+      q.confirm = String(dry.matched ?? 0);
+    }
+    return c.mgmt("DELETE", "events", {
+      query: q,
+      ...(approval ? { headers: { "x-config-approval": approval } } : {}),
+    });
   }
   if (sub === "exclude") return excludeEvents(e); // MK-104: PATCH /events
   if (sub === "replace") return replaceEvent(e); // EV-101: PUT /events/{eventId}

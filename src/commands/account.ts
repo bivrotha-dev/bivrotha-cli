@@ -10,6 +10,7 @@ import type { Env } from "./env.ts";
 export const ACCOUNT_HELP = `bivrotha account export [--scope=config|data|all] [--tables=a,b] [--since=<time>]
                          [--to <connection id> [--prefix=<path>]] [--schedule=<seconds>]
                          [--wait] [--out <dir>] [--timeout seconds] [--interval seconds]
+                         [--approval=<id>]
 bivrotha account export schema [--scope=...] [--tables=...]
 bivrotha account exports list
 bivrotha account exports get <id>
@@ -108,7 +109,12 @@ export async function account(e: Env): Promise<unknown> {
   if (sub !== "export") throw usage(ACCOUNT_HELP);
   const out = str(a, "--out");
   if (out === undefined && has(a, "--out")) throw usage("--out <dir>");
-  let x = (await c.mgmt("POST", "account/exports", { body: body(e) })) as Export;
+  // CS-73: with `account.export` gated the org needs an approved request: --approval=<id>
+  const approval = str(a, "--approval");
+  let x = (await c.mgmt("POST", "account/exports", {
+    body: body(e),
+    ...(approval ? { headers: { "x-config-approval": approval } } : {}),
+  })) as Export;
   if (!has(a, "--wait") && out === undefined) return x;
   const timeout = seconds(e, "--timeout", 3600);
   const interval = seconds(e, "--interval", 5) * 1000;
