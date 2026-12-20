@@ -76,6 +76,8 @@ bivrotha events refund <eventId> [--amount 12.30] [--currency EUR] [--reason r]
 bivrotha events refunds [--event-id <id>]   status: applied, pending, rejected or expired
 bivrotha events revenue --from <iso> --to <iso> [--subject s] [--stream gmv | --by stream]   gross, refunded and net per currency; --stream one revenue stream, --by stream all of them side by side
 bivrotha events revenue streams   every revenue stream and the money fields that feed it
+bivrotha events revenue --from <iso> --to <iso> --channel <slug> | --group-by channel   revenue of one sales channel, or one report per channel
+bivrotha events gmv --from <iso> --to <iso> [--subject s] [--group id] [--channel slug | --group-by channel]   sales volume per currency (sales, gross, fees, shipping, cost, refunded, net), apart from revenue
 bivrotha events schema-settings [<event>]   allowed changes, sensitive fields and item fields per event
 bivrotha events schema-settings set --data '{"eventName":"buy","sensitive":{"email":["support"]}}'
 bivrotha events schema-settings set --event listing_view --item-field title --item-field items.brand   fields that describe an item, not the person (replaces the row; use --event '*' for every event)
