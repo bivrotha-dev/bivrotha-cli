@@ -1,4 +1,4 @@
-import { type Adapter, byName, enc, rowsOf } from "./_lib.ts";
+import { type Adapter, byName, enc, rowsOf, without } from "./_lib.ts";
 
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 145;
@@ -33,10 +33,13 @@ export const kind = {
     }));
   },
   create: async (ctx, d) =>
-    void (await ctx.call("POST", "analytics/monitors", { ...d, orgId: ctx.org })),
+    void (await ctx.call("POST", "analytics/monitors", {
+      ...without(d, "property"),
+      orgId: ctx.org,
+    })),
   update: async (ctx, d, l) =>
     void (await ctx.call("PATCH", `analytics/monitors/${enc(String(l.id))}`, {
-      ...d,
+      ...without(d, "property"),
       orgId: ctx.org,
     })),
   remove: async (ctx, l) =>
@@ -60,6 +63,10 @@ export const schema = {
         description: "event_volume only: the event name watched.",
         minLength: 1,
         maxLength: 120,
+      },
+      property: {
+        $ref: "#/$defs/propertyRef",
+        description: "Only events of this property, by name, domain or uuid (sent as propertyId).",
       },
       propertyId: { type: ["string", "null"], format: "uuid" },
       target: {

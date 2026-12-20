@@ -9,6 +9,7 @@ import {
   type Kind,
   rowsOf,
 } from "./kinds.ts";
+import { attachMeta, statedMeta, withoutMeta, writeMeta } from "./meta.ts";
 import {
   type Change,
   type Config,
@@ -130,6 +131,8 @@ export async function fetchLive(
     const a = adapter(k);
     try {
       live[k] = await a.list(ctx, desired[k] ?? []);
+      // DX-67: the labels and description the file states, read from the labels route
+      await attachMeta(ctx, a, desired[k] ?? [], live[k] as Item[]);
     } catch (e) {
       if (e instanceof ApiError && e.status === 404 && a.pending)
         throw new Error(`${k}: this server does not support it yet (needs the ${a.pending})`);
@@ -228,8 +231,14 @@ export async function applyChanges(
       }
       const d = c.desired ? resolveItem(ctx, c.desired) : undefined;
       if (c.op === "delete") await a.remove?.(ctx, c.live ?? ({ name: c.name, id: c.id } as Item));
-      else if (c.op === "create") await a.create(ctx, d as Item);
-      else await a.update(ctx, d as Item, c.live ?? ({ name: c.name, id: c.id } as Item));
+      else if (c.op === "create") await a.create(ctx, withoutMeta(a, d as Item));
+      else
+        await a.update(
+          ctx,
+          withoutMeta(a, d as Item),
+          c.live ?? ({ name: c.name, id: c.id } as Item),
+        );
+      if (c.op !== "delete") await writeMeta(ctx, a, d as Item, c.op === "update" ? c.live : undefined);
     } catch (e) {
       throw new ApplyError(e, ordered.slice(0, i), c, ordered.slice(i + 1));
     }
@@ -245,7 +254,8 @@ async function applyAtomic(api: Api, ordered: Change[]): Promise<void> {
     const a = adapter(c.kind);
     const d = c.desired ? resolveItem(ctx, c.desired) : undefined;
     const live = c.live ?? ({ name: c.name, id: c.id } as Item);
-    const r = a.request?.(ctx, c.op, d, live);
+    // labels and description are a second request
+    const r = statedMeta(a, d).length ? null : a.request?.(ctx, c.op, d && withoutMeta(a, d), live);
     if (!r) blocked.add(c.kind);
     else requests.push({ ...r, id: String(i) });
   }
@@ -306,9 +316,47 @@ const optional404 = async <T>(p: Promise<T>, fallback: T): Promise<T> => {
   }
 };
 
-export async function fetchState(api: Api): Promise<State> {
+/** DX-71: the tool named by a state row's `source` when it is Terraform or Pulumi, else "". */
+const foreignTool = (source: string) => {
+  const t = source.split(":", 1)[0]?.trim().toLowerCase();
+  return t === "terraform" || t === "pulumi" ? t : "";
+};
+
+/**
+ * The managed-resource rows: `state` holds the digests of what `bivrotha apply` wrote (the drift
+ * check); `foreign` the rows Terraform and Pulumi registered (`kind/key` to tool). Their digests are
+ * their own, so they never count as drift of a file.
+ */
+export async function fetchStateRows(api: Api) {
   const rows = rowsOf(await optional404(call(api, "GET", "config/state"), []));
-  return new Map(rows.map((r) => [`${String(r.kind)}/${String(r.name)}`, String(r.digest)]));
+  const state: State = new Map();
+  const foreign = new Map<string, string>();
+  for (const r of rows) {
+    const key = `${String(r.kind)}/${String(r.name)}`;
+    const tool = foreignTool(String(r.source ?? ""));
+    if (tool) foreign.set(key, tool);
+    else state.set(key, String(r.digest));
+  }
+  return { state, foreign };
+}
+
+export async function fetchState(api: Api): Promise<State> {
+  return (await fetchStateRows(api)).state;
+}
+
+/** One line for each item the file defines that Terraform or Pulumi manages (DX-71). */
+export function foreignNotes(desired: Config, foreign: Map<string, string>): string[] {
+  const out: string[] = [];
+  for (const kind of KINDS)
+    for (const d of desired[kind] ?? []) {
+      const key = `${kind}/${adapter(kind).key(d)}`;
+      const tool = foreign.get(key);
+      if (tool)
+        out.push(
+          `${key} is managed by ${tool}: the file also defines it; apply takes it over from ${tool}, which then reports a difference`,
+        );
+    }
+  return out;
 }
 
 export interface Policy {

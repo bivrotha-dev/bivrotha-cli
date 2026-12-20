@@ -9,18 +9,26 @@ import { kind as propertyWriteProofKind } from "./propertyWriteProof.ts";
 import { kind as orgKind } from "./org.ts";
 import { kind as sourcesKind } from "./sources.ts";
 import { kind as destinationsKind } from "./destinations.ts";
+import { kind as webhooksKind } from "./webhooks.ts";
 import { kind as audiencesKind } from "./audiences.ts";
+import { kind as vocabularyKind } from "./vocabulary.ts";
 import { kind as schemasKind } from "./schemas.ts";
 import { kind as transformationsKind } from "./transformations.ts";
 import { kind as flagsKind } from "./flags.ts";
 import { kind as experimentsKind } from "./experiments.ts";
 import { kind as journeysKind } from "./journeys.ts";
+import { kind as journeySettingsKind } from "./journeySettings.ts";
 import { kind as predictionsKind } from "./predictions.ts";
 import { kind as connectorsKind } from "./connectors.ts";
 import { kind as catalogKind } from "./catalog.ts";
 import { kind as recommendationSlotsKind } from "./recommendationSlots.ts";
 import { kind as catalogFeedsKind } from "./catalogFeeds.ts";
 import { kind as monitorsKind } from "./monitors.ts";
+import { kind as alertChannelsKind } from "./alertChannels.ts";
+import { kind as reportsKind } from "./reports.ts";
+import { kind as dashboardsKind } from "./dashboards.ts";
+import { kind as lookalikeKind } from "./lookalike.ts";
+import { kind as lookalikeSeedsKind } from "./lookalikeSeeds.ts";
 import { kind as identityRulesKind } from "./identityRules.ts";
 import { kind as memberPolicyKind } from "./memberPolicy.ts";
 import { kind as rightsPolicyKind } from "./rightsPolicy.ts";
@@ -41,14 +49,20 @@ import { kind as eventPolicyKind } from "./eventPolicy.ts";
 import { kind as schemaSettingsKind } from "./schemaSettings.ts";
 import { kind as recommend_settingsKind } from "./recommend_settings.ts";
 import { kind as profileStateRulesKind } from "./profileStateRules.ts";
+import { kind as rolesKind } from "./roles.ts";
 import { kind as usersKind } from "./users.ts";
+import { kind as serviceAccountsKind } from "./serviceAccounts.ts";
 import { kind as preferenceDefinitionsKind } from "./preferenceDefinitions.ts";
 import { kind as preferenceTopicsKind } from "./preferenceTopics.ts";
 import { kind as handoffKind } from "./handoff.ts";
+import { kind as hostnamesKind } from "./hostnames.ts";
+import { kind as mappingsKind } from "./mappings.ts";
+import { kind as keysKind } from "./keys.ts";
 import { kind as identityKindsKind } from "./identityKinds.ts";
 import { kind as networkControlsKind } from "./networkControls.ts";
 import { kind as profilePanelKind } from "./profilePanel.ts";
 import { kind as customAspectsKind } from "./customAspects.ts";
+import { kind as aspectOverridesKind } from "./aspectOverrides.ts";
 import { kind as milestonesKind } from "./milestones.ts";
 import { kind as explainTemplatesKind } from "./explainTemplates.ts";
 import { kind as profileChangesKind } from "./profileChanges.ts";
@@ -63,18 +77,26 @@ export const adapters = {
   org: orgKind,
   sources: sourcesKind,
   destinations: destinationsKind,
+  webhooks: webhooksKind,
   audiences: audiencesKind,
+  vocabulary: vocabularyKind,
   schemas: schemasKind,
   transformations: transformationsKind,
   flags: flagsKind,
   experiments: experimentsKind,
   journeys: journeysKind,
+  journeySettings: journeySettingsKind,
   predictions: predictionsKind,
   connectors: connectorsKind,
   catalog: catalogKind,
   recommendationSlots: recommendationSlotsKind,
   catalogFeeds: catalogFeedsKind,
   monitors: monitorsKind,
+  alertChannels: alertChannelsKind,
+  reports: reportsKind,
+  dashboards: dashboardsKind,
+  lookalike: lookalikeKind,
+  lookalikeSeeds: lookalikeSeedsKind,
   identityRules: identityRulesKind,
   memberPolicy: memberPolicyKind,
   rightsPolicy: rightsPolicyKind,
@@ -95,14 +117,20 @@ export const adapters = {
   schemaSettings: schemaSettingsKind,
   recommend_settings: recommend_settingsKind,
   profileStateRules: profileStateRulesKind,
+  roles: rolesKind,
   users: usersKind,
+  serviceAccounts: serviceAccountsKind,
   preferenceDefinitions: preferenceDefinitionsKind,
   preferenceTopics: preferenceTopicsKind,
   handoff: handoffKind,
+  hostnames: hostnamesKind,
+  mappings: mappingsKind,
+  keys: keysKind,
   identityKinds: identityKindsKind,
   networkControls: networkControlsKind,
   profilePanel: profilePanelKind,
   customAspects: customAspectsKind,
+  aspectOverrides: aspectOverridesKind,
   milestones: milestonesKind,
   explainTemplates: explainTemplatesKind,
   profileChanges: profileChangesKind,

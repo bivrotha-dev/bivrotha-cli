@@ -84,6 +84,16 @@ export interface Adapter {
   note?(ctx: Ctx, d: Item): Promise<string | null>;
   /** Writes need the endpoint another workstream ships; a 404 on list says so instead of failing obscurely. */
   pending?: string;
+  /**
+   * API-11 resource kind (`GET|PATCH /labels/{metaKind}/{id}`). Items of the kind take optional `labels`
+   * and `description`; after a create or update apply sets them through that route when they differ
+   * (meta.ts), so the kind's own writes never see them.
+   */
+  metaKind?: string;
+  /** The `{id}` of the labels route for a live item; default `String(live.id)`. */
+  metaId?(live: Item): string;
+  /** Which of `labels` and `description` the labels route writes; default both (a kind with its own `description` lists only `labels`). */
+  metaFields?: readonly ("labels" | "description")[];
 }
 
 export const enc = encodeURIComponent;

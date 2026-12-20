@@ -4,7 +4,13 @@
  * kinds/index.generated.ts lists them (scripts/gen-index.mjs), so adding a kind edits no shared file.
  */
 import type { Adapter, Ctx, Item } from "./kinds/_lib.ts";
-import { adapters as generated } from "./kinds/index.generated.ts";
+import { META } from "./kinds/_meta.ts";
+import { adapters as declared } from "./kinds/index.generated.ts";
+
+/** The adapters, with the labels route (`metaKind`) of the kinds that keep labels (kinds/_meta.ts) merged in. */
+const generated = Object.fromEntries(
+  Object.entries(declared).map(([k, a]) => [k, META[k] ? { ...a, ...META[k] } : a]),
+) as unknown as typeof declared;
 
 export {
   type Adapter,
