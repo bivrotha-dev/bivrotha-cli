@@ -43,6 +43,7 @@ export const resource: Resource = {
     "--cursor": "cursor",
     "--limit": "limit",
     "--fields": "fields",
+    "--kind": "kind",
   },
   bulk: "items",
   custom: {
@@ -118,6 +119,9 @@ export const resource: Resource = {
         throw usage("bivrotha catalog-items preview --file items.json|ndjson (1-100 items)");
       return c.mgmt("POST", "catalogs/items/preview", { body: { items } });
     },
+    // actions --catalog <name>: the actions of a catalog of kind actions with the lift the daily job measured (MK-20)
+    actions: (c, a) =>
+      c.mgmt("GET", "catalogs/actions", { query: { catalog: str(a, "--catalog") ?? "default" } }),
     // PATCH merges (null clears, never creates); the generic router only knows PUT, 1000 items a call
     patch: async (c, a) => {
       const items = await patches(a);
@@ -147,5 +151,7 @@ export const resource: Resource = {
     "status (active, reserved, sold, ended) and soldAt: a sold or ended item stays readable and works as a similar anchor until the catalog's soldRetentionDays pass, but is never recommended; a create/update without status puts it back to active, patch changes only the status; " +
     "create/update replace each item (omitted fields are cleared), patch changes only the fields you send (null clears, unknown ids come back in notFound); " +
     "preview --file items.json shows what up to 100 items would be mapped to, the nodes with their rule or words, and stores nothing; " +
+    "--kind actions on the first create/update makes the catalog one of actions (items may then carry eligibleWhen, doneWhen and goal; the kind never changes after); " +
+    "actions --catalog <name> lists a catalog's actions with the measured lift of each; " +
     "bulk loads from a file url: `bivrotha catalog-imports`",
 };

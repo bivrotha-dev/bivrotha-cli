@@ -39,6 +39,35 @@ describe("catalog-items patch (RC-24)", () => {
   });
 });
 
+describe("catalog-items actions (MK-20)", () => {
+  it("--kind actions goes in the PUT body beside the catalog, not in the item", async () => {
+    const { calls } = await run([
+      "catalog-items",
+      "create",
+      "--catalog",
+      "next",
+      "--kind",
+      "actions",
+      "--data",
+      '{"id":"a","title":"A","goal":"sale"}',
+    ]);
+    expect(calls[0]?.[0]).toBe("PUT");
+    expect(calls[0]?.[1]).toBe("catalogs/items");
+    expect((calls[0]?.[2] as { body: unknown }).body).toEqual({
+      catalog: "next",
+      kind: "actions",
+      items: [{ id: "a", title: "A", goal: "sale" }],
+    });
+  });
+
+  it("actions reads GET /catalogs/actions for the catalog", async () => {
+    const reply = { catalog: "next", kind: "actions", actions: [] };
+    const { calls, out } = await run(["catalog-items", "actions", "--catalog", "next"], reply);
+    expect(calls[0]).toEqual(["GET", "catalogs/actions", { query: { catalog: "next" } }]);
+    expect(out).toEqual(reply);
+  });
+});
+
 describe("catalog-imports (RC-27)", () => {
   it("create posts the url, catalog and options", async () => {
     const { calls } = await run([
