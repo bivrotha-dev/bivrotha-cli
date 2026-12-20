@@ -38,6 +38,7 @@ import { resource as usersResource } from "./users.ts";
 import { resource as consentSettingsResource } from "./consent-settings.ts";
 import { resource as consentKeysResource } from "./consent-keys.ts";
 import { resource as consentRegionGroupsResource } from "./consent-region-groups.ts";
+import { resource as consentNoticesResource } from "./consent-notices.ts";
 import { resource as retentionResource } from "./retention.ts";
 import { resource as storeRetentionResource } from "./store-retention.ts";
 import { resource as consentPurposesResource } from "./consent-purposes.ts";
@@ -49,7 +50,9 @@ import { resource as preferenceCentreResource } from "./preference-centre.ts";
 import { resource as billingResource } from "./billing.ts";
 import { resource as aspectsResource } from "./aspects.ts";
 import { resource as aspectDomainsResource } from "./aspect-domains.ts";
+import { resource as customAspectsResource } from "./custom-aspects.ts";
 import { resource as aspectCollisionsResource } from "./aspect-collisions.ts";
+import { resource as aspectMappingsResource } from "./aspect-mappings.ts";
 import { resource as labelsResource } from "./labels.ts";
 import { resource as billingIdentityResource } from "./billing-identity.ts";
 import { resource as invoicesResource } from "./invoices.ts";
@@ -66,6 +69,7 @@ import { resource as alertChannelsResource } from "./alert-channels.ts";
 import { resource as monitorsResource } from "./monitors.ts";
 import { resource as reportsResource } from "./reports.ts";
 import { resource as dashboardsResource } from "./dashboards.ts";
+import { resource as sharesResource } from "./shares.ts";
 import { resource as usageResource } from "./usage.ts";
 import { resource as dataHealthResource } from "./data-health.ts";
 import { resource as identityKindsResource } from "./identity-kinds.ts";
@@ -76,6 +80,7 @@ import { resource as milestonesResource } from "./milestones.ts";
 import { resource as ssoResource } from "./sso.ts";
 import { resource as scimTokensResource } from "./scim-tokens.ts";
 import { resource as scimGroupMappingsResource } from "./scim-group-mappings.ts";
+import { resource as operatorAccessResource } from "./operator-access.ts";
 
 /** Every management resource, by `order` then file name. */
 export const RESOURCES: Resource[] = [
@@ -115,6 +120,7 @@ export const RESOURCES: Resource[] = [
   consentSettingsResource,
   consentKeysResource,
   consentRegionGroupsResource,
+  consentNoticesResource,
   retentionResource,
   storeRetentionResource,
   consentPurposesResource,
@@ -126,7 +132,9 @@ export const RESOURCES: Resource[] = [
   billingResource,
   aspectsResource,
   aspectDomainsResource,
+  customAspectsResource,
   aspectCollisionsResource,
+  aspectMappingsResource,
   labelsResource,
   billingIdentityResource,
   invoicesResource,
@@ -143,6 +151,7 @@ export const RESOURCES: Resource[] = [
   monitorsResource,
   reportsResource,
   dashboardsResource,
+  sharesResource,
   usageResource,
   dataHealthResource,
   identityKindsResource,
@@ -153,4 +162,5 @@ export const RESOURCES: Resource[] = [
   ssoResource,
   scimTokensResource,
   scimGroupMappingsResource,
+  operatorAccessResource,
 ];

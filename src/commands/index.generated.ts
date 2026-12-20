@@ -51,8 +51,10 @@ import { command as originsCommand } from "./origins.ts";
 import { command as planCommand } from "./plan.ts";
 import { command as predictionsScoresCommand } from "./predictions-scores.ts";
 import { command as preferencesCommand } from "./preferences.ts";
+import { command as propertiesDebugLinkCommand } from "./properties-debug-link.ts";
 import { command as readinessCommand } from "./readiness.ts";
 import { command as recommendSearchCommand } from "./recommend-search.ts";
+import { command as rightsCommand } from "./rights.ts";
 import { command as rulesCommand } from "./rules.ts";
 import { command as sandboxCommand } from "./sandbox.ts";
 import { command as schemaOfCommand } from "./schema-of.ts";
@@ -122,8 +124,10 @@ export const COMMAND_LIST: Command[] = [
   planCommand,
   predictionsScoresCommand,
   preferencesCommand,
+  propertiesDebugLinkCommand,
   readinessCommand,
   recommendSearchCommand,
+  rightsCommand,
   rulesCommand,
   sandboxCommand,
   schemaOfCommand,

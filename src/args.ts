@@ -253,6 +253,9 @@ const VALUED = new Set([
   "--overridden",
   "--enabled",
   "--fields",
+  // aspects map set (PF-52)
+  "--unit",
+  "--aspect",
 ]);
 
 export interface Args {

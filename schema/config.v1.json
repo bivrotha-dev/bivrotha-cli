@@ -148,6 +148,15 @@
             "maxLength": 64,
             "description": "EV-30: IANA time zone (for example America/Los_Angeles) that defines the property's day: daily event budgets reset at its local midnight and analytics days start there. Default UTC."
           },
+          "guestRetentionDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 395,
+            "description": "PF-21: days an anonymous (guest) profile of the property is kept after its last event (default 30). Above 30 only while the visitor's consent receipt is live; cannot exceed the org's event retention. null follows the org default."
+          },
           "trustedProxies": {
             "type": "array",
             "items": {
@@ -1162,6 +1171,46 @@
             "pattern": "^(subject|first_seen_id|group:[a-z][a-z0-9_]{0,31})$",
             "default": "subject",
             "description": "AJ-68: what the bucket is hashed on: `subject`, `first_seen_id` (the variant survives signup) or `group:<kind>`."
+          },
+          "prerequisites": {
+            "type": "array",
+            "maxItems": 5,
+            "description": "AJ-74: flags of the property that must serve the listed variant to the same subject first; otherwise this flag serves its default with no exposure. No cycles, a chain at most 5 deep.",
+            "items": {
+              "type": "object",
+              "required": [
+                "flag",
+                "variant"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "flag": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+                },
+                "variant": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "exclusion_group": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z][a-z0-9_.-]{0,63}$",
+            "description": "AJ-74: flags of one exclusion group split the population, so nobody is assigned by two of them. Needs exclusion_share."
+          },
+          "exclusion_share": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "description": "AJ-74: percent of the exclusion group this flag owns; the server allocates the range and keeps it until the share changes."
           },
           "guardrails": {
             "type": "array",
@@ -2975,6 +3024,12 @@
             "type": "integer",
             "minimum": 1
           }
+        },
+        "sharedDeviceWeight": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "PF-22: how much an anonymous event from a device that carried more than one account counts (0 to 1, default 0.5; 1 turns the discount off). Left out, the active value stays."
         }
       }
     },
@@ -2998,9 +3053,40 @@
       },
       "additionalProperties": false
     },
+    "rightsPolicy": {
+      "type": "object",
+      "description": "How requests that reach the platform directly (the public rights page, the regulator list) are handled for the org (one per org). An org whose properties are all private can only use controller_approves.",
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "auto",
+            "notify_then_auto",
+            "controller_approves"
+          ]
+        },
+        "autoAfterDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "dueSoonDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "contactUrl": {
+          "type": "string",
+          "pattern": "^https://"
+        }
+      },
+      "additionalProperties": false
+    },
     "preferenceCentre": {
       "type": "object",
-      "description": "Branding of the hosted preference centre (/preferences?org=<id>) and the https origins allowed to frame it (one per org).",
+      "description": "Branding of the hosted preference centre (/preferences?org=<id>), the https origins allowed to frame it, what its consent section does and its languages (one per org).",
       "properties": {
         "title": {
           "type": [
@@ -3052,6 +3138,75 @@
           },
           "maxItems": 20,
           "uniqueItems": true
+        },
+        "consentMode": {
+          "enum": [
+            "toggles",
+            "handoff",
+            "hidden"
+          ],
+          "description": "toggles (default): a switch per purpose; handoff: a link to consentHandoffUrl; hidden: no consent section."
+        },
+        "consentHandoffUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^https://",
+          "maxLength": 500
+        },
+        "defaultLocale": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}$",
+          "description": "Language used when the link, the token and Accept-Language name none on offer."
+        },
+        "strings": {
+          "type": "object",
+          "description": "Locale -> string key -> text (30 locales at most, 300 characters a text): rewords or translates the page and the widget.",
+          "maxProperties": 30,
+          "propertyNames": {
+            "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          }
+        },
+        "purposeLabels": {
+          "type": "object",
+          "description": "Locale -> purpose -> { name, description } shown instead of the built-in name.",
+          "maxProperties": 30,
+          "propertyNames": {
+            "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 300
+                }
+              },
+              "additionalProperties": false
+            }
+          }
         }
       },
       "additionalProperties": false
@@ -4420,6 +4575,32 @@
                 "item"
               ]
             }
+          },
+          "interestSignal": {
+            "enum": [
+              "none",
+              "weak",
+              "normal",
+              "strong"
+            ],
+            "default": "normal",
+            "description": "How much events of this name build interest (PF-18). none keeps the event and builds no interest, session or action (a listing created by a seller, a crosspost sent); weak is a quarter of the weight, strong double."
+          },
+          "interestSignalByRole": {
+            "type": "object",
+            "maxProperties": 20,
+            "description": "interestSignal per context.role. Roles staff and support build no interest unless set here.",
+            "propertyNames": {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$"
+            },
+            "additionalProperties": {
+              "enum": [
+                "none",
+                "weak",
+                "normal",
+                "strong"
+              ]
+            }
           }
         }
       }
@@ -4574,6 +4755,132 @@
         }
       },
       "additionalProperties": false
+    },
+    "profileStateRules": {
+      "type": "array",
+      "description": "Intent and lifecycle rules (PF-4): which events decide the `intent` (browse, research, compare, purchase_ready) and `lifecycle` (new, returning, engaged, lapsing) of a profile, and over what window. PUT /profiles/state-rules per item; an item without `property` is the org's rules, one with it replaces the org's for that property wholesale. A field left out takes the default (GET /profiles/state-rules shows them). Deleting an item and pruning restores the next level up.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Display name in the plan; defaults to the property or `org`."
+          },
+          "property": {
+            "$ref": "#/$defs/propertyRef",
+            "description": "The property these rules are for; without it they are the org's."
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lifecycle": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "lapsingAfterDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 366
+              },
+              "newMaxSessions": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              "engagedMinSessions": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "engagedWithinDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 366
+              },
+              "sessionEvents": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "maxItems": 50,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "minItems": 1
+              },
+              "activityEvents": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "maxItems": 50,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "minItems": 1
+              }
+            }
+          },
+          "intent": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "windowDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 366
+              },
+              "purchaseReadyEvents": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "compareEvents": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "researchEvents": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "viewEvents": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "researchMinViews": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              }
+            }
+          }
+        }
+      }
     },
     "users": {
       "type": "array",
@@ -4770,7 +5077,7 @@
               "object",
               "null"
             ],
-            "description": "Binds the key to an item field so recommend can rank by it: items whose field equals a stated value are lifted (x 1 + weight, default 0.5) or, with mode filter, kept only when they match.",
+            "description": "Binds the key to an item field so recommend can rank by it: items whose field equals a stated value are lifted (x 1 + weight, default 0.5) with mode filter, kept only when they match, or with mode exclude (a string_list or enum_list key) removed, with or without consent.",
             "required": [
               "field",
               "mode"
@@ -4784,7 +5091,8 @@
               "mode": {
                 "enum": [
                   "lift",
-                  "filter"
+                  "filter",
+                  "exclude"
                 ]
               },
               "weight": {
@@ -5071,6 +5379,245 @@
         }
       },
       "additionalProperties": false
+    },
+    "customAspects": {
+      "type": "array",
+      "description": "Aspects your org defines for itself (PF-47), named x.<name>: they get a type check, purposes, consent, decay and lookalike like the standard ones, and never reach network vectors. The type cannot change; removing an item stops the mapping and leaves stored values as plain traits.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "type"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^x\\.[a-z0-9_]{1,64}$",
+            "description": "The key, x.<name>."
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "type": {
+            "enum": [
+              "string",
+              "integer",
+              "number",
+              "boolean",
+              "date",
+              "datetime",
+              "enum",
+              "multi_enum",
+              "money",
+              "ratio",
+              "score",
+              "range",
+              "array",
+              "map",
+              "object",
+              "id",
+              "entity_list"
+            ]
+          },
+          "values": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]{1,64}$"
+            },
+            "maxItems": 200,
+            "description": "Members of an enum or multi_enum aspect."
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 32
+          },
+          "cardinality": {
+            "enum": [
+              "one",
+              "many"
+            ]
+          },
+          "pii": {
+            "enum": [
+              "none",
+              "indirect",
+              "direct"
+            ]
+          },
+          "sensitivity": {
+            "enum": [
+              "standard",
+              "personal",
+              "sensitive",
+              "special"
+            ]
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z0-9_]{1,64}$"
+          },
+          "explicitConsent": {
+            "type": "boolean"
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "declared",
+                "observed",
+                "inferred",
+                "derived",
+                "third_party",
+                "system",
+                "measured"
+              ]
+            }
+          },
+          "halfLifeDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 3650
+          },
+          "purposes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "security",
+                "analytics",
+                "personalization_site",
+                "measurement",
+                "advertising"
+              ]
+            },
+            "description": "Never a network or licensing purpose: an org's own key has no meaning outside the org."
+          },
+          "relations": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": [
+                "type",
+                "to"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "enum": [
+                    "derived_from",
+                    "aggregates",
+                    "part_of",
+                    "refines",
+                    "implies",
+                    "requires",
+                    "gated_by",
+                    "constrains",
+                    "conflicts_with",
+                    "correlates_with",
+                    "influences",
+                    "predicts",
+                    "triggers",
+                    "precedes",
+                    "supersedes",
+                    "validates",
+                    "enriches"
+                  ]
+                },
+                "to": {
+                  "type": "string",
+                  "description": "A standard key or another x.<name> of the org."
+                },
+                "weight": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1,
+                  "description": "Required for correlates_with, influences and predicts; none otherwise."
+                }
+              }
+            }
+          },
+          "inferable": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "aspectMappings": {
+      "type": "array",
+      "description": "Which standard aspect each field of your events is (PF-52), so you keep your own field names: the engine reads the field at sourcePath of the event `event` (or of every event, `*`) as the aspect, turns its values through valueMap and converts numbers from unit. An aspect the event sends itself wins. Removing an item stops the mapping; values already on profiles stay. `bivrotha aspects suggest` proposes aspects for your fields.",
+      "items": {
+        "type": "object",
+        "required": [
+          "event",
+          "sourcePath",
+          "aspect"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "event": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "An event name, or *."
+          },
+          "sourcePath": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^(/[^/]+)+$",
+            "description": "JSON pointer of the field in the event's attributes, like /shipMode."
+          },
+          "aspect": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "An aspect key."
+          },
+          "valueMap": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "maxProperties": 500,
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": "Your value -> the aspect's enum value (enum and multi_enum aspects only)."
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 40,
+            "description": "The unit of your numbers (inch, lb, currency_minor, percent, ...)."
+          }
+        }
+      }
     },
     "milestones": {
       "type": "object",
