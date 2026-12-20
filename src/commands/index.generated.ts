@@ -94,6 +94,7 @@ import { command as serviceAccountFederationsCommand } from "./service-account-f
 import { command as sourcesCommand } from "./sources.ts";
 import { command as statusCommand } from "./status.ts";
 import { command as supportCommand } from "./support.ts";
+import { command as suppressionsCommand } from "./suppressions.ts";
 import { command as taxonomyCommand } from "./taxonomy.ts";
 import { command as testDataCommand } from "./test-data.ts";
 import { command as tokensCreateAgentCommand } from "./tokens-create-agent.ts";
@@ -198,6 +199,7 @@ export const COMMAND_LIST: Command[] = [
   sourcesCommand,
   statusCommand,
   supportCommand,
+  suppressionsCommand,
   taxonomyCommand,
   testDataCommand,
   tokensCreateAgentCommand,
