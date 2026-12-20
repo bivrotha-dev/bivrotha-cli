@@ -215,6 +215,7 @@ const VALUED = new Set([
   "--names",
   "--days",
   "--outcome",
+  "--stage", // debug traces (OP-34)
   "--full",
   "--environment",
   "--redact",
