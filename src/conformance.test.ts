@@ -62,6 +62,10 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
       return {
         args: ["aspects", "custom", "set", String(a.key), "--data", JSON.stringify(a.aspect)],
       };
+    case "aspects.question":
+      return { args: ["aspects", "question", ...(a.keys as string[]), ...flag("locale", a.locale)] };
+    case "aspects.proposals.create":
+      return { args: ["aspects", "propose", "--data", JSON.stringify(a.proposal)] };
     case "aspects.setOverride": {
       const o = a.override as { label?: string; disabled?: boolean };
       return {

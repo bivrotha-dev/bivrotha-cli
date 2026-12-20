@@ -7,6 +7,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 ### Added
 
 - `bivrotha traits import <file.csv|file.ndjson>` (EV-75) writes traits for many accounts through `POST /v1/traits/batch`, 1000 rows per request; `traits set --scope property` and `profile get --trait-property <id>` (EV-76).
+- `bivrotha aspects propose --file p.json`, `aspects proposals list|show|withdraw` (PF-48) and `aspects question <key>... [--locale en]` (PF-57).
 - `bivrotha properties app-clients list|set`: the native apps registered on a property and what a
   public-key call with no Origin must prove (`open`, `visitor_token`, `attested`); and the config
   kind `propertyAppClients` for the same as code. Several command files may now share a first word
