@@ -61,6 +61,17 @@ describe("lookalike config", () => {
     expect(configBody(parseArgs(["x", "--ltv-stream", "gmv"]))).toEqual({ ltvStream: "gmv" });
   });
 
+  it("sets the vector schema, lk.v1 or lk.v2 only, flags over --data (RC-97)", () => {
+    expect(configBody(parseArgs(["x", "--schema", "lk.v2"]))).toEqual({ schema: "lk.v2" });
+    expect(
+      configBody(parseArgs(["x", "--data", '{"schema":"lk.v2"}', "--schema", "lk.v1"])),
+    ).toEqual({ schema: "lk.v1" });
+    expect(() => configBody(parseArgs(["x", "--schema", "lk.v3"]))).toThrow(/lk\.v1 or lk\.v2/);
+    expect(() => configBody(parseArgs(["x", "--data", '{"schema":"v2"}']))).toThrow(
+      /lk\.v1 or lk\.v2/,
+    );
+  });
+
   it("set builds the body from flags over --data and enforces the k floor", () => {
     const a = parseArgs([
       "lookalike",

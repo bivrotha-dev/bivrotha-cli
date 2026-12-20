@@ -14,7 +14,7 @@ const METRICS = ["revenue", "orders", "aov", "property"];
 const TUNE_METRICS = ["top_decile_lift", "auc", "log_loss", "category_hit_rate"];
 
 export const LOOKALIKE_HELP = `bivrotha lookalike config get
-bivrotha lookalike config set [--k 50..1000] [--horizon 7..180] [--outcomes conversion,aov,next_attributes,price_band,condition,owners,engagement,attribute:attributes.era,... (max 8 attribute:)] [--outcome-events auction_won,...]
+bivrotha lookalike config set [--k 50..1000] [--horizon 7..180] [--outcomes conversion,aov,next_attributes,price_band,condition,owners,engagement,attribute:attributes.era,... (max 8 attribute:)] [--outcome-events auction_won,...] [--schema lk.v1|lk.v2]
   [--network-opt-in | --no-network-opt-in] [--dp-epsilon e | --dp-off] [--ltv-stream revenue|gmv|fees|...]
   [--preset=balanced|cold_start|behaviour|unique_inventory | --weights=A=0.2,F=0.4]
   [--data '{"blockWeights":{..}}']   settings left out keep their value; weights are relative
@@ -219,6 +219,11 @@ export function configBody(a: Args): Record<string, unknown> {
   // EV-51: the revenue stream a customer's value is read from (the server checks the name)
   const ltvStream = str(a, "--ltv-stream");
   if (ltvStream !== undefined) b.ltvStream = ltvStream;
+  // RC-97: the vector schema; lk.v2 builds the wide index beside the old one
+  const schema = str(a, "--schema");
+  if (schema !== undefined) b.schema = schema;
+  if (b.schema !== undefined && b.schema !== "lk.v1" && b.schema !== "lk.v2")
+    throw new CliError("--schema must be lk.v1 or lk.v2", EXIT.INVALID);
   weightsInto(b, a);
   if (!Object.keys(b).length)
     throw usage("bivrotha lookalike config set --k 100 (or other settings)");
