@@ -7,7 +7,15 @@ export { type Item, KINDS, type Kind } from "./kinds.ts";
 export type Config = Partial<Record<Kind, Item[]>>;
 
 /** Top-level keys that are not resources (handled by load.ts). */
-export const META = ["$schema", "version", "variables", "environments", "include", "defaults"];
+export const META = [
+  "$schema",
+  "version",
+  "variables",
+  "environments",
+  "orgs",
+  "include",
+  "defaults",
+];
 
 export interface Change {
   op: "create" | "update" | "delete";

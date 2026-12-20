@@ -24,6 +24,7 @@ import {
   requestWriteApproval,
   sensitive,
 } from "./client.ts";
+import { groupFlags, planOnly, runGroup } from "./group.ts";
 import { adapter, type Item, KINDS, type Kind, rowsOf } from "./kinds.ts";
 import { loadWithOrigins, originOf } from "./load.ts";
 import {
@@ -76,6 +77,8 @@ const VALUED = [
   "--format",
   "--resume",
   "--secrets-out",
+  "--orgs",
+  "--org-group",
 ];
 const positional = (args: string[]) =>
   args.find((a, i) => !a.startsWith("-") && !VALUED.includes(args[i - 1] ?? ""));
@@ -255,6 +258,7 @@ async function prepare(
   file: string,
   defaults: Partial<Api> = {},
   interactive = true,
+  orgName?: string,
 ) {
   const api = apiFrom(args, process.env, defaults);
   const env = opt(args, "--env");
@@ -263,7 +267,13 @@ async function prepare(
     throw new Error("--on-drift must be overwrite, adopt or fail");
   if (args.includes("--write") && onDrift !== "adopt")
     throw new Error("--write needs --on-drift adopt");
-  const lo = { env, vars: varsFrom(args), allowOutside: args.includes("--allow-outside") };
+  const lo = {
+    env,
+    vars: varsFrom(args),
+    allowOutside: args.includes("--allow-outside"),
+    // OP-101: the file's `orgs:` block of this org adds its variables
+    ...(api.org ? { org: { id: api.org, name: orgName } } : {}),
+  };
   // the same checks as `bivrotha config validate`, before anything touches the network
   // an item defined in two files stops the load itself (exit 1, both files named)
   const problems = (await validateConfig(file, lo)).filter((p) => p.rule !== "duplicate");
@@ -330,9 +340,19 @@ export async function runConfig(
   argv: string[],
   io: IO,
   defaults: Partial<Api> = {},
+  orgName?: string,
 ): Promise<number> {
+  // OP-101: --org-group <parentId> or --orgs <id,id> runs this once per org
+  const group = cmd === "plan" || cmd === "apply" ? groupFlags(argv) : null;
+  if (group)
+    return runGroup(cmd, argv, group, {
+      api: apiFrom(argv, process.env, defaults),
+      out: (s) => io.out(s),
+      err: (s) => io.err(s),
+      run: (c, a, org) => runConfig(c, a, io, defaults, org.name),
+    });
   try {
-    return await runConfigChecked(cmd, argv, io, defaults);
+    return await runConfigChecked(cmd, argv, io, defaults, orgName);
   } catch (e) {
     if (!(e instanceof InvalidConfig)) throw e;
     const root = positional(argv);
@@ -351,9 +371,14 @@ async function runConfigChecked(
   argv: string[],
   io: IO,
   defaults: Partial<Api> = {},
+  orgName?: string,
 ): Promise<number> {
   if (cmd === "approval") return approval(argv, io, defaults);
   if (cmd === "drift") return drift(argv, io, defaults);
+  if (cmd === "apply" && planOnly(argv))
+    throw new Error(
+      "--plan <file> applies a saved plan; with --org-group or --orgs a bare --plan prints one plan per org",
+    );
   const saved = cmd === "apply" ? opt(argv, "--plan") : undefined;
   const savedText = saved ? readFileSync(saved, "utf8") : undefined;
   const rest = savedText ? [...argv, ...savedPlanArgs(savedText, argv)] : argv;
@@ -373,7 +398,7 @@ async function runConfigChecked(
   if (secretsOut && !rotate) throw new Error("--secrets-out belongs to apply --rotate-due");
   // OP-29: `--emergency --reason <why>` writes a refused sensitive change at once, to be reviewed
   const emergency = cmd === "apply" ? emergencyFrom(rest, opt(rest, "--reason")) : undefined;
-  let p = await prepare(rest, file, defaults, interactive);
+  let p = await prepare(rest, file, defaults, interactive, orgName);
   if (emergency) p = { ...p, api: { ...p.api, emergency } };
   // --on-drift adopt --write: put the live values into the files, then plan again from them
   let adoption: AdoptResult | undefined;
@@ -381,7 +406,7 @@ async function runConfigChecked(
   if (rest.includes("--write") && adoptedFrom.length) {
     adoption = adoptWrite(adoptedFrom, p.loaded, displayer(file));
     if (adoption.files.length) {
-      p = await prepare(rest, file, defaults, interactive);
+      p = await prepare(rest, file, defaults, interactive, orgName);
       if (emergency) p = { ...p, api: { ...p.api, emergency } };
     }
   }

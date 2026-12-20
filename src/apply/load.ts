@@ -9,6 +9,8 @@ import { ParseError, type Path, parseDoc, type YamlDoc } from "./yaml.ts";
  * Loads a config file (CFG-3, CFG-4, DX-70):
  *  - `include: [globs]` pulls in more files (YAML, JSON, or `*.schema.json` event schemas), one owner per item;
  *  - `environments: {<env>: <overlay>}` in the file, then a sibling `<file>.<env>.yaml` overlay, merged over the base;
+ *  - `orgs: {<org id or name>: {variables}}` in the file: variables of one org of a group, merged over the
+ *    base and the environment (OP-101) when the run is for that org;
  *  - variables from `variables:`, the overlays, then `--var k=v`, referenced as `${var:name}`;
  *  - secrets only by reference: `${env:NAME}`, `${file:./path}`, `${vault:kv/data/path#field}`.
  * Fields that hold secrets must be a reference; an inline value is an error, so secrets never land in git.
@@ -37,6 +39,8 @@ export interface LoadOptions {
   resolveSecrets?: boolean;
   /** Let `include` reach files outside the root file's directory. */
   allowOutside?: boolean;
+  /** The org this run is for (OP-101): its `orgs:` block, by id or by name, adds its variables. */
+  org?: { id: string; name?: string | undefined } | undefined;
 }
 
 /** A problem found while reading config files, with the file and place it was found. */
@@ -409,7 +413,7 @@ function mergeInclude(
       out.$schema ??= v;
       continue;
     }
-    if (k === "variables" || k === "environments") {
+    if (k === "variables" || k === "environments" || k === "orgs") {
       const cur = out[k];
       if (!isObj(cur) || !isObj(v)) {
         out[k] = v;
@@ -559,9 +563,16 @@ export async function loadFull(
     if (isObj(envs[o.env])) raw = mergeOverlay(raw, envs[o.env] as Obj);
     if (rootOverlay) raw = mergeOverlay(raw, rootOverlay.value);
   }
+  // OP-101: the variables of this run's org, over the base and the environment (as environments merge)
+  const orgBlocks = isObj(raw.orgs) ? raw.orgs : {};
+  const forOrg = [o.org?.id, o.org?.name].flatMap((k) =>
+    k !== undefined && isObj(orgBlocks[k]) ? [orgBlocks[k] as Obj] : [],
+  );
+  for (const b of forOrg.reverse())
+    if (isObj(b.variables)) raw = mergeOverlay(raw, { variables: b.variables });
   const vars: Obj = { ...(isObj(raw.variables) ? raw.variables : {}), ...(o.vars ?? {}) };
   if (o.env) vars.env ??= o.env;
-  const { environments: _e, variables: _v, include: _i, ...rest } = raw;
+  const { environments: _e, variables: _v, include: _i, orgs: _o, ...rest } = raw;
   const dir = dirname(resolve(file));
   const secrets = o.resolveSecrets !== false;
   const out = (await interpolate(rest, async (kind, ref) => {

@@ -377,6 +377,9 @@ const VALUED = new Set([
   "--namespace",
   "--purpose-column",
   "--members",
+  // config applied to many orgs (OP-101)
+  "--orgs",
+  "--org-group",
 ]);
 // journey versions and goal stats (AJ-42, AJ-55)
 for (const f of ["--running", "--against", "--goal", "--window-secs", "--version"]) VALUED.add(f);
@@ -413,6 +416,8 @@ export function parseArgs(argv: string[]): Args {
       v = "display";
       i++;
     }
+    // `apply <file> --org-group <id> --plan`: --plan alone prints the plans (a saved plan names a file)
+    else if (k === "--plan" && (argv[i + 1] === undefined || argv[i + 1]?.startsWith("-"))) v = true;
     // `config fmt --check` is a switch; `generate --check <dir>` takes a value
     else if (VALUED.has(k) && !(k === "--check" && a.pos[0] === "config")) {
       const n = argv[i + 1];
