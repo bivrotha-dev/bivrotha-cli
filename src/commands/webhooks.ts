@@ -97,13 +97,23 @@ export async function webhooks(e: Env): Promise<unknown> {
       `webhooks/${encodeURIComponent(id)}/deliveries/${encodeURIComponent(deliveryId)}/redeliver`,
     );
   }
-  if (sub === "rotate-secret") {
-    const id = need(a, 2, "bivrotha webhooks rotate-secret <webhookId>");
-    // The new bvwhsec_ secret is printed once; the old one stops signing now.
-    return client(e.ctx(), e.fetch).mgmt(
-      "POST",
-      `webhooks/${encodeURIComponent(id)}/secret/rotate`,
-    );
+  if (sub === "rotate" || sub === "rotate-secret") {
+    const use = "bivrotha webhooks rotate <webhookId> [--overlap-hours <0-168>]";
+    const id = need(a, 2, use);
+    const overlap = str(a, "--overlap-hours");
+    const hours = overlap === undefined ? undefined : Number(overlap);
+    if (hours !== undefined && !(Number.isInteger(hours) && hours >= 0 && hours <= 168))
+      throw usage(use);
+    // The new bvwhsec_ secret is printed once. `rotate` keeps the old one signing for the overlap
+    // (default 24 hours); `rotate-secret` without --overlap-hours replaces it at once.
+    if (sub === "rotate-secret" && hours === undefined)
+      return client(e.ctx(), e.fetch).mgmt(
+        "POST",
+        `webhooks/${encodeURIComponent(id)}/secret/rotate`,
+      );
+    return client(e.ctx(), e.fetch).mgmt("POST", `webhooks/${encodeURIComponent(id)}/rotate`, {
+      body: hours === undefined ? {} : { overlapHours: hours },
+    });
   }
   if (sub === "replay") {
     const use =
@@ -195,6 +205,7 @@ const SUBCOMMANDS = [
   "events",
   "sample",
   "redeliver",
+  "rotate",
   "rotate-secret",
   "replay",
 ];
@@ -504,7 +515,8 @@ bivrotha webhooks relay create [--hours 24] | list | delete <relayId>
 bivrotha webhooks event-types                    every event type a webhook can receive
 bivrotha webhooks sample <type> [--secret s]     a signed sample request of one type
 bivrotha webhooks redeliver <webhookId> <deliveryId>   send one delivery again (same delivery id)
-bivrotha webhooks rotate-secret <webhookId>      replace the signing secret; the new one is printed once
+bivrotha webhooks rotate <webhookId> [--overlap-hours <0-168>]   new signing secret (printed once); the old one keeps signing for the overlap (default 24)
+bivrotha webhooks rotate-secret <webhookId>      replace the signing secret at once; the new one is printed once
 bivrotha webhooks replay <webhookId> (--since <time> [--until <time>] [--types a,b.*] [--status dead|failed|all] | --after-seq <n> [--limit <n>])
   Secret may come from BIVROTHA_WEBHOOK_SECRET.`,
   },

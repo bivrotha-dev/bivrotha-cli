@@ -80,6 +80,16 @@ describe("credential commands (CS-78, CS-79)", () => {
     expect(calls.at(-1)?.url).toContain(`/api/v1/webhooks/${WID}/secret/rotate`);
   });
 
+  it("webhooks rotate posts the overlap to the overlap route", async () => {
+    answer = { id: WID, secret: `bvwhsec_${"a".repeat(43)}`, previousSecretExpiresAt: null };
+    expect(await bv(["webhooks", "rotate", WID, "--overlap-hours", "2"])).toBe(EXIT.OK);
+    expect(calls.at(-1)?.method).toBe("POST");
+    expect(calls.at(-1)?.url).toContain(`/api/v1/webhooks/${WID}/rotate`);
+    expect(calls.at(-1)?.body).toEqual({ overlapHours: 2 });
+    expect(await bv(["webhooks", "rotate", WID, "--overlap-hours", "200"])).toBe(EXIT.USAGE);
+    expect(await bv(["webhooks", "rotate"])).toBe(EXIT.USAGE);
+  });
+
   it("visitor-tokens revoke calls DELETE /v1/visitor-tokens on the edge with the server key", async () => {
     answer = { subject: "anon:t1", revokedAt: "2026-12-19T12:00:00Z", requestId: "r" };
     expect(await bv(["visitor-tokens", "revoke", "anon:t1"])).toBe(EXIT.OK);
