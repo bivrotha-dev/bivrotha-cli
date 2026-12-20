@@ -42,7 +42,8 @@ const oneOf = (a: Env["args"], flag: string, values: string[]): string | undefin
 
 export async function requests(e: Env): Promise<unknown> {
   const a = e.args;
-  const sub = need(a, 1, REQUESTS_USE);
+  // `requests --deprecated` is `requests list --deprecated` (OP-92)
+  const sub = has(a, "--deprecated") && !a.pos[1] ? "list" : need(a, 1, REQUESTS_USE);
   const c = client(e.ctx(), e.fetch);
   if (sub === "get") {
     const id = need(a, 2, "bivrotha requests get <requestId>");
