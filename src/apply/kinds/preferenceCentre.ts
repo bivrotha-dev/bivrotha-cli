@@ -5,7 +5,15 @@ export const order = 170;
 
 // CS-50: what the page does with consent and language. A key left out of the file is left as it is
 // on the server (the API keeps it), so a file written before these existed changes none of them.
-const CONSENT = ["consentMode", "consentHandoffUrl", "defaultLocale", "strings", "purposeLabels"];
+// PF-Q11: scoringToggle (the "do not score me" switch) is kept the same way.
+const CONSENT = [
+  "consentMode",
+  "consentHandoffUrl",
+  "defaultLocale",
+  "strings",
+  "purposeLabels",
+  "scoringToggle",
+];
 
 async function save(ctx: Ctx, d: Item) {
   const body: Record<string, unknown> = { orgId: ctx.org };
@@ -76,6 +84,11 @@ export const schema = {
       type: ["string", "null"],
       pattern: "^https://",
       maxLength: 500,
+    },
+    scoringToggle: {
+      type: "boolean",
+      description:
+        "Show the 'do not score me' switch (the stored preference automated_decision_opt_out) on the page. On unless false.",
     },
     defaultLocale: {
       type: ["string", "null"],
