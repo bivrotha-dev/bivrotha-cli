@@ -1,4 +1,4 @@
-import type { Adapter } from "./_lib.ts";
+import type { Adapter, Ctx } from "./_lib.ts";
 
 /** Position in the apply order; a new kind picks a free number. */
 export const order = 356;
@@ -51,7 +51,7 @@ export const kind = {
 const pick = (o: Record<string, unknown>) =>
   Object.fromEntries(FIELDS.filter((f) => o[f] !== undefined).map((f) => [f, o[f]]));
 
-async function put(ctx: Parameters<typeof kind.create>[0], d: Record<string, unknown>) {
+async function put(ctx: Ctx, d: Record<string, unknown>) {
   await ctx.call("PUT", "profiles/changes/settings", { orgId: ctx.org, ...DEFAULTS, ...pick(d) });
 }
 

@@ -229,11 +229,6 @@ export const schema = {
         description:
           "Only events of properties in these environments are delivered; omitted or empty = every environment.",
       },
-      events: {
-        type: "array",
-        items: { type: "string" },
-        description: "Only events with these names are delivered; omitted or empty = every event.",
-      },
       fieldMap: {
         type: "object",
         additionalProperties: fieldRule,

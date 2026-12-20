@@ -230,8 +230,8 @@ export type Verdict =
  */
 export async function verifyEvidence(env: Envelope, keys: { keys?: Jwk[] }): Promise<Verdict> {
   const bad = (reason: string): Verdict => ({ ok: false, reason });
-  const whole = env && typeof env.signed === "string" && env.signature && env.body;
-  if (!whole) return bad("not an evidence envelope");
+  const { signed, signature } = env ?? {};
+  if (typeof signed !== "string" || !signature || !env.body) return bad("not an evidence envelope");
   if (env.format !== "bivrotha.dsr-evidence.v2") return bad("unsupported format");
   if (env.alg !== "ed25519") return bad("unsupported algorithm");
   const jwk = keys.keys?.find((k) => k.kid === env.kid);
@@ -245,24 +245,24 @@ export async function verifyEvidence(env: Envelope, keys: { keys?: Jwk[] }): Pro
       false,
       ["verify"],
     );
-    ok = await crypto.subtle.verify("Ed25519", key, b64(env.signature), b64(env.signed));
+    ok = await crypto.subtle.verify("Ed25519", key, b64(signature), b64(signed));
   } catch {
     return bad("signature mismatch");
   }
   if (!ok) return bad("signature mismatch");
-  let signed: Envelope["body"];
+  let parsed: Envelope["body"];
   try {
-    signed = JSON.parse(new TextDecoder().decode(b64(env.signed)));
+    parsed = JSON.parse(new TextDecoder().decode(b64(signed)));
   } catch {
     return bad("signed bytes are not JSON");
   }
-  if (!same(signed, env.body)) return bad("body differs from the signed bytes");
+  if (!same(parsed, env.body)) return bad("body differs from the signed bytes");
   return {
     ok: true,
     kid: env.kid as string,
-    requestId: String(signed?.evidence?.request_id ?? ""),
-    completedMs: Number(signed?.evidence?.completed_ms ?? 0),
-    auditHead: signed?.audit_head ?? null,
+    requestId: String(parsed?.evidence?.request_id ?? ""),
+    completedMs: Number(parsed?.evidence?.completed_ms ?? 0),
+    auditHead: parsed?.audit_head ?? null,
   };
 }
 

@@ -64,7 +64,7 @@ export function listQuery(a: Args): Record<string, string> {
 
 interface DryReceipt {
   status?: string;
-  consent?: {
+  engineConsent?: {
     decision?: string;
     reason?: string;
     purposesKept?: string[];

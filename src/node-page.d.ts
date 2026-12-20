@@ -11,6 +11,8 @@ interface URL {
 }
 interface URLSearchParams {
   getAll(k: string): string[];
+  has(k: string): boolean;
+  [Symbol.iterator](): IterableIterator<[string, string]>;
 }
 declare const AbortSignal: { timeout(ms: number): unknown };
 declare function btoa(s: string): string;

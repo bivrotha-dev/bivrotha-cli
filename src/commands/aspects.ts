@@ -257,7 +257,6 @@ export async function aspects(e: Env): Promise<unknown> {
       type: str(a, "--type"),
       sensitivity: str(a, "--sensitivity"),
       origin: str(a, "--origin"),
-      type: str(a, "--type"),
       sources: str(a, "--sources"),
       purposes: str(a, "--purposes"),
       pii: str(a, "--pii"),
