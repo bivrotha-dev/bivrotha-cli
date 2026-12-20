@@ -1213,6 +1213,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `schemas` | 0.4.0 |
 | `scim-group-mappings` | 0.4.0 |
 | `scim-tokens` | 0.4.0 |
+| `scores` | ? |
 | `sdk-config` | 0.2.0 |
 | `sdks` | 0.4.0 |
 | `search` | 0.4.0 |

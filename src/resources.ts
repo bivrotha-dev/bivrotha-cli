@@ -32,12 +32,17 @@ function readItems(f: string): unknown[] {
 }
 
 /** `catalog-items create|update --file items.ndjson`: upserts the file's items, 1000 a call. */
-async function upsertFile(c: Client, f: string, catalog: string): Promise<unknown> {
+async function upsertFile(
+  c: Client,
+  f: string,
+  catalog: string,
+  kind?: string,
+): Promise<unknown> {
   const items = readItems(f);
   let upserted = 0;
   for (let i = 0; i < items.length; i += 1000) {
     const r = (await c.mgmt("PUT", "catalogs/items", {
-      body: { catalog, mode: "upsert", items: items.slice(i, i + 1000) },
+      body: { catalog, ...(kind ? { kind } : {}), mode: "upsert", items: items.slice(i, i + 1000) },
     })) as { upserted?: number };
     upserted += r?.upserted ?? 0;
   }
@@ -210,7 +215,7 @@ export async function runResource(
     file &&
     /\.(ndjson|jsonl)$/.test(file)
   )
-    return upsertFile(c, file, fq.catalog ?? "default");
+    return upsertFile(c, file, fq.catalog ?? "default", fq.kind);
   const custom = r.custom?.[verb];
   if (custom) return custom(c, a);
   const action = r.actions?.[verb];

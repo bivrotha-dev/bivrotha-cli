@@ -78,6 +78,7 @@ const STRATEGIES = [
   "visually_similar",
   "complements",
   "saved_search_matches",
+  "next_best",
 ];
 
 /** The strategies `fallbacks` may name (the app's FALLBACK_STRATEGIES). */
