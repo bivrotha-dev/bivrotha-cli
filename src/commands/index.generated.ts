@@ -5,6 +5,7 @@ import type { Command } from "../command.ts";
 import { command as accountImportCommand } from "./account-import.ts";
 import { command as accountCommand } from "./account.ts";
 import { command as agentsCommand } from "./agents.ts";
+import { command as aiContextCommand } from "./ai-context.ts";
 import { command as ajP23AddressesCommand } from "./aj-p23-addresses.ts";
 import { command as alertsCommand } from "./alerts.ts";
 import { command as analyticsMrrCommand } from "./analytics-mrr.ts";
@@ -135,6 +136,7 @@ export const COMMAND_LIST: Command[] = [
   accountImportCommand,
   accountCommand,
   agentsCommand,
+  aiContextCommand,
   ajP23AddressesCommand,
   alertsCommand,
   analyticsMrrCommand,

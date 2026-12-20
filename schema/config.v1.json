@@ -3388,7 +3388,8 @@
               "upcoming",
               "upcoming_for_you",
               "visually_similar",
-              "complements"
+              "complements",
+              "saved_search_matches"
             ]
           },
           "filters": {
@@ -3486,7 +3487,8 @@
                 "upcoming",
                 "upcoming_for_you",
                 "visually_similar",
-                "complements"
+                "complements",
+                "saved_search_matches"
               ]
             }
           },
@@ -3598,6 +3600,7 @@
                     "upcoming_for_you",
                     "visually_similar",
                     "complements",
+                    "saved_search_matches",
                     "none"
                   ]
                 },
@@ -3661,7 +3664,8 @@
                     "upcoming",
                     "upcoming_for_you",
                     "visually_similar",
-                    "complements"
+                    "complements",
+                    "saved_search_matches"
                   ]
                 },
                 "share": {
@@ -4673,6 +4677,40 @@
             ]
           }
         ]
+      }
+    },
+    "lookalikeUrlMap": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The org's URL map for lookalike landing pages (PUT /lookalike/url-map): at most 200 rules, the first that matches a landing URL wins. A pattern is a path of literal segments, the captures {category}, {itemId} and {owner} (once each) and a final * for the rest; or give a fixed category instead of {category}. An empty list removes the map.",
+      "required": [
+        "rules"
+      ],
+      "properties": {
+        "rules": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pattern"
+            ],
+            "properties": {
+              "pattern": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^/"
+              },
+              "category": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            }
+          }
+        }
       }
     },
     "memberPolicy": {
