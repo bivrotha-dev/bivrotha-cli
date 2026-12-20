@@ -170,6 +170,7 @@ describe("resources match config kinds (CLI-4a, CLI-4c)", () => {
       // the property's own sub-documents are written through the properties resource
       propertyWriteProof: "properties",
       logDrains: "log-drains",
+      explainTemplates: "explain-templates",
     };
     // kinds the CLI serves with a command word (properties origins, profile state-rules, ...)
     const byCommand: Record<string, string> = {
@@ -179,6 +180,7 @@ describe("resources match config kinds (CLI-4a, CLI-4c)", () => {
       profileStateRules: "profile",
       profileChanges: "profile",
       preferenceTopics: "preferences",
+      rightsPolicy: "rights",
     };
     for (const k of KINDS) {
       const served =

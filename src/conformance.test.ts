@@ -27,6 +27,9 @@ const qs = (u: URL) => {
 const flag = (k: string, v: unknown) => (v === undefined ? [] : [`--${k}`, String(v)]);
 
 const enc = (v: unknown) => encodeURIComponent(String(v));
+/** The call's fields without `op` and the named ones: the body of a passthrough request. */
+const rest = (a: Record<string, unknown>, ...omit: string[]) =>
+  Object.fromEntries(Object.entries(a).filter(([k]) => k !== "op" && !omit.includes(k)));
 const pick = (a: Record<string, unknown>, ...keys: string[]) =>
   Object.fromEntries(keys.filter((k) => a[k] !== undefined).map((k) => [k, a[k]]));
 /** `bivrotha api METHOD /path?query --data body`: undefined query values are left out. */
@@ -54,7 +57,7 @@ function call(
 }
 
 /** Conformance op -> CLI argv; `items` marks --all output (NDJSON items). */
-function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
+function argv(c: Case["call"]): { args: string[]; ndjson?: boolean; then?: string[] } {
   const a = c as Record<string, unknown>;
   switch (c.op) {
     case "aspects.list":
@@ -359,14 +362,75 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean } {
     case "properties.restore":
       return { args: ["properties", "restore", String(a.id)] };
     case "integration.verify":
+      // the command also adds `org` to the query (both org conventions, C5), which the shared case does not
+      return call("POST", `/integrations/${enc(a.id)}/verify`, {}, rest(a, "id"));
+    case "rights.getPolicy":
+      return call("GET", "/consent/rights-policy", pick(a, "orgId"));
+    case "rights.putPolicy":
+      return call("PUT", "/consent/rights-policy", {}, rest(a));
+    case "rights.decide":
+      return call("POST", `/rights/${enc(a.id)}/decision`, {}, rest(a, "id"));
+    case "aspects.sizeConversions":
+      return call("GET", "/aspects/size-conversions", pick(a, "domain", "scale"));
+    case "aspects.setDomain":
+      return call("PUT", `/aspects/domains/${enc(a.domain)}/override`, {}, rest(a, "domain"));
+    case "aspects.clearDomain":
+      return call("DELETE", `/aspects/domains/${enc(a.domain)}/override`);
+    case "aspects.collisions":
+      return call("GET", "/aspects/collisions");
+    case "connectors.test":
+      return call("POST", `/connectors/${enc(a.connector)}/${enc(a.sourceKey)}/test`, {}, a.body);
+    case "connectors.stats":
+      return call(
+        "GET",
+        `/connectors/${enc(a.connector)}/${enc(a.sourceKey)}/stats`,
+        pick(a, "days"),
+      );
+    case "eventSensitiveTerms.get":
+      return call("GET", "/events/sensitive-terms", pick(a, "version"));
+    case "sensitivity.checkBatch":
+      return call("POST", "/events/sensitivity-check", {}, rest(a));
+    case "catalogSensitivity.get":
+      return call("GET", "/catalogs/sensitivity", pick(a, "catalog"));
+    case "requests.list":
+      return call(
+        "GET",
+        "/requests",
+        pick(a, "orgId", "source", "keyId", "statusCode", "minDurationMs", "limit"),
+      );
+    case "requests.stats":
+      return call("GET", "/requests/stats", {
+        ...pick(a, "orgId", "bucket"),
+        groupBy: (a.groupBy as string[] | undefined)?.join(","),
+      });
+    case "logDrains.create":
+      return call("POST", "/log-drains", pick(a, "orgId"), rest(a, "orgId"));
+    case "logDrains.update":
+      return call("PATCH", `/log-drains/${enc(a.id)}`, pick(a, "orgId"), rest(a, "orgId", "id"));
+    case "logDrains.test":
+      return call("POST", `/log-drains/${enc(a.id)}/test`, pick(a, "orgId"));
+    case "members.remove":
+      return call("DELETE", `/users/${enc(a.userId)}`, pick(a, "orgId"));
+    case "members.tokens": {
+      const first = call("GET", `/users/${enc(a.userId)}/tokens`, pick(a, "orgId"));
+      // the case lists the tokens, then ends one: two invocations, the last one's output is the result
+      return {
+        ...first,
+        then: call("DELETE", `/users/${enc(a.userId)}/tokens/${enc(a.revoke)}`, pick(a, "orgId"))
+          .args,
+      };
+    }
+    case "profiles.export":
       return {
         args: [
-          "integrations",
-          "verify",
-          String(a.id),
-          ...flag("org", a.orgId),
-          ...flag("source", a.sourceKey),
+          "profile",
+          "export",
+          ...flag("updated-after", a.updatedAfter),
+          ...flag("audience", a.audience),
+          ...flag("include", (a.include as string[] | undefined)?.join(",")),
+          ...flag("source", a.source),
         ],
+        ndjson: true,
       };
   }
   throw new Error(`unmapped op ${c.op}`);
@@ -410,19 +474,23 @@ describe("shared conformance suite: management (CLI)", () => {
           text: async () => text,
         };
       }) as unknown as typeof fetch;
-      const { args, ndjson } = argv(c.call);
+      const { args, ndjson, then } = argv(c.call);
       const out: string[] = [];
       const err: string[] = [];
-      const code = await run(
-        [...args, "--json", "--token", "t", "--api", "https://app"],
-        { out: (s) => void out.push(s), err: (s) => void err.push(s) },
-        {
-          env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" },
-          secrets,
-          tty: false,
-          fetch: f,
-        },
-      );
+      let code = 0;
+      for (const [i, argvOfRun] of [args, ...(then ? [then] : [])].entries()) {
+        if (i > 0) out.length = 0; // the last invocation's output is the case's result
+        code = await run(
+          [...argvOfRun, "--json", "--token", "t", "--api", "https://app"],
+          { out: (s) => void out.push(s), err: (s) => void err.push(s) },
+          {
+            env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" },
+            secrets,
+            tty: false,
+            fetch: f,
+          },
+        );
+      }
       expect(seen).toEqual(c.exchanges.map((x) => ({ query: {}, ...x.request })));
       if (c.error) {
         expect(code).not.toBe(EXIT.OK);

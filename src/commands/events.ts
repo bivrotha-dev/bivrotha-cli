@@ -694,7 +694,17 @@ export async function events(e: Env): Promise<unknown> {
     });
     // with defaults the events go as written: the edge fills what they lack from the defaults, where
     // toEnvelope would put its own subject and purposes on each one
-    const rows = defaults ? raw : raw.map((r) => toEnvelope(r, purposes(a)));
+    // a backfill sends a row it cannot shape as written: the edge reports it by file line
+    const rows = defaults
+      ? raw
+      : raw.map((r) => {
+          try {
+            return toEnvelope(r, purposes(a));
+          } catch (err) {
+            if (backfill) return r;
+            throw err;
+          }
+        });
     const max = backfill ? 1000 : 500;
     const size = Math.min(max, Math.max(1, Number(str(a, "--limit") ?? (backfill ? 1000 : 100))));
     let accepted = 0;

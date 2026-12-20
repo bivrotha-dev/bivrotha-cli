@@ -15,6 +15,13 @@ export const resource: Resource = {
   path: "destinations",
   verbs: [],
   key: "path",
+  why: {
+    list: "`destinations get <id>` shows whether its account is connected (oauth.connected)",
+    get: "`destinations get <id>` shows whether its account is connected (oauth.connected)",
+    create: "connect starts the hosted flow",
+    update: "connect again to replace the account, disconnect to remove it",
+    delete: "disconnect removes the connection",
+  },
   note:
     "connect <destinationId> [--redirect-after /integrations] [--wait] prints the vendor's consent URL " +
     "(open it in a browser; valid 10 minutes); --wait polls the destination until its oauth.connected is true. " +

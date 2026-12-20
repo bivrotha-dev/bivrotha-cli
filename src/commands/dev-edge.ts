@@ -1098,6 +1098,11 @@ export function createDevEdge(o: DevOptions) {
     ["GET", /^\/v1\/whoami$/, () => ({ body: { mode: "dev", property: "dev" } })],
     ["POST", /^\/v1\/identify$/, accept("identify")],
     ["POST", /^\/v1\/traits$/, accept("traits")],
+    ["POST", /^\/v1\/traits\/batch$/, accept("traits")],
+    // usage beacons are counted by the real edge and answered with a bare 202
+    ["POST", /^\/v1\/flags\/usage$/, () => ({ status: 202, body: { status: "accepted" } })],
+    ["GET", /^\/v1\/import\/status$/, () => ({ body: { imports: [] } })],
+    ["POST", /^\/v1\/recommend\/batch$/, () => ({ body: { results: [] } })],
   ];
 
   /** Whether the dev edge answers `method path` (the OpenAPI parity test). */

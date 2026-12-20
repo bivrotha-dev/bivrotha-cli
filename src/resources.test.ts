@@ -82,7 +82,8 @@ describe("resource verbs (CLI-4)", () => {
       "journeys/j1/status",
       { query: {}, body: { orgId: "o1", status: "live" } },
     ]);
-    expect(await run(["billing"])).toEqual(["GET", "billing", { query: {} }]);
+    // a list verb reads through the one list envelope (DX-87)
+    expect(await run(["billing"])).toEqual(["GET", "billing", { query: {}, list: true }]);
     expect(await run(["users", "update", "u1", "--data", '{"role":"admin"}'])).toEqual([
       "PATCH",
       "users/u1",
@@ -299,7 +300,7 @@ describe("resources for webhooks, service accounts, roles, hostnames, monitors a
     expect(await call(["usage", "--days", "7"])).toEqual([
       "GET",
       "usage",
-      { query: { days: "7" } },
+      { query: { days: "7" }, list: true },
     ]);
     expect((await call(["data-health", "get"]))?.slice(0, 2)).toEqual(["GET", "data-health"]);
   });
