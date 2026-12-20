@@ -19,6 +19,7 @@ import { consentPolicy } from "./consent-policy.ts";
 import { sensitiveTerms } from "./sensitive-terms.ts";
 import { profileUnmerge } from "./profile-unmerge.ts";
 import { tombstone } from "./tombstone.ts";
+import { allPages, asyncQuery } from "./query-large.ts";
 
 const enc = encodeURIComponent;
 const purpose = (e: Env) => str(e.args, "--purpose") ?? "personalization";
@@ -812,7 +813,11 @@ export async function query(e: Env): Promise<unknown> {
     // retention and ltv count cohort days from `from`; the other kinds take the range
     const range =
       body.kind === "retention" || body.kind === "ltv" ? { from: from.slice(0, 10) } : { from, to };
-    return ask("POST", "analytics/query", {}, { ...range, ...flags, ...body });
+    const full = { ...range, ...flags, ...body };
+    // AJ-102: --async queues a job and downloads its file; --all follows nextCursor
+    if (has(a, "--async")) return asyncQuery(e, c, full);
+    if (has(a, "--all")) return (await allPages(c, full)).rows;
+    return ask("POST", "analytics/query", {}, full);
   }
   throw usage(QUERY_USAGE);
 }
