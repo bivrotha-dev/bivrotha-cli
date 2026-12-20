@@ -31,9 +31,9 @@ export interface Skipped {
 }
 
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
-const asId = (v: unknown) =>
-  typeof v === "number" && Number.isFinite(v) ? String(v) : str(v);
-const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
+const asId = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? String(v) : str(v));
+const obj = (v: unknown): Obj =>
+  v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {};
 
 /** Rows of a people export: NDJSON, a JSON array, an object holding the list (results, users, persons, data), or CSV. */
 export function readRows(text: string): Obj[] {
@@ -61,7 +61,9 @@ export function readRows(text: string): Obj[] {
 const isWrapper = (t: string) => {
   try {
     const j = JSON.parse(t) as Obj;
-    return ["results", "users", "persons", "people", "profiles", "data"].some((k) => Array.isArray(j[k]));
+    return ["results", "users", "persons", "people", "profiles", "data"].some((k) =>
+      Array.isArray(j[k]),
+    );
   } catch {
     return false;
   }
@@ -132,7 +134,8 @@ export function fromPerson(tool: PeopleTool, row: Obj, purposeColumn?: string): 
   } else {
     // segment and rudderstack: an identify-shaped record or a profile with traits
     const t = obj(row.traits ?? row.properties ?? row.context_traits);
-    externalId = asId(row.userId ?? row.user_id ?? row.id) ?? asId(row.anonymousId ?? row.anonymous_id);
+    externalId =
+      asId(row.userId ?? row.user_id ?? row.id) ?? asId(row.anonymousId ?? row.anonymous_id);
     traits = clean(t);
     if (str(row.email) && traits.email === undefined) traits.email = row.email;
     seen = row.timestamp ?? row.receivedAt ?? row.received_at ?? row.lastSeen ?? row.last_seen;
@@ -184,7 +187,11 @@ export interface PeoplePlan {
 /** The backfill window of POST /v1/import is 395 days; stamp a day inside it. */
 const WINDOW_DAYS = 394;
 
-export function planPeople(tool: PeopleTool, rows: Obj[], o: PeopleOptions & { namespace: string; purposeColumn?: string }): PeoplePlan {
+export function planPeople(
+  tool: PeopleTool,
+  rows: Obj[],
+  o: PeopleOptions & { namespace: string; purposeColumn?: string },
+): PeoplePlan {
   const now = o.now ?? new Date();
   const oldest = now.getTime() - WINDOW_DAYS * 86_400_000;
   const plan: PeoplePlan = { events: [], mappings: [], skipped: [], clamped: 0 };
@@ -197,7 +204,10 @@ export function planPeople(tool: PeopleTool, rows: Obj[], o: PeopleOptions & { n
     }
     const purposes = p.purposes ?? o.purposes;
     if (!purposes.length) {
-      plan.skipped.push({ row: i + 1, why: "no purposes: pass --purpose or give the row a purposes column" });
+      plan.skipped.push({
+        row: i + 1,
+        why: "no purposes: pass --purpose or give the row a purposes column",
+      });
       return;
     }
     if (seen.has(p.externalId)) {
@@ -258,7 +268,9 @@ export function fromMerge(tool: PeopleTool, row: Obj): Merge | string {
     b = asId(row.user_id ?? row.userId);
   } else {
     // a person with several ids: the first is the account when it is not a generated uuid
-    const l = (Array.isArray(row.distinct_ids) ? row.distinct_ids : []).map(asId).filter((x): x is string => !!x);
+    const l = (Array.isArray(row.distinct_ids) ? row.distinct_ids : [])
+      .map(asId)
+      .filter((x): x is string => !!x);
     const uuid = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
     b = l.find((x) => !uuid.test(x));
     a = l.find((x) => x !== b);

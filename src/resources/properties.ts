@@ -131,7 +131,11 @@ export const resource: Resource = {
     },
     // the generic update plus --guest-retention-days (PF-21)
     update: (c, a) => {
-      const id = need(a, 2, `bivrotha properties update <id> --data '{...}' ${GUEST_USE} ${ATTRS_USE}`);
+      const id = need(
+        a,
+        2,
+        `bivrotha properties update <id> --data '{...}' ${GUEST_USE} ${ATTRS_USE}`,
+      );
       const days = str(a, "--guest-retention-days");
       if (days === undefined && has(a, "--guest-retention-days")) throw usage(GUEST_USE);
       const attrs = str(a, "--interest-attributes");
@@ -154,7 +158,7 @@ export const resource: Resource = {
     "delete keeps the property 30 days (restore <id> brings it back; list --deleted shows them); " +
     "delete <id> --purge removes the data at once (owners); deletion-record <id> reads the signed record of a purged one; " +
     "clone <id> --environment staging makes a new property with this one's flags, SDK config, event policy, consent settings and network controls (--include picks some; keys, domains and the public key are not copied); " +
-    "update <id> --data '{\"environment\":\"dev\"}' --confirm-env dev confirms a change of environment or test mode (test or live for test mode alone); " +
+    'update <id> --data \'{"environment":"dev"}\' --confirm-env dev confirms a change of environment or test mode (test or live for test mode alone); ' +
     "move <id> --to <org> asks to move it to another org (--dry-run shows what moves; the target's owner runs `moves accept <id>`); " +
     "region-move <id> --to eu moves its data to another region's cell (no --to shows the status); " +
     'reset <id> --data \'{"confirm":"<name>"}\' and seed <id> work on non-production properties only (job <id> reset|seed shows progress). ' +

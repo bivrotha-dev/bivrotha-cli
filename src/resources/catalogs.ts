@@ -60,7 +60,11 @@ export const resource: Resource = {
       let cursor: string | null = null;
       do {
         const r = (await c.mgmt("POST", "catalogs/remap", {
-          body: { catalog, ...(limit ? { limit: Number(limit) } : {}), ...(cursor ? { cursor } : {}) },
+          body: {
+            catalog,
+            ...(limit ? { limit: Number(limit) } : {}),
+            ...(cursor ? { cursor } : {}),
+          },
         })) as { remapped: number; changed: number; nextCursor: string | null };
         remapped += r.remapped;
         changed += r.changed;

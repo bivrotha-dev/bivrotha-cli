@@ -48,6 +48,7 @@ export const command: Command = {
   // `network status|coverage` stay with the network command, `received` with its own
   when: (a) => a.pos[1] === "ledger" || a.pos[1] === "contributions",
   run: (e) => (e.args.pos[1] === "ledger" ? networkLedger(e) : networkContributions(e)),
-  summary: "network ledger | contributions <subject>: what crossed to the network, and what was held back",
+  summary:
+    "network ledger | contributions <subject>: what crossed to the network, and what was held back",
   complete: { network: ["ledger", "contributions"] },
 };

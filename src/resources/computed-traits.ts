@@ -38,5 +38,4 @@ export const resource: Resource = {
     "[--subject <id>]... tries a definition on stored events without saving it",
 };
 
-const USE_PREVIEW =
-  "bivrotha computed-traits preview --file trait.json [--subject <id>]...";
+const USE_PREVIEW = "bivrotha computed-traits preview --file trait.json [--subject <id>]...";

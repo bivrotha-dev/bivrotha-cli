@@ -26,7 +26,8 @@ export function retractEvents(e: Env): Promise<unknown> {
   const a = e.args;
   const c = client(e.ctx(), e.fetch);
   const reason = str(a, "--reason");
-  if (reason !== undefined && reason.length > 200) throw usage("--reason is at most 200 characters");
+  if (reason !== undefined && reason.length > 200)
+    throw usage("--reason is at most 200 characters");
   const list = str(a, "--ids");
   const id = a.pos[2];
   if (list !== undefined) {

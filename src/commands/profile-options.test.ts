@@ -106,9 +106,9 @@ describe("computed trait set option (MK-92)", () => {
     expect(sectionOptions(parseArgs(["profile", "get", "u1", "--set", "listing_priors"]))).toEqual({
       set: "listing_priors",
     });
-    expect(() => sectionOptions(parseArgs(["profile", "get", "u1", "--set", "Listing Priors"]))).toThrow(
-      /set name/,
-    );
+    expect(() =>
+      sectionOptions(parseArgs(["profile", "get", "u1", "--set", "Listing Priors"])),
+    ).toThrow(/set name/);
   });
 });
 

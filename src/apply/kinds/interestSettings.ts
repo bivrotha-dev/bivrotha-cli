@@ -39,7 +39,8 @@ function checkAfterPurchase(v: unknown): void {
     const where = `interestSettings: afterPurchase[${i}]`;
     if (!obj(r)) throw new Error(`${where} must be {node, mode, days?, boost?}`);
     for (const k of Object.keys(r))
-      if (!["node", "mode", "days", "boost"].includes(k)) throw new Error(`${where}: unknown field ${k}`);
+      if (!["node", "mode", "days", "boost"].includes(k))
+        throw new Error(`${where}: unknown field ${k}`);
     if (typeof r.node !== "string" || !r.node) throw new Error(`${where}.node is required`);
     if (!(MODES as readonly unknown[]).includes(r.mode))
       throw new Error(`${where}.mode must be one of ${MODES.join(", ")}`);
@@ -63,7 +64,10 @@ function checkAttributes(v: unknown): void {
         throw new Error(`${where}: unknown field ${k}`);
     if (typeof a.attribute !== "string" || !/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/.test(a.attribute))
       throw new Error(`${where}.attribute must be an event attribute name or a dotted path`);
-    if (a.kind !== undefined && (typeof a.kind !== "string" || !/^[a-z][a-z0-9_]{0,31}$/.test(a.kind)))
+    if (
+      a.kind !== undefined &&
+      (typeof a.kind !== "string" || !/^[a-z][a-z0-9_]{0,31}$/.test(a.kind))
+    )
       throw new Error(`${where}.kind must be lower-case letters, digits and _`);
     if (a.kind === "size") throw new Error(`${where}.kind size is not an interest kind`);
     if (a.weight !== undefined && !num(a.weight, 0, 20))
@@ -74,7 +78,10 @@ function checkAttributes(v: unknown): void {
         !Array.isArray(b) ||
         b.length < 1 ||
         b.length > 10 ||
-        b.some((x, j) => typeof x !== "number" || !Number.isFinite(x) || (j > 0 && x <= (b[j - 1] as number)))
+        b.some(
+          (x, j) =>
+            typeof x !== "number" || !Number.isFinite(x) || (j > 0 && x <= (b[j - 1] as number)),
+        )
       )
         throw new Error(`${where}.bands must be 1 to 10 ascending numbers`);
     }
@@ -111,10 +118,18 @@ export const kind = {
     if (raw.eventWeights !== undefined)
       checkMap("eventWeights", raw.eventWeights, (x) => num(x, 0, 20), "a number from 0 to 20");
     if (raw.halfLifeDays !== undefined)
-      checkMap("halfLifeDays", raw.halfLifeDays, (x) => int(x, 1, 3650), "a whole number of days (1 to 3650)");
+      checkMap(
+        "halfLifeDays",
+        raw.halfLifeDays,
+        (x) => int(x, 1, 3650),
+        "a whole number of days (1 to 3650)",
+      );
     if (raw.defaultEventWeight !== undefined && !num(raw.defaultEventWeight, 0, 20))
       throw new Error("interestSettings: defaultEventWeight must be 0 to 20");
-    if (raw.defaultPrivateHalfLifeDays !== undefined && !int(raw.defaultPrivateHalfLifeDays, 1, 3650))
+    if (
+      raw.defaultPrivateHalfLifeDays !== undefined &&
+      !int(raw.defaultPrivateHalfLifeDays, 1, 3650)
+    )
       throw new Error("interestSettings: defaultPrivateHalfLifeDays must be 1 to 3650 days");
     if (
       raw.purchaseEvents !== undefined &&

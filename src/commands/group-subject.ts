@@ -2,8 +2,8 @@ import { has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { client } from "../http.ts";
 import { readBody } from "../resources.ts";
-import { GROUP_BENCHMARK_HELP } from "./group-benchmark.ts";
 import type { Env } from "./env.ts";
+import { GROUP_BENCHMARK_HELP } from "./group-benchmark.ts";
 import { GROUP_TOKEN_HELP } from "./group-token.ts";
 
 const enc = encodeURIComponent;

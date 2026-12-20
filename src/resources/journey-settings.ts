@@ -76,7 +76,7 @@ export const resource: Resource = {
     "subjects and the org-wide holdout); update --data '{...}' changes the fields it names and keeps " +
     "the rest; set-holdout <pct 1-50> [--category a,b] holds that share of the people out of every " +
     "journey's sends and set-holdout off removes it; " +
-    "update --data '{\"holdoutExempt\":[\"account:staff-1\"]}' lists the subjects no holdout applies to and " +
+    'update --data \'{"holdoutExempt":["account:staff-1"]}\' lists the subjects no holdout applies to and ' +
     "update --data '{\"rotateHoldout\":true}' draws a new group; " +
     "holdout-stats --goal <event> [--goal ...] [--from t] [--to t] [--window-secs n] [--category c] " +
     "reads the held-out group against the people messaged (lift, interval, p-value)",

@@ -96,7 +96,11 @@ describe("events delete flags (EV-102, EV-103)", () => {
       path: "/v1/events/delete",
       body: { orderId: "o9" },
     });
-    const one = await bv(["events", "delete", "--via-edge", "--event-id", "e1", "--dry-run", "--json"], f, env);
+    const one = await bv(
+      ["events", "delete", "--via-edge", "--event-id", "e1", "--dry-run", "--json"],
+      f,
+      env,
+    );
     expect(one.code).toBe(EXIT.OK);
     expect(calls[1]).toMatchObject({ method: "DELETE", path: "/v1/events/e1" });
     const sel = await bv(["events", "delete", "--via-edge", "--subject", "u1"], f, env);

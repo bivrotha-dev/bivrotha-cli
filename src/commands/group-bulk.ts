@@ -2,8 +2,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { client } from "../http.ts";
-import { records } from "./imports.ts";
 import type { Env } from "./env.ts";
+import { records } from "./imports.ts";
 
 const enc = encodeURIComponent;
 
@@ -31,7 +31,7 @@ function fields(rec: string): string[] {
       else if (ch === '"') q = false;
       else cur += ch;
     } else if (ch === '"') q = true;
-    else if (ch === ",") (out.push(cur), (cur = ""));
+    else if (ch === ",") out.push(cur), (cur = "");
     else cur += ch;
   }
   out.push(cur);
@@ -77,7 +77,9 @@ export async function groupBulk(e: Env): Promise<unknown> {
   if (sub === "rekey") {
     const from = need(a, 2, GROUP_BULK_HELP);
     const to = need(a, 3, GROUP_BULK_HELP);
-    return c.edge("POST", "v1/groups/rekey", { body: { from, to, ...(has(a, "--merge") ? { merge: true } : {}) } });
+    return c.edge("POST", "v1/groups/rekey", {
+      body: { from, to, ...(has(a, "--merge") ? { merge: true } : {}) },
+    });
   }
   if (sub === "history") {
     const id = need(a, 2, GROUP_BULK_HELP);
@@ -110,7 +112,8 @@ export async function groupBulk(e: Env): Promise<unknown> {
     }
   }
   const path = str(a, "--failed");
-  if (failed.length && path) writeFileSync(path, `${failed.map((f) => JSON.stringify(f)).join("\n")}\n`);
+  if (failed.length && path)
+    writeFileSync(path, `${failed.map((f) => JSON.stringify(f)).join("\n")}\n`);
   return { ...total, ...(failed.length && path ? { failed: path } : {}) };
 }
 

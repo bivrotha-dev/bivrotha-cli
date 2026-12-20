@@ -19,14 +19,18 @@ export const share =
   (path: "reports" | "dashboards") =>
   (c: Client, a: Args): Promise<unknown> => {
     const id = a.pos[2];
-    if (!id) throw usage(`bivrotha ${path} share <id> [--bind key=value] [--k-min n] [--expires 30d] [--label text]`);
+    if (!id)
+      throw usage(
+        `bivrotha ${path} share <id> [--bind key=value] [--k-min n] [--expires 30d] [--label text]`,
+      );
     const body: Record<string, unknown> = { orgId: c.ctx.org, ...readBody(a) };
     const pairs = a.all.get("--bind") ?? [];
     if (pairs.length) {
       const bind: Record<string, unknown> = { ...(body.bind as object | undefined) };
       for (const p of pairs) {
         const i = p.indexOf("=");
-        if (i < 1 || i === p.length - 1) throw usage("--bind takes key=value, e.g. --bind group=store-1");
+        if (i < 1 || i === p.length - 1)
+          throw usage("--bind takes key=value, e.g. --bind group=store-1");
         bind[p.slice(0, i)] = p.slice(i + 1);
       }
       body.bind = bind;
@@ -34,7 +38,8 @@ export const share =
     const k = str(a, "--k-min");
     if (k !== undefined) {
       const n = Number(k);
-      if (!Number.isInteger(n) || n < 5 || n > 1000) throw new CliError("--k-min takes a whole number from 5 to 1000", EXIT.USAGE);
+      if (!Number.isInteger(n) || n < 5 || n > 1000)
+        throw new CliError("--k-min takes a whole number from 5 to 1000", EXIT.USAGE);
       body.kMin = n;
     }
     const e = str(a, "--expires");

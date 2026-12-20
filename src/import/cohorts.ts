@@ -25,7 +25,8 @@ export type Rule =
 type Cmp = "eq" | "ne" | "gt" | "gte" | "lt" | "lte";
 type TraitOp = Cmp | "contains" | "exists" | "not_exists" | "in" | "not_in" | "starts_with";
 
-const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
+const obj = (v: unknown): Obj =>
+  v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {};
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const text = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 const first = (o: Obj, ...ks: string[]) => {
@@ -34,13 +35,43 @@ const first = (o: Obj, ...ks: string[]) => {
 };
 
 const CMP: Record<string, Cmp> = {
-  ">=": "gte", ">": "gt", "<=": "lte", "<": "lt", "=": "eq", "==": "eq", "!=": "ne",
-  gte: "gte", gt: "gt", lte: "lte", lt: "lt", eq: "eq", ne: "ne", neq: "ne",
-  "greater than or equal": "gte", "greater than": "gt", "less than or equal": "lte", "less than": "lt",
-  "at least": "gte", "at most": "lte", exactly: "eq", equals: "eq",
+  ">=": "gte",
+  ">": "gt",
+  "<=": "lte",
+  "<": "lt",
+  "=": "eq",
+  "==": "eq",
+  "!=": "ne",
+  gte: "gte",
+  gt: "gt",
+  lte: "lte",
+  lt: "lt",
+  eq: "eq",
+  ne: "ne",
+  neq: "ne",
+  "greater than or equal": "gte",
+  "greater than": "gt",
+  "less than or equal": "lte",
+  "less than": "lt",
+  "at least": "gte",
+  "at most": "lte",
+  exactly: "eq",
+  equals: "eq",
 };
 
-const UNIT_DAYS: Record<string, number> = { day: 1, days: 1, d: 1, week: 7, weeks: 7, w: 7, month: 30, months: 30, m: 30, year: 365, years: 365 };
+const UNIT_DAYS: Record<string, number> = {
+  day: 1,
+  days: 1,
+  d: 1,
+  week: 7,
+  weeks: 7,
+  w: 7,
+  month: 30,
+  months: 30,
+  m: 30,
+  year: 365,
+  years: 365,
+};
 
 /** A window of `n` units in whole days (hours and minutes round up to a day), at most 366. */
 function days(n: unknown, unit: unknown): number | undefined {
@@ -54,29 +85,63 @@ function days(n: unknown, unit: unknown): number | undefined {
 
 /** Reads one comparison operator text (a tool's own wording) as a trait operator, or undefined. */
 function traitOp(raw: unknown, many: boolean): { op: TraitOp; negate?: boolean } | undefined {
-  const s = String(raw ?? "").toLowerCase().replace(/_/g, " ").trim();
+  const s = String(raw ?? "")
+    .toLowerCase()
+    .replace(/_/g, " ")
+    .trim();
   switch (s) {
-    case "is": case "=": case "==": case "eq": case "exact": case "equals": case "is equal to":
+    case "is":
+    case "=":
+    case "==":
+    case "eq":
+    case "exact":
+    case "equals":
+    case "is equal to":
       return { op: many ? "in" : "eq" };
-    case "is not": case "!=": case "ne": case "neq": case "is not equal to": case "not equal": case "is not exact":
+    case "is not":
+    case "!=":
+    case "ne":
+    case "neq":
+    case "is not equal to":
+    case "not equal":
+    case "is not exact":
       return { op: many ? "not_in" : "ne" };
-    case "contains": case "icontains": case "includes":
+    case "contains":
+    case "icontains":
+    case "includes":
       return { op: "contains" };
-    case "does not contain": case "not icontains": case "not contains": case "not contain":
+    case "does not contain":
+    case "not icontains":
+    case "not contains":
+    case "not contain":
       return { op: "contains", negate: true };
     case "starts with":
       return { op: "starts_with" };
-    case "greater than": case ">": case "gt":
+    case "greater than":
+    case ">":
+    case "gt":
       return { op: "gt" };
-    case "greater than or equal": case ">=": case "gte":
+    case "greater than or equal":
+    case ">=":
+    case "gte":
       return { op: "gte" };
-    case "less than": case "<": case "lt":
+    case "less than":
+    case "<":
+    case "lt":
       return { op: "lt" };
-    case "less than or equal": case "<=": case "lte":
+    case "less than or equal":
+    case "<=":
+    case "lte":
       return { op: "lte" };
-    case "is set": case "set": case "exists": case "is set true":
+    case "is set":
+    case "set":
+    case "exists":
+    case "is set true":
       return { op: "exists" };
-    case "is not set": case "not set": case "not exists": case "is not set true":
+    case "is not set":
+    case "not set":
+    case "not exists":
+    case "is not set true":
       return { op: "not_exists" };
     case "in":
       return { op: "in" };
@@ -94,7 +159,9 @@ function traitRule(path: unknown, rawOp: unknown, value: unknown): Rule {
   if (!o) return { unmapped: `property operator "${String(rawOp)}" on ${p}` };
   const v = Array.isArray(value) && !many ? value[0] : value;
   const r: Rule =
-    o.op === "exists" || o.op === "not_exists" ? { trait: p, op: o.op } : { trait: p, op: o.op, value: v };
+    o.op === "exists" || o.op === "not_exists"
+      ? { trait: p, op: o.op }
+      : { trait: p, op: o.op, value: v };
   return o.negate ? { not: r } : r;
 }
 
@@ -103,7 +170,8 @@ function eventRule(name: unknown, rawOp: unknown, count: unknown, daysN: number 
   if (!e) return { unmapped: "an event filter without an event name" };
   const op = CMP[String(rawOp ?? ">=").toLowerCase()];
   const n = Number(count ?? 1);
-  if (!op || !Number.isFinite(n) || n < 0) return { unmapped: `event count comparison "${String(rawOp)}" ${String(count)} on ${e}` };
+  if (!op || !Number.isFinite(n) || n < 0)
+    return { unmapped: `event count comparison "${String(rawOp)}" ${String(count)} on ${e}` };
   return { event: e, op, count: Math.floor(n), days: daysN ?? 366 };
 }
 
@@ -115,50 +183,98 @@ const group = (kind: "all" | "any", kids: Rule[]): Rule =>
 function genericNode(n: Obj): Rule {
   const kind = String(first(n, "type", "operator", "op", "bool") ?? "").toLowerCase();
   const kids = arr(first(n, "children", "conditions", "values", "filters", "rules"));
-  if (["and", "all"].includes(kind) && kids.length) return group("all", kids.map((k) => genericNode(obj(k))));
-  if (["or", "any"].includes(kind) && kids.length) return group("any", kids.map((k) => genericNode(obj(k))));
+  if (["and", "all"].includes(kind) && kids.length)
+    return group(
+      "all",
+      kids.map((k) => genericNode(obj(k))),
+    );
+  if (["or", "any"].includes(kind) && kids.length)
+    return group(
+      "any",
+      kids.map((k) => genericNode(obj(k))),
+    );
   if (kind === "not" || kind === "none") {
     const inner = first(n, "child", "condition", "filter") ?? kids[0];
     return inner ? { not: genericNode(obj(inner)) } : { unmapped: "an empty not" };
   }
-  if (["funnel", "sequence", "retention", "formula", "lifecycle", "stopped", "restarted", "first_time"].some((w) => kind.includes(w)))
+  if (
+    [
+      "funnel",
+      "sequence",
+      "retention",
+      "formula",
+      "lifecycle",
+      "stopped",
+      "restarted",
+      "first_time",
+    ].some((w) => kind.includes(w))
+  )
     return { unmapped: `a ${kind} rule` };
-  const ev = first(n, "event_type", "event", "event_name", "eventName") ?? (kind === "event" ? n.name : undefined);
+  const ev =
+    first(n, "event_type", "event", "event_name", "eventName") ??
+    (kind === "event" ? n.name : undefined);
   const evName = typeof ev === "object" ? first(obj(ev), "name", "event") : ev;
   if (evName !== undefined && !n.prop && !n.property && !n.trait) {
     const win = obj(n.window ?? n.within);
     const d =
-      days(first(n, "interval", "window_days", "days", "time_value"), first(n, "interval_unit", "time_interval", "unit")) ??
-      days(first(win, "value", "n", "days", "count"), first(win, "unit") ?? (win.days ? "day" : undefined));
-    return eventRule(evName, first(n, "op", "operator", "comparison"), first(n, "value", "operand", "count"), d);
+      days(
+        first(n, "interval", "window_days", "days", "time_value"),
+        first(n, "interval_unit", "time_interval", "unit"),
+      ) ??
+      days(
+        first(win, "value", "n", "days", "count"),
+        first(win, "unit") ?? (win.days ? "day" : undefined),
+      );
+    return eventRule(
+      evName,
+      first(n, "op", "operator", "comparison"),
+      first(n, "value", "operand", "count"),
+      d,
+    );
   }
   const prop = first(n, "prop", "property", "path", "trait", "key");
   if (prop !== undefined) {
     const v = first(n, "values", "value", "operand");
     return traitRule(prop, first(n, "op", "operator", "comparison"), v);
   }
-  return { unmapped: `an unknown rule shape (${Object.keys(n).slice(0, 4).join(", ") || "empty"})` };
+  return {
+    unmapped: `an unknown rule shape (${Object.keys(n).slice(0, 4).join(", ") || "empty"})`,
+  };
 }
 
 /** PostHog's `filters.properties`: groups {type: AND|OR, values}, leaves {key, type, operator, value, ...}. */
 function posthogNode(n: Obj): Rule {
   const t = String(n.type ?? "").toUpperCase();
   if ((t === "AND" || t === "OR") && Array.isArray(n.values))
-    return group(t === "AND" ? "all" : "any", n.values.map((k) => posthogNode(obj(k))));
+    return group(
+      t === "AND" ? "all" : "any",
+      n.values.map((k) => posthogNode(obj(k))),
+    );
   if (n.type === "cohort") return { unmapped: `a cohort of cohorts (${String(n.value)})` };
   if (n.type === "behavioral") {
     const how = String(n.value ?? "");
     const d = days(n.time_value, n.time_interval);
     if (how === "performed_event") return eventRule(n.key, "gte", 1, d);
-    if (how === "performed_event_multiple") return eventRule(n.key, n.operator ?? "gte", n.operator_value ?? 1, d);
-    if (how === "performed_event_first_time") return { unmapped: `first time performing ${String(n.key)}` };
-    if (how === "stopped_performing_event" || how === "restarted_performing_event" || how === "performed_event_sequence" || how === "performed_event_regularly")
+    if (how === "performed_event_multiple")
+      return eventRule(n.key, n.operator ?? "gte", n.operator_value ?? 1, d);
+    if (how === "performed_event_first_time")
+      return { unmapped: `first time performing ${String(n.key)}` };
+    if (
+      how === "stopped_performing_event" ||
+      how === "restarted_performing_event" ||
+      how === "performed_event_sequence" ||
+      how === "performed_event_regularly"
+    )
       return { unmapped: `${how.replace(/_/g, " ")} on ${String(n.key)}` };
     return { unmapped: `behavioural filter "${how}"` };
   }
   if (n.type === "person" || n.type === "event" || n.type === undefined) {
     const raw = String(n.operator ?? "exact");
-    return traitRule(n.key, raw === "is_set" ? "is set" : raw === "is_not" ? "is not" : raw, n.value);
+    return traitRule(
+      n.key,
+      raw === "is_set" ? "is set" : raw === "is_not" ? "is not" : raw,
+      n.value,
+    );
   }
   return { unmapped: `filter type "${String(n.type)}"` };
 }
@@ -207,7 +323,12 @@ export interface Cohort {
 }
 
 function definitionOf(tool: CohortTool, c: Obj): { rule?: Rule; isStatic: boolean } {
-  const staticFlag = c.is_static === true || c.static === true || c.type === "static" || c.cohort_type === "static" || c.cohortType === "static";
+  const staticFlag =
+    c.is_static === true ||
+    c.static === true ||
+    c.type === "static" ||
+    c.cohort_type === "static" ||
+    c.cohortType === "static";
   if (staticFlag) return { isStatic: true };
   if (tool === "posthog") {
     const f = obj(c.filters);
@@ -215,7 +336,15 @@ function definitionOf(tool: CohortTool, c: Obj): { rule?: Rule; isStatic: boolea
     if (Object.keys(props).length) return { rule: posthogNode(props), isStatic: false };
     return { isStatic: false };
   }
-  const def = first(c, "definition", "cohort_definition", "rules", "selector", "conditions", "filter");
+  const def = first(
+    c,
+    "definition",
+    "cohort_definition",
+    "rules",
+    "selector",
+    "conditions",
+    "filter",
+  );
   if (def === undefined) return { isStatic: false };
   const d = obj(def);
   const inner = first(d, "cohort_definition", "selector", "definition") ?? d;
@@ -225,7 +354,9 @@ function definitionOf(tool: CohortTool, c: Obj): { rule?: Rule; isStatic: boolea
 /** Cohorts of an export: a list, or an object holding one (cohorts, results, audiences, data). */
 export function readCohorts(tool: CohortTool, json: unknown): Cohort[] {
   const j = obj(json);
-  const list = Array.isArray(json) ? json : arr(first(j, "cohorts", "results", "audiences", "data"));
+  const list = Array.isArray(json)
+    ? json
+    : arr(first(j, "cohorts", "results", "audiences", "data"));
   return list.map((raw, i) => {
     const c = obj(raw);
     const name = text(first(c, "name", "title", "label")) ?? `cohort-${i + 1}`;
@@ -237,7 +368,14 @@ export function readCohorts(tool: CohortTool, json: unknown): Cohort[] {
       : !rule
         ? ["the export carries no definition"]
         : unmappedOf(rule);
-    return { id, name, ...(description ? { description } : {}), isStatic, ...(rule ? { rule } : {}), reasons };
+    return {
+      id,
+      name,
+      ...(description ? { description } : {}),
+      isStatic,
+      ...(rule ? { rule } : {}),
+      reasons,
+    };
   });
 }
 
@@ -268,12 +406,20 @@ export function audienceName(name: string, taken: Set<string>): string {
   return n;
 }
 
-export function importCohorts(tool: CohortTool, json: unknown, purpose = "analytics"): CohortReport {
+export function importCohorts(
+  tool: CohortTool,
+  json: unknown,
+  purpose = "analytics",
+): CohortReport {
   const taken = new Set<string>();
   const report: CohortReport = { audiences: [], unmapped: [], rule: 0, list: 0 };
   for (const c of readCohorts(tool, json)) {
     const name = audienceName(c.name, taken);
-    const base = { name, ...(c.description ? { description: c.description.slice(0, 500) } : {}), purpose };
+    const base = {
+      name,
+      ...(c.description ? { description: c.description.slice(0, 500) } : {}),
+      purpose,
+    };
     if (!c.isStatic && c.rule && !c.reasons.length) {
       report.rule++;
       report.audiences.push({
@@ -285,8 +431,16 @@ export function importCohorts(tool: CohortTool, json: unknown, purpose = "analyt
       });
     } else {
       report.list++;
-      report.unmapped.push(`${c.name}: ${[...new Set(c.reasons)].join("; ")}; imported as a static audience`);
-      report.audiences.push({ name, cohortId: c.id, cohortName: c.name, list: true, entry: { ...base, kind: "static" } });
+      report.unmapped.push(
+        `${c.name}: ${[...new Set(c.reasons)].join("; ")}; imported as a static audience`,
+      );
+      report.audiences.push({
+        name,
+        cohortId: c.id,
+        cohortName: c.name,
+        list: true,
+        entry: { ...base, kind: "static" },
+      });
     }
   }
   return report;
@@ -296,9 +450,7 @@ export function importCohorts(tool: CohortTool, json: unknown, purpose = "analyt
  * The member export: rows naming a cohort and a person. Neutral keys cohort|cohort_id|cohort_name and
  * id|user_id|distinct_id|subject|email, as NDJSON / JSON array / an object {cohort id: [ids]} / CSV rows.
  */
-export function readMembers(
-  rows: Obj[] | Obj,
-): Map<string, string[]> {
+export function readMembers(rows: Obj[] | Obj): Map<string, string[]> {
   const by = new Map<string, string[]>();
   const add = (k: string, v: unknown) => {
     const id = typeof v === "number" ? String(v) : text(v);

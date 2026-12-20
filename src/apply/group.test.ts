@@ -31,9 +31,9 @@ describe("group flags", () => {
     expect(planOnly(["f.yaml", "--plan", "saved.json"])).toBe(false);
     expect(planOnly(["f.yaml"])).toBe(false);
     // the argument parser lets it through
-    expect(parseArgs(["apply", "f.yaml", "--org-group", PARENT, "--plan"]).flags.get("--plan")).toBe(
-      true,
-    );
+    expect(
+      parseArgs(["apply", "f.yaml", "--org-group", PARENT, "--plan"]).flags.get("--plan"),
+    ).toBe(true);
     expect(parseArgs(["apply", "f.yaml", "--plan", "p.json"]).flags.get("--plan")).toBe("p.json");
   });
 

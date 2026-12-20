@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { arrangeAudiences, hasNameRefs, orderAudiences, readsOf, resolveNames } from "./audienceRefs.ts";
+import {
+  arrangeAudiences,
+  hasNameRefs,
+  orderAudiences,
+  readsOf,
+  resolveNames,
+} from "./audienceRefs.ts";
 import type { Ctx, Item } from "./kinds.ts";
 import { adapters } from "./kinds.ts";
 import { plan } from "./plan.ts";
@@ -37,7 +43,9 @@ describe("audiences that read audiences in the config file (AJ-7)", () => {
   it("turns a name into the id, keeps member, and reports the names it cannot find", () => {
     const d: Item = {
       name: "x",
-      definition: { root: { op: "leaf", predicate: { type: "audience", name: "staff", member: false } } },
+      definition: {
+        root: { op: "leaf", predicate: { type: "audience", name: "staff", member: false } },
+      },
     };
     const r = resolveNames(d, new Map([["staff", "id-1"]]));
     expect(r.item.definition).toEqual({
@@ -48,7 +56,9 @@ describe("audiences that read audiences in the config file (AJ-7)", () => {
   });
 
   it("plan creates the read audience before the one that reads it, and shows no change once in sync", () => {
-    const desired = { audiences: [reads("b", "staff"), { name: "staff", definition: { version: 2 } }] };
+    const desired = {
+      audiences: [reads("b", "staff"), { name: "staff", definition: { version: 2 } }],
+    };
     const first = plan(desired, { audiences: [] });
     expect(first.map((c) => c.name)).toEqual(["staff", "b"]);
     const live = {

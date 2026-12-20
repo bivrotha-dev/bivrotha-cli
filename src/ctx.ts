@@ -287,10 +287,7 @@ export function resolveCtx(
   property ??= profile.property;
   const space = str(a, "--env-space") ?? v("ENV_SPACE");
   if (space !== undefined && !(ENV_SPACES as readonly string[]).includes(space))
-    throw new CliError(
-      `--env-space is prod, staging or dev, not "${space}"`,
-      EXIT.USAGE,
-    );
+    throw new CliError(`--env-space is prod, staging or dev, not "${space}"`, EXIT.USAGE);
   // Only touch the keychain for a saved profile, so CI and tests never spawn keychain tools.
   const vault = file.profiles[profileName] ? secrets : undefined;
   const given = str(a, "--token") ?? v("TOKEN");

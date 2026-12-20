@@ -131,7 +131,8 @@ export function sectionOptions(a: Env["args"]): Record<string, string> {
   // MK-92: one installed set of computed traits
   const set = val(a, "--set");
   if (set !== undefined) {
-    if (!/^[a-z][a-z0-9_]{0,63}$/.test(set)) throw usage("--set is a set name such as listing_priors");
+    if (!/^[a-z][a-z0-9_]{0,63}$/.test(set))
+      throw usage("--set is a set name such as listing_priors");
     out.set = set;
   }
   // PF-121: leave out every value held below this confidence now
@@ -588,7 +589,13 @@ export async function recommend(e: Env): Promise<unknown> {
       ...opt("catalog", catalog),
       ...opt("strategy", str(a, "--strategy")),
       ...opt("itemId", str(a, "--item")),
-      ...opt("itemIds", str(a, "--items")?.split(",").map((s) => s.trim()).filter(Boolean)), // RC-57: several anchors
+      ...opt(
+        "itemIds",
+        str(a, "--items")
+          ?.split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+      ), // RC-57: several anchors
       ...opt("context", context),
       ...opt("consent", consent),
       ...opt("wearer", str(a, "--wearer")),
@@ -748,7 +755,7 @@ const QUERY_USAGE =
   "bivrotha query series|funnel|retention|paths|active|breakdown|content|attribution|attribution-paths|events|attributes|explain|subscriptions|time-to-convert|search-gaps|json";
 const EXPLAIN_USAGE =
   "bivrotha query explain --report <id> [--from 7d --to now] [--compare-from 14d --compare-to 7d] [--dimensions country,utm_campaign] [--top 1..20]\n" +
-  "bivrotha query explain --definition '{\"kind\":\"series\",\"params\":{\"event\":\"signup_completed\"}}' [same flags]\n" +
+  'bivrotha query explain --definition \'{"kind":"series","params":{"event":"signup_completed"}}\' [same flags]\n' +
   "  Why a number changed: the report's figure for two periods (default: the equally long period just before),\n" +
   "  split by the values of each dimension. Contributors, the top two dimensions crossed, and what is left unexplained.";
 const SUBSCRIPTIONS_USAGE =
@@ -823,7 +830,9 @@ function scopeFlags(a: Env["args"], countBys: string[] = ["person", "subject"]) 
     // AJ-107: count people (subject) or the groups of a kind (group:store)
     ...(str(a, "--unit") ? { unit: unitFlag(str(a, "--unit") as string) } : {}),
     ...(str(a, "--trait-at") ? { traitAt: enumFlag(a, "--trait-at", ["event", "latest"]) } : {}),
-    ...(str(a, "--segment-at") ? { segmentAt: enumFlag(a, "--segment-at", ["event", "latest"]) } : {}),
+    ...(str(a, "--segment-at")
+      ? { segmentAt: enumFlag(a, "--segment-at", ["event", "latest"]) }
+      : {}),
     // AJ-96, EV-67: events accepted without a profile; raw counts of sampled events
     ...(has(a, "--include-anonymous") ? { includeAnonymous: true } : {}),
     ...(has(a, "--unweighted") ? { weighted: false } : {}),

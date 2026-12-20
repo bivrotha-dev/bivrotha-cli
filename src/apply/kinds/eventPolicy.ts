@@ -65,7 +65,8 @@ export const kind = perProperty("events/policy", "event policy API (EV-5, EV-13)
 const returnEffect = {
   type: "object",
   additionalProperties: false,
-  description: "What a return for one reason undoes (MK-50). A missing key takes the default of the reason.",
+  description:
+    "What a return for one reason undoes (MK-50). A missing key takes the default of the reason.",
   properties: {
     purchased: { enum: ["remove", "keep"] },
     interest: { type: "number", minimum: 0, maximum: 1 },

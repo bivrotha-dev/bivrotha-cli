@@ -6,7 +6,8 @@ import type { Resource } from "./_types.ts";
 export const order = 1451;
 
 const USE_LIST = "bivrotha standing-queries list --subject <id> [--id <query id>]";
-const USE_PUT = "bivrotha standing-queries put <query id> --subject <id> --data '{...}' | --file f.json";
+const USE_PUT =
+  "bivrotha standing-queries put <query id> --subject <id> --data '{...}' | --file f.json";
 const USE_RM = "bivrotha standing-queries rm <query id> --subject <id>";
 
 const subject = (a: Args, use: string) => {
@@ -24,7 +25,7 @@ export const resource: Resource = {
   key: "path",
   note:
     "list --subject <id> [--id <query id>]: the person's saved searches. " +
-    "put <query id> --subject <id> --data '{\"query\":\"red coat\",\"filters\":{\"brand\":[\"Acme\"]},\"alerts\":\"daily\"}': saves one (create or replace); " +
+    'put <query id> --subject <id> --data \'{"query":"red coat","filters":{"brand":["Acme"]},"alerts":"daily"}\': saves one (create or replace); ' +
     "it needs a query text or a filter; alerts are instant (default), daily or never. " +
     "rm <query id> --subject <id>: removes it and the matches it had not yet sent.",
   why: {
@@ -36,7 +37,10 @@ export const resource: Resource = {
   custom: {
     list: (c, a) =>
       c.mgmt("GET", "catalogs/standing-queries", {
-        query: { subject: subject(a, USE_LIST), ...(str(a, "--id") ? { id: str(a, "--id") as string } : {}) },
+        query: {
+          subject: subject(a, USE_LIST),
+          ...(str(a, "--id") ? { id: str(a, "--id") as string } : {}),
+        },
       }),
     put: (c, a) =>
       c.mgmt("PUT", "catalogs/standing-queries", {

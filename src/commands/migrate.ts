@@ -3,7 +3,14 @@ import { CliError, EXIT, has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { client } from "../http.ts";
 import { COUNT_COLUMNS, parseCsv, VENDORS, type Vendor } from "../import/vendors.ts";
-import { type Comparison, type Counters, type Cell, compare, parseCounts, summaryLine } from "../migrate/compare.ts";
+import {
+  type Cell,
+  type Comparison,
+  type Counters,
+  compare,
+  parseCounts,
+  summaryLine,
+} from "../migrate/compare.ts";
 import { outputMode, render } from "../output.ts";
 
 const USAGE = `bivrotha migrate compare --counts <file.csv|ndjson|json> [--from <tool>] [--start YYYY-MM-DD --end YYYY-MM-DD] [--property <id>] [--map old_name=new_name ...] [--tolerance 0.05] [--uniques] [-o table|json|csv]
@@ -41,7 +48,13 @@ async function ours(
   property: string | undefined,
 ): Promise<Cell[]> {
   const r = (await c.mgmt("GET", "analytics/series", {
-    query: { event, grain: "day", from: start, to: end, ...(property ? { propertyId: property } : {}) },
+    query: {
+      event,
+      grain: "day",
+      from: start,
+      to: end,
+      ...(property ? { propertyId: property } : {}),
+    },
   })) as SeriesAnswer;
   const byDay = new Map<string, Cell>();
   for (const p of r?.points ?? []) {
@@ -60,7 +73,10 @@ async function counters(
   start: string,
   property: string | undefined,
 ): Promise<Counters[]> {
-  const days = Math.min(366, Math.max(1, Math.ceil((Date.now() - Date.parse(`${start}T00:00:00Z`)) / 86_400_000) + 1));
+  const days = Math.min(
+    366,
+    Math.max(1, Math.ceil((Date.now() - Date.parse(`${start}T00:00:00Z`)) / 86_400_000) + 1),
+  );
   const r = (await c.mgmt("GET", "usage", {
     query: { days, ...(property ? { propertyId: property } : {}) },
   })) as UsageAnswer;
@@ -114,7 +130,13 @@ export function table(c: Comparison, uniques: boolean): string {
           ours: x.ours,
           theirs: x.theirs,
           ratio: fmt(x.ratio),
-          cause: x.cause + (x.outlier && x.cause === "ok" ? " (outlier)" : x.absentOn ? ` (not in ${x.absentOn === "ours" ? "Bivrotha" : "the old tool"})` : ""),
+          cause:
+            x.cause +
+            (x.outlier && x.cause === "ok"
+              ? " (outlier)"
+              : x.absentOn
+                ? ` (not in ${x.absentOn === "ours" ? "Bivrotha" : "the old tool"})`
+                : ""),
           next: x.next ?? "",
         })),
         "table",
@@ -127,7 +149,14 @@ export function table(c: Comparison, uniques: boolean): string {
       "",
       "Counters of /usage (raw):",
       render(
-        counted.map((x) => ({ event: x.event, accepted: x.counters?.accepted ?? 0, quarantined: x.counters?.quarantined ?? 0, droppedConsent: x.counters?.droppedConsent ?? 0, rejected: x.counters?.rejected ?? 0, droppedByTransform: x.counters?.droppedByTransform ?? 0 })),
+        counted.map((x) => ({
+          event: x.event,
+          accepted: x.counters?.accepted ?? 0,
+          quarantined: x.counters?.quarantined ?? 0,
+          droppedConsent: x.counters?.droppedConsent ?? 0,
+          rejected: x.counters?.rejected ?? 0,
+          droppedByTransform: x.counters?.droppedByTransform ?? 0,
+        })),
         "table",
       ),
     );
@@ -135,10 +164,23 @@ export function table(c: Comparison, uniques: boolean): string {
     lines.push(
       "",
       "People (daily uniques summed over the window):",
-      render(c.events.filter((x) => x.uniques).map((x) => ({ event: x.event, ours: x.uniques?.ours ?? 0, theirs: x.uniques?.theirs ?? 0, ratio: fmt(x.uniques?.ratio ?? null) })), "table"),
+      render(
+        c.events
+          .filter((x) => x.uniques)
+          .map((x) => ({
+            event: x.event,
+            ours: x.uniques?.ours ?? 0,
+            theirs: x.uniques?.theirs ?? 0,
+            ratio: fmt(x.uniques?.ratio ?? null),
+          })),
+        "table",
+      ),
     );
   if (c.oursOnly.length)
-    lines.push("", `Only in Bivrotha (not in the old tool's file): ${c.oursOnly.map((o) => `${o.event} (${o.accepted})`).join(", ")}`);
+    lines.push(
+      "",
+      `Only in Bivrotha (not in the old tool's file): ${c.oursOnly.map((o) => `${o.event} (${o.accepted})`).join(", ")}`,
+    );
   lines.push(
     "",
     `baseline ratio ${fmt(c.baseline)} (median over all days), tolerance ${c.tolerance}`,
@@ -166,7 +208,11 @@ async function compareCmd(e: Parameters<Command["run"]>[0]): Promise<number> {
   }
   let theirs: Cell[];
   try {
-    theirs = parseCounts(readFileSync(file, "utf8"), parseCsv, from ? COUNT_COLUMNS[from as Vendor] : {});
+    theirs = parseCounts(
+      readFileSync(file, "utf8"),
+      parseCsv,
+      from ? COUNT_COLUMNS[from as Vendor] : {},
+    );
   } catch (err) {
     throw new CliError(`${file}: ${err instanceof Error ? err.message : err}`, EXIT.INVALID);
   }
@@ -180,10 +226,23 @@ async function compareCmd(e: Parameters<Command["run"]>[0]): Promise<number> {
   const wanted = [...new Set(theirs.map((x) => map[x.event] ?? x.event))].sort();
   const series: Cell[] = [];
   for (let i = 0; i < wanted.length; i += 4)
-    series.push(...(await Promise.all(wanted.slice(i, i + 4).map((ev) => ours(c, ev, start, end, property)))).flat());
+    series.push(
+      ...(
+        await Promise.all(wanted.slice(i, i + 4).map((ev) => ours(c, ev, start, end, property)))
+      ).flat(),
+    );
   const usageRows = await counters(c, start, property);
   const uniques = has(a, "--uniques");
-  const result = compare({ theirs, ours: series, usage: usageRows, map, tolerance, start, end, uniques });
+  const result = compare({
+    theirs,
+    ours: series,
+    usage: usageRows,
+    map,
+    tolerance,
+    start,
+    end,
+    uniques,
+  });
   const mode = outputMode(a);
   if (mode === "table") e.io.out(`${table(result, uniques)}\n`);
   else if (mode === "csv") e.io.out(render(dayRows(result), "csv"));
@@ -193,7 +252,8 @@ async function compareCmd(e: Parameters<Command["run"]>[0]): Promise<number> {
 
 export const command: Command = {
   names: ["migrate"],
-  summary: "`migrate compare --counts <file> [--from tool]`  old tool's daily counts vs Bivrotha; exit 1 outside tolerance",
+  summary:
+    "`migrate compare --counts <file> [--from tool]`  old tool's daily counts vs Bivrotha; exit 1 outside tolerance",
   help: { migrate: USAGE, "migrate compare": USAGE },
   complete: { migrate: ["compare"] },
   run(e) {

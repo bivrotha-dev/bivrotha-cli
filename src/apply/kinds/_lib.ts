@@ -269,7 +269,16 @@ const basisMap = (v: unknown): Record<string, string> =>
   v && typeof v === "object" && !Array.isArray(v)
     ? Object.fromEntries(
         Object.entries(v as Record<string, unknown>)
-          .map(([k, b]) => [k.trim().toLowerCase().replace(/^purpose_/, ""), String(b)] as const)
+          .map(
+            ([k, b]) =>
+              [
+                k
+                  .trim()
+                  .toLowerCase()
+                  .replace(/^purpose_/, ""),
+                String(b),
+              ] as const,
+          )
           .filter(([, b]) => b !== "consent")
           .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
       )

@@ -55,7 +55,10 @@ describe("journeys in a config file (AJ-35, AJ-36)", () => {
 describe("journey enrolments and test sends (AJ-57, AJ-59)", () => {
   const run = async (...argv: string[]) => {
     const calls: unknown[] = [];
-    const c = { ctx: { org: "o1" }, mgmt: async (...a: unknown[]) => calls.push(a) } as unknown as Client;
+    const c = {
+      ctx: { org: "o1" },
+      mgmt: async (...a: unknown[]) => calls.push(a),
+    } as unknown as Client;
     await runResource(c, journeys!, parseArgs(["journeys", ...argv]));
     return calls[0];
   };
@@ -88,9 +91,16 @@ describe("journey enrolments and test sends (AJ-57, AJ-59)", () => {
   });
   it("reads a person's journey history", async () => {
     const calls: unknown[] = [];
-    const c = { ctx: { org: "o1" }, mgmt: async (...a: unknown[]) => calls.push(a) } as unknown as Client;
+    const c = {
+      ctx: { org: "o1" },
+      mgmt: async (...a: unknown[]) => calls.push(a),
+    } as unknown as Client;
     const r = RESOURCES.find((x) => x.name === "profile-journeys");
     await runResource(c, r!, parseArgs(["profile-journeys", "list", "--subject", "account:a"]));
-    expect(calls[0]).toMatchObject(["GET", "profiles/journeys", { query: { subject: "account:a" } }]);
+    expect(calls[0]).toMatchObject([
+      "GET",
+      "profiles/journeys",
+      { query: { subject: "account:a" } },
+    ]);
   });
 });

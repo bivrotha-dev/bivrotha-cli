@@ -11,7 +11,7 @@ export const resource: Resource = {
   key: "path",
   getById: true,
   update: "PATCH",
-  why: { delete: "withdraw a listing: update <id> --data '{\"status\":\"withdrawn\"}'" },
+  why: { delete: 'withdraw a listing: update <id> --data \'{"status":"withdrawn"}\'' },
   actions: { licenses: ["GET", "licenses"] },
   note:
     "preview: the data marketplace. list shows your listings; create --file listing.json adds a draft " +

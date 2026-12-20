@@ -99,7 +99,10 @@ export const kind = {
     // RC-63: the manual complement map of each catalog (the learned pairs are not config)
     const maps = await Promise.all(
       rows.map(async (r) => {
-        const got = (await ctx.call("GET", `catalogs/complements?catalog=${enc(String(r.name))}`)) as {
+        const got = (await ctx.call(
+          "GET",
+          `catalogs/complements?catalog=${enc(String(r.name))}`,
+        )) as {
           map?: Record<string, string[]>;
         } | null;
         return got?.map ?? {};
@@ -215,7 +218,8 @@ export const schema = {
         minItems: 1,
         maxItems: 20,
         items: { type: "string", minLength: 1, maxLength: 128 },
-        description: "MK-73: the event names that count as a sale for soldOnPurchase. Default [\"purchase\"].",
+        description:
+          'MK-73: the event names that count as a sale for soldOnPurchase. Default ["purchase"].',
       },
       retainUnavailableDays: {
         type: "integer",
@@ -255,7 +259,10 @@ export const schema = {
             minItems: 1,
             maxItems: 6,
             uniqueItems: true,
-            items: { type: "string", pattern: "^(brand|category|owner|attributes\\.[A-Za-z0-9_-]{1,64})$" },
+            items: {
+              type: "string",
+              pattern: "^(brand|category|owner|attributes\\.[A-Za-z0-9_-]{1,64})$",
+            },
           },
           priceBands: {
             type: ["array", "null"],

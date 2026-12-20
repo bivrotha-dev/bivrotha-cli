@@ -58,7 +58,8 @@ async function named(ctx: Ctx, d: Item): Promise<Item> {
 export const kind: Adapter = {
   ...base,
   // a name has to be looked up first, so such an item cannot be part of an atomic apply
-  request: (ctx, op, d, l) => (d && hasNameRefs(d) ? null : (base.request?.(ctx, op, d, l) ?? null)),
+  request: (ctx, op, d, l) =>
+    d && hasNameRefs(d) ? null : (base.request?.(ctx, op, d, l) ?? null),
   create: async (ctx, d) => base.create(ctx, await named(ctx, d)),
   update: async (ctx, d, l) => base.update(ctx, await named(ctx, d), l),
 };

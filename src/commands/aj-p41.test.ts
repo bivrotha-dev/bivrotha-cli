@@ -38,9 +38,9 @@ const last = () => calls.at(-1) as { url: string; init: RequestInit };
 
 describe("subscription metrics, group units and report audiences (AJ-P41)", () => {
   it("query subscriptions reads the metrics with its options", async () => {
-    expect(await bv(["query", "subscriptions", "--by", "plan", "--grain", "week", "--currency", "USD"])).toBe(
-      EXIT.OK,
-    );
+    expect(
+      await bv(["query", "subscriptions", "--by", "plan", "--grain", "week", "--currency", "USD"]),
+    ).toBe(EXIT.OK);
     const u = new URL(last().url);
     expect(u.pathname).toBe("/api/v1/analytics/subscriptions");
     expect(u.searchParams.get("by")).toBe("plan");
@@ -59,7 +59,9 @@ describe("subscription metrics, group units and report audiences (AJ-P41)", () =
     expect(new URL(last().url).searchParams.get("unit")).toBe("group:store");
     expect(await bv(["query", "retention", "--unit", "group:store"])).toBe(EXIT.OK);
     expect(new URL(last().url).searchParams.get("unit")).toBe("group:store");
-    expect(await bv(["query", "time-to-convert", "signup", "--goal", "buy", "--unit", "group:store"])).toBe(EXIT.OK);
+    expect(
+      await bv(["query", "time-to-convert", "signup", "--goal", "buy", "--unit", "group:store"]),
+    ).toBe(EXIT.OK);
     const u = new URL(last().url);
     expect(u.pathname).toBe("/api/v1/analytics/time-to-convert");
     expect(u.searchParams.get("start")).toBe("signup");
@@ -105,7 +107,9 @@ describe("subscription metrics, group units and report audiences (AJ-P41)", () =
   it("audiences from-report needs the report and the cell", async () => {
     const before = calls.length;
     expect(await bv(["audiences", "from-report", "x", "--kind", "funnel"])).toBe(EXIT.USAGE);
-    expect(await bv(["audiences", "from-report", "x", "--kind", "query", "--cell", "{}"])).toBe(EXIT.USAGE);
+    expect(await bv(["audiences", "from-report", "x", "--kind", "query", "--cell", "{}"])).toBe(
+      EXIT.USAGE,
+    );
     expect(calls.length).toBe(before);
   });
 });

@@ -23,7 +23,7 @@ export const resource: Resource = {
   },
   actionBody: ["activate", "export"],
   note:
-    "preview: licenses you hold. create --data '{\"listingId\":\"…\"}' licenses a published listing; " +
+    'preview: licenses you hold. create --data \'{"listingId":"…"}\' licenses a published listing; ' +
     "activate <id> --destination <destination id> syncs a licensed audience to your destination; " +
     "export <id> --export <warehouse export id> writes a licensed dataset to it; insight <id> reads " +
     "an insight's aggregates; deliveries <id> shows how it is delivered and the units sent. Only " +

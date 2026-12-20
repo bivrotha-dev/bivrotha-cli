@@ -9,9 +9,15 @@ import type { Secrets } from "../ctx.ts";
 import { chunk, type FileRow, formatOf, readRows, sendRows, verifyProof } from "./consent-bulk.ts";
 
 const rows = (n: number): FileRow[] =>
-  Array.from({ length: n }, (_, i) => ({ line: i + 1, row: { subject: `s${i}`, grant: ["analytics"] } }));
-const allAccepted = (n: number) =>
-  ({ accepted: n, rejected: 0, rows: Array.from({ length: n }, (_, index) => ({ index, status: "accepted" as const })) });
+  Array.from({ length: n }, (_, i) => ({
+    line: i + 1,
+    row: { subject: `s${i}`, grant: ["analytics"] },
+  }));
+const allAccepted = (n: number) => ({
+  accepted: n,
+  rejected: 0,
+  rows: Array.from({ length: n }, (_, index) => ({ index, status: "accepted" as const })),
+});
 
 describe("consent import chunking (CS-20)", () => {
   it("splits at 1,000 rows and never more", () => {
@@ -44,7 +50,12 @@ describe("consent import chunking (CS-20)", () => {
         rows: [
           { index: 0, status: "accepted" as const },
           { index: 1, status: "rejected" as const, code: "queue_unavailable" },
-          { index: 2, status: "rejected" as const, code: "invalid_request", fields: [{ path: "purposes", rule: "known_purpose" }] },
+          {
+            index: 2,
+            status: "rejected" as const,
+            code: "invalid_request",
+            fields: [{ path: "purposes", rule: "known_purpose" }],
+          },
         ],
       },
       allAccepted(1),
@@ -59,7 +70,14 @@ describe("consent import chunking (CS-20)", () => {
     );
     expect(seen).toEqual([["s0", "s1", "s2"], ["s1"]]);
     expect(r.accepted).toBe(2);
-    expect(r.rejected).toEqual([{ line: 3, code: "invalid_request", field: "purposes", row: { subject: "s2", grant: ["analytics"] } }]);
+    expect(r.rejected).toEqual([
+      {
+        line: 3,
+        code: "invalid_request",
+        field: "purposes",
+        row: { subject: "s2", grant: ["analytics"] },
+      },
+    ]);
   });
   it("waits out a 429 and sends the same rows again", async () => {
     let calls = 0;
@@ -77,18 +95,27 @@ describe("consent import chunking (CS-20)", () => {
     expect(r.accepted).toBe(2);
   });
   it("gives a non-retryable error to the caller", async () => {
-    await expect(sendRows(rows(1), async () => { throw new CliError("HTTP 401", EXIT.AUTH); })).rejects.toThrow(/401/);
+    await expect(
+      sendRows(rows(1), async () => {
+        throw new CliError("HTTP 401", EXIT.AUTH);
+      }),
+    ).rejects.toThrow(/401/);
   });
 });
 
 describe("consent import files (CS-20)", () => {
   it("reads NDJSON with line numbers and refuses a line that is not an object", () => {
-    expect(readRows('{"subject":"a"}\n\n{"subject":"b"}\n', "ndjson").map((r) => r.line)).toEqual([1, 3]);
+    expect(readRows('{"subject":"a"}\n\n{"subject":"b"}\n', "ndjson").map((r) => r.line)).toEqual([
+      1, 3,
+    ]);
     expect(() => readRows('{"subject":"a"}\n[1]\n', "ndjson")).toThrow(/line 2/);
     expect(() => readRows("nope\n", "ndjson")).toThrow(/line 1/);
   });
   it("reads CSV: camelCase names back, lists in grant and deny, empty cells left out", () => {
-    const [r] = readRows("subject,grant,deny,noticeVersion,collectedAt,region\nu1,analytics|personalization,advertising,v2,2025-03-01T10:00:00Z,\n", "csv");
+    const [r] = readRows(
+      "subject,grant,deny,noticeVersion,collectedAt,region\nu1,analytics|personalization,advertising,v2,2025-03-01T10:00:00Z,\n",
+      "csv",
+    );
     expect(r?.row).toEqual({
       subject: "u1",
       grant: ["analytics", "personalization"],
@@ -107,19 +134,35 @@ describe("consent import files (CS-20)", () => {
 
 const mem = (): Secrets => {
   const m: Record<string, string> = {};
-  return { kind: "memory", get: (k) => m[k], set: (k, v) => void (m[k] = v), delete: (k) => void delete m[k] };
+  return {
+    kind: "memory",
+    get: (k) => m[k],
+    set: (k, v) => void (m[k] = v),
+    delete: (k) => void delete m[k],
+  };
 };
-const env = { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1", BIVROTHA_PROPERTY_ID: "p1", BIVROTHA_API_KEY: "bvk_x" };
+const env = {
+  BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none",
+  CI: "1",
+  BIVROTHA_PROPERTY_ID: "p1",
+  BIVROTHA_API_KEY: "bvk_x",
+};
 function harness(answer: (url: string, init: RequestInit) => { status: number; body: unknown }) {
   const calls: { url: string; body: unknown }[] = [];
   const out: string[] = [];
   const f = (async (url: string, init: RequestInit) => {
     calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
     const a = answer(url, init);
-    return { ok: a.status < 400, status: a.status, headers: { get: () => "application/json" }, text: async () => JSON.stringify(a.body) };
+    return {
+      ok: a.status < 400,
+      status: a.status,
+      headers: { get: () => "application/json" },
+      text: async () => JSON.stringify(a.body),
+    };
   }) as unknown as typeof fetch;
   const io = { out: (s: string) => void out.push(s), err: () => undefined };
-  const bv = (argv: string[]) => run([...argv, "--json", "--token", "t"], io, { env, secrets: mem(), tty: false, fetch: f });
+  const bv = (argv: string[]) =>
+    run([...argv, "--json", "--token", "t"], io, { env, secrets: mem(), tty: false, fetch: f });
   return { bv, calls, out };
 }
 
@@ -127,7 +170,10 @@ describe("bivrotha consent import / lookup / proof (CS-20, CS-17)", () => {
   const dir = mkdtempSync(join(tmpdir(), "bv-consent-"));
   it("imports a local file in one request, with a dry-run flag, and exits 0", async () => {
     const file = join(dir, "c.ndjson");
-    writeFileSync(file, '{"subject":"a","grant":["analytics"]}\n{"subject":"b","deny":["advertising"]}\n');
+    writeFileSync(
+      file,
+      '{"subject":"a","grant":["analytics"]}\n{"subject":"b","deny":["advertising"]}\n',
+    );
     const h = harness(() => ({ status: 202, body: allAccepted(2) }));
     expect(await h.bv(["consent", "import", file, "--dry-run"])).toBe(EXIT.OK);
     expect(h.calls).toHaveLength(1);
@@ -140,37 +186,82 @@ describe("bivrotha consent import / lookup / proof (CS-20, CS-17)", () => {
     writeFileSync(file, '{"subject":"a","grant":["bogus"]}\n');
     const h = harness(() => ({
       status: 202,
-      body: { accepted: 0, rejected: 1, rows: [{ index: 0, status: "rejected", code: "invalid_request", fields: [{ path: "purposes", rule: "known_purpose" }] }] },
+      body: {
+        accepted: 0,
+        rejected: 1,
+        rows: [
+          {
+            index: 0,
+            status: "rejected",
+            code: "invalid_request",
+            fields: [{ path: "purposes", rule: "known_purpose" }],
+          },
+        ],
+      },
     }));
     expect(await h.bv(["consent", "import", file, "--out", bad])).toBe(EXIT.INVALID);
     expect(existsSync(bad)).toBe(true);
-    expect(JSON.parse(readFileSync(bad, "utf8").trim())).toMatchObject({ line: 1, code: "invalid_request", field: "purposes" });
+    expect(JSON.parse(readFileSync(bad, "utf8").trim())).toMatchObject({
+      line: 1,
+      code: "invalid_request",
+      field: "purposes",
+    });
   });
   it("--url --wait starts a consent job and follows it until it ends", async () => {
     const statuses = ["running", "completed"];
     const h = harness((url, init) =>
       init.method === "POST"
         ? { status: 201, body: { id: "j1", kind: "consent", status: "queued" } }
-        : { status: 200, body: { id: "j1", status: statuses.shift(), rows: { read: 10, accepted: 10, rejected: 0 } } },
+        : {
+            status: 200,
+            body: {
+              id: "j1",
+              status: statuses.shift(),
+              rows: { read: 10, accepted: 10, rejected: 0 },
+            },
+          },
     );
-    expect(await h.bv(["consent", "import", "--url", "https://f.example/c.ndjson.gz?sig=x", "--wait"])).toBe(EXIT.OK);
+    expect(
+      await h.bv(["consent", "import", "--url", "https://f.example/c.ndjson.gz?sig=x", "--wait"]),
+    ).toBe(EXIT.OK);
     expect(h.calls[0]?.url).toMatch(/\/api\/v1\/imports/);
-    expect(h.calls[0]?.body).toMatchObject({ kind: "consent", propertyId: "p1", format: "ndjson", dryRun: false });
+    expect(h.calls[0]?.body).toMatchObject({
+      kind: "consent",
+      propertyId: "p1",
+      format: "ndjson",
+      dryRun: false,
+    });
     expect(h.calls.length).toBeGreaterThanOrEqual(3);
   });
   it("lookup reads subjects from --file, 1,000 to a request", async () => {
     const file = join(dir, "ids.txt");
     writeFileSync(file, `${Array.from({ length: 1500 }, (_, i) => `s${i}`).join("\n")}\n`);
-    const h = harness((_u, init) => ({ status: 200, body: { results: (JSON.parse(String(init.body)).subjects as string[]).map((subject) => ({ subject, found: false })) } }));
+    const h = harness((_u, init) => ({
+      status: 200,
+      body: {
+        results: (JSON.parse(String(init.body)).subjects as string[]).map((subject) => ({
+          subject,
+          found: false,
+        })),
+      },
+    }));
     expect(await h.bv(["consent", "lookup", "--file", file])).toBe(EXIT.OK);
-    expect(h.calls.map((c) => (c.body as { subjects: string[] }).subjects.length)).toEqual([1000, 500]);
+    expect(h.calls.map((c) => (c.body as { subjects: string[] }).subjects.length)).toEqual([
+      1000, 500,
+    ]);
   });
 });
 
 describe("consent proof verify (CS-17)", () => {
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
   const keys = { keys: [{ kid: "ev_1", x: String(publicKey.export({ format: "jwk" }).x) }] };
-  const body = { kind: "consent_proof", generatedAt: "2026-12-19T10:00:00Z", subjectHash: "subj_1", history: [{ id: "r1" }], auditHead: null };
+  const body = {
+    kind: "consent_proof",
+    generatedAt: "2026-12-19T10:00:00Z",
+    subjectHash: "subj_1",
+    history: [{ id: "r1" }],
+    auditHead: null,
+  };
   const signed = Buffer.from(JSON.stringify(body));
   const proof = {
     format: "bivrotha.consent-proof.v1",
@@ -181,8 +272,15 @@ describe("consent proof verify (CS-17)", () => {
     body,
   };
   it("accepts an untouched proof and refuses an edited one or an unknown key", async () => {
-    expect(await verifyProof(proof, keys)).toMatchObject({ ok: true, changes: 1, subjectHash: "subj_1" });
-    expect(await verifyProof({ ...proof, body: { ...body, history: [] } }, keys)).toEqual({ ok: false, reason: "body differs from the signed bytes" });
+    expect(await verifyProof(proof, keys)).toMatchObject({
+      ok: true,
+      changes: 1,
+      subjectHash: "subj_1",
+    });
+    expect(await verifyProof({ ...proof, body: { ...body, history: [] } }, keys)).toEqual({
+      ok: false,
+      reason: "body differs from the signed bytes",
+    });
     expect(await verifyProof(proof, { keys: [] })).toEqual({ ok: false, reason: "unknown key" });
     expect(await verifyProof({ ...proof, format: "x" }, keys)).toMatchObject({ ok: false });
   });
@@ -191,10 +289,17 @@ describe("consent proof verify (CS-17)", () => {
     const keysFile = join(dir, "keys.json");
     writeFileSync(keysFile, JSON.stringify(keys));
     const good = harness(() => ({ status: 200, body: proof }));
-    expect(await good.bv(["consent", "proof", "s17", "--verify", "--keys", keysFile])).toBe(EXIT.OK);
+    expect(await good.bv(["consent", "proof", "s17", "--verify", "--keys", keysFile])).toBe(
+      EXIT.OK,
+    );
     expect(good.calls[0]?.url).toMatch(/\/api\/v1\/consent\/subject\/proof\?.*subject=s17/);
     expect(good.out.join("")).toMatch(/OK key ev_1/);
-    const bad = harness(() => ({ status: 200, body: { ...proof, body: { ...body, history: [] } } }));
-    expect(await bad.bv(["consent", "proof", "s17", "--verify", "--keys", keysFile])).toBe(EXIT.INVALID);
+    const bad = harness(() => ({
+      status: 200,
+      body: { ...proof, body: { ...body, history: [] } },
+    }));
+    expect(await bad.bv(["consent", "proof", "s17", "--verify", "--keys", keysFile])).toBe(
+      EXIT.INVALID,
+    );
   });
 });

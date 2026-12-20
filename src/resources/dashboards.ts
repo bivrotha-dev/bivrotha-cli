@@ -22,5 +22,5 @@ export const resource: Resource = {
     "run <id> [--from d] [--to d] [--timezone=z] runs every report under them; " +
     'share <id> [--data \'{"expiresInDays":7,"passcode":"..."}\'] makes a read-only link ' +
     "that expires (90 days by default; the token is shown once; needs data.export); " +
-    "unshare <id> revokes it; `shares list` shows every link of the org. Bound links: share <id> --bind group=store-1 --k-min 10 --expires 30d --label \"Store 1\" makes one more link fixed to that group (repeat --bind for more keys; an attribution report takes touchType and touchId, e.g. --bind touchId=srv_42) and keeps the others; shares <id> lists a report's links without tokens; unshare <id> revokes the single link.",
+    'unshare <id> revokes it; `shares list` shows every link of the org. Bound links: share <id> --bind group=store-1 --k-min 10 --expires 30d --label "Store 1" makes one more link fixed to that group (repeat --bind for more keys; an attribution report takes touchType and touchId, e.g. --bind touchId=srv_42) and keeps the others; shares <id> lists a report\'s links without tokens; unshare <id> revokes the single link.',
 };

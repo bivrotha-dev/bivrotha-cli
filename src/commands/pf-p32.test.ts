@@ -34,7 +34,12 @@ const bv = (argv: string[], f: typeof fetch) =>
   run(
     [...argv, "--token", "t"],
     { out: () => {}, err: () => {} },
-    { env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" }, secrets: mem(), tty: false, fetch: f },
+    {
+      env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" },
+      secrets: mem(),
+      tty: false,
+      fetch: f,
+    },
   );
 
 describe("aspects coverage (PF-56)", () => {
@@ -42,7 +47,18 @@ describe("aspects coverage (PF-56)", () => {
     const { f, calls } = fakeFetch({ items: [], total: 0, nextCursor: null });
     expect(
       await bv(
-        ["aspects", "coverage", "--domain", "demographics", "--held", "--min-profiles", "10", "--sort", "-profiles", "--json"],
+        [
+          "aspects",
+          "coverage",
+          "--domain",
+          "demographics",
+          "--held",
+          "--min-profiles",
+          "10",
+          "--sort",
+          "-profiles",
+          "--json",
+        ],
         f,
       ),
     ).toBe(EXIT.OK);

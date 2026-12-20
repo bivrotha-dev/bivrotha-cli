@@ -72,7 +72,8 @@ export async function pulls(e: Env, rest: string[]): Promise<unknown> {
   }
   if (what !== "create") throw usage(PULLS_HELP);
   const secret = e.env.BIVROTHA_PULL_SECRET;
-  if (!secret) throw new CliError("set BIVROTHA_PULL_SECRET to the read-only credential", EXIT.USAGE);
+  if (!secret)
+    throw new CliError("set BIVROTHA_PULL_SECRET to the read-only credential", EXIT.USAGE);
   const connector = str(a, "--connector");
   const every = minutes(e);
   const property = str(a, "--property");

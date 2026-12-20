@@ -72,7 +72,8 @@ async function people(e: Env, tool: PeopleTool, file: string): Promise<unknown> 
   const purposes = (a.all.get("--purpose") ?? []).map((p) => p.trim()).filter(Boolean);
   const purposeColumn = str(a, "--purpose-column");
   const namespace = str(a, "--namespace") ?? tool;
-  if (!NAMESPACE.test(namespace)) throw usage("--namespace is a lowercase slug: a-z 0-9 _ . - (max 64)");
+  if (!NAMESPACE.test(namespace))
+    throw usage("--namespace is a lowercase slug: a-z 0-9 _ . - (max 64)");
   const rows = parseRows(file);
   if (!purposes.length && !purposeColumn && !rows.some((r) => r.purposes))
     throw usage(
@@ -91,7 +92,10 @@ async function people(e: Env, tool: PeopleTool, file: string): Promise<unknown> 
   if (!plan.events.length) return { ...base, traitsSent: 0, mappings: 0 };
   const ctx = e.ctx();
   if (!ctx.property)
-    throw new CliError("--property (or BIVROTHA_PROPERTY_ID) names the property to import into", EXIT.USAGE);
+    throw new CliError(
+      "--property (or BIVROTHA_PROPERTY_ID) names the property to import into",
+      EXIT.USAGE,
+    );
   const c = client({ ...ctx, dryRun: false }, e.fetch);
   const created = (await c.mgmt("POST", "imports", {
     body: {
@@ -109,7 +113,9 @@ async function people(e: Env, tool: PeopleTool, file: string): Promise<unknown> 
   try {
     up = await upload(e, created.id, tmp);
   } catch (err) {
-    e.io.err(`the run ${created.id} stays open: continue with 'bivrotha imports upload ${created.id} --file <the rows>'\n`);
+    e.io.err(
+      `the run ${created.id} stays open: continue with 'bivrotha imports upload ${created.id} --file <the rows>'\n`,
+    );
     throw err;
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -147,7 +153,10 @@ async function merges(e: Env, tool: PeopleTool, file: string): Promise<unknown> 
   if (has(a, "--dry-run")) return { dryRun: true, pairs: pairs.length, skipped };
   const ctx = e.ctx();
   if (!ctx.property)
-    throw new CliError("--property (or BIVROTHA_PROPERTY_ID) names the property to merge in", EXIT.USAGE);
+    throw new CliError(
+      "--property (or BIVROTHA_PROPERTY_ID) names the property to merge in",
+      EXIT.USAGE,
+    );
   const c = client({ ...ctx, dryRun: false }, e.fetch);
   let merged = 0;
   const failed: { anonymousId: string; accountId: string; error: string }[] = [];
@@ -181,7 +190,10 @@ function cohorts(e: Env, tool: CohortTool, file: string): unknown {
     json = JSON.parse(readText(file));
   } catch (err) {
     if (err instanceof CliError) throw err;
-    throw new CliError(`${file}: not JSON (${err instanceof Error ? err.message : err})`, EXIT.INVALID);
+    throw new CliError(
+      `${file}: not JSON (${err instanceof Error ? err.message : err})`,
+      EXIT.INVALID,
+    );
   }
   const report = importCohorts(tool, json, str(a, "--purpose") ?? "analytics");
   const out = str(a, "--out");
@@ -210,7 +222,8 @@ function cohorts(e: Env, tool: CohortTool, file: string): unknown {
     }
   } else {
     for (const x of report.audiences)
-      if (x.list) report.unmapped.push(`${x.name}: no --members file, so the static audience starts empty`);
+      if (x.list)
+        report.unmapped.push(`${x.name}: no --members file, so the static audience starts empty`);
   }
   const text = `${JSON.stringify(config, null, 2)}\n`;
   if (out) writeFileSync(out, text);
@@ -228,16 +241,27 @@ function cohorts(e: Env, tool: CohortTool, file: string): unknown {
 export const command: Command = {
   names: ["import"],
   when: (a) => ["people", "merges", "cohorts"].includes(a.pos[2] ?? ""),
-  summary: "`import <tool> people|merges|cohorts <file>`  people, identity merges and cohorts of another tool",
-  help: { "import people": IMPORT_PEOPLE_HELP, "import cohorts": IMPORT_PEOPLE_HELP, "import merges": IMPORT_PEOPLE_HELP },
+  summary:
+    "`import <tool> people|merges|cohorts <file>`  people, identity merges and cohorts of another tool",
+  help: {
+    "import people": IMPORT_PEOPLE_HELP,
+    "import cohorts": IMPORT_PEOPLE_HELP,
+    "import merges": IMPORT_PEOPLE_HELP,
+  },
   run(e) {
     const a = e.args;
-    const tool = need(a, 1, `bivrotha import <tool> people|merges|cohorts <file>\n${IMPORT_PEOPLE_HELP}`);
+    const tool = need(
+      a,
+      1,
+      `bivrotha import <tool> people|merges|cohorts <file>\n${IMPORT_PEOPLE_HELP}`,
+    );
     const what = a.pos[2] as string;
     const valid: readonly string[] = what === "cohorts" ? COHORT_TOOLS : PEOPLE_TOOLS;
     if (!valid.includes(tool)) throw usage(`<tool> is ${valid.join("|")}\n${IMPORT_PEOPLE_HELP}`);
     const file = need(a, 3, `bivrotha import ${tool} ${what} <file>`);
     if (what === "cohorts") return cohorts(e, tool as CohortTool, file);
-    return what === "people" ? people(e, tool as PeopleTool, file) : merges(e, tool as PeopleTool, file);
+    return what === "people"
+      ? people(e, tool as PeopleTool, file)
+      : merges(e, tool as PeopleTool, file);
   },
 };

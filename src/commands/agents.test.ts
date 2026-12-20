@@ -29,11 +29,16 @@ describe("agents command (OP-105)", () => {
   });
 
   it("sandboxes delete sends DELETE for the org id and needs one", async () => {
-    const { e, calls } = env(["agents", "sandboxes", "delete", ORG], [{ orgId: ORG, deleted: true }]);
+    const { e, calls } = env(
+      ["agents", "sandboxes", "delete", ORG],
+      [{ orgId: ORG, deleted: true }],
+    );
     await agents(e);
     expect(calls[0]?.url).toBe(`http://a/api/v1/agents/sandboxes/${ORG}`);
     expect(calls[0]?.init.method).toBe("DELETE");
-    await expect(agents(env(["agents", "sandboxes", "delete"]).e)).rejects.toMatchObject({ code: 2 });
+    await expect(agents(env(["agents", "sandboxes", "delete"]).e)).rejects.toMatchObject({
+      code: 2,
+    });
   });
 
   it("token --sandbox --ttl-hours posts the lifetime and the parent org", async () => {
@@ -54,9 +59,9 @@ describe("agents command (OP-105)", () => {
 
   it("--ttl-hours is a whole number of hours from 1 to 720", () => {
     for (const v of ["0", "721", "1.5", "x"])
-      expect(() => agentsTokenBody(parseArgs(["agents", "token", "ci", "--ttl-hours", v]), undefined)).toThrow(
-        /ttl-hours/,
-      );
+      expect(() =>
+        agentsTokenBody(parseArgs(["agents", "token", "ci", "--ttl-hours", v]), undefined),
+      ).toThrow(/ttl-hours/);
   });
 
   it("an unknown sub-command prints the usage", async () => {

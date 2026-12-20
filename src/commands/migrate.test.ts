@@ -6,7 +6,12 @@ import { EXIT } from "../args.ts";
 import { run } from "../cli.ts";
 import type { Secrets } from "../ctx.ts";
 
-const secrets: Secrets = { kind: "memory", get: () => undefined, set: () => undefined, delete: () => undefined };
+const secrets: Secrets = {
+  kind: "memory",
+  get: () => undefined,
+  set: () => undefined,
+  delete: () => undefined,
+};
 
 type Reply = (url: URL) => unknown;
 
@@ -20,7 +25,12 @@ function cli(series: Record<string, number[]>, usage: unknown[] = []) {
       if (x.pathname.endsWith("/analytics/series")) {
         const counts = series[x.searchParams.get("event") ?? ""] ?? [];
         return {
-          points: counts.map((count, i) => ({ bucket: `2026-12-${String(i + 1).padStart(2, "0")}T00:00:00Z`, dim: "", count, uniques: null })),
+          points: counts.map((count, i) => ({
+            bucket: `2026-12-${String(i + 1).padStart(2, "0")}T00:00:00Z`,
+            dim: "",
+            count,
+            uniques: null,
+          })),
           rolledUpTo: null,
         };
       }
@@ -36,12 +46,21 @@ function cli(series: Record<string, number[]>, usage: unknown[] = []) {
   const out: string[] = [];
   const err: string[] = [];
   const bv = (argv: string[]) =>
-    run(argv, { out: (s: string) => void out.push(s), err: (s: string) => void err.push(s) }, {
-      env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1", BIVROTHA_TOKEN: "t", BIVROTHA_ORG: "o1" },
-      secrets,
-      tty: false,
-      fetch: f as unknown as typeof fetch,
-    });
+    run(
+      argv,
+      { out: (s: string) => void out.push(s), err: (s: string) => void err.push(s) },
+      {
+        env: {
+          BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none",
+          CI: "1",
+          BIVROTHA_TOKEN: "t",
+          BIVROTHA_ORG: "o1",
+        },
+        secrets,
+        tty: false,
+        fetch: f as unknown as typeof fetch,
+      },
+    );
   return { bv, calls, out, err };
 }
 
@@ -50,13 +69,23 @@ const csv = (rows: string[]) => {
   writeFileSync(p, `event,day,count\n${rows.join("\n")}\n`);
   return p;
 };
-const rows = (event: string, counts: number[]) => counts.map((c, i) => `${event},2026-12-${String(i + 1).padStart(2, "0")},${c}`);
+const rows = (event: string, counts: number[]) =>
+  counts.map((c, i) => `${event},2026-12-${String(i + 1).padStart(2, "0")},${c}`);
 
 describe("migrate compare (IN-64)", () => {
   it("exits 0 and says so when the counts match", async () => {
     const c = cli({ signup: [10, 12, 9], page_view: [100, 100, 100] });
     const file = csv([...rows("signup", [10, 12, 9]), ...rows("page_view", [100, 100, 100])]);
-    const code = await c.bv(["migrate", "compare", "--counts", file, "--start", "2026-12-01", "--end", "2026-12-03"]);
+    const code = await c.bv([
+      "migrate",
+      "compare",
+      "--counts",
+      file,
+      "--start",
+      "2026-12-01",
+      "--end",
+      "2026-12-03",
+    ]);
     expect(code).toBe(EXIT.OK);
     expect(c.out.join("")).toContain("result: within tolerance");
     const series = c.calls.filter((u) => u.pathname.endsWith("/analytics/series"));
@@ -68,7 +97,17 @@ describe("migrate compare (IN-64)", () => {
   });
 
   it("flags the far-off event, prints the split and exits 1; -o json has the documented shape", async () => {
-    const usage = [{ propertyId: "p", eventName: "checkout", accepted: 30, quarantined: 120, droppedConsent: 0, rejected: 0, droppedByTransform: 0 }];
+    const usage = [
+      {
+        propertyId: "p",
+        eventName: "checkout",
+        accepted: 30,
+        quarantined: 120,
+        droppedConsent: 0,
+        rejected: 0,
+        droppedByTransform: 0,
+      },
+    ];
     const mk = () => cli({ page_view: [100, 100, 100], checkout: [10, 10, 10] }, usage);
     const files = csv([...rows("page_view", [100, 100, 100]), ...rows("checkout", [50, 50, 50])]);
     const t = mk();
@@ -78,9 +117,21 @@ describe("migrate compare (IN-64)", () => {
     expect(t.out.join("")).toContain("OUTSIDE tolerance");
     const j = mk();
     expect(await j.bv(["migrate", "compare", "--counts", files, "-o", "json"])).toBe(EXIT.ERROR);
-    const body = JSON.parse(j.out.join("")) as { events: { event: string; cause: string; days: { day: string; ours: number; theirs: number; ratio: number }[] }[]; split: Record<string, number> };
+    const body = JSON.parse(j.out.join("")) as {
+      events: {
+        event: string;
+        cause: string;
+        days: { day: string; ours: number; theirs: number; ratio: number }[];
+      }[];
+      split: Record<string, number>;
+    };
     expect(body.events.find((e) => e.event === "checkout")?.cause).toBe("quarantine");
-    expect(body.events.find((e) => e.event === "page_view")?.days[0]).toEqual({ day: "2026-12-01", ours: 100, theirs: 100, ratio: 1 });
+    expect(body.events.find((e) => e.event === "page_view")?.days[0]).toEqual({
+      day: "2026-12-01",
+      ours: 100,
+      theirs: 100,
+      ratio: 1,
+    });
     expect(body.split).toMatchObject({ consent: 0, quarantine: 120, rejected: 0, unexplained: 0 });
   });
 
@@ -88,7 +139,20 @@ describe("migrate compare (IN-64)", () => {
     const c = cli({ signup_completed: [10, 10] });
     const file = csv(rows("Signed Up", [10, 10]));
     const prop = "4e2d1c0b-9a8f-4e7d-b6c5-a4b3c2d1e0f9";
-    expect(await c.bv(["migrate", "compare", "--counts", file, "--map", "Signed Up=signup_completed", "--property", prop, "-o", "csv"])).toBe(EXIT.OK);
+    expect(
+      await c.bv([
+        "migrate",
+        "compare",
+        "--counts",
+        file,
+        "--map",
+        "Signed Up=signup_completed",
+        "--property",
+        prop,
+        "-o",
+        "csv",
+      ]),
+    ).toBe(EXIT.OK);
     expect(c.calls[0]?.searchParams.get("event")).toBe("signup_completed");
     expect(c.calls[0]?.searchParams.get("propertyId")).toBe(prop);
     expect(c.out.join("").split("\n")[0]).toBe("event,day,ours,theirs,ratio");
@@ -97,14 +161,22 @@ describe("migrate compare (IN-64)", () => {
   it("reads a tool's native columns with --from, and rejects bad input", async () => {
     const p = join(mkdtempSync(join(tmpdir(), "bv-migrate-")), "native.csv");
     writeFileSync(p, "Event Type,Date,Totals\nsignup,2026-12-01,10\n");
-    expect(await cli({ signup: [10] }).bv(["migrate", "compare", "--counts", p, "--from", "amplitude"])).toBe(EXIT.OK);
+    expect(
+      await cli({ signup: [10] }).bv(["migrate", "compare", "--counts", p, "--from", "amplitude"]),
+    ).toBe(EXIT.OK);
     expect(await cli({}).bv(["migrate", "compare"])).toBe(EXIT.USAGE);
-    for (const bad of [["--from", "nope"], ["--tolerance", "2"], ["--start", "yesterday"]]) {
+    for (const bad of [
+      ["--from", "nope"],
+      ["--tolerance", "2"],
+      ["--start", "yesterday"],
+    ]) {
       const c = cli({});
       const code = await c.bv(["migrate", "compare", "--counts", csv(rows("a", [1])), ...bad]);
       expect([bad.join(" "), code]).toEqual([bad.join(" "), EXIT.USAGE]);
       expect(c.err.join("")).toContain("usage:");
     }
-    expect(await cli({}).bv(["migrate", "compare", "--counts", csv(["a,not-a-day,1"])])).toBe(EXIT.INVALID);
+    expect(await cli({}).bv(["migrate", "compare", "--counts", csv(["a,not-a-day,1"])])).toBe(
+      EXIT.INVALID,
+    );
   });
 });

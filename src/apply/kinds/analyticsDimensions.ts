@@ -41,7 +41,9 @@ export const kind = {
       if (typeof event !== "string" || !event || event.length > 120)
         throw new Error(`${where}.event must be an event name or *`);
       if (typeof path !== "string" || path.length > 64 || !PATH.test(path))
-        throw new Error(`${where}.path must be 1 to 4 keys joined by a dot (no array indexes), at most 64 characters`);
+        throw new Error(
+          `${where}.path must be 1 to 4 keys joined by a dot (no array indexes), at most 64 characters`,
+        );
       const key = `${event}\u0000${path}`;
       if (seen.has(key)) throw new Error(`${where} repeats ${event} ${path}`);
       seen.add(key);
@@ -74,7 +76,12 @@ export const schema = {
         required: ["path"],
         additionalProperties: false,
         properties: {
-          event: { type: "string", minLength: 1, maxLength: 120, description: "An event name; default * (every event)." },
+          event: {
+            type: "string",
+            minLength: 1,
+            maxLength: 120,
+            description: "An event name; default * (every event).",
+          },
           path: {
             type: "string",
             maxLength: 64,

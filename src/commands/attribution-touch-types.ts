@@ -22,7 +22,8 @@ const num = (a: Parameters<typeof str>[0], flag: string): number | undefined => 
 export const command: Command = {
   names: ["attribution"],
   when: (a) => a.pos[1] === "touch-types",
-  summary: "`attribution touch-types list|set|delete`: partners, codes and creator links as touches",
+  summary:
+    "`attribution touch-types list|set|delete`: partners, codes and creator links as touches",
   help: { "attribution touch-types": USE },
   complete: { attribution: ["touch-types"] },
   async run(e) {

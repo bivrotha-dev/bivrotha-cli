@@ -27,14 +27,7 @@ export const schema = {
     if: { required: ["source"], properties: { source: { const: "external" } } },
     then: { required: ["card"] },
     else: {
-      required: [
-        "features",
-        "l2",
-        "learning_rate",
-        "epochs",
-        "holdout_pct",
-        "min_examples",
-      ],
+      required: ["features", "l2", "learning_rate", "epochs", "holdout_pct", "min_examples"],
     },
     properties: {
       source: {
@@ -222,7 +215,8 @@ export const schema = {
         type: "array",
         maxItems: 20,
         items: { type: "string", format: "uuid" },
-        description: "Train and score on these properties' events only (at most 20). Omit for every property.",
+        description:
+          "Train and score on these properties' events only (at most 20). Omit for every property.",
       },
       aspect: {
         type: "string",

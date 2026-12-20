@@ -58,9 +58,24 @@ describe("attribution touch types and conversions (MK-53, MK-54)", () => {
   it("lists, sets and deletes a touch type", async () => {
     const { f, calls } = fakeFetch({ touchTypes: [] });
     expect((await bv(["attribution", "touch-types", "list", "--json"], f)).code).toBe(EXIT.OK);
-    expect(calls[0]).toMatchObject({ method: "GET", path: "/api/v1/analytics/attribution/touch-types" });
+    expect(calls[0]).toMatchObject({
+      method: "GET",
+      path: "/api/v1/analytics/attribution/touch-types",
+    });
     await bv(
-      ["attribution", "touch-types", "set", "partner", "--url-param", "p", "--lookback-days", "14", "--weight", "0.5", "--json"],
+      [
+        "attribution",
+        "touch-types",
+        "set",
+        "partner",
+        "--url-param",
+        "p",
+        "--lookback-days",
+        "14",
+        "--weight",
+        "0.5",
+        "--json",
+      ],
       f,
     );
     expect(calls[1]).toMatchObject({
@@ -69,16 +84,33 @@ describe("attribution touch types and conversions (MK-53, MK-54)", () => {
     });
     await bv(["attribution", "touch-types", "delete", "partner", "--json"], f);
     expect(calls[2]).toMatchObject({ method: "DELETE", query: { name: "partner" } });
-    expect((await bv(["attribution", "touch-types", "set", "partner", "--weight", "x"], f)).code).toBe(
-      EXIT.USAGE,
-    );
+    expect(
+      (await bv(["attribution", "touch-types", "set", "partner", "--weight", "x"], f)).code,
+    ).toBe(EXIT.USAGE);
   });
 
   it("reads and sets the conversions of a property", async () => {
     const { f, calls } = fakeFetch({ conversions: [] });
     await bv(["conversions", "get", "--property", P, "--json"], f);
-    expect(calls[0]).toMatchObject({ method: "GET", path: "/api/v1/analytics/conversions", query: { propertyId: P } });
-    await bv(["conversions", "set", "--property", P, "signup", "booking=fee", "--primary", "booking", "--json"], f);
+    expect(calls[0]).toMatchObject({
+      method: "GET",
+      path: "/api/v1/analytics/conversions",
+      query: { propertyId: P },
+    });
+    await bv(
+      [
+        "conversions",
+        "set",
+        "--property",
+        P,
+        "signup",
+        "booking=fee",
+        "--primary",
+        "booking",
+        "--json",
+      ],
+      f,
+    );
     expect(calls[1]).toMatchObject({
       method: "PUT",
       body: {
@@ -88,12 +120,27 @@ describe("attribution touch types and conversions (MK-53, MK-54)", () => {
     });
     await bv(["conversions", "reset", "--property", P, "--json"], f);
     expect(calls[2]).toMatchObject({ method: "DELETE", query: { propertyId: P } });
-    expect((await bv(["conversions", "set", "--property", P, "a", "--primary", "b"], f)).code).toBe(EXIT.USAGE);
+    expect((await bv(["conversions", "set", "--property", P, "a", "--primary", "b"], f)).code).toBe(
+      EXIT.USAGE,
+    );
   });
 
   it("queries attribution with a touch, a conversion and a grouping", async () => {
     const { f, calls } = fakeFetch({ rows: [], meta: {} });
-    await bv(["query", "attribution", "--touch", "partner", "--conversion", "signup", "--group-by", "touch_id", "--json"], f);
+    await bv(
+      [
+        "query",
+        "attribution",
+        "--touch",
+        "partner",
+        "--conversion",
+        "signup",
+        "--group-by",
+        "touch_id",
+        "--json",
+      ],
+      f,
+    );
     expect(calls[0]).toMatchObject({
       path: "/api/v1/analytics/attribution",
       query: { touch: "partner", conversion: "signup", groupBy: "touch_id" },

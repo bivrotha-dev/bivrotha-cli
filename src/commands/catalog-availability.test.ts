@@ -63,7 +63,10 @@ const bv = (argv: string[], f: typeof fetch) => {
 describe("catalogs availability and signals (MK-73, MK-76)", () => {
   it("--sold sends one item to the edge", async () => {
     const { f, calls } = fakeFetch({ updated: 1, unknown: [] });
-    const r = await bv(["catalogs", "availability", "--catalog", "shop", "--id", "i1", "--sold"], f);
+    const r = await bv(
+      ["catalogs", "availability", "--catalog", "shop", "--id", "i1", "--sold"],
+      f,
+    );
     expect(r.code).toBe(EXIT.OK);
     expect(calls[0]).toMatchObject({
       method: "POST",
@@ -75,7 +78,19 @@ describe("catalogs availability and signals (MK-73, MK-76)", () => {
   it("--available takes stock, channel and listing id; one of --sold and --available is required", async () => {
     const { f, calls } = fakeFetch();
     await bv(
-      ["catalogs", "availability", "--id", "i1", "--available", "--stock", "4", "--channel", "market-b", "--external-id", "9"],
+      [
+        "catalogs",
+        "availability",
+        "--id",
+        "i1",
+        "--available",
+        "--stock",
+        "4",
+        "--channel",
+        "market-b",
+        "--external-id",
+        "9",
+      ],
       f,
     );
     expect(calls[0]?.body).toEqual({
@@ -83,8 +98,12 @@ describe("catalogs availability and signals (MK-73, MK-76)", () => {
       items: [{ id: "i1", available: true, stock: 4, channel: "market-b", externalId: "9" }],
     });
     expect((await bv(["catalogs", "availability", "--id", "i1"], f)).code).toBe(EXIT.USAGE);
-    expect((await bv(["catalogs", "availability", "--id", "i1", "--sold", "--available"], f)).code).toBe(EXIT.USAGE);
-    expect((await bv(["catalogs", "availability", "--id", "i1", "--sold", "--stock", "x"], f)).code).toBe(EXIT.USAGE);
+    expect(
+      (await bv(["catalogs", "availability", "--id", "i1", "--sold", "--available"], f)).code,
+    ).toBe(EXIT.USAGE);
+    expect(
+      (await bv(["catalogs", "availability", "--id", "i1", "--sold", "--stock", "x"], f)).code,
+    ).toBe(EXIT.USAGE);
     expect(calls).toHaveLength(1);
   });
 
@@ -94,7 +113,9 @@ describe("catalogs availability and signals (MK-73, MK-76)", () => {
     const signals = [{ id: "i1", views: 5, asOf: "2026-12-20T00:00:00Z", semantics: "daily" }];
     writeFileSync(file, JSON.stringify(signals));
     const { f, calls } = fakeFetch({ stored: 1, unknown: [] });
-    expect((await bv(["catalogs", "signals", "put", "-f", file, "--catalog", "shop"], f)).code).toBe(EXIT.OK);
+    expect(
+      (await bv(["catalogs", "signals", "put", "-f", file, "--catalog", "shop"], f)).code,
+    ).toBe(EXIT.OK);
     expect(calls[0]).toMatchObject({
       method: "PUT",
       path: "/api/v1/catalogs/items/signals",

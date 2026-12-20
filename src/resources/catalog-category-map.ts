@@ -28,7 +28,10 @@ export const resource: Resource = {
     },
     list: async (c, a) => {
       const { listAll, listQuery } = await import("../resources.ts");
-      const query = { ...listQuery(a), ...(str(a, "--search") ? { search: str(a, "--search") } : {}) };
+      const query = {
+        ...listQuery(a),
+        ...(str(a, "--search") ? { search: str(a, "--search") } : {}),
+      };
       return has(a, "--all")
         ? listAll(c, "catalogs/category-map", query, a)
         : c.mgmt("GET", "catalogs/category-map", { query, list: true });

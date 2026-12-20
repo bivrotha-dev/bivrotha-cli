@@ -8,8 +8,7 @@ export const order = 1170;
 const enc = encodeURIComponent;
 
 const use = (verb: string, args: string) => `bivrotha audience-destinations ${verb} ${args}`;
-const forAudience = (a: Args, usage: string) =>
-  `audiences/${enc(need(a, 2, usage))}/destinations`;
+const forAudience = (a: Args, usage: string) => `audiences/${enc(need(a, 2, usage))}/destinations`;
 const forAttachment = (a: Args, usage: string) =>
   `${forAudience(a, usage)}/${enc(need(a, 3, usage))}`;
 

@@ -73,21 +73,38 @@ describe("history import (DOC-7)", () => {
 describe("per-row purposes and the spec-format sources (IN-66)", () => {
   it("copies a row's own purposes, as a list or a comma text", () => {
     const base = { event: "Signed Up", properties: { time: 1767225600, distinct_id: "d1" } };
-    expect(fromHistory("mixpanel", { ...base, purposes: ["analytics", "advertising"] })).toMatchObject({ purposes: ["analytics", "advertising"] });
-    expect(fromHistory("mixpanel", { ...base, purposes: "analytics, advertising" })).toMatchObject({ purposes: ["analytics", "advertising"] });
+    expect(
+      fromHistory("mixpanel", { ...base, purposes: ["analytics", "advertising"] }),
+    ).toMatchObject({ purposes: ["analytics", "advertising"] });
+    expect(fromHistory("mixpanel", { ...base, purposes: "analytics, advertising" })).toMatchObject({
+      purposes: ["analytics", "advertising"],
+    });
     expect(fromHistory("mixpanel", base)).not.toHaveProperty("purposes");
   });
 
   it("reads --purpose-column from the properties and keeps it out of them", () => {
     const r = fromHistory(
       "posthog",
-      { event: "x", distinct_id: "u1", timestamp: "2026-02-01T10:00:00Z", properties: { consent: "analytics;personalization", total: 5 } },
+      {
+        event: "x",
+        distinct_id: "u1",
+        timestamp: "2026-02-01T10:00:00Z",
+        properties: { consent: "analytics;personalization", total: 5 },
+      },
       false,
       "consent",
     );
-    expect(r).toMatchObject({ purposes: ["analytics", "personalization"], properties: { total: 5 } });
+    expect(r).toMatchObject({
+      purposes: ["analytics", "personalization"],
+      properties: { total: 5 },
+    });
     expect((r as { properties: object }).properties).not.toHaveProperty("consent");
-    const amp = fromHistory("amplitude", { event_type: "x", user_id: "u", event_time: "2026-02-01 10:00:00", consent: "advertising" }, false, "consent");
+    const amp = fromHistory(
+      "amplitude",
+      { event_type: "x", user_id: "u", event_time: "2026-02-01 10:00:00", consent: "advertising" },
+      false,
+      "consent",
+    );
     expect(amp).toMatchObject({ purposes: ["advertising"] });
   });
 
@@ -109,9 +126,25 @@ describe("per-row purposes and the spec-format sources (IN-66)", () => {
       eventId: stableId("segment", "m1"),
       properties: { total: 9 },
     });
-    expect(fromHistory("rudderstack", { type: "page", anonymousId: "a1", timestamp: "2026-03-01T10:00:00Z" })).toMatchObject({ event: "page_view", subject: "a1" });
-    expect(fromHistory("rudderstack", { type: "screen", userId: "u1", timestamp: "2026-03-01T10:00:00Z" })).toMatchObject({ event: "screen_view", accountId: "u1" });
-    expect(fromHistory("segment", { type: "identify", userId: "u1", timestamp: "2026-03-01T10:00:00Z" })).toContain("only track, page and screen");
-    expect(fromHistory("segment", { type: "track", event: "x", timestamp: "2026-03-01T10:00:00Z" })).toBe("no subject");
+    expect(
+      fromHistory("rudderstack", {
+        type: "page",
+        anonymousId: "a1",
+        timestamp: "2026-03-01T10:00:00Z",
+      }),
+    ).toMatchObject({ event: "page_view", subject: "a1" });
+    expect(
+      fromHistory("rudderstack", {
+        type: "screen",
+        userId: "u1",
+        timestamp: "2026-03-01T10:00:00Z",
+      }),
+    ).toMatchObject({ event: "screen_view", accountId: "u1" });
+    expect(
+      fromHistory("segment", { type: "identify", userId: "u1", timestamp: "2026-03-01T10:00:00Z" }),
+    ).toContain("only track, page and screen");
+    expect(
+      fromHistory("segment", { type: "track", event: "x", timestamp: "2026-03-01T10:00:00Z" }),
+    ).toBe("no subject");
   });
 });

@@ -27,8 +27,7 @@ export const kind = {
   },
   create: async (ctx, d) => void (await ctx.call("PUT", "events/units", body(d))),
   update: async (ctx, d) => void (await ctx.call("PUT", "events/units", body(d))),
-  remove: async (ctx, l) =>
-    void (await ctx.call("DELETE", `events/units/${enc(String(l.name))}`)),
+  remove: async (ctx, l) => void (await ctx.call("DELETE", `events/units/${enc(String(l.name))}`)),
 } satisfies Adapter;
 
 /** JSON Schema of the `eventUnits` key of the config file (schema/config.v1.json is generated from these). */

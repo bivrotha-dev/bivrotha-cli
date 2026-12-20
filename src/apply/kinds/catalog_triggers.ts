@@ -62,23 +62,39 @@ export const kind = {
   check(raw) {
     for (const [name, t] of Object.entries(triggers(raw.triggers))) {
       if (!(NAMES as readonly string[]).includes(name))
-        throw new Error(`catalog_triggers: triggers.${name} is not a trigger; one of ${NAMES.join(", ")}`);
+        throw new Error(
+          `catalog_triggers: triggers.${name} is not a trigger; one of ${NAMES.join(", ")}`,
+        );
       if (typeof t?.enabled !== "boolean")
         throw new Error(`catalog_triggers: triggers.${name}.enabled must be true or false`);
       if (t.minDropPct !== undefined && name !== "item_price_dropped")
-        throw new Error(`catalog_triggers: triggers.${name}.minDropPct applies to item_price_dropped only`);
+        throw new Error(
+          `catalog_triggers: triggers.${name}.minDropPct applies to item_price_dropped only`,
+        );
       if (t.interactions?.length && !(DEFAULT_INTERACTIONS[name] ?? []).length)
         throw new Error(`catalog_triggers: triggers.${name} does not read interactions`);
       for (const i of t.interactions ?? [])
         if (!(INTERACTIONS as readonly string[]).includes(i))
-          throw new Error(`catalog_triggers: triggers.${name}.interactions: ${i} is not one of ${INTERACTIONS.join(", ")}`);
+          throw new Error(
+            `catalog_triggers: triggers.${name}.interactions: ${i} is not one of ${INTERACTIONS.join(", ")}`,
+          );
       const c = t.cap;
-      if (c && !(Number.isInteger(c.max) && c.max >= 1 && Number.isInteger(c.perSecs) && c.perSecs >= 60))
-        throw new Error(`catalog_triggers: triggers.${name}.cap needs max (1 or more) and perSecs (60 or more)`);
+      if (
+        c &&
+        !(Number.isInteger(c.max) && c.max >= 1 && Number.isInteger(c.perSecs) && c.perSecs >= 60)
+      )
+        throw new Error(
+          `catalog_triggers: triggers.${name}.cap needs max (1 or more) and perSecs (60 or more)`,
+        );
     }
     const s = raw.subjectCap as Cap | undefined;
-    if (s && !(Number.isInteger(s.max) && s.max >= 1 && Number.isInteger(s.perSecs) && s.perSecs >= 60))
-      throw new Error("catalog_triggers: subjectCap needs max (1 or more) and perSecs (60 or more)");
+    if (
+      s &&
+      !(Number.isInteger(s.max) && s.max >= 1 && Number.isInteger(s.perSecs) && s.perSecs >= 60)
+    )
+      throw new Error(
+        "catalog_triggers: subjectCap needs max (1 or more) and perSecs (60 or more)",
+      );
   },
   async list(ctx, desired) {
     const j = (await ctx.call("GET", "catalogs/triggers")) as {
@@ -93,11 +109,21 @@ export const kind = {
       const t = j.triggers?.[n];
       if (t && named[n]) live[n] = { enabled: t.enabled, ...t.settings };
     }
-    return [{ name: "default", triggers: normalise(live), subjectCap: j.subjectCap ?? { ...SUBJECT_CAP } }];
+    return [
+      {
+        name: "default",
+        triggers: normalise(live),
+        subjectCap: j.subjectCap ?? { ...SUBJECT_CAP },
+      },
+    ];
   },
   create: (ctx, d) => put(ctx, d),
   update: (ctx, d) => put(ctx, d),
-  view: (d) => ({ ...d, triggers: normalise(d.triggers), subjectCap: d.subjectCap ?? { ...SUBJECT_CAP } }),
+  view: (d) => ({
+    ...d,
+    triggers: normalise(d.triggers),
+    subjectCap: d.subjectCap ?? { ...SUBJECT_CAP },
+  }),
 } satisfies Adapter;
 
 async function put(ctx: Ctx, d: Item) {
@@ -136,29 +162,55 @@ export const schema = {
             required: ["enabled"],
             properties: {
               enabled: { type: "boolean" },
-              catalogs: { type: "array", items: { type: "string" }, description: "Catalogs whose changes count. Default: all." },
+              catalogs: {
+                type: "array",
+                items: { type: "string" },
+                description: "Catalogs whose changes count. Default: all.",
+              },
               ...((DEFAULT_INTERACTIONS[n] ?? []).length
                 ? {
                     interactions: {
                       type: "array",
                       minItems: 1,
                       items: { enum: [...INTERACTIONS] },
-                      description: "Interactions that make a person concerned. Default per trigger.",
+                      description:
+                        "Interactions that make a person concerned. Default per trigger.",
                     },
                   }
                 : {}),
-              windowDays: { type: "integer", minimum: 1, maximum: 365, description: "How far back an interaction counts. Default 60." },
+              windowDays: {
+                type: "integer",
+                minimum: 1,
+                maximum: 365,
+                description: "How far back an interaction counts. Default 60.",
+              },
               ...(n === "item_price_dropped"
-                ? { minDropPct: { type: "number", minimum: 0, maximum: 100, description: "The smallest drop, in percent. Default 5." } }
+                ? {
+                    minDropPct: {
+                      type: "number",
+                      minimum: 0,
+                      maximum: 100,
+                      description: "The smallest drop, in percent. Default 5.",
+                    },
+                  }
                 : {}),
-              purpose: { type: "string", description: "The purpose the consent check uses. Default marketing." },
-              cap: { ...cap, description: "Most events of this trigger per person. Default 3 a day." },
+              purpose: {
+                type: "string",
+                description: "The purpose the consent check uses. Default marketing.",
+              },
+              cap: {
+                ...cap,
+                description: "Most events of this trigger per person. Default 3 a day.",
+              },
             },
           },
         ]),
       ),
     },
-    subjectCap: { ...cap, description: "Most events of all triggers together per person. Default 5 a day." },
+    subjectCap: {
+      ...cap,
+      description: "Most events of all triggers together per person. Default 5 a day.",
+    },
   },
   additionalProperties: false,
 };

@@ -77,7 +77,11 @@ export function readRows(text: string, format: "ndjson" | "csv"): FileRow[] {
 
 /** `ndjson` or `csv` from a name or URL (a trailing .gz is ignored), or from --format. */
 export function formatOf(name: string, flag?: string): "ndjson" | "csv" {
-  const ext = (flag ?? name.split("?")[0]?.toLowerCase().replace(/\.gz$/, "").split(".").pop() ?? "").toLowerCase();
+  const ext = (
+    flag ??
+    name.split("?")[0]?.toLowerCase().replace(/\.gz$/, "").split(".").pop() ??
+    ""
+  ).toLowerCase();
   if (ext === "csv") return "csv";
   if (["ndjson", "jsonl", "json", "txt"].includes(ext)) return "ndjson";
   throw usage(`cannot tell the format of ${name}: pass --format ndjson|csv`);
@@ -138,7 +142,12 @@ export async function sendRows(
         try {
           answer = await post(todo.map((t) => t.row));
         } catch (err) {
-          if (!(err instanceof CliError) || err.code !== EXIT.UNAVAILABLE || err.retryAfter === undefined || wait >= RETRIES * 3)
+          if (
+            !(err instanceof CliError) ||
+            err.code !== EXIT.UNAVAILABLE ||
+            err.retryAfter === undefined ||
+            wait >= RETRIES * 3
+          )
             throw err;
           await sleep(err.retryAfter * 1000);
         }
@@ -149,7 +158,13 @@ export async function sendRows(
         if (!t) continue;
         if (r.status === "accepted") accepted++;
         else if (RETRYABLE.has(r.code ?? "") && attempt < RETRIES) again.push(t);
-        else rejected.push({ line: t.line, code: r.code ?? "rejected", field: r.fields?.[0]?.path ?? null, row: t.row });
+        else
+          rejected.push({
+            line: t.line,
+            code: r.code ?? "rejected",
+            field: r.fields?.[0]?.path ?? null,
+            row: t.row,
+          });
       }
       todo = again;
       if (todo.length) await sleep(1000 * 2 ** attempt);
@@ -176,18 +191,29 @@ export async function consentImport(e: Env, interval = 2000): Promise<unknown> {
   const dry = e.ctx().dryRun === true || has(a, "--dry-run");
   if (url) {
     const property = str(a, "--property") ?? e.ctx().property;
-    if (!property) throw usage(`--url needs --property <id> (or BIVROTHA_PROPERTY_ID)\n${IMPORT_USE}`);
+    if (!property)
+      throw usage(`--url needs --property <id> (or BIVROTHA_PROPERTY_ID)\n${IMPORT_USE}`);
     const run = (await c.mgmt("POST", "imports", {
-      body: { kind: "consent", propertyId: property, url, format: formatOf(url, str(a, "--format")), dryRun: dry, label: "cli" },
+      body: {
+        kind: "consent",
+        propertyId: property,
+        url,
+        format: formatOf(url, str(a, "--format")),
+        dryRun: dry,
+        label: "cli",
+      },
     })) as Job;
     if (!has(a, "--wait")) return run;
     let j = run;
     while (j.status === "queued" || j.status === "running") {
       await sleepFor(interval);
       j = (await c.mgmt("GET", `imports/${encodeURIComponent(run.id)}`)) as Job;
-      e.io.err(`consent import ${j.id}: ${j.status}, ${j.rows?.read ?? 0} rows read, ${j.rows?.rejected ?? 0} rejected\n`);
+      e.io.err(
+        `consent import ${j.id}: ${j.status}, ${j.rows?.read ?? 0} rows read, ${j.rows?.rejected ?? 0} rejected\n`,
+      );
     }
-    if (j.status !== "completed") throw new CliError(`consent import ${j.id} ${j.status}${j.error ? `: ${j.error}` : ""}`);
+    if (j.status !== "completed")
+      throw new CliError(`consent import ${j.id} ${j.status}${j.error ? `: ${j.error}` : ""}`);
     return j;
   }
   const file = need(a, 2, IMPORT_USE);
@@ -195,13 +221,27 @@ export async function consentImport(e: Env, interval = 2000): Promise<unknown> {
   if (!rows.length) throw new CliError(`${file} has no rows`, EXIT.INVALID);
   const r = await sendRows(
     rows,
-    (batch) => c.edge("POST", "v1/consent/batch", { query: dry ? { dryRun: "1" } : {}, body: { rows: batch } }) as Promise<BatchAnswer>,
-    { progress: (d, ok, bad) => e.io.err(`consent import: ${d}/${rows.length} rows, ${ok} accepted, ${bad} rejected\n`) },
+    (batch) =>
+      c.edge("POST", "v1/consent/batch", {
+        query: dry ? { dryRun: "1" } : {},
+        body: { rows: batch },
+      }) as Promise<BatchAnswer>,
+    {
+      progress: (d, ok, bad) =>
+        e.io.err(`consent import: ${d}/${rows.length} rows, ${ok} accepted, ${bad} rejected\n`),
+    },
   );
   const out = str(a, "--out") ?? `${file}.rejected.ndjson`;
   if (r.rejected.length)
     writeFileSync(out, `${r.rejected.map((x) => JSON.stringify(x)).join("\n")}\n`);
-  const result = { file, rows: rows.length, accepted: r.accepted, rejected: r.rejected.length, dryRun: dry, ...(r.rejected.length ? { rejectedFile: out } : {}) };
+  const result = {
+    file,
+    rows: rows.length,
+    accepted: r.accepted,
+    rejected: r.rejected.length,
+    dryRun: dry,
+    ...(r.rejected.length ? { rejectedFile: out } : {}),
+  };
   if (r.rejected.length) {
     e.io.out(`${JSON.stringify(result, null, 2)}\n`);
     throw new CliError(`${r.rejected.length} rows were rejected: see ${out}`, EXIT.INVALID);
@@ -214,7 +254,10 @@ export async function consentLookup(e: Env): Promise<unknown> {
   const a = e.args;
   const file = str(a, "--file");
   const subjects = file
-    ? readFileSync(file, "utf8").split("\n").map((l) => l.trim()).filter(Boolean)
+    ? readFileSync(file, "utf8")
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean)
     : a.pos.slice(2);
   if (!subjects.length) throw usage(LOOKUP_USE);
   const region = str(a, "--region");
@@ -256,16 +299,26 @@ export type ProofVerdict =
   | { ok: false; reason: string };
 
 /** Offline check of a `bivrotha.consent-proof.v1` envelope: Ed25519 over the exact bytes of `signed`, then `body` must be their parsed copy. */
-export async function verifyProof(env: ProofEnvelope, keys: { keys?: { kid: string; x: string }[] }): Promise<ProofVerdict> {
+export async function verifyProof(
+  env: ProofEnvelope,
+  keys: { keys?: { kid: string; x: string }[] },
+): Promise<ProofVerdict> {
   const bad = (reason: string): ProofVerdict => ({ ok: false, reason });
-  if (!env || typeof env.signed !== "string" || !env.signature || !env.body) return bad("not a consent proof");
+  if (!env || typeof env.signed !== "string" || !env.signature || !env.body)
+    return bad("not a consent proof");
   if (env.format !== "bivrotha.consent-proof.v1") return bad("unsupported format");
   if (env.alg !== "ed25519") return bad("unsupported algorithm");
   const jwk = keys.keys?.find((k) => k.kid === env.kid);
   if (!jwk) return bad("unknown key");
   let ok = false;
   try {
-    const key = await crypto.subtle.importKey("jwk", { kty: "OKP", crv: "Ed25519", x: jwk.x }, "Ed25519", false, ["verify"]);
+    const key = await crypto.subtle.importKey(
+      "jwk",
+      { kty: "OKP", crv: "Ed25519", x: jwk.x },
+      "Ed25519",
+      false,
+      ["verify"],
+    );
     ok = await crypto.subtle.verify("Ed25519", key, b64(env.signature), b64(env.signed));
   } catch {
     return bad("signature mismatch");
@@ -292,11 +345,17 @@ async function keysFrom(e: Env, src: string): Promise<{ keys?: { kid: string; x:
     try {
       return JSON.parse(readFileSync(src, "utf8"));
     } catch (err) {
-      throw new CliError(`cannot read keys ${src}: ${err instanceof Error ? err.message : err}`, EXIT.USAGE);
+      throw new CliError(
+        `cannot read keys ${src}: ${err instanceof Error ? err.message : err}`,
+        EXIT.USAGE,
+      );
     }
   }
   const r = await e.fetch(src).catch((err: unknown) => {
-    throw new CliError(`cannot fetch ${src}: ${err instanceof Error ? err.message : err}`, EXIT.UNAVAILABLE);
+    throw new CliError(
+      `cannot fetch ${src}: ${err instanceof Error ? err.message : err}`,
+      EXIT.UNAVAILABLE,
+    );
   });
   if (!r.ok) throw new CliError(`cannot fetch ${src}: HTTP ${r.status}`, EXIT.UNAVAILABLE);
   return (await r.json()) as { keys?: { kid: string; x: string }[] };
@@ -314,6 +373,8 @@ export async function consentProof(e: Env): Promise<unknown> {
   if (!has(a, "--verify")) return out ? { written: out } : proof;
   const v = await verifyProof(proof, await keysFrom(e, str(a, "--keys") ?? KEYS_URL));
   if (!v.ok) throw new CliError(`consent proof not valid: ${v.reason}`, EXIT.INVALID);
-  e.io.out(`OK key ${v.kid} person ${v.subjectHash} ${v.changes} changes generated ${v.generatedAt}\n`);
+  e.io.out(
+    `OK key ${v.kid} person ${v.subjectHash} ${v.changes} changes generated ${v.generatedAt}\n`,
+  );
   return out ? { written: out, verified: true } : undefined;
 }

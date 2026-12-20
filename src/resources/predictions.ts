@@ -56,6 +56,6 @@ export const resource: Resource = {
     },
   },
   note:
-    "an external model (PF-96) is defined with `update <name> --data '{\"source\":\"external\",\"purpose\":..,\"card\":{\"target\":..}}'`; " +
+    'an external model (PF-96) is defined with `update <name> --data \'{"source":"external","purpose":..,"card":{"target":..}}\'`; ' +
     "`scores push <name> --file scores.ndjson` uploads its scores (1000 rows a call) and prints the totals and the rejected rows; `scores remove <name> --subject <ref>` removes one",
 };

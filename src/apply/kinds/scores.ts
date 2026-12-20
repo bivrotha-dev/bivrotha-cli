@@ -91,7 +91,8 @@ export const schema = {
         type: "array",
         minItems: 2,
         maxItems: 7,
-        description: "Ascending; a score below `below` is in the band; the last band has no `below`.",
+        description:
+          "Ascending; a score below `below` is in the band; the last band has no `below`.",
         items: {
           type: "object",
           required: ["name"],

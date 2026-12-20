@@ -29,7 +29,9 @@ describe("attributionSettings (AJ-98)", () => {
     const same = { name: "default", ...live } as Item;
     expect(plan({ attributionSettings: [same] }, { attributionSettings: rows })).toEqual([]);
     const other = { name: "default", codeParams: ["ref"] } as Item;
-    expect(plan({ attributionSettings: [other] }, { attributionSettings: rows }).map((c) => c.op)).toEqual(["update"]);
+    expect(
+      plan({ attributionSettings: [other] }, { attributionSettings: rows }).map((c) => c.op),
+    ).toEqual(["update"]);
   });
 
   it("PUT sends what the file names and the defaults for the rest", async () => {
@@ -43,12 +45,23 @@ describe("attributionSettings (AJ-98)", () => {
   it("refuses what the API would", () => {
     const bad = (raw: Record<string, unknown>) => () => a.check?.(raw);
     expect(bad({ channelRules: [{ channel: "X", when: {} }] })).toThrow(/when needs/);
-    expect(bad({ channelRules: [{ channel: "X", when: { nope: ["a"] } }] })).toThrow(/unknown field nope/);
+    expect(bad({ channelRules: [{ channel: "X", when: { nope: ["a"] } }] })).toThrow(
+      /unknown field nope/,
+    );
     expect(bad({ channelRules: [{ channel: "X", when: { code: "some" } }] })).toThrow(/when.code/);
     expect(bad({ channelRules: [{ when: { code: "any" } }] })).toThrow(/channel, when/);
-    expect(bad({ channelRules: Array.from({ length: 51 }, () => ({ channel: "X", when: { code: "any" } })) })).toThrow(/50/);
+    expect(
+      bad({
+        channelRules: Array.from({ length: 51 }, () => ({ channel: "X", when: { code: "any" } })),
+      }),
+    ).toThrow(/50/);
     expect(bad({ codeParams: ["a b"] })).toThrow(/codeParams/);
     expect(bad({ codeParams: [] })).toThrow(/codeParams/);
-    expect(bad({ channelRules: [{ channel: "X", when: { code: "any", source: ["a"] } }], codeParams: ["ref"] })).not.toThrow();
+    expect(
+      bad({
+        channelRules: [{ channel: "X", when: { code: "any", source: ["a"] } }],
+        codeParams: ["ref"],
+      }),
+    ).not.toThrow();
   });
 });

@@ -288,7 +288,11 @@ export function refundBody(a: Args, property?: string): Record<string, unknown> 
     throw usage(`--method ${REFUND_METHODS.join("|")}`);
   const items = (a.all.get("--item") ?? []).map((spec) => {
     const [itemId, qty, amount] = spec.split(":");
-    if (!itemId || (qty && !/^[0-9]+$/.test(qty)) || (amount && !/^[0-9]+(\.[0-9]+)?$/.test(amount)))
+    if (
+      !itemId ||
+      (qty && !/^[0-9]+$/.test(qty)) ||
+      (amount && !/^[0-9]+(\.[0-9]+)?$/.test(amount))
+    )
       throw usage("--item <id>[:<quantity>[:<amount>]], e.g. --item sku-1:2:4.50");
     return {
       item_id: itemId,
@@ -843,7 +847,9 @@ export async function events(e: Env): Promise<unknown> {
     const lines = rowLines(text, defaults !== undefined);
     const origin: number[] = []; // the place in the file of every row that is sent
     const raw = parsed.events.flatMap((r, i) => {
-      const ev = from ? fromHistory(from as HistorySource, r, has(a, "--account-ids"), str(a, "--purpose-column")) : r;
+      const ev = from
+        ? fromHistory(from as HistorySource, r, has(a, "--account-ids"), str(a, "--purpose-column"))
+        : r;
       if (typeof ev === "string") {
         failures.push({ row: i + 1, error: ev });
         return [];
@@ -1000,12 +1006,14 @@ export async function events(e: Env): Promise<unknown> {
       // EV-107: what a fully refunded or cancelled purchase counts for
       const refunded = str(a, "--refunded-purchases");
       if (refunded !== undefined) {
-        if (!["count", "exclude"].includes(refunded)) throw usage("--refunded-purchases count|exclude");
+        if (!["count", "exclude"].includes(refunded))
+          throw usage("--refunded-purchases count|exclude");
         body.refundedPurchases = refunded;
       }
       const refundsBy = str(a, "--revenue-refunds-by");
       if (refundsBy !== undefined) {
-        if (!["purchase", "refund"].includes(refundsBy)) throw usage("--revenue-refunds-by purchase|refund");
+        if (!["purchase", "refund"].includes(refundsBy))
+          throw usage("--revenue-refunds-by purchase|refund");
         body.revenueRefundsBy = refundsBy;
       }
       // MK-99: the security lane switch (the lanes of MK-66 go in the --data / --file document)
@@ -1017,8 +1025,7 @@ export async function events(e: Env): Promise<unknown> {
       // MK-65: whether an external subject's verified contact merges its profiles across scopes
       const crossScope = str(a, "--external-cross-scope-merge");
       if (crossScope !== undefined) {
-        if (!["on", "off"].includes(crossScope))
-          throw usage("--external-cross-scope-merge on|off");
+        if (!["on", "off"].includes(crossScope)) throw usage("--external-cross-scope-merge on|off");
         body.externalSubjects = { crossScopeMerge: crossScope === "on" };
       }
       return c.mgmt("PUT", "events/policy", { query: q, body });

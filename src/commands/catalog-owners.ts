@@ -34,8 +34,7 @@ export const command: Command = {
     }
     const id = a.pos[3];
     if (!id) throw usage(USE);
-    if (op === "delete")
-      return c.mgmt("DELETE", "catalogs/owners", { query: { catalog, id } });
+    if (op === "delete") return c.mgmt("DELETE", "catalogs/owners", { query: { catalog, id } });
     let owner: Record<string, unknown>;
     if (op && op in SHORT) owner = { id, status: SHORT[op] };
     else if (op === "put") {

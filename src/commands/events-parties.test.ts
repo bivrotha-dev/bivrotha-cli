@@ -45,7 +45,14 @@ describe("events send --party", () => {
     expect(r.body).not.toHaveProperty("subject");
   });
   it("keeps the subject it is given", async () => {
-    const r = await send(["--subject", "b1", "--party", "buyer=b1", "--party", "seller=account:s1"]);
+    const r = await send([
+      "--subject",
+      "b1",
+      "--party",
+      "buyer=b1",
+      "--party",
+      "seller=account:s1",
+    ]);
     expect(r.body?.subject).toMatchObject({ propertyIdScoped: "b1" });
   });
   it("sends none unless asked", async () => {
@@ -54,7 +61,9 @@ describe("events send --party", () => {
   });
   it("refuses a bad role, a repeated role and more than four", async () => {
     expect((await send(["--party", "Seller=account:s1"])).code).not.toBe(0);
-    expect((await send(["--party", "seller=account:s1", "--party", "seller=account:s2"])).code).not.toBe(0);
+    expect(
+      (await send(["--party", "seller=account:s1", "--party", "seller=account:s2"])).code,
+    ).not.toBe(0);
     const five = ["a", "b", "c", "d", "e"].flatMap((r) => ["--party", `${r}=account:${r}`]);
     expect((await send(five)).code).not.toBe(0);
   });

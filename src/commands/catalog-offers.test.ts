@@ -55,7 +55,9 @@ const bv = (argv: string[], f: typeof fetch) => {
 describe("catalog offers (MK-72)", () => {
   it("list reads one item's offers and channels the catalog's", async () => {
     const { f, calls } = fakeFetch({ offers: [] });
-    expect((await bv(["catalog", "offers", "list", "i1", "--catalog", "shop"], f)).code).toBe(EXIT.OK);
+    expect((await bv(["catalog", "offers", "list", "i1", "--catalog", "shop"], f)).code).toBe(
+      EXIT.OK,
+    );
     expect(calls[0]).toMatchObject({
       method: "GET",
       path: "/api/v1/catalogs/offers",

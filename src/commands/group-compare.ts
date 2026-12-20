@@ -15,7 +15,8 @@ function instant(v: string | undefined, defDays: number): string {
   if (v === "now") return new Date().toISOString();
   const m = /^(\d+)([dh])$/.exec(v);
   if (m) return new Date(Date.now() - Number(m[1]) * (m[2] === "d" ? DAY : DAY / 24)).toISOString();
-  if (Number.isNaN(Date.parse(v))) throw usage("--from and --to are an ISO time, now, or 30d / 24h ago");
+  if (Number.isNaN(Date.parse(v)))
+    throw usage("--from and --to are an ISO time, now, or 30d / 24h ago");
   return new Date(v).toISOString();
 }
 
@@ -26,7 +27,8 @@ export async function compareGroups(e: Env): Promise<unknown> {
   const events = (str(e.args, "--events") ?? "").split(",").filter(Boolean);
   if (events.length < 1 || events.length > 10) throw usage(GROUP_COMPARE_HELP);
   const measure = str(e.args, "--measure");
-  if (measure !== undefined && !["count", "uniques"].includes(measure)) throw usage("--measure is count or uniques");
+  if (measure !== undefined && !["count", "uniques"].includes(measure))
+    throw usage("--measure is count or uniques");
   const kMin = str(e.args, "--k-min");
   if (kMin !== undefined && !/^\d+$/.test(kMin)) throw usage("--k-min is a whole number");
   return client(e.ctx(), e.fetch).mgmt("POST", "analytics/groups/compare", {

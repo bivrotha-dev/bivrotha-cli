@@ -22,5 +22,5 @@ export const resource: Resource = {
     "makes a read-only link that expires (90 days by default; expiresAt gives a fixed end; frameAncestors " +
     "lets those https origins embed /shared/<token>?embed=1; a result is computed once per cacheTtlSeconds; " +
     "the token is shown once; needs data.export); unshare <id> revokes it; `shares list` shows every link of the org. " +
-    "create and update take tags and schedule.attach (none|csv_link|csv); list --filter tags=growth keeps tagged reports. Bound links: share <id> --bind group=store-1 --k-min 10 --expires 30d --label \"Store 1\" makes one more link fixed to that group (repeat --bind for more keys; an attribution report takes touchType and touchId, e.g. --bind touchId=srv_42) and keeps the others; shares <id> lists a report's links without tokens; unshare <id> revokes the single link.",
+    'create and update take tags and schedule.attach (none|csv_link|csv); list --filter tags=growth keeps tagged reports. Bound links: share <id> --bind group=store-1 --k-min 10 --expires 30d --label "Store 1" makes one more link fixed to that group (repeat --bind for more keys; an attribution report takes touchType and touchId, e.g. --bind touchId=srv_42) and keeps the others; shares <id> lists a report\'s links without tokens; unshare <id> revokes the single link.',
 };

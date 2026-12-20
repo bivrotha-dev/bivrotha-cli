@@ -39,7 +39,10 @@ function run(e: Env): Promise<unknown> {
   if (!file || e.args.pos.length > 2) throw usage(HELP);
   const ctx = e.ctx();
   if (!ctx.org)
-    throw new CliError("integrations connect needs an org: pass --org or set BIVROTHA_ORG", EXIT.USAGE);
+    throw new CliError(
+      "integrations connect needs an org: pass --org or set BIVROTHA_ORG",
+      EXIT.USAGE,
+    );
   return client(ctx, e.fetch).mgmt("POST", "integrations", {
     body: { orgId: ctx.org, connections: readBundle(file) },
   });

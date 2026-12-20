@@ -96,7 +96,9 @@ function fold(d: Record<string, unknown>): Record<string, unknown> {
     ? { ...first, kindsDisabled: [...new Set(first.kindsDisabled as string[])].sort() }
     : first;
   if (!scoreDeltas || typeof scoreDeltas !== "object") return rest;
-  const models = { ...((rest.models as Record<string, Record<string, unknown>> | undefined) ?? {}) };
+  const models = {
+    ...((rest.models as Record<string, Record<string, unknown>> | undefined) ?? {}),
+  };
   for (const [m, delta] of Object.entries(scoreDeltas as Record<string, unknown>))
     models[m] = { ...(models[m] ?? {}), scoreDelta: delta };
   return { ...rest, models };

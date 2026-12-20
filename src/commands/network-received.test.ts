@@ -31,12 +31,16 @@ const fake = () => {
 };
 
 const bv = (argv: string[], f: typeof fetch) =>
-  run([...argv, "--token", "t"], { out: () => {}, err: () => {} }, {
-    env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" },
-    secrets: mem(),
-    tty: false,
-    fetch: f,
-  });
+  run(
+    [...argv, "--token", "t"],
+    { out: () => {}, err: () => {} },
+    {
+      env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" },
+      secrets: mem(),
+      tty: false,
+      fetch: f,
+    },
+  );
 
 describe("network received", () => {
   it("calls GET /network/received with the window and property", async () => {

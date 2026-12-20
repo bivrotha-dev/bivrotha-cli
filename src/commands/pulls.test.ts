@@ -85,14 +85,47 @@ describe("pulls", () => {
   it("creates a bucket pull from --config and refuses a missing key or a short schedule", async () => {
     const t = setup("{}");
     const cfg = JSON.stringify({ provider: "s3", bucket: "bkt", format: "ndjson", mode: "events" });
-    await t.go(["pulls", "create", "--property", "p1", "--name", "b", "--every", "15", "--config", cfg]);
+    await t.go([
+      "pulls",
+      "create",
+      "--property",
+      "p1",
+      "--name",
+      "b",
+      "--every",
+      "15",
+      "--config",
+      cfg,
+    ]);
     expect(t.calls[0]?.body).toMatchObject({ kind: "bucket", config: JSON.parse(cfg) });
     const nokey = setup();
     expect(
-      await nokey.go(["pulls", "create", "--property", "p1", "--name", "b", "--every", "15", "--config", cfg]),
+      await nokey.go([
+        "pulls",
+        "create",
+        "--property",
+        "p1",
+        "--name",
+        "b",
+        "--every",
+        "15",
+        "--config",
+        cfg,
+      ]),
     ).toBe(EXIT.USAGE);
     expect(
-      await t.go(["pulls", "create", "--property", "p1", "--name", "b", "--every", "5", "--config", cfg]),
+      await t.go([
+        "pulls",
+        "create",
+        "--property",
+        "p1",
+        "--name",
+        "b",
+        "--every",
+        "5",
+        "--config",
+        cfg,
+      ]),
     ).toBe(EXIT.USAGE);
   });
 
@@ -101,7 +134,9 @@ describe("pulls", () => {
     await t.go(["pulls", "list"]);
     await t.go(["pulls", "run", "x1"]);
     await t.go(["pulls", "runs", "x1", "--limit", "5"]);
-    expect(t.calls.map((c) => `${c.method} ${c.url.replace(/^https?:\/\/[^/]+/, "").split("?")[0]}`)).toEqual([
+    expect(
+      t.calls.map((c) => `${c.method} ${c.url.replace(/^https?:\/\/[^/]+/, "").split("?")[0]}`),
+    ).toEqual([
       "GET /api/v1/sources/pulls",
       "POST /api/v1/sources/pulls/x1/run",
       "GET /api/v1/sources/pulls/x1/runs",

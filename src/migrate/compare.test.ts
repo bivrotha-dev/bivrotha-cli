@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { parseCsv } from "../import/vendors.ts";
 import { type Cell, type Counters, compare, median, parseCounts, summaryLine } from "./compare.ts";
 
-const days = (n: number) => Array.from({ length: n }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`);
+const days = (n: number) =>
+  Array.from({ length: n }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`);
 const series = (event: string, perDay: number[]): Cell[] =>
   perDay.map((count, i) => ({ event, day: days(perDay.length)[i] as string, count }));
 const usage = (event: string, c: Partial<Counters>): Counters => ({
@@ -13,7 +14,8 @@ const usage = (event: string, c: Partial<Counters>): Counters => ({
   rejected: 0,
   ...c,
 });
-const cause = (r: ReturnType<typeof compare>, ev: string) => r.events.find((e) => e.event === ev)?.cause;
+const cause = (r: ReturnType<typeof compare>, ev: string) =>
+  r.events.find((e) => e.event === ev)?.cause;
 
 describe("migrate compare (IN-64)", () => {
   it("matching counts are ok, ratio 1, and the comparison passes", () => {
@@ -32,7 +34,10 @@ describe("migrate compare (IN-64)", () => {
     const r = compare({
       theirs,
       ours,
-      usage: [usage("page_view", { accepted: 1680, droppedConsent: 320 }), usage("signup", { accepted: 168, droppedConsent: 32 })],
+      usage: [
+        usage("page_view", { accepted: 1680, droppedConsent: 320 }),
+        usage("signup", { accepted: 168, droppedConsent: 32 }),
+      ],
     });
     expect(r.events.map((e) => e.cause)).toEqual(["consent", "consent"]);
     expect(r.ok).toBe(true);
@@ -44,7 +49,11 @@ describe("migrate compare (IN-64)", () => {
   it("an event far from the others with quarantined events is quarantine, with the tail command", () => {
     const theirs = [...series("page_view", [100, 100, 100]), ...series("checkout", [50, 50, 50])];
     const ours = [...series("page_view", [98, 99, 100]), ...series("checkout", [20, 20, 20])];
-    const r = compare({ theirs, ours, usage: [usage("checkout", { accepted: 60, quarantined: 90 })] });
+    const r = compare({
+      theirs,
+      ours,
+      usage: [usage("checkout", { accepted: 60, quarantined: 90 })],
+    });
     const x = r.events.find((e) => e.event === "checkout");
     expect(x?.cause).toBe("quarantine");
     expect(x?.outlier).toBe(true);
@@ -68,7 +77,10 @@ describe("migrate compare (IN-64)", () => {
     const r = compare({
       theirs,
       ours,
-      usage: [usage("a", { accepted: 60, rejected: 40 }), usage("b", { accepted: 70, droppedByTransform: 30 })],
+      usage: [
+        usage("a", { accepted: 60, rejected: 40 }),
+        usage("b", { accepted: 70, droppedByTransform: 30 }),
+      ],
     });
     expect(cause(r, "a")).toBe("rejected");
     expect(cause(r, "b")).toBe("dropped_by_transform");
@@ -107,7 +119,11 @@ describe("migrate compare (IN-64)", () => {
 
   it("events only Bivrotha counted are listed and never fail the comparison", () => {
     const t = series("a", [5]);
-    const r = compare({ theirs: t, ours: t, usage: [usage("a", { accepted: 5 }), usage("internal_ping", { accepted: 7 })] });
+    const r = compare({
+      theirs: t,
+      ours: t,
+      usage: [usage("a", { accepted: 5 }), usage("internal_ping", { accepted: 7 })],
+    });
     expect(r.oursOnly).toEqual([{ event: "internal_ping", accepted: 7 }]);
     expect(r.ok).toBe(true);
   });
@@ -137,7 +153,11 @@ describe("migrate compare (IN-64)", () => {
     expect(median([])).toBeNull();
     expect(median([3, 1, 2])).toBe(2);
     expect(median([1, 2, 3, 4])).toBe(2.5);
-    const r = compare({ theirs: series("a", [100]), ours: series("a", [80]), usage: [usage("a", { accepted: 80, droppedConsent: 20 })] });
+    const r = compare({
+      theirs: series("a", [100]),
+      ours: series("a", [80]),
+      usage: [usage("a", { accepted: 80, droppedConsent: 20 })],
+    });
     expect(summaryLine(r)).toContain("gap 20 events (an estimate");
     expect(summaryLine(r)).toContain("consent 20 (100%)");
   });
@@ -145,25 +165,45 @@ describe("migrate compare (IN-64)", () => {
 
 describe("parseCounts", () => {
   it("reads the neutral CSV, with uniques", () => {
-    const rows = parseCounts("event,day,count,uniques\nsignup,2026-12-01,10,7\nsignup,2026-12-02,11,8\n", parseCsv);
+    const rows = parseCounts(
+      "event,day,count,uniques\nsignup,2026-12-01,10,7\nsignup,2026-12-02,11,8\n",
+      parseCsv,
+    );
     expect(rows).toEqual([
       { event: "signup", day: "2026-12-01", count: 10, uniques: 7 },
       { event: "signup", day: "2026-12-02", count: 11, uniques: 8 },
     ]);
   });
   it("reads NDJSON and a JSON array, and a tool's own column names", () => {
-    expect(parseCounts('{"event":"a","day":"2026-12-01","count":3}\n{"event":"a","day":"2026-12-02","count":4}', parseCsv)).toHaveLength(2);
+    expect(
+      parseCounts(
+        '{"event":"a","day":"2026-12-01","count":3}\n{"event":"a","day":"2026-12-02","count":4}',
+        parseCsv,
+      ),
+    ).toHaveLength(2);
     expect(parseCounts('[{"event":"a","day":"2026-12-01","count":3}]', parseCsv)).toHaveLength(1);
-    const native = parseCounts("Event Type,Date,Totals\nsignup,2026-12-01 00:00:00,12\n", parseCsv, {
-      event: ["event type"],
-      day: ["date"],
-      count: ["totals"],
-    });
+    const native = parseCounts(
+      "Event Type,Date,Totals\nsignup,2026-12-01 00:00:00,12\n",
+      parseCsv,
+      {
+        event: ["event type"],
+        day: ["date"],
+        count: ["totals"],
+      },
+    );
     expect(native).toEqual([{ event: "signup", day: "2026-12-01", count: 12 }]);
-    expect(parseCounts("event name,date,event count\nlogin,20261203,4\n", parseCsv, { event: ["event name"], day: ["date"], count: ["event count"] })[0]?.day).toBe("2026-12-03");
+    expect(
+      parseCounts("event name,date,event count\nlogin,20261203,4\n", parseCsv, {
+        event: ["event name"],
+        day: ["date"],
+        count: ["event count"],
+      })[0]?.day,
+    ).toBe("2026-12-03");
   });
   it("says which row is wrong", () => {
     expect(() => parseCounts("event,day,count\nsignup,yesterday,3\n", parseCsv)).toThrow("row 1");
-    expect(() => parseCounts("event,day,count\nsignup,2026-12-01,many\n", parseCsv)).toThrow("count");
+    expect(() => parseCounts("event,day,count\nsignup,2026-12-01,many\n", parseCsv)).toThrow(
+      "count",
+    );
   });
 });

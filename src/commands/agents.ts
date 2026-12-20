@@ -47,7 +47,8 @@ export async function agents(e: Env): Promise<unknown> {
     if (!id) throw usage(AGENTS_HELP);
     return c.mgmt("DELETE", `agents/sandboxes/${encodeURIComponent(id)}`);
   }
-  if (sub === "token") return c.mgmt("POST", "agents/tokens", { body: agentsTokenBody(a, e.ctx().org) });
+  if (sub === "token")
+    return c.mgmt("POST", "agents/tokens", { body: agentsTokenBody(a, e.ctx().org) });
   throw usage(AGENTS_HELP);
 }
 

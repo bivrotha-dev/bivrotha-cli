@@ -36,7 +36,8 @@ export const command: Command = {
   names: ["warehouse-exports", "warehouse-export", "exports"],
   when: (a) => ["backfill", "backfills", "reset"].includes(a.pos[1] ?? ""),
   run: exportsCommand,
-  summary: "warehouse-exports backfill|backfills|reset <id>: export a range again, or move the cursor back",
+  summary:
+    "warehouse-exports backfill|backfills|reset <id>: export a range again, or move the cursor back",
   help: { "warehouse-exports": HELP },
   complete: { "warehouse-exports": ["backfill", "backfills", "reset"] },
 };

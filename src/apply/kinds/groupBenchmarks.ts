@@ -39,7 +39,11 @@ export const schema = {
         minLength: 1,
         maxLength: 128,
       },
-      cohortBy: { type: "array", maxItems: 3, items: { type: "string", minLength: 1, maxLength: 128 } },
+      cohortBy: {
+        type: "array",
+        maxItems: 3,
+        items: { type: "string", minLength: 1, maxLength: 128 },
+      },
       minGroups: { type: "integer", minimum: 5, maximum: 10000 },
       epsilon: { type: ["number", "null"], exclusiveMinimum: 0 },
       higherIsBetter: { type: "boolean" },

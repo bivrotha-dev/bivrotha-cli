@@ -40,7 +40,9 @@ describe("--env-space (OP-12)", () => {
     const c = client(ctxOf(["--env-space", "dev", "--org", "o1"]), f);
     await c.mgmt("GET", "profiles");
     await c.mgmt("GET", "profiles", { query: { environment: "staging" } });
-    expect(seen[0]).toBe("https://app.bivrotha.com/api/v1/profiles?org=o1&orgId=o1&environment=dev");
+    expect(seen[0]).toBe(
+      "https://app.bivrotha.com/api/v1/profiles?org=o1&orgId=o1&environment=dev",
+    );
     expect(seen[1]).toBe(
       "https://app.bivrotha.com/api/v1/profiles?org=o1&orgId=o1&environment=staging",
     );

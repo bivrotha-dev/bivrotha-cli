@@ -23,7 +23,13 @@ function checkRules(v: unknown): void {
     throw new Error("attributionSettings: channelRules must be a list of at most 50 rules");
   for (const [i, r] of v.entries()) {
     const at = `attributionSettings: channelRules[${i}]`;
-    if (!obj(r) || typeof r.channel !== "string" || !r.channel || r.channel.length > 64 || !obj(r.when))
+    if (
+      !obj(r) ||
+      typeof r.channel !== "string" ||
+      !r.channel ||
+      r.channel.length > 64 ||
+      !obj(r.when)
+    )
       throw new Error(`${at} must be {channel, when}`);
     for (const k of Object.keys(r))
       if (k !== "channel" && k !== "when") throw new Error(`${at}: unknown field ${k}`);
@@ -32,7 +38,9 @@ function checkRules(v: unknown): void {
     for (const [k, x] of Object.entries(when)) {
       if (!WHEN.includes(k)) throw new Error(`${at}.when: unknown field ${k}`);
       if (!(k === "code" && x === "any") && !names(x))
-        throw new Error(`${at}.when.${k} must be a list of 1 to 50 values${k === "code" ? ' or "any"' : ""}`);
+        throw new Error(
+          `${at}.when.${k} must be a list of 1 to 50 values${k === "code" ? ' or "any"' : ""}`,
+        );
     }
   }
 }
@@ -62,10 +70,15 @@ export const kind = {
         raw.codeParams.every((p) => typeof p === "string" && /^[A-Za-z0-9_.-]{1,40}$/.test(p))
       )
     )
-      throw new Error("attributionSettings: codeParams must be 1 to 10 names of letters, digits, _ . or -");
+      throw new Error(
+        "attributionSettings: codeParams must be 1 to 10 names of letters, digits, _ . or -",
+      );
   },
   async list(ctx) {
-    const j = (await ctx.call("GET", "analytics/attribution/settings")) as Record<string, unknown> | null;
+    const j = (await ctx.call("GET", "analytics/attribution/settings")) as Record<
+      string,
+      unknown
+    > | null;
     return j ? [{ name: "default", ...DEFAULTS, ...pick(j) }] : [];
   },
   create: async (ctx, d) => void (await put(ctx, d)),

@@ -39,7 +39,21 @@ const last = () => calls.at(-1) as { url: string; init: RequestInit };
 describe("items, unmet demand and groups (MK-P23)", () => {
   it("time-to-convert takes item flags, cohort and within", async () => {
     expect(
-      await bv(["query", "time-to-convert", "listing_published", "--goal", "listing_sold", "--unit", "item", "--cohort", "week", "--within", "30,60,90", "--by", "attr.category"]),
+      await bv([
+        "query",
+        "time-to-convert",
+        "listing_published",
+        "--goal",
+        "listing_sold",
+        "--unit",
+        "item",
+        "--cohort",
+        "week",
+        "--within",
+        "30,60,90",
+        "--by",
+        "attr.category",
+      ]),
     ).toBe(EXIT.OK);
     const u = new URL(last().url);
     expect(u.pathname).toBe("/api/v1/analytics/time-to-convert");
@@ -50,12 +64,24 @@ describe("items, unmet demand and groups (MK-P23)", () => {
   });
 
   it("a funnel by group:<kind>", async () => {
-    expect(await bv(["query", "funnel", "joined,posted", "--group-by", "group:community"])).toBe(EXIT.OK);
+    expect(await bv(["query", "funnel", "joined,posted", "--group-by", "group:community"])).toBe(
+      EXIT.OK,
+    );
     expect(new URL(last().url).searchParams.get("by")).toBe("group:community");
   });
 
   it("query search-gaps reads unmet demand and refuses an unknown by", async () => {
-    expect(await bv(["query", "search-gaps", "--by", "category,brand", "--k", "20", "--include-queries"])).toBe(EXIT.OK);
+    expect(
+      await bv([
+        "query",
+        "search-gaps",
+        "--by",
+        "category,brand",
+        "--k",
+        "20",
+        "--include-queries",
+      ]),
+    ).toBe(EXIT.OK);
     const u = new URL(last().url);
     expect(u.pathname).toBe("/api/v1/analytics/search-gaps");
     expect(u.searchParams.get("by")).toBe("category,brand");
@@ -67,10 +93,26 @@ describe("items, unmet demand and groups (MK-P23)", () => {
   });
 
   it("group compare posts the two groups and the events", async () => {
-    expect(await bv(["group", "compare", "srv_1", "srv_2", "--events", "signup,post", "--measure", "uniques"])).toBe(EXIT.OK);
+    expect(
+      await bv([
+        "group",
+        "compare",
+        "srv_1",
+        "srv_2",
+        "--events",
+        "signup,post",
+        "--measure",
+        "uniques",
+      ]),
+    ).toBe(EXIT.OK);
     expect(new URL(last().url).pathname).toBe("/api/v1/analytics/groups/compare");
     const body = JSON.parse(String(last().init.body));
-    expect(body).toMatchObject({ a: "srv_1", b: "srv_2", events: ["signup", "post"], measure: "uniques" });
+    expect(body).toMatchObject({
+      a: "srv_1",
+      b: "srv_2",
+      events: ["signup", "post"],
+      measure: "uniques",
+    });
     const before = calls.length;
     expect(await bv(["group", "compare", "srv_1", "srv_2"])).toBe(EXIT.USAGE);
     expect(calls.length).toBe(before);

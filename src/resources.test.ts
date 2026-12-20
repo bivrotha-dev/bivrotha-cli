@@ -510,7 +510,11 @@ describe("journeys versions and goal stats (AJ-42, AJ-55)", () => {
       "journeys/j1/versions",
       { query: { limit: "5" } },
     ]);
-    expect(await run(["journeys", "version", "j1", "2"])).toEqual(["GET", "journeys/j1/versions/2", {}]);
+    expect(await run(["journeys", "version", "j1", "2"])).toEqual([
+      "GET",
+      "journeys/j1/versions/2",
+      {},
+    ]);
     expect(await run(["journeys", "diff", "j1", "3", "--against", "1"])).toEqual([
       "GET",
       "journeys/j1/versions/3/diff",
@@ -530,11 +534,23 @@ describe("journeys versions and goal stats (AJ-42, AJ-55)", () => {
   it("refuses a version that is not a positive number and an unknown running mode", async () => {
     await expect(run(["journeys", "version", "j1", "x"])).rejects.toThrow(/usage/);
     await expect(run(["journeys", "diff", "j1"])).rejects.toThrow(/usage/);
-    await expect(run(["journeys", "activate", "j1", "1", "--running", "later"])).rejects.toThrow(/usage/);
+    await expect(run(["journeys", "activate", "j1", "1", "--running", "later"])).rejects.toThrow(
+      /usage/,
+    );
   });
   it("publish takes --running and --note in the body", async () => {
     expect(
-      await run(["journeys", "publish", "j1", "--data", '{"definition":{}}', "--running", "restart", "--note", "fix"]),
+      await run([
+        "journeys",
+        "publish",
+        "j1",
+        "--data",
+        '{"definition":{}}',
+        "--running",
+        "restart",
+        "--note",
+        "fix",
+      ]),
     ).toEqual([
       "POST",
       "journeys/j1/publish",
@@ -544,8 +560,21 @@ describe("journeys versions and goal stats (AJ-42, AJ-55)", () => {
   it("stats takes the goal, the window, the range, the grain and the version", async () => {
     expect(
       await run([
-        "journeys", "stats", "j1", "--goal", "purchase", "--window-secs", "86400", "--from", "2026-12-01",
-        "--to", "2026-12-19", "--grain", "day", "--version", "2",
+        "journeys",
+        "stats",
+        "j1",
+        "--goal",
+        "purchase",
+        "--window-secs",
+        "86400",
+        "--from",
+        "2026-12-01",
+        "--to",
+        "2026-12-19",
+        "--grain",
+        "day",
+        "--version",
+        "2",
       ]),
     ).toEqual([
       "GET",

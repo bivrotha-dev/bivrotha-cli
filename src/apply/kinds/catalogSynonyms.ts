@@ -6,7 +6,10 @@ export const order = 142;
 // RC-41: the organisation's catalog synonyms, one item per term (compared without case).
 type K = Record<string, unknown>;
 const terms = (v: unknown): string[] => [...((v ?? []) as string[])].sort();
-const view = (d: K): K => ({ term: String(d.term).trim().toLowerCase(), expandsTo: terms(d.expandsTo) });
+const view = (d: K): K => ({
+  term: String(d.term).trim().toLowerCase(),
+  expandsTo: terms(d.expandsTo),
+});
 
 export const kind = {
   key: (i) => String(i.term ?? i.name),
@@ -15,7 +18,9 @@ export const kind = {
     if (typeof raw.term !== "string" || !raw.term.trim())
       throw new Error("catalogSynonyms: term is required (a string)");
     if (String(raw.term) !== String(raw.term).trim().toLowerCase())
-      throw new Error(`catalogSynonyms: term "${raw.term}" must be lower case without surrounding space`);
+      throw new Error(
+        `catalogSynonyms: term "${raw.term}" must be lower case without surrounding space`,
+      );
     if (!Array.isArray(raw.expandsTo) || raw.expandsTo.length === 0)
       throw new Error(`catalogSynonyms: ${raw.term} needs expandsTo (1-10 terms)`);
   },
@@ -38,7 +43,8 @@ export const kind = {
     void (await ctx.call("PUT", "catalogs/synonyms", { [String(d.term)]: terms(d.expandsTo) })),
   update: async (ctx, d) =>
     void (await ctx.call("PUT", "catalogs/synonyms", { [String(d.term)]: terms(d.expandsTo) })),
-  remove: async (ctx, l) => void (await ctx.call("PUT", "catalogs/synonyms", { [String(l.term)]: null })),
+  remove: async (ctx, l) =>
+    void (await ctx.call("PUT", "catalogs/synonyms", { [String(l.term)]: null })),
 } satisfies Adapter;
 
 /** JSON Schema of the `catalogSynonyms` key of the config file (schema/config.v1.json is generated from these). */

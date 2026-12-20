@@ -32,12 +32,7 @@ function readItems(f: string): unknown[] {
 }
 
 /** `catalog-items create|update --file items.ndjson`: upserts the file's items, 1000 a call. */
-async function upsertFile(
-  c: Client,
-  f: string,
-  catalog: string,
-  kind?: string,
-): Promise<unknown> {
+async function upsertFile(c: Client, f: string, catalog: string, kind?: string): Promise<unknown> {
   const items = readItems(f);
   let upserted = 0;
   for (let i = 0; i < items.length; i += 1000) {

@@ -1,7 +1,8 @@
 import { has, str, usage } from "../args.ts";
 import type { Resource } from "./_types.ts";
 
-const USE = "bivrotha catalog-synonyms list [--all] | put --file synonyms.json|yaml | delete <term>";
+const USE =
+  "bivrotha catalog-synonyms list [--all] | put --file synonyms.json|yaml | delete <term>";
 
 /** Position in the resource list (help, completion); a new resource picks a free number. */
 export const order = 222;
@@ -27,7 +28,10 @@ export const resource: Resource = {
     },
     list: async (c, a) => {
       const { listAll, listQuery } = await import("../resources.ts");
-      const query = { ...listQuery(a), ...(str(a, "--search") ? { search: str(a, "--search") } : {}) };
+      const query = {
+        ...listQuery(a),
+        ...(str(a, "--search") ? { search: str(a, "--search") } : {}),
+      };
       return has(a, "--all")
         ? listAll(c, "catalogs/synonyms", query, a)
         : c.mgmt("GET", "catalogs/synonyms", { query, list: true });

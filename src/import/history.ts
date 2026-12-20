@@ -5,7 +5,13 @@ import { createHash } from "node:crypto";
  * `bivrotha events import --backfill` sends to POST /v1/import (DOC-7). Vendor field names live
  * only in this adapter.
  */
-export const HISTORY_SOURCES = ["mixpanel", "posthog", "amplitude", "segment", "rudderstack"] as const;
+export const HISTORY_SOURCES = [
+  "mixpanel",
+  "posthog",
+  "amplitude",
+  "segment",
+  "rudderstack",
+] as const;
 export type HistorySource = (typeof HISTORY_SOURCES)[number];
 
 type Obj = Record<string, unknown>;
@@ -20,7 +26,8 @@ export interface ShortEvent {
   purposes?: string[];
 }
 
-const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
+const obj = (v: unknown): Obj =>
+  v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {};
 const UUID = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 /** A stable UUID (version 5 layout) from a source's dedupe id, so a re-run does not duplicate. */
@@ -95,11 +102,25 @@ export function fromHistory(
   } else if (source === "segment" || source === "rudderstack") {
     // the common analytics spec: {type, event, userId, anonymousId, timestamp, messageId, properties}
     const type = str(row.type) ?? "track";
-    const kind = type === "page" ? "page_view" : type === "screen" ? "screen_view" : type === "track" ? str(row.event) : undefined;
-    if (!kind) return `a ${type} row is not an event: only track, page and screen rows are imported`;
+    const kind =
+      type === "page"
+        ? "page_view"
+        : type === "screen"
+          ? "screen_view"
+          : type === "track"
+            ? str(row.event)
+            : undefined;
+    if (!kind)
+      return `a ${type} row is not an event: only track, page and screen rows are imported`;
     e = {
       event: kind,
-      occurredAt: isoTime(row.timestamp ?? row.originalTimestamp ?? row.original_timestamp ?? row.sentAt ?? row.sent_at),
+      occurredAt: isoTime(
+        row.timestamp ??
+          row.originalTimestamp ??
+          row.original_timestamp ??
+          row.sentAt ??
+          row.sent_at,
+      ),
       subject: str(row.anonymousId ?? row.anonymous_id),
       accountId: str(row.userId ?? row.user_id),
       eventId: id(source, row.messageId ?? row.message_id),
@@ -124,8 +145,12 @@ export function fromHistory(
   if (!e.subject && !e.accountId) return "no subject";
   const { distinct: _d, ...out } = e;
   // IN-66: the row's own purposes (a purposes field, or the column --purpose-column names)
-  const rowProps = obj(source === "mixpanel" ? row.properties : (row.properties ?? row.event_properties));
-  const own = purposeList(row.purposes) ?? (purposeColumn ? purposeList(rowProps[purposeColumn] ?? row[purposeColumn]) : undefined);
+  const rowProps = obj(
+    source === "mixpanel" ? row.properties : (row.properties ?? row.event_properties),
+  );
+  const own =
+    purposeList(row.purposes) ??
+    (purposeColumn ? purposeList(rowProps[purposeColumn] ?? row[purposeColumn]) : undefined);
   if (purposeColumn) delete out.properties?.[purposeColumn];
   if (own) out.purposes = own;
   return Object.fromEntries(

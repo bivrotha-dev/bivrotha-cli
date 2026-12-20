@@ -40,7 +40,12 @@ const bv = (argv: string[], f: typeof fetch) =>
   run(
     [...argv, "--token", "t", "--json"],
     { out: () => undefined, err: () => undefined },
-    { env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" }, secrets: mem(), tty: false, fetch: f },
+    {
+      env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" },
+      secrets: mem(),
+      tty: false,
+      fetch: f,
+    },
   );
 
 describe("interests settings", () => {
@@ -86,7 +91,9 @@ describe("interests settings", () => {
     expect(await bv(["interests", "settings", "set", "--event-weights", "offer_made"], f)).toBe(
       EXIT.USAGE,
     );
-    expect(await bv(["interests", "settings", "set", "--half-life", "brand=x"], f)).toBe(EXIT.USAGE);
+    expect(await bv(["interests", "settings", "set", "--half-life", "brand=x"], f)).toBe(
+      EXIT.USAGE,
+    );
     expect(calls).toEqual([]);
   });
 });

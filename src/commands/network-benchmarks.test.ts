@@ -30,27 +30,44 @@ const fake = () => {
 };
 
 const bv = (argv: string[], f: typeof fetch) =>
-  run([...argv, "--token", "t"], { out: () => {}, err: () => {} }, {
-    env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" },
-    secrets: mem(),
-    tty: false,
-    fetch: f,
-  });
+  run(
+    [...argv, "--token", "t"],
+    { out: () => {}, err: () => {} },
+    {
+      env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" },
+      secrets: mem(),
+      tty: false,
+      fetch: f,
+    },
+  );
 
 describe("network benchmarks and metrics (IN-87, IN-88)", () => {
   it("benchmarks asks for the series window and the csv format", async () => {
     const { f, urls } = fake();
     expect(
       await bv(
-        ["network", "benchmarks", "--from", "2026-12-01", "--interval", "week", "--format", "csv", "--json"],
+        [
+          "network",
+          "benchmarks",
+          "--from",
+          "2026-12-01",
+          "--interval",
+          "week",
+          "--format",
+          "csv",
+          "--json",
+        ],
         f,
       ),
     ).toBe(EXIT.OK);
     const u = new URL(urls[0] ?? "");
     expect(u.pathname).toBe("/api/v1/network-insights/benchmarks");
-    expect(
-      ["series", "from", "interval", "format"].map((k) => u.searchParams.get(k)),
-    ).toEqual(["1", "2026-12-01", "week", "csv"]);
+    expect(["series", "from", "interval", "format"].map((k) => u.searchParams.get(k))).toEqual([
+      "1",
+      "2026-12-01",
+      "week",
+      "csv",
+    ]);
   });
   it("benchmarks without a series leaves the window out", async () => {
     const { f, urls } = fake();
@@ -59,7 +76,11 @@ describe("network benchmarks and metrics (IN-87, IN-88)", () => {
   });
   it("benchmarks refuses a bad interval, format or date", async () => {
     const { f, urls } = fake();
-    for (const bad of [["--interval", "year"], ["--format", "xml"], ["--from", "soon"]])
+    for (const bad of [
+      ["--interval", "year"],
+      ["--format", "xml"],
+      ["--from", "soon"],
+    ])
       expect(await bv(["network", "benchmarks", ...bad, "--json"], f)).toBe(EXIT.USAGE);
     expect(urls).toEqual([]);
   });

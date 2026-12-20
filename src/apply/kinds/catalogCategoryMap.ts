@@ -17,7 +17,9 @@ export const kind = {
   label: (raw) => String(raw.category),
   check(raw) {
     if (typeof raw.category !== "string" || !raw.category.trim())
-      throw new Error("catalogCategoryMap: category is required (a path such as `Shoes > Running`)");
+      throw new Error(
+        "catalogCategoryMap: category is required (a path such as `Shoes > Running`)",
+      );
     if (!raw.nodes || typeof raw.nodes !== "object" || Array.isArray(raw.nodes))
       throw new Error(`catalogCategoryMap: ${raw.category} needs nodes ({node: weight}, up to 5)`);
   },
@@ -37,9 +39,13 @@ export const kind = {
   },
   view: (d) => ({ ...view(d), name: String(d.category) }),
   create: async (ctx, d) =>
-    void (await ctx.call("PUT", "catalogs/category-map", { [String(d.category)]: sortedNodes(d.nodes) })),
+    void (await ctx.call("PUT", "catalogs/category-map", {
+      [String(d.category)]: sortedNodes(d.nodes),
+    })),
   update: async (ctx, d) =>
-    void (await ctx.call("PUT", "catalogs/category-map", { [String(d.category)]: sortedNodes(d.nodes) })),
+    void (await ctx.call("PUT", "catalogs/category-map", {
+      [String(d.category)]: sortedNodes(d.nodes),
+    })),
   remove: async (ctx, l) =>
     void (await ctx.call("PUT", "catalogs/category-map", { [String(l.category)]: null })),
 } satisfies Adapter;
@@ -54,7 +60,12 @@ export const schema = {
     required: ["category", "nodes"],
     additionalProperties: false,
     properties: {
-      category: { type: "string", minLength: 1, maxLength: 256, description: "A path such as `Trading Cards > Pokemon`." },
+      category: {
+        type: "string",
+        minLength: 1,
+        maxLength: 256,
+        description: "A path such as `Trading Cards > Pokemon`.",
+      },
       nodes: {
         type: "object",
         minProperties: 1,

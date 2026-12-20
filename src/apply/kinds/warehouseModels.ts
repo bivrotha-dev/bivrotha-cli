@@ -169,8 +169,7 @@ export const schema = {
           },
           valueColumn: {
             type: "string",
-            description:
-              "preferences, long form: the column holding the value.",
+            description: "preferences, long form: the column holding the value.",
           },
           audienceId: {
             type: "string",
@@ -199,8 +198,7 @@ export const schema = {
           },
           orderIdColumn: {
             type: "string",
-            description:
-              "refunds: the column holding the order the refund belongs to.",
+            description: "refunds: the column holding the order the refund belongs to.",
           },
           amountColumn: {
             type: "string",
@@ -209,8 +207,7 @@ export const schema = {
           },
           currencyColumn: {
             type: "string",
-            description:
-              "refunds: the column holding the 3 letter currency code.",
+            description: "refunds: the column holding the 3 letter currency code.",
           },
           noticeVersionColumn: {
             type: "string",

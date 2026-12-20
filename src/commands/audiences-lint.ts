@@ -41,7 +41,9 @@ export function lintDefinition(def: Json): Warn[] {
           message: `not around ${p.type} ${String(p.path ?? p.key)} ${op} matches people who have no value; add if_absent to the condition or test exists first.`,
         });
     } else if (n.op === "not") walk(n.child as Json, `${at}.child`, true);
-    else for (const [i, c] of ((n.children as Json[]) ?? []).entries()) walk(c, `${at}.children.${i}`, underNot);
+    else
+      for (const [i, c] of ((n.children as Json[]) ?? []).entries())
+        walk(c, `${at}.children.${i}`, underNot);
   };
   if (def.root) walk(def.root as Json, "root", false);
   return out;

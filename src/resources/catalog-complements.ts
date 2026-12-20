@@ -40,6 +40,6 @@ export const resource: Resource = {
     },
   },
   note:
-    "get shows the manual map and the learned category pairs; put --file map.json|yaml writes the map ({\"Tops\": [\"Bottoms\", \"Shoes\"]}, " +
+    'get shows the manual map and the learned category pairs; put --file map.json|yaml writes the map ({"Tops": ["Bottoms", "Shoes"]}, ' +
     "best first; replace by default, --merge changes only the categories in the file and null deletes one); delete removes the manual map or one category (learned pairs stay)",
 };

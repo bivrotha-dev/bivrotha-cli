@@ -70,8 +70,7 @@ export function emitTypeScript(schemas: Schema[]): string {
     out.push(`export interface ${pascal(s.title ?? "Event")}Attributes ${tsType(s, "")}`, "");
   }
   const traits = traitsOf(schemas);
-  if (traits)
-    out.push(`export interface Traits ${tsType({ ...traits, type: "object" }, "")}`, "");
+  if (traits) out.push(`export interface Traits ${tsType({ ...traits, type: "object" }, "")}`, "");
   out.push(
     `export interface EventMap {\n${events.map((s) => `  ${lit(s.title ?? "event")}: ${pascal(s.title ?? "Event")}Attributes;`).join("\n")}\n}`,
     "",

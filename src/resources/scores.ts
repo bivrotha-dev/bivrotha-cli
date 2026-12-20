@@ -22,14 +22,18 @@ export const resource: Resource = {
   // `put` is `update` under the name of the route's method
   custom: {
     put: (c, a) =>
-      c.mgmt("PUT", `scores/${encodeURIComponent(need(a, 2, "bivrotha scores put <name> --data '{...}'"))}`, {
-        body: readBody(a),
-      }),
+      c.mgmt(
+        "PUT",
+        `scores/${encodeURIComponent(need(a, 2, "bivrotha scores put <name> --data '{...}'"))}`,
+        {
+          body: readBody(a),
+        },
+      ),
   },
   why: {
     create: "a score is created by `update <name>` (PUT /scores/{name}); the name is in the path",
   },
   note:
-    "list shows the bands with their profile counts; update|put <name> --data '{\"terms\":[..],\"bands\":[..],\"aspect\":..,\"bandValues\":{..}}' creates or replaces; " +
+    'list shows the bands with their profile counts; update|put <name> --data \'{"terms":[..],"bands":[..],"aspect":..,"bandValues":{..}}\' creates or replaces; ' +
     "values|value <name> --subject <ref> shows the score, band and what each term contributed",
 };

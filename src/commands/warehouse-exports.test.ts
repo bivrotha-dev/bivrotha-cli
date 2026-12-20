@@ -66,15 +66,17 @@ describe("warehouse-exports backfill and reset", () => {
     ]);
     expect(code).toBe(EXIT.OK);
     expect(t.calls[0]?.method).toBe("POST");
-    expect(new URL(t.calls[0]?.url ?? "").pathname).toBe(`/api/v1/warehouse/exports/${ID}/backfill`);
+    expect(new URL(t.calls[0]?.url ?? "").pathname).toBe(
+      `/api/v1/warehouse/exports/${ID}/backfill`,
+    );
     expect(t.calls[0]?.body).toEqual({ from: "2026-01-01T00:00:00Z", to: "2026-02-01T00:00:00Z" });
   });
 
   it("needs --from and --to", async () => {
     const t = setup();
-    expect(await t.go(["warehouse-exports", "backfill", ID, "--from", "2026-01-01T00:00:00Z"])).toBe(
-      EXIT.USAGE,
-    );
+    expect(
+      await t.go(["warehouse-exports", "backfill", ID, "--from", "2026-01-01T00:00:00Z"]),
+    ).toBe(EXIT.USAGE);
     expect(t.calls).toHaveLength(0);
   });
 

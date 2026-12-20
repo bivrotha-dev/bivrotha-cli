@@ -34,7 +34,16 @@ export const kind = {
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "computed-traits")).map((r) => ({
       // the build state (PF-85) is the server's, not part of the definition a file manages
-      ...without(r as Item, "property", "status", "backfill", "coverage", "lastComputedAt", "updatedAt", "aspectErrors"),
+      ...without(
+        r as Item,
+        "property",
+        "status",
+        "backfill",
+        "coverage",
+        "lastComputedAt",
+        "updatedAt",
+        "aspectErrors",
+      ),
       name: String(r.name),
       ...(r.property !== undefined ? { field: r.property } : {}),
     }));
@@ -237,7 +246,8 @@ export const schema = {
             minItems: 1,
             maxItems: 20,
             items: { type: "string", minLength: 1, maxLength: 128 },
-            description: "PF-87: count only the events these sources sent (the credential's source name).",
+            description:
+              "PF-87: count only the events these sources sent (the credential's source name).",
           },
           aspect: {
             type: "string",

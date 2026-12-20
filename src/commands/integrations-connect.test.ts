@@ -80,7 +80,11 @@ describe("integrations connect --file", () => {
     expect(t.calls[0]?.body).toEqual({
       orgId: "o1",
       connections: [
-        { integration: "atlas", propertyId: "5b0b5f0e-3a4c-4c3e-8f1a-0d3b9f1e2a11", sourceKey: "org_1" },
+        {
+          integration: "atlas",
+          propertyId: "5b0b5f0e-3a4c-4c3e-8f1a-0d3b9f1e2a11",
+          sourceKey: "org_1",
+        },
         {
           integration: "lucida",
           propertyId: "6b0b5f0e-3a4c-4c3e-8f1a-0d3b9f1e2a12",

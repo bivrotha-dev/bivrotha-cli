@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { run } from "../cli.ts";
 import type { Secrets } from "../ctx.ts";
 
-const secrets: Secrets = { kind: "memory", get: () => undefined, set: () => undefined, delete: () => undefined };
+const secrets: Secrets = {
+  kind: "memory",
+  get: () => undefined,
+  set: () => undefined,
+  delete: () => undefined,
+};
 
 function cli(answer: unknown) {
   const calls: { url: string; method: string; body?: unknown }[] = [];
@@ -18,7 +23,12 @@ function cli(answer: unknown) {
   const io = { out: () => undefined, err: () => undefined };
   const bv = (argv: string[]) =>
     run(argv, io, {
-      env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1", BIVROTHA_TOKEN: "t", BIVROTHA_ORG: "o1" },
+      env: {
+        BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none",
+        CI: "1",
+        BIVROTHA_TOKEN: "t",
+        BIVROTHA_ORG: "o1",
+      },
       secrets,
       tty: false,
       fetch: f as unknown as typeof fetch,

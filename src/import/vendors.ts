@@ -255,7 +255,11 @@ export const COUNT_COLUMNS: Record<
   Partial<Record<"event" | "day" | "count" | "uniques", string[]>>
 > = {
   segment: { event: ["event name"], day: ["date", "timestamp"], count: ["events", "track events"] },
-  rudderstack: { event: ["event name"], day: ["date", "timestamp"], count: ["events", "event count"] },
+  rudderstack: {
+    event: ["event name"],
+    day: ["date", "timestamp"],
+    count: ["events", "event count"],
+  },
   amplitude: {
     event: ["event type"],
     day: ["date", "time"],

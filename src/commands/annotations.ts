@@ -16,7 +16,8 @@ bivrotha annotations delete <id>
 /** `annotations create|list|delete` on the management API (/analytics/annotations). */
 export const command: Command = {
   names: ["annotations"],
-  summary: "`annotations create|list|delete`: marks (deploys, incidents) on the analytics time axis",
+  summary:
+    "`annotations create|list|delete`: marks (deploys, incidents) on the analytics time axis",
   complete: { annotations: ["create", "list", "delete"] },
   help: { annotations: USE },
   async run(e) {

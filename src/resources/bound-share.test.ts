@@ -15,8 +15,19 @@ describe("share --bind (bound public links)", () => {
   it("--bind, --k-min, --expires and --label become the body", async () => {
     expect(
       await call([
-        "reports", "share", "r1", "--bind", "touchType=partner", "--bind", "touchId=srv_42",
-        "--k-min", "10", "--expires", "30d", "--label", "Partner 42",
+        "reports",
+        "share",
+        "r1",
+        "--bind",
+        "touchType=partner",
+        "--bind",
+        "touchId=srv_42",
+        "--k-min",
+        "10",
+        "--expires",
+        "30d",
+        "--label",
+        "Partner 42",
       ]),
     ).toEqual([
       "POST",
@@ -43,6 +54,8 @@ describe("share --bind (bound public links)", () => {
   it("a floor under 5, a bad bind and a bad expiry are usage errors", async () => {
     await expect(call(["reports", "share", "r1", "--k-min", "3"])).rejects.toThrow(/5 to 1000/);
     await expect(call(["reports", "share", "r1", "--bind", "group"])).rejects.toThrow(/key=value/);
-    await expect(call(["reports", "share", "r1", "--expires", "400d"])).rejects.toThrow(/1d to 365d/);
+    await expect(call(["reports", "share", "r1", "--expires", "400d"])).rejects.toThrow(
+      /1d to 365d/,
+    );
   });
 });

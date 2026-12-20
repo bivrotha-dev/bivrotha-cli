@@ -56,10 +56,22 @@ describe("attribution beyond shop conversions (AJ-98)", () => {
   it("reads and sets the attribution settings", async () => {
     const { f, calls } = fakeFetch({ channelRules: [], codeParams: ["ref"] });
     expect((await bv(["attribution", "settings", "get", "--json"], f)).code).toBe(EXIT.OK);
-    expect(calls[0]).toMatchObject({ method: "GET", path: "/api/v1/analytics/attribution/settings" });
+    expect(calls[0]).toMatchObject({
+      method: "GET",
+      path: "/api/v1/analytics/attribution/settings",
+    });
     const rules = [{ channel: "Community", when: { referrerHost: ["example-chat.com"] } }];
     await bv(
-      ["attribution", "settings", "set", "--data", JSON.stringify({ channelRules: rules }), "--code-params", "ref, promo", "--json"],
+      [
+        "attribution",
+        "settings",
+        "set",
+        "--data",
+        JSON.stringify({ channelRules: rules }),
+        "--code-params",
+        "ref, promo",
+        "--json",
+      ],
       f,
     );
     expect(calls[1]).toMatchObject({
@@ -76,9 +88,23 @@ describe("attribution beyond shop conversions (AJ-98)", () => {
     const { f, calls } = fakeFetch({ rows: [], meta: {} });
     await bv(
       [
-        "query", "attribution", "--conversion", "signup_completed", "--where", "attr.plan:eq:pro",
-        "--where", "country:in:DE,FR", "--value-attr", "attr.seats", "--model", "time_decay",
-        "--half-life-days", "14", "--group-by", "code", "--json",
+        "query",
+        "attribution",
+        "--conversion",
+        "signup_completed",
+        "--where",
+        "attr.plan:eq:pro",
+        "--where",
+        "country:in:DE,FR",
+        "--value-attr",
+        "attr.seats",
+        "--model",
+        "time_decay",
+        "--half-life-days",
+        "14",
+        "--group-by",
+        "code",
+        "--json",
       ],
       f,
     );
@@ -108,7 +134,21 @@ describe("attribution beyond shop conversions (AJ-98)", () => {
       };
     }) as unknown as typeof fetch;
     await bv(
-      ["query", "attribution-paths", "--conversion", "signup_completed", "--where", "attr.plan:eq:pro", "--where", "country:in:DE,FR", "--limit", "10", "--channel", "referral", "--json"],
+      [
+        "query",
+        "attribution-paths",
+        "--conversion",
+        "signup_completed",
+        "--where",
+        "attr.plan:eq:pro",
+        "--where",
+        "country:in:DE,FR",
+        "--limit",
+        "10",
+        "--channel",
+        "referral",
+        "--json",
+      ],
       f,
     );
     const u = new URL(urls[0] as string);

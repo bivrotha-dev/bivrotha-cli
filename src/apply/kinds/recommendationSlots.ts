@@ -134,7 +134,7 @@ export const schema = {
       rules: {
         type: "object",
         description:
-          'Business rules: pin, boost, bury, diversity, affinity, statedPreference, networkInterests, explore, fatigue, collapse. diversity (one {field, max, minGap} or a list of up to 5: max is a hard cap per value, minGap keeps that many items between two of one value), explore ({share: 0 to 0.5}: that share of the list is catalog items the strategy did not rank, flagged exploration). A boost or bury entry is {field, weight} with one matcher: value, values (any of up to 100), range {gte, gt, lte, lt} or decay (a half-life from 1h to 365d on createdAt, updatedAt or restockedAt, e.g. 14d), and may carry op with value: eq (default), lt, lte, gt or gte; the four comparisons are numeric and take the fields sell_score, price, stock, riskScore, ownerRating, attributes.<key> and owner.<key>, e.g. bury [{field: sell_score, op: lt, value: "0.2", weight: 0.6}]. A rule field is id, brand, category, owner, locale, currency, condition, size, sizeSystem, color, material, department, gender, groupId or attributes.<key>. A range takes numbers on price, previousPrice, referencePrice, priceVsReference, stock, sell_score, riskScore, ownerRating and numeric attributes.<key>, and times (RFC 3339 or unix seconds) on createdAt, updatedAt and restockedAt, e.g. boost [{field: priceVsReference, range: {lte: 0.8}, weight: 0.5}]; add currency with a price field. affinity {price, condition} (0 to 1, defaults 0.4 and 0.2) lifts the price band and condition the person tends to pick; statedPreference {weight 0 to 5, default 0.5, perField} sets the lift of the stated brand and size; networkInterests: false keeps the network\'s interests out of this slot\'s ranking. rules.collapse is groupId (the default: one item per variation group) or none.',
+          "Business rules: pin, boost, bury, diversity, affinity, statedPreference, networkInterests, explore, fatigue, collapse. diversity (one {field, max, minGap} or a list of up to 5: max is a hard cap per value, minGap keeps that many items between two of one value), explore ({share: 0 to 0.5}: that share of the list is catalog items the strategy did not rank, flagged exploration). A boost or bury entry is {field, weight} with one matcher: value, values (any of up to 100), range {gte, gt, lte, lt} or decay (a half-life from 1h to 365d on createdAt, updatedAt or restockedAt, e.g. 14d), and may carry op with value: eq (default), lt, lte, gt or gte; the four comparisons are numeric and take the fields sell_score, price, stock, riskScore, ownerRating, attributes.<key> and owner.<key>, e.g. bury [{field: sell_score, op: lt, value: \"0.2\", weight: 0.6}]. A rule field is id, brand, category, owner, locale, currency, condition, size, sizeSystem, color, material, department, gender, groupId or attributes.<key>. A range takes numbers on price, previousPrice, referencePrice, priceVsReference, stock, sell_score, riskScore, ownerRating and numeric attributes.<key>, and times (RFC 3339 or unix seconds) on createdAt, updatedAt and restockedAt, e.g. boost [{field: priceVsReference, range: {lte: 0.8}, weight: 0.5}]; add currency with a price field. affinity {price, condition} (0 to 1, defaults 0.4 and 0.2) lifts the price band and condition the person tends to pick; statedPreference {weight 0 to 5, default 0.5, perField} sets the lift of the stated brand and size; networkInterests: false keeps the network's interests out of this slot's ranking. rules.collapse is groupId (the default: one item per variation group) or none.",
       },
       preferences: {
         type: "object",
@@ -306,7 +306,12 @@ export const schema = {
             description: "1-based places in the answer, each at most the slot's limit.",
           },
           minRelevance: { type: "number", minimum: 0, maximum: 1, description: "Default 0.3." },
-          max: { type: "integer", minimum: 1, maximum: 10, description: "At most this many are placed (default: all positions)." },
+          max: {
+            type: "integer",
+            minimum: 1,
+            maximum: 10,
+            description: "At most this many are placed (default: all positions).",
+          },
         },
       },
       similarity: {
@@ -320,7 +325,11 @@ export const schema = {
             maxProperties: 20,
             additionalProperties: { type: "number", minimum: -1, maximum: 5 },
           },
-          mustMatch: { type: "array", maxItems: 10, items: { type: "string", minLength: 1, maxLength: 64 } },
+          mustMatch: {
+            type: "array",
+            maxItems: 10,
+            items: { type: "string", minLength: 1, maxLength: 64 },
+          },
           priceScale: { type: "number", exclusiveMinimum: 1, maximum: 1000 },
         },
       },

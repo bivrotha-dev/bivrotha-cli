@@ -292,14 +292,19 @@ export async function imports(e: Env): Promise<unknown> {
   if (sub === "resume") return c.mgmt("POST", `imports/${idOf("resume")}/resume`);
   if (sub === "name") {
     const label = a.pos[3];
-    if (label === undefined) throw usage("bivrotha imports name <id> <label>  (an empty label clears it)");
-    return c.mgmt("PATCH", `imports/${idOf("name")}`, { body: { label: label === "" ? null : label } });
+    if (label === undefined)
+      throw usage("bivrotha imports name <id> <label>  (an empty label clears it)");
+    return c.mgmt("PATCH", `imports/${idOf("name")}`, {
+      body: { label: label === "" ? null : label },
+    });
   }
   if (sub === "delete") {
     const id = idOf("delete");
     const dry = has(a, "--dry-run");
     if (!dry) {
-      const n = (await c.mgmt("DELETE", `imports/${id}`, { query: { dryRun: "1" } })) as { matched?: number };
+      const n = (await c.mgmt("DELETE", `imports/${id}`, { query: { dryRun: "1" } })) as {
+        matched?: number;
+      };
       e.io.err(`${n.matched ?? 0} events match; deleting them\n`);
     }
     return c.mgmt("DELETE", `imports/${id}`, { query: dry ? { dryRun: "1" } : {} });
@@ -340,5 +345,7 @@ export const command: Command = {
   summary:
     "imports create|upload|get|list|cancel|resume|rejected|name|delete: import a CSV or NDJSON file of history",
   help: { imports: IMPORTS_HELP },
-  complete: { imports: ["create", "upload", "get", "list", "cancel", "resume", "rejected", "name", "delete"] },
+  complete: {
+    imports: ["create", "upload", "get", "list", "cancel", "resume", "rejected", "name", "delete"],
+  },
 };

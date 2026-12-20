@@ -28,11 +28,18 @@ const DEFAULTS: Record<string, unknown> = {
 
 /** A type with the API's defaults filled in, so a YAML entry that leaves a field out compares equal. */
 // MK-60: an exposure type (fed by its event) defaults to a 1-day window, a quarter of a click and no profile trait.
-const EXPOSURE_DEFAULTS: Record<string, unknown> = { lookbackDays: 1, weight: 0.25, profileTrait: false };
+const EXPOSURE_DEFAULTS: Record<string, unknown> = {
+  lookbackDays: 1,
+  weight: 0.25,
+  profileTrait: false,
+};
 
 const full = (d: Record<string, unknown>) => ({
   ...Object.fromEntries(
-    FIELDS.map((k) => [k, d[k] ?? (d.exposure === true ? EXPOSURE_DEFAULTS[k] : undefined) ?? DEFAULTS[k]]),
+    FIELDS.map((k) => [
+      k,
+      d[k] ?? (d.exposure === true ? EXPOSURE_DEFAULTS[k] : undefined) ?? DEFAULTS[k],
+    ]),
   ),
   name: String(d.name),
 });

@@ -211,7 +211,15 @@ export function compare(input: CompareInput): Comparison {
   for (const r of results)
     r.outlier = baseline !== null && r.ratio !== null && Math.abs(r.ratio - baseline) > tolerance;
 
-  const split: Split = { consent: 0, quarantine: 0, rejected: 0, transform: 0, unexplained: 0, extra: 0, gap: 0 };
+  const split: Split = {
+    consent: 0,
+    quarantine: 0,
+    rejected: 0,
+    transform: 0,
+    unexplained: 0,
+    extra: 0,
+    gap: 0,
+  };
   for (const r of results) {
     const gap = r.theirs - r.ours;
     if (gap < 0) {
@@ -272,8 +280,7 @@ function counterCause(r: EventResult, u: Counters | undefined, tol: number): Cau
   const closes = (n: number) => Math.abs((r.ours + n) / r.theirs - 1) <= tol;
   for (const [cause, n] of parts) if (n > 0 && closes(n)) return cause;
   const total = parts.reduce((n, [, x]) => n + x, 0);
-  if (total > 0 && closes(total))
-    return [...parts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null; // together they close it: the largest names it
+  if (total > 0 && closes(total)) return [...parts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null; // together they close it: the largest names it
   return null;
 }
 
@@ -306,7 +313,10 @@ export function parseCounts(
   let rows: Record<string, unknown>[];
   if (t.startsWith("[")) rows = JSON.parse(t) as Record<string, unknown>[];
   else if (t.startsWith("{"))
-    rows = t.split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l) as Record<string, unknown>);
+    rows = t
+      .split(/\r?\n/)
+      .filter(Boolean)
+      .map((l) => JSON.parse(l) as Record<string, unknown>);
   else rows = parseCsv(t);
   const names = {
     event: ["event", "event_name", "name", ...(aliases.event ?? [])],
@@ -327,7 +337,12 @@ export function parseCounts(
     const u = pick(r, "uniques");
     if (!event || !/^\d{4}-\d{2}-\d{2}/.test(day) || !Number.isFinite(count))
       throw new Error(`row ${i + 1}: needs event, a day (YYYY-MM-DD) and a count`);
-    cells.push({ event, day: day.slice(0, 10), count, ...(u !== undefined ? { uniques: Number(u) } : {}) });
+    cells.push({
+      event,
+      day: day.slice(0, 10),
+      count,
+      ...(u !== undefined ? { uniques: Number(u) } : {}),
+    });
   });
   return cells;
 }

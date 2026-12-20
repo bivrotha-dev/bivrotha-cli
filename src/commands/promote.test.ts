@@ -58,7 +58,11 @@ const io = () => {
   const e: string[] = [];
   return { o, e, io: { out: (s: string) => void o.push(s), err: (s: string) => void e.push(s) } };
 };
-const deps = { env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" }, secrets: mem(), tty: false };
+const deps = {
+  env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1" },
+  secrets: mem(),
+  tty: false,
+};
 const bv = (argv: string[], f: typeof fetch, out = io()) =>
   run([...argv, "--token", "t", "--org", "o1"], out.io, { ...deps, fetch: f });
 const PATH = `/api/v1/properties/${FROM}/promote`;
@@ -79,9 +83,7 @@ describe("promote --from --to (OP-16)", () => {
     const { f, calls } = fakeFetch({ [`POST ${PATH}`]: [200, plan(false)] });
     await bv(["promote", "--from", FROM, "--to", TO, "--only", "flags,sdkConfig", "--dry-run"], f);
     expect(calls[0]?.body).toEqual({ to: TO, only: ["flags", "sdkConfig"], dryRun: true });
-    expect(await bv(["promote", "--from", FROM, "--to", TO, "--only", "keys"], f)).toBe(
-      EXIT.USAGE,
-    );
+    expect(await bv(["promote", "--from", FROM, "--to", TO, "--only", "keys"], f)).toBe(EXIT.USAGE);
   });
 
   it("--yes writes the plan that was shown, with the production confirmation", async () => {

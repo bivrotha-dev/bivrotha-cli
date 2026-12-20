@@ -96,7 +96,10 @@ describe("sandbox command", () => {
   it("seed --wait follows the job until it has succeeded", async () => {
     const { e, calls } = env(
       ["sandbox", "seed", "--property", PROP, "--wait"],
-      [{ jobId: "j1", status: "queued" }, { status: "succeeded", result: { events: 100 } }],
+      [
+        { jobId: "j1", status: "queued" },
+        { status: "succeeded", result: { events: 100 } },
+      ],
     );
     const out = (await sandbox(e)) as { job: { status: string } };
     expect(out.job.status).toBe("succeeded");

@@ -35,7 +35,8 @@ export async function fromReport(e: Env): Promise<unknown> {
   const query = json(e, "--query");
   if (kind === "query" ? query === undefined : params === undefined) throw usage(FROM_REPORT_HELP);
   const kMin = str(e.args, "--k-min");
-  if (kMin !== undefined && !/^\d+$/.test(kMin)) throw usage("--k-min is a whole number, 50 or more");
+  if (kMin !== undefined && !/^\d+$/.test(kMin))
+    throw usage("--k-min is a whole number, 50 or more");
   return client(e.ctx(), e.fetch).mgmt("POST", "audiences/from-report", {
     body: {
       name,

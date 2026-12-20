@@ -49,7 +49,13 @@ const deps = {
 };
 const bv = (argv: string[], f: typeof fetch, out = io()) =>
   run([...argv, "--token", "t"], out.io, { ...deps, fetch: f });
-const settings = { groupMinCohort: 10, isDefault: true, tz: "UTC", weekStart: "monday", tzIsDefault: true };
+const settings = {
+  groupMinCohort: 10,
+  isDefault: true,
+  tz: "UTC",
+  weekStart: "monday",
+  tzIsDefault: true,
+};
 
 describe("analytics settings", () => {
   it("get reads GET /analytics/settings", async () => {
@@ -71,7 +77,9 @@ describe("analytics settings", () => {
     expect(sent).toMatchObject({ tz: "Europe/Berlin", weekStart: "sunday" });
     expect(sent.groupMinCohort).toBeUndefined();
     const cohort = fakeFetch({ "PUT /api/v1/analytics/settings": [[200, settings]] });
-    expect(await bv(["analytics", "settings", "set", "--min-cohort", "25"], cohort.f)).toBe(EXIT.OK);
+    expect(await bv(["analytics", "settings", "set", "--min-cohort", "25"], cohort.f)).toBe(
+      EXIT.OK,
+    );
     expect(JSON.parse(cohort.calls[0]?.body ?? "{}").groupMinCohort).toBe(25);
   });
 
@@ -79,7 +87,9 @@ describe("analytics settings", () => {
     const { f, calls } = fakeFetch({});
     expect(await bv(["analytics", "settings", "set", "--min-cohort", "1"], f)).toBe(EXIT.USAGE);
     expect(await bv(["analytics", "settings", "set", "--min-cohort", "x"], f)).toBe(EXIT.USAGE);
-    expect(await bv(["analytics", "settings", "set", "--week-start", "friday"], f)).toBe(EXIT.USAGE);
+    expect(await bv(["analytics", "settings", "set", "--week-start", "friday"], f)).toBe(
+      EXIT.USAGE,
+    );
     expect(await bv(["analytics", "settings", "set"], f)).toBe(EXIT.USAGE);
     expect(await bv(["analytics", "settings", "put"], f)).toBe(EXIT.USAGE);
     expect(calls).toEqual([]);
