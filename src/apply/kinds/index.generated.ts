@@ -42,6 +42,7 @@ import { kind as schemaSettingsKind } from "./schemaSettings.ts";
 import { kind as recommend_settingsKind } from "./recommend_settings.ts";
 import { kind as profileStateRulesKind } from "./profileStateRules.ts";
 import { kind as usersKind } from "./users.ts";
+import { kind as teamsKind } from "./teams.ts";
 import { kind as preferenceDefinitionsKind } from "./preferenceDefinitions.ts";
 import { kind as preferenceTopicsKind } from "./preferenceTopics.ts";
 import { kind as handoffKind } from "./handoff.ts";
@@ -96,6 +97,7 @@ export const adapters = {
   recommend_settings: recommend_settingsKind,
   profileStateRules: profileStateRulesKind,
   users: usersKind,
+  teams: teamsKind,
   preferenceDefinitions: preferenceDefinitionsKind,
   preferenceTopics: preferenceTopicsKind,
   handoff: handoffKind,
