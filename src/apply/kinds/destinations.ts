@@ -344,6 +344,13 @@ export const schema = {
           degradedRate: { type: "number", exclusiveMinimum: 0, maximum: 1 },
         },
       },
+      ratePerSec: {
+        type: "number",
+        minimum: 0,
+        maximum: 10000,
+        description:
+          "Requests per second sent to the destination; 0 or left out is unlimited. Protects one destination from a backlog.",
+      },
     },
   },
 };
