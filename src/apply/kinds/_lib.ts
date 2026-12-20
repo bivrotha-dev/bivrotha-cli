@@ -207,6 +207,7 @@ export function consentRegions(v: unknown): Record<string, unknown>[] {
       honorGpc: r.honorGpc ?? true,
       honorDnt: r.honorDnt ?? false,
       verifyConsentRef: r.verifyConsentRef ?? false,
+      ageOfConsent: r.ageOfConsent ?? null,
     }))
     .sort((a, b) => (a.region < b.region ? -1 : a.region > b.region ? 1 : 0));
 }
