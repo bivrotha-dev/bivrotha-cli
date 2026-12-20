@@ -80,7 +80,7 @@ bivrotha events policy [set --data '{"piiMode":"redact","rules":{"*":{"sampleRat
 bivrotha events policy usage [--property <id>]   today's use of every daily budget: used, budget, held, percent
 bivrotha events quarantine release [--name e] [--from iso] [--to iso] [--limit n] [--dry-run]   put events held past a budget back in the pipeline
 bivrotha events traces [--subject s] [--since <iso>] [--limit 100]   live debugger rows`,
-  profile: `bivrotha profile get <subject> [--purpose personalization] [--explain] [--include a,b]
+  profile: `bivrotha profile get <subject> [--purpose personalization] [--explain [display] [--locale es]] [--include a,b]
   [--keys interest.fashion/*,trait.plan]   globs over <section>.<key>
   [--interests-limit 1..500] [--interests-prefix a/,b/] [--min-score 0..1] [--last-events-limit 0..50]
   [--scope merged|property]   property: only what the credential's property built
@@ -93,7 +93,7 @@ bivrotha group delete <groupId>
 bivrotha group set <groupId> --data '{"kind":"company","traits":{},"addMembers":[{"subject":"u1"}]}'
   The reserved trait network: false (--data '{"traits":{"network":false}}') keeps every event that names the group out of the network.`,
   recommend:
-    'bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--limit 10] [--context json] [--consent purposes] [--body req.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--purpose p]\n  --context and --consent feed the lookalike strategy (first-visit referrer, utm, landingUrl, localHour, events); with --context a visitor with no subject may leave <subject> out\nbivrotha recommend settings get | set --data \'{"signalWeights":{"popularity":{"offer_made":10}}}\'   signal weights per consumer\nbivrotha recommend evaluate [--slot <slot>] [--config file.json] [--baseline file.json] [--days 30] [--k 10] [--wait]\n  Replays the last days of interactions for a slot configuration and for the current one (the stored\n  slot, else popular) and compares them offline. --wait polls and prints both columns (--json: the evaluation).',
+    'bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--locale es] [--limit 10] [--context json] [--consent purposes] [--body req.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--purpose p]\n  --context and --consent feed the lookalike strategy (first-visit referrer, utm, landingUrl, localHour, events); with --context a visitor with no subject may leave <subject> out\nbivrotha recommend settings get | set --data \'{"signalWeights":{"popularity":{"offer_made":10}}}\'   signal weights per consumer\nbivrotha recommend evaluate [--slot <slot>] [--config file.json] [--baseline file.json] [--days 30] [--k 10] [--wait]\n  Replays the last days of interactions for a slot configuration and for the current one (the stored\n  slot, else popular) and compares them offline. --wait polls and prints both columns (--json: the evaluation).',
   flags:
     "bivrotha flags list|get|create|update|delete ...   manage flags (property-scoped: --property or --env)\nbivrotha flags eval <subject> [--name flagKey]   resolved variants for one person",
   preferences: `bivrotha preferences get <subject>                stored preferences

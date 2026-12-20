@@ -22,7 +22,7 @@ import { tombstone } from "./tombstone.ts";
 const enc = encodeURIComponent;
 const purpose = (e: Env) => str(e.args, "--purpose") ?? "personalization";
 
-const PROFILE_USE = `bivrotha profile get <subject> [--explain] [--purpose p] [--include a] [--keys k] [--scope merged|property] [--at time]
+const PROFILE_USE = `bivrotha profile get <subject> [--explain [display] [--locale es]] [--purpose p] [--include a] [--keys k] [--scope merged|property] [--at time]
   [--interests-limit n] [--interests-prefix p] [--min-score x] [--last-events-limit n]
   [--after-event id [--wait-ms 0..2000]]
 bivrotha profile get <subject> --wearer <id>
@@ -36,6 +36,20 @@ bivrotha profile traits remove <subject> <key>
 bivrotha profile alias --file pairs.ndjson|pairs.csv [--dry-run]
 bivrotha profile state-rules get|set|clear [--property <id>] [--data '{...}']
 bivrotha profile unmerge <subject> <mergeId> [--dry-run] [--yes]`;
+
+/**
+ * `--explain` is the evidence (explain=1); `--explain display` is one sentence per value for a
+ * screen, in `--locale` (MK-98). `--locale` without `--explain display` is a usage error.
+ */
+export function explainQuery(a: Env["args"]): Record<string, string | number> {
+  const loc = str(a, "--locale");
+  const display = a.flags.get("--explain") === "display";
+  if (loc !== undefined && !display) throw usage("--locale needs --explain display");
+  if (loc !== undefined && !/^[A-Za-z0-9_-]{1,35}$/.test(loc))
+    throw usage("--locale is a BCP 47 tag such as es or pt-BR");
+  if (display) return { explain: "display", ...(loc ? { locale: loc } : {}) };
+  return has(a, "--explain") ? { explain: 1 } : {};
+}
 
 /** A flag's value; a flag given with no value is a usage error, not a silently ignored option. */
 function val(a: Env["args"], flag: string): string | undefined {
@@ -171,7 +185,7 @@ async function readProfile(e: Env, subject: string): Promise<unknown> {
         at,
         purpose: purpose(e),
         ...(c.ctx.property ? { property: c.ctx.property } : {}),
-        ...(has(a, "--explain") ? { explain: 1 } : {}),
+        ...explainQuery(a),
         ...(str(a, "--include") ? { include: str(a, "--include") } : {}),
         ...(str(a, "--keys") ? { keys: str(a, "--keys") } : {}),
         ...sectionOptions(a),
@@ -192,7 +206,7 @@ async function readProfile(e: Env, subject: string): Promise<unknown> {
     });
   const query = {
     purpose: purpose(e),
-    ...(has(a, "--explain") ? { explain: 1 } : {}),
+    ...explainQuery(a),
     ...(str(a, "--include") ? { include: str(a, "--include") } : {}),
     ...(str(a, "--keys") ? { keys: str(a, "--keys") } : {}),
     ...sectionOptions(a),
@@ -438,7 +452,7 @@ export async function recommend(e: Env): Promise<unknown> {
   if (a.pos[1] === "evaluate") return evaluate(e);
   if (a.pos[1] === "report") return recommendReport(e); // RC-84: the performance report, not a subject
   const use =
-    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--wearer id] [--limit 10] [--context json] [--consent purposes] [--body file.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--purpose p]\n" +
+    "bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--wearer id] [--locale es] [--limit 10] [--context json] [--consent purposes] [--body file.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--purpose p]\n" +
     EVALUATE_USE;
   const context = contextFlag(a);
   const consent = consentFlag(a);
@@ -476,6 +490,7 @@ export async function recommend(e: Env): Promise<unknown> {
       ...opt("context", context),
       ...opt("consent", consent),
       ...opt("wearer", str(a, "--wearer")),
+      ...opt("locale", str(a, "--locale")), // MK-98: the language of reason.text
       purpose: purpose(e),
       limit: Number(str(a, "--limit") ?? extra.limit ?? 10),
     },

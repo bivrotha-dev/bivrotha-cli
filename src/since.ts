@@ -81,6 +81,7 @@ export const COMMAND_SINCE: Record<string, string> = {
   "experiments start": "0.3.0",
   "experiments stop": "0.3.0",
   "experiments update": "0.3.0",
+  "explain-templates": "0.4.0",
   export: "0.2.0",
   flag: "0.4.0",
   flags: "0.4.0",

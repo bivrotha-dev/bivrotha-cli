@@ -235,6 +235,7 @@ const VALUED = new Set([
   "--interest-signal",
   "--role-signal",
   "--wearer",
+  "--locale",
   "--for-self",
   "--recipient",
   // aspects list filters (PF-55) and aspects list --fields (PF-Q13)
@@ -269,6 +270,11 @@ export function parseArgs(argv: string[]): Args {
     const k = eq > 0 ? t.slice(0, eq) : t;
     let v: string | true = true;
     if (eq > 0) v = t.slice(eq + 1);
+    // MK-98: `--explain display` (the evidence stays a bare switch, so the word is read only here)
+    else if (k === "--explain" && argv[i + 1] === "display") {
+      v = "display";
+      i++;
+    }
     // `config fmt --check` is a switch; `generate --check <dir>` takes a value
     else if (VALUED.has(k) && !(k === "--check" && a.pos[0] === "config")) {
       const n = argv[i + 1];

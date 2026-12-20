@@ -58,6 +58,7 @@ const RESOURCE_NAMES = [
   "consent-subject",
   "member-policy",
   "recommend-settings",
+  "explain-templates",
   "preference-centre",
   "billing",
   "aspects",
@@ -120,6 +121,7 @@ const KIND_NAMES = [
   "handoff",
   "identityKinds",
   "profilePanel",
+  "explainTemplates",
 ];
 /** Every first word the hand-written dispatch switch handled. */
 const COMMAND_WORDS = [
