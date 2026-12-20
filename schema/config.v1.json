@@ -4227,7 +4227,18 @@
               "consent_receipts",
               "event_changes",
               "identity_changes",
-              "prediction_scores"
+              "prediction_scores",
+              "identity_links",
+              "groups",
+              "group_memberships",
+              "preferences",
+              "preference_history",
+              "refunds",
+              "recommendation_events",
+              "flag_exposures",
+              "destination_deliveries",
+              "catalog_items",
+              "deletions"
             ]
           },
           "format": {
