@@ -7,7 +7,7 @@ export const ADDRESSES_USE = `bivrotha profiles addresses <profileId>
 bivrotha profiles addresses <profileId> set <network> <id>
 bivrotha profiles addresses <profileId> remove <network>
   the addresses of a person: where a destination that messages them directly (chat.telegram,
-  chat.discord_dm, webhook.notify) reaches them. List shows each handle's network and the last 4
+  the other chat destinations, webhook.notify) reaches them. List shows each handle's network and the last 4
   characters of its id, never the id. set stores the person's chat handle on a network (one per
   network; the id is a user id, chat id or @username) and replaces the one they had; remove deletes it.
   A destination gets an address only when its driver declares it needs the kind; a person with no
