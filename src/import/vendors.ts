@@ -244,3 +244,35 @@ export function importVendor(vendor: Vendor, text: string): Imported {
       return importGa4(text);
   }
 }
+
+/**
+ * The column names of each tool's native "daily event counts" export, for `bivrotha migrate compare
+ * --counts <file> --from <tool>` (IN-64). They are added to the neutral names (event, day, count,
+ * uniques). Each docs/migrate/<tool>.md names the one export that produces these columns.
+ */
+export const COUNT_COLUMNS: Record<
+  Vendor,
+  Partial<Record<"event" | "day" | "count" | "uniques", string[]>>
+> = {
+  segment: { event: ["event name"], day: ["date", "timestamp"], count: ["events", "track events"] },
+  rudderstack: { event: ["event name"], day: ["date", "timestamp"], count: ["events", "event count"] },
+  amplitude: {
+    event: ["event type"],
+    day: ["date", "time"],
+    count: ["totals", "event totals"],
+    uniques: ["active users", "unique users"],
+  },
+  mixpanel: {
+    event: ["event"],
+    day: ["date", "time"],
+    count: ["total events", "total"],
+    uniques: ["unique users", "uniques"],
+  },
+  posthog: {
+    event: ["event"],
+    day: ["day", "date", "timestamp"],
+    count: ["total count", "count"],
+    uniques: ["unique persons", "dau"],
+  },
+  ga4: { event: ["event name"], day: ["date"], count: ["event count"], uniques: ["total users"] },
+};

@@ -364,6 +364,13 @@ const VALUED = new Set([
   // events about a group, and group roll-ups (EV-92, EV-93)
   "--group-subject",
   "--rollup",
+  // migrate compare and the people and cohort importers (IN-64, IN-66)
+  "--counts",
+  "--start",
+  "--end",
+  "--namespace",
+  "--purpose-column",
+  "--members",
 ]);
 
 export interface Args {
