@@ -290,6 +290,7 @@ const VALUED = new Set([
   "--unit",
   // read your own write (PF-7)
   "--uses",
+  "--relation",
   "--after-event",
   "--wait-ms",
 ]);

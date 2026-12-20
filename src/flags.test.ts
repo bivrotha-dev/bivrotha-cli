@@ -106,7 +106,7 @@ describe("flags in config as code", () => {
     expect(c2.map((c) => `${c.op} ${c.name}`)).toEqual(["update new_nav", "delete old"]);
     await applyChanges(drift.api, c2);
     expect(drift.log.at(-1)).toMatchObject({ method: "DELETE" });
-    expect(drift.log.at(-1)?.path).toContain("&key=old");
+    expect(drift.log.at(-1)?.path).toContain("flags/old?");
   });
 });
 
