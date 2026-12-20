@@ -14,7 +14,7 @@ const METRICS = ["revenue", "orders", "aov", "property"];
 const TUNE_METRICS = ["top_decile_lift", "auc", "log_loss", "category_hit_rate"];
 
 export const LOOKALIKE_HELP = `bivrotha lookalike config get
-bivrotha lookalike config set [--k 50..1000] [--horizon 7..180] [--outcomes conversion,aov,...] [--outcome-events auction_won,...]
+bivrotha lookalike config set [--k 50..1000] [--horizon 7..180] [--outcomes conversion,aov,next_attributes,price_band,condition,owners,engagement,attribute:attributes.era,... (max 8 attribute:)] [--outcome-events auction_won,...]
   [--network-opt-in | --no-network-opt-in] [--dp-epsilon e | --dp-off] [--ltv-stream revenue|gmv|fees|...]
   [--preset=balanced|cold_start|behaviour|unique_inventory | --weights=A=0.2,F=0.4]
   [--data '{"blockWeights":{..}}']   settings left out keep their value; weights are relative
@@ -39,7 +39,7 @@ bivrotha lookalike seeds set-best --metric revenue|orders|aov|property [--proper
 bivrotha lookalike seeds rm <seedId>
 bivrotha lookalike query [--context '{"utm":{"source":"tiktok"},"localHour":21}' | --context @ctx.json]
   [--anonymous-id a | --account-id u] [--consent personalization_site,...] [--scope site|network|auto (default site)]
-  [--outcomes conversion,categories,...] [--explain] [--data '{...full request...}']
+  [--outcomes conversion,categories,next_attributes,price_band,condition,owners,engagement,attribute:attributes.era,...] [--explain] [--data '{...full request...}']
 bivrotha lookalike score --seed <seedId> [--anonymous-id a | --account-id u] [--context '{...}']
   [--explain] [--data '{...full request...}']   one visitor's similarity to a seed (edge POST /v1/lookalike/score)
 bivrotha lookalike item-audience --item <itemId> [--catalog default] [--min-cosine 0.6] [--save <name>]
