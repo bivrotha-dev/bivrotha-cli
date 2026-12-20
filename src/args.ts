@@ -98,6 +98,7 @@ const VALUED = new Set([
   "--grain",
   "--steps",
   "--window",
+  "--cut-over-at",
   "--sql",
   "--data",
   "--file",
