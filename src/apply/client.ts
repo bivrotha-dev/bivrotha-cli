@@ -266,8 +266,7 @@ export async function applyChanges(
           withoutMeta(a, d as Item),
           c.live ?? ({ name: c.name, id: c.id } as Item),
         );
-      if (c.op !== "delete")
-        await writeMeta(ctx, a, d as Item, c.op === "update" ? c.live : undefined);
+      if (c.op !== "delete") await writeMeta(ctx, a, d as Item, c.op === "update" ? c.live : undefined);
     } catch (e) {
       throw new ApplyError(e, ordered.slice(0, i), c, ordered.slice(i + 1));
     }
