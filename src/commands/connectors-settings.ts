@@ -4,11 +4,12 @@ import type { Command } from "../command.ts";
 import { client } from "../http.ts";
 import type { Env } from "./env.ts";
 
-const HELP = `bivrotha connectors update <connector> <sourceKey> [--inbound <file.json>] [--unmapped drop|keep] [--trust-person-id true|false] [--consent-basis stored|source_attested]
+const HELP = `bivrotha connectors update <connector> <sourceKey> [--inbound <file.json>] [--unmapped drop|keep] [--trust-person-id true|false] [--consent-basis stored|source_attested] [--reads panel|none]
   Changes a signed-envelope source's settings (IN-42, IN-44): --inbound merges rules by '<object>.<verb>' (a null
   value removes one), --unmapped says what happens to a type no rule takes, --trust-person-id decides whether
   person.id is the shared person key and the account id (changing it splits or joins profiles from the next event
-  and never rewrites history), --consent-basis source_attested keeps the sender's purposes when nothing is stored.`;
+  and never rewrites history), --consent-basis source_attested keeps the sender's purposes when nothing is stored,
+  --reads panel lets a support chat source read a person's panel with its own secret (IN-77); --reads none turns it off.`;
 
 const bool = (v: string | undefined, flag: string): boolean | undefined => {
   if (v === undefined) return undefined;
@@ -38,6 +39,11 @@ async function update(e: Env): Promise<unknown> {
   if (trust !== undefined) body.trustPersonId = trust;
   const basis = str(a, "--consent-basis");
   if (basis) body.consentBasis = basis;
+  const reads = str(a, "--reads");
+  if (reads) {
+    if (reads !== "panel" && reads !== "none") throw usage("--reads wants panel or none");
+    body.reads = reads === "panel" ? ["panel"] : [];
+  }
   if (!Object.keys(body).length) throw usage(HELP);
   return client(e.ctx(), e.fetch).mgmt(
     "PATCH",
@@ -53,10 +59,11 @@ export const command: Command = {
     (has(a, "--inbound") ||
       has(a, "--unmapped") ||
       has(a, "--trust-person-id") ||
-      has(a, "--consent-basis")),
+      has(a, "--consent-basis") ||
+      has(a, "--reads")),
   run: update,
   summary:
-    "connectors update <connector> <sourceKey> --inbound|--unmapped|--trust-person-id|--consent-basis",
+    "connectors update <connector> <sourceKey> --inbound|--unmapped|--trust-person-id|--consent-basis|--reads",
   help: { connectors: HELP },
   complete: { connectors: ["update"] },
 };

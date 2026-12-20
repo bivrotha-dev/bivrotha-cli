@@ -60,6 +60,14 @@ describe("connectorInbound config kind (IN-42)", () => {
     ]);
   });
 
+  it("sends reads only when the file names it (IN-77)", async () => {
+    const { ctx, calls } = fake([]);
+    await a.update(ctx, { ...src, inbound: {}, reads: ["panel"] }, { ...src, inbound: {} });
+    await a.update(ctx, { ...src, inbound: {} }, { ...src, inbound: {} });
+    expect((calls[0]?.body as { reads?: unknown }).reads).toEqual(["panel"]);
+    expect(calls[1]?.body).not.toHaveProperty("reads");
+  });
+
   it("remove clears every rule and goes back to drop", async () => {
     const { ctx, calls } = fake([]);
     await a.remove?.(ctx, { ...src, inbound: { "a.b": { event: "x" } }, unmapped: "keep" });
