@@ -53,7 +53,7 @@ describe("catalog-items actions (MK-20)", () => {
     ]);
     expect(calls[0]?.[0]).toBe("PUT");
     expect(calls[0]?.[1]).toBe("catalogs/items");
-    expect((calls[0]?.[2] as { body: unknown }).body).toEqual({
+    expect((calls[0]?.[2] as { body: unknown })?.body).toEqual({
       catalog: "next",
       kind: "actions",
       items: [{ id: "a", title: "A", goal: "sale" }],

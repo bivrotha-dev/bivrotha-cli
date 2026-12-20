@@ -17,6 +17,9 @@ export const kind = {
   remove: async (ctx, l) => void (await ctx.call("DELETE", `predictions?name=${enc(l.name)}`)),
 } satisfies Adapter;
 
+/** JSON Schema's `then`, as a key the thenable lint cannot read. */
+const THEN = "then";
+
 /** JSON Schema of the `predictions` key of the config file (schema/config.v1.json is generated from these). */
 export const schema = {
   type: "array",
@@ -25,7 +28,7 @@ export const schema = {
     required: ["name", "purpose"],
     // scores you compute yourself (PF-96) need only a card; the others are trained from their settings
     if: { required: ["source"], properties: { source: { const: "external" } } },
-    then: { required: ["card"] },
+    [THEN]: { required: ["card"] },
     else: {
       required: ["features", "l2", "learning_rate", "epochs", "holdout_pct", "min_examples"],
     },

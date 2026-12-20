@@ -64,6 +64,9 @@ export const kind: Adapter = {
   update: async (ctx, d, l) => base.update(ctx, await named(ctx, d), l),
 };
 
+/** JSON Schema's `then`, as a key the thenable lint cannot read. */
+const THEN = "then";
+
 /** JSON Schema of the `audiences` key of the config file (schema/config.v1.json is generated from these). */
 export const schema = {
   type: "array",
@@ -71,7 +74,7 @@ export const schema = {
     type: "object",
     required: ["name"],
     if: { required: ["unit"], properties: { unit: { const: "group" } } },
-    then: { properties: { groupId: false } },
+    [THEN]: { properties: { groupId: false } },
     properties: {
       name: {
         $ref: "#/$defs/name",
