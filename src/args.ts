@@ -386,6 +386,8 @@ const VALUED = new Set([
   // config applied to many orgs (OP-101)
   "--orgs",
   "--org-group",
+  // sandbox seed (EV-110)
+  "--scenario",
 ]);
 // journey versions and goal stats (AJ-42, AJ-55)
 for (const f of ["--running", "--against", "--goal", "--window-secs", "--version"]) VALUED.add(f);
