@@ -28,6 +28,7 @@ const patch = async (ctx: Ctx, d: Item, live?: Item): Promise<void> => {
     unmapped: String(d.unmapped ?? "drop"),
     ...(typeof d.trustPersonId === "boolean" ? { trustPersonId: d.trustPersonId } : {}),
     ...(d.consentBasis !== undefined ? { consentBasis: d.consentBasis } : {}),
+    ...(Array.isArray(d.reads) ? { reads: d.reads } : {}),
   });
 };
 
@@ -35,7 +36,7 @@ export const kind = {
   key: connectorKey,
   label: connectorKey,
   after: ["connectors"],
-  compare: ["inbound", "unmapped", "trustPersonId", "consentBasis"],
+  compare: ["inbound", "unmapped", "trustPersonId", "consentBasis", "reads"],
   view: (d) => ({ ...d, ...view(d) }),
   async list(ctx) {
     return rowsOf(await ctx.call("GET", "connectors"))
@@ -76,6 +77,11 @@ const rule = {
       maxItems: 10,
       items: { type: "string", minLength: 1, maxLength: 64 },
       description: "Data keys whose values become interests.",
+    },
+    preferences: {
+      type: "boolean",
+      description:
+        "Needs `traits`. Each answer whose key names a preference definition of the tenant (or size, brand, category, price_band, condition, locale) is stored as the person's stated preference; the other keys stay traits. channel_*, paused_until, hidden_*, followed_*, wearers, aspects and topics always stay traits.",
     },
   },
 };
@@ -119,6 +125,13 @@ export const schema = {
         enum: ["stored", "source_attested"],
         description:
           "stored: only stored consent grants purposes. source_attested: the source's own word is consent (needs approval and is audited). Unset leaves it alone.",
+      },
+      reads: {
+        type: "array",
+        maxItems: 1,
+        items: { enum: ["panel"] },
+        description:
+          "Support chat integrations only: [panel] lets the source read a person's panel with its own secret (IN-77); [] turns the read off. Unset leaves it alone.",
       },
     },
   },
