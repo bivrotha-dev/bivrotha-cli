@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -121,6 +121,25 @@ describe("bivrotha imports (EV-96)", () => {
     expect(rows[1]?.headers["x-bivrotha-secret"]).toBe("bvk_s");
     expect(calls.at(-1)?.url).toContain("/complete");
     expect(JSON.parse(out.o.join(""))).toMatchObject({ importId: ID, sent: 2, totals: { accepted: 2 } });
+  });
+
+  it("keeps a progress note while a file is sent and removes it when the run completes (EV-96)", async () => {
+    const file = tmp("c.ndjson", '{"a":1}\n');
+    const note = `/tmp/__bv_cfg_none/imports/${ID}.json`;
+    let seen = "";
+    const { f } = fakeFetch({
+      "GET /api/v1/imports/" + ID: [[200, { id: ID, status: "running", format: "ndjson", cursorRow: 0, propertyId: PROP }]],
+      ["POST /v1/imports/" + ID + "/rows"]: [[202, { read: 1, accepted: 1, cursorRow: 1 }]],
+      ["POST /v1/imports/" + ID + "/complete"]: [[200, {}]],
+    });
+    const spy = (async (url: string, init?: Parameters<typeof fetch>[1]) => {
+      // by the time the run is closed the note of the last chunk is on disk
+      if (String(url).endsWith("/complete")) seen = readFileSync(note, "utf8");
+      return (f as unknown as (u: string, i?: unknown) => Promise<Response>)(url, init);
+    }) as unknown as typeof fetch;
+    expect(await bv(["imports", "upload", ID, "--file", file], spy)).toBe(EXIT.OK);
+    expect(JSON.parse(seen)).toMatchObject({ importId: ID, file, cursorRow: 1 });
+    expect(existsSync(note)).toBe(false);
   });
 
   it("continues after the run's cursor and refuses a run that is not open", async () => {

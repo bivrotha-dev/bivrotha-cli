@@ -1,4 +1,5 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { CliError, EXIT, has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
@@ -20,7 +21,9 @@ bivrotha imports rejected <id> [--out file]
   Nothing is sent downstream by default (--effects profile_only). --dry-run checks every row and stores
   nothing. The server keeps the run's cursor: if a send stops, run 'imports upload <id> --file <path>'
   again and it continues after the last row handled. 'imports resume' continues a failed or cancelled run of --url
-  (its link is kept for 7 days). There is no checkpoint file: the run's cursor on the server is the checkpoint.
+  (its link is kept for 7 days). A file send also keeps a note of its progress in <config dir>/imports/<id>.json
+  (the file, the last row sent), removed when the run completes; the run's cursor on the server is what a new
+  send continues from, so the note never makes a row go twice.
   --wait polls until the run ends (exit 0 completed, 1 failed or cancelled).
   'imports list' also shows the runs a 'events import --backfill' request opened (mode request); 'imports name' sets
   a run's label. 'imports delete' undoes a run (EV-97): it stops it when open and deletes the events it stored
@@ -95,6 +98,21 @@ const readFile = (path: string): string => {
   const b = readFileSync(path);
   return (path.endsWith(".gz") ? gunzipSync(b) : b).toString("utf8");
 };
+
+/** EV-96: a note of how far a file send got, `<config dir>/imports/<id>.json`; best effort, read by no one. */
+function checkpoint(e: Env, id: string, note: { file: string; cursorRow: number }): void {
+  try {
+    const dir = join(e.dir, "imports");
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    writeFileSync(
+      join(dir, `${id}.json`),
+      JSON.stringify({ importId: id, ...note, updatedAt: new Date().toISOString() }),
+      { mode: 0o600 },
+    );
+  } catch {
+    // the server's cursor is the checkpoint; a note that cannot be written changes nothing
+  }
+}
 
 /**
  * Sends a file to an upload run chunk by chunk and closes the run. Continues after the run's own cursor, so
@@ -174,8 +192,10 @@ export async function upload(
     for (const k of Object.keys(totals) as (keyof Totals)[]) totals[k] += Number(out[k] ?? 0);
     sent += ch.rows;
     e.io.err(`rows ${ch.offset + 1}-${ch.offset + ch.rows} sent\n`);
+    checkpoint(e, id, { file: path, cursorRow: Number(out.cursorRow ?? ch.offset + ch.rows) });
   }
   await send(`${base}/complete`, undefined, "application/json");
+  rmSync(join(e.dir, "imports", `${id}.json`), { force: true });
   return { importId: id, sent, totals };
 }
 
