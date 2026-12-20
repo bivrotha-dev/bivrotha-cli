@@ -34,9 +34,12 @@ const base = perProperty("consent/settings", "consent settings API (CON-2, CON-1
     ...(d.notices !== undefined ? { notices: consentNotices(d.notices) } : {}),
     ...(d.cmpWithdrawal !== undefined ? { cmpWithdrawal: d.cmpWithdrawal } : {}),
     ...(d.onRevoke !== undefined ? { onRevoke: d.onRevoke } : {}),
+    // CS-4: guard rails the author accepts (e.g. "gpc_below_required"); sent with every write, never read back
+    ...(d.acknowledge !== undefined ? { acknowledge: d.acknowledge } : {}),
   }),
   putPath: "consent/settings",
-  view: (d) => ({
+  // `acknowledge` is write-only: leaving it out of the compared view keeps a plan from showing it as drift
+  view: ({ acknowledge: _acknowledge, ...d }) => ({
     ...d,
     regions: consentRegions(d.regions),
     ...(d.notices !== undefined ? { notices: consentNotices(d.notices) } : {}),
@@ -86,6 +89,7 @@ export const kind = {
       orgId: ctx.org,
       propertyId: pid(ctx, d),
       regions: d.regions,
+      ...(d.acknowledge !== undefined ? { acknowledge: d.acknowledge } : {}),
     })) as Impact | null;
     // an older server stores the change instead of answering a dry run: say nothing
     if (r?.dryRun !== true || r.windowDays === undefined) return null;
@@ -140,6 +144,13 @@ export const schema = {
         default: "keep",
         description:
           "What a revoke that does not erase does to the raw events already stored: keep them until retention, remove the revoked purposes from each, or also delete (permanently) the events left with no purpose.",
+      },
+      acknowledge: {
+        type: "array",
+        maxItems: 1,
+        items: { enum: ["gpc_below_required"] },
+        description:
+          "Guard rails you accept, for example [\"gpc_below_required\"]: needed to save a row for the US, a US subdivision or a group with US subdivisions that honours GPC for fewer purposes than the built-in three. Sent with every write; not read back, so a plan never shows it as drift.",
       },
       regions: {
         type: "array",
