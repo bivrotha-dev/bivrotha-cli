@@ -5,6 +5,7 @@ export const order = 130;
 
 // REC-4: named recommendation slots (catalog + strategy + rules + experiment flag).
 export const kind = {
+  after: ["catalog"],
   key: byName,
   compare: [
     "catalog",

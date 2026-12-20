@@ -105,7 +105,7 @@ bivrotha preferences list|update|delete ...      the definitions (preference-def
   audience:
     "bivrotha audience members <audienceId> [--subject s] [--purpose p] [--limit n] [--cursor c]",
   consent:
-    "bivrotha consent get <subject>\nbivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny p] [--notice v] [--region CA-QC] [--gpc|--no-gpc]\nbivrotha consent revoke <subject> [--purpose p] [--erase]\nbivrotha consent tombstone get <subject>\nbivrotha consent tombstone lift <subject> --reason <text>",\nbivrotha consent sensitive-terms [--list-version n]\nbivrotha consent sensitive-terms check [--event name] [--locale de] --data '{\"title\":\"Kids bike\"}'",
+    "bivrotha consent get <subject>\nbivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny p] [--notice v] [--region CA-QC] [--gpc|--no-gpc]\nbivrotha consent revoke <subject> [--purpose p] [--erase]\nbivrotha consent tombstone get <subject>\nbivrotha consent tombstone lift <subject> --reason <text>\nbivrotha consent sensitive-terms [--list-version n]\nbivrotha consent sensitive-terms check [--event name] [--locale de] --data '{\"title\":\"Kids bike\"}'",
   query: `bivrotha query series <event> [--grain hour|day] [--from 7d] [--to now] [--by dim]
 bivrotha query funnel signup,activate,purchase [--window 86400] [--from 30d] [--by dim]
 bivrotha query retention [--from 2026-12-01] [--limit cohorts] [--by dim]
@@ -135,9 +135,22 @@ bivrotha query json '{"kind":"funnel","steps":["signup","purchase"],"by":"utm_so
 Resource kinds:
 ${kindsHelp()}`,
   apply: `bivrotha apply <config.yaml> (plan flags) [--plan plan.json] [--yes] [--no-lock] [--confirm-env prod] [--source <label>] [--purge-preferences]
+           [--atomic] [--resume <planDigest>]
   Apply the diff (idempotent); asks first unless --yes; records state for drift. Exit 7: approval needed.
   A preference key that still has stored values (or whose change would orphan some) fails with the API's 409
-  instead of deleting customer data; --purge-preferences sends purge=1 and removes or trims them.`,
+  instead of deleting customer data; --purge-preferences sends purge=1 and removes or trims them.
+  Writes in a fixed order (what others refer to first; deletes in the reverse order). It is not transactional:
+  when a change fails, the ones before it stay applied and are recorded in state; the report names what was
+  applied, what failed and what was not tried, and the command that continues: \`apply <file> --resume <digest>\`
+  (a plain re-run does the same; an approval of the whole plan still covers the rest). Exit 1.
+  --atomic sends every change as one all-or-nothing batch; kinds that need several calls cannot take part
+  (\`--atomic: cannot include <kinds>\`, nothing is written).
+  --on-drift (overwrite|adopt|fail) defaults to overwrite in a terminal and to fail without one: a resource
+  edited outside config stops the apply and is named.`,
+  drift: `bivrotha drift [<config.yaml>] [--env <name>] [--exit-code] [--json]
+  Managed resources edited outside the config file since the last apply: those the server marked
+  (GET /api/v1/config/drift: dashboard edits and writes by a token that is not the applier). With a file, also
+  those whose live value no longer matches what the last apply wrote. --exit-code exits 2 when there are any.`,
   approval: `bivrotha approval request <config.yaml> (plan flags) [--comment <text>]   ask a second person to approve this plan
 bivrotha approval request --kind <kind> --name <name> [--comment <text>]   ask for one resource (after a write answered 409 approval_required)
 bivrotha approval approve|reject <id> [--comment <text>]`,
@@ -230,7 +243,7 @@ Resources (list|get|create|update|delete, plus actions)
   schemas vocabulary install [version] [--merge] [--property id], keys rotate|revoke <id>, tokens revoke <id>, properties verify <id>, destinations test <id> [--subject s], destinations resume <id>,
   journeys run <id>, models run <id>, experiments start|stop|results <id>, catalog-feeds run <id>
 Config as code
-  plan, apply, config validate|fmt, export (pull), promote, generate, schema validate|import|compat|review, import <vendor>
+  plan, apply, drift, config validate|fmt, export (pull), promote, generate, schema validate|import|compat|review, import <vendor>
 Tools
   api <METHOD> /path, webhooks listen|verify|sign|trigger, completion bash|zsh|fish, version
 

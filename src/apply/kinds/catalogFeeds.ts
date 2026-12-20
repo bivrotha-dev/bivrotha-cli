@@ -8,6 +8,7 @@ const SETTINGS = ["format", "mode", "everyMinutes", "fieldMap"] as const;
 // REC-3/4, RC-45: pull feeds keyed by catalog:url. A change of the other settings updates the feed
 // in place (same id and hook token); a changed url is a different key, so a new feed.
 export const kind = {
+  after: ["catalog"],
   key: (i) => feedKey(i),
   label: (r) => feedKey(r),
   compare: [...SETTINGS],

@@ -2,9 +2,10 @@ import { runConfig } from "../apply/command.ts";
 import type { Command } from "../command.ts";
 import type { Ctx } from "../ctx.ts";
 
-/** plan, apply and approval: config as code (apply/command.ts). */
+/** plan, apply, approval and drift: config as code (apply/command.ts). */
 export const command: Command = {
-  names: ["plan", "apply", "approval"],
+  names: ["plan", "apply", "approval", "drift"],
+  complete: { drift: ["--env", "--exit-code", "--json"] },
   run(e) {
     const a = e.args;
     // the CLI profile supplies api, token and org unless flags or env do

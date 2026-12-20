@@ -6,7 +6,10 @@ import { type AdoptResult, adoptWrite, displayer, formatAdopted } from "./adopt.
 import { planAnnotations, problemAnnotations } from "./annotations.ts";
 import {
   type Api,
+  ApiError,
+  ApplyError,
   applyChanges,
+  call,
   decideApproval,
   fetchPolicy,
   fetchState,
@@ -18,17 +21,24 @@ import {
   requestWriteApproval,
   sensitive,
 } from "./client.ts";
-import { adapter, type Item, KINDS, type Kind } from "./kinds.ts";
+import { adapter, type Item, KINDS, type Kind, rowsOf } from "./kinds.ts";
 import { loadWithOrigins, originOf } from "./load.ts";
-import { type Change, comparedFields, formatPlan, planDigest, redactItem } from "./plan.ts";
+import {
+  type Change,
+  type Config,
+  comparedFields,
+  formatPlan,
+  planDigest,
+  redactItem,
+} from "./plan.ts";
 import { formatWarning, planWarnings } from "./warnings.ts";
 import { formatProblem, type Problem, validateConfig } from "./validate.ts";
 import { stringifyYaml } from "./yaml.ts";
 
 /**
- * `bivrotha plan|apply|approval` (config as code, CFG-1..8). `apply --dry-run` prints the plan
- * and applies nothing. Exit codes (args.ts EXIT): 0 ok, 1 error, 2 changes (--detailed-exitcode),
- * 7 approval needed.
+ * `bivrotha plan|apply|approval|drift` (config as code, CFG-1..8). `apply --dry-run` prints the plan
+ * and applies nothing. Exit codes (args.ts EXIT): 0 ok, 1 error, 2 changes (--detailed-exitcode) or
+ * drift (`drift --exit-code`), 7 approval needed.
  */
 
 export interface IO {
@@ -58,6 +68,7 @@ const VALUED = [
   "--out",
   "--plan",
   "--format",
+  "--resume",
 ];
 const positional = (args: string[]) =>
   args.find((a, i) => !a.startsWith("-") && !VALUED.includes(args[i - 1] ?? ""));
@@ -226,10 +237,19 @@ export function formatMarkdown(
   ].join("\n\n");
 }
 
-async function prepare(args: string[], file: string, defaults: Partial<Api> = {}) {
+/**
+ * `interactive`: there is a terminal to confirm on. Without a terminal an apply that would write
+ * refuses resources edited outside config unless `--on-drift` says what to do (DX-68).
+ */
+async function prepare(
+  args: string[],
+  file: string,
+  defaults: Partial<Api> = {},
+  interactive = true,
+) {
   const api = apiFrom(args, process.env, defaults);
   const env = opt(args, "--env");
-  const onDrift = opt(args, "--on-drift") ?? "overwrite";
+  const onDrift = opt(args, "--on-drift") ?? (interactive ? "overwrite" : "fail");
   if (!["overwrite", "adopt", "fail"].includes(onDrift))
     throw new Error("--on-drift must be overwrite, adopt or fail");
   if (args.includes("--write") && onDrift !== "adopt")
@@ -316,26 +336,34 @@ async function runConfigChecked(
   defaults: Partial<Api> = {},
 ): Promise<number> {
   if (cmd === "approval") return approval(argv, io, defaults);
+  if (cmd === "drift") return drift(argv, io, defaults);
   const saved = cmd === "apply" ? opt(argv, "--plan") : undefined;
   const savedText = saved ? readFileSync(saved, "utf8") : undefined;
   const rest = savedText ? [...argv, ...savedPlanArgs(savedText, argv)] : argv;
   const file = positional(rest);
   if (!file) throw new Error(`usage: bivrotha ${cmd} <config.yaml> --api <url>`);
-  let p = await prepare(rest, file, defaults);
+  const resume = cmd === "apply" ? opt(rest, "--resume") : undefined;
+  if (resume !== undefined && !/^[0-9a-f]{64}$/.test(resume))
+    throw new Error("--resume: expected the plan digest the failed apply printed (64 hex digits)");
+  // a plan that writes needs a terminal to confirm drift on, else --on-drift must say what to do
+  const interactive = cmd !== "apply" || Boolean(io.confirm) || rest.includes("--dry-run");
+  let p = await prepare(rest, file, defaults, interactive);
   // --on-drift adopt --write: put the live values into the files, then plan again from them
   let adoption: AdoptResult | undefined;
   const adoptedFrom = p.drifted;
   if (rest.includes("--write") && adoptedFrom.length) {
     adoption = adoptWrite(adoptedFrom, p.loaded, displayer(file));
-    if (adoption.files.length) p = await prepare(rest, file, defaults);
+    if (adoption.files.length) p = await prepare(rest, file, defaults, interactive);
   }
-  if (savedText) checkSavedPlan(savedText, p.digest);
+  // a resumed apply may differ from the plan it was saved with: it is the rest of it
+  if (savedText && !(resume && savedDigest(savedText) === resume)) checkSavedPlan(savedText, p.digest);
   const mode = outputMode(parseArgs(rest));
   const github = githubFormat(opt(rest, "--format"));
   let approvalNote: string | undefined;
   let approved: { id: string } | null = null;
   if (p.sens.length) {
-    const a = await findApproval(p.api, p.digest);
+    // a resumed apply, like a plain re-run after a failure, is the rest of an approved plan
+    const a = await findApproval(p.api, resume ?? p.digest, p.sens);
     if (a?.status === "approved") approved = a;
     approvalNote = a
       ? `Approval ${a.status} (${a.id}).`
@@ -425,7 +453,11 @@ async function runConfigChecked(
     if (approvalNote) io.out(`${approvalNote}\n`);
   }
   if (p.drifted.length && p.onDrift === "fail") {
-    io.err(`${p.drifted.length} resource(s) edited outside config; refusing (--on-drift fail)\n`);
+    io.err(
+      `${p.drifted.length} resource(s) edited outside config: ${p.drifted.map((c) => `${c.kind}/${c.name}`).join(", ")}\n` +
+        "refusing (--on-drift fail); use --on-drift overwrite to replace the edits with the file, " +
+        "or --on-drift adopt to keep them and copy them into the file\n",
+    );
     return 1;
   }
   if (adoption) reportAdoption(adoption, adoptedFrom, io);
@@ -449,6 +481,7 @@ async function runConfigChecked(
     );
     return EXIT.APPROVAL;
   }
+  if (resume) await checkResume(p, resume, savedText);
   if (p.changes.length) {
     if (!rest.includes("--yes") && !rest.includes("-y")) {
       if (!io.confirm) throw new Error("not a terminal: pass --yes to apply without a prompt");
@@ -459,18 +492,165 @@ async function runConfigChecked(
         return 1;
       }
     }
-    await applyChanges(approved ? { ...p.api, approvalId: approved.id } : p.api, p.changes);
   }
   const gh = process.env.GITHUB_REPOSITORY;
+  const source = opt(rest, "--source") ?? (gh ? `${gh}:${file}` : file);
+  const locked = !rest.includes("--no-lock");
+  if (p.changes.length) {
+    try {
+      await applyChanges(
+        { ...p.api, ...(approved ? { approvalId: approved.id } : {}), applyDigest: p.digest },
+        p.changes,
+        { atomic: rest.includes("--atomic") },
+      );
+    } catch (e) {
+      if (!(e instanceof ApplyError)) throw e;
+      return reportPartial(e, {
+        p,
+        io,
+        mode,
+        source,
+        locked,
+        approvedId: approved?.id,
+        resumeCmd: resumeCommand(rest, file),
+      });
+    }
+  }
   await recordState(p.api, {
     desired: p.resolved,
     changes: p.changes,
-    source: opt(rest, "--source") ?? (gh ? `${gh}:${file}` : file),
-    planDigest: p.digest,
+    source,
+    planDigest: resume ?? p.digest,
     approvalId: approved?.id,
-    locked: !rest.includes("--no-lock"),
+    locked,
   });
   return 0;
+}
+
+const savedDigest = (text: string) => (JSON.parse(text) as { digest?: unknown }).digest;
+
+/**
+ * `--resume <digest>`: what is left to apply must be part of the plan that failed (DX-69), taken
+ * from its approval, else from the saved plan file; with neither there is nothing to compare with.
+ */
+async function checkResume(
+  p: { api: Api; changes: Change[] },
+  digest: string,
+  savedText: string | undefined,
+): Promise<void> {
+  let original: { op: string; kind: string; name: string }[] | undefined;
+  const a = await findApproval(p.api, digest);
+  if (a?.summary) original = a.summary;
+  else if (savedText && savedDigest(savedText) === digest)
+    original = (JSON.parse(savedText) as { changes?: { op: string; kind: string; name: string }[] })
+      .changes;
+  if (!original) return; // nothing to compare with
+  const extra = p.changes.filter(
+    (c) => !original?.some((o) => o.op === c.op && o.kind === c.kind && o.name === c.name),
+  );
+  if (extra.length)
+    throw new Error(
+      `--resume: ${extra.map((c) => `${c.op} ${c.kind}/${c.name}`).join(", ")} ` +
+        `${extra.length === 1 ? "is" : "are"} not part of plan ${digest.slice(0, 12)}; plan again and apply without --resume`,
+    );
+}
+
+/** `bivrotha apply <file> [--env e] ... --resume <digest>`: the flags that shape the plan, not --yes. */
+function resumeCommand(rest: string[], file: string): (digest: string) => string {
+  const keep: string[] = [];
+  const FLAGS = ["--prune", "--no-lock", "--allow-outside", "--atomic"];
+  const VALUES = [
+    "--env",
+    "--var",
+    "--target",
+    "--target-file",
+    "--on-drift",
+    "--source",
+    "--confirm-env",
+  ];
+  for (const [i, a] of rest.entries()) {
+    if (FLAGS.includes(a)) keep.push(a);
+    else if (VALUES.includes(a) && rest[i + 1] !== undefined) keep.push(a, rest[i + 1] as string);
+  }
+  return (digest) => ["bivrotha apply", file, ...keep, "--resume", digest].join(" ");
+}
+
+/**
+ * An apply that stopped partway (DX-Q6, DX-69): nothing is rolled back, so the state PUT records
+ * what succeeded (`partial`, the approval stays open), then the report says what was applied, what
+ * failed and what was not tried, and the command that continues. Exit 1.
+ */
+async function reportPartial(
+  e: ApplyError,
+  o: {
+    p: { api: Api; resolved: Config; changes: Change[]; digest: string };
+    io: IO;
+    mode: ReturnType<typeof outputMode>;
+    source: string;
+    locked: boolean;
+    approvedId: string | undefined;
+    resumeCmd: (digest: string) => string;
+  },
+): Promise<number> {
+  // the failed and untried items keep the state they had: their digests are left out of the put
+  const open = new Set(
+    [e.failed, ...e.pending].filter((c) => c.op !== "delete").map((c) => `${c.kind}/${c.name}`),
+  );
+  // the plan names an item without `name` by its kind's label (plan.ts), so the filter does too
+  const nameOf = (k: string, i: Item) =>
+    typeof i.name === "string" && i.name ? i.name : adapter(k as Kind).label?.(i);
+  const desired = Object.fromEntries(
+    Object.entries(o.p.resolved).map(([k, items]) => [
+      k,
+      items?.filter((i) => !open.has(`${k}/${nameOf(k, i)}`)),
+    ]),
+  ) as Config;
+  let stateError: string | undefined;
+  try {
+    await recordState(o.p.api, {
+      desired,
+      changes: e.done,
+      source: o.source,
+      planDigest: o.p.digest,
+      approvalId: o.approvedId,
+      locked: o.locked,
+      partial: true,
+    });
+  } catch (x) {
+    stateError = x instanceof Error ? x.message : String(x);
+  }
+  const cause = e.cause;
+  const status = cause instanceof ApiError ? cause.status : null;
+  const code = cause instanceof ApiError ? (cause.code ?? null) : null;
+  const name = (c: Change) => `${c.kind}/${c.name}`;
+  if (o.mode !== "table") {
+    o.io.out(
+      render(
+        {
+          applied: e.done.map((c) => ({ op: c.op, kind: c.kind, name: c.name })),
+          failed: { kind: e.failed.kind, name: e.failed.name, status, code, message: e.message },
+          pending: e.pending.map((c) => ({ op: c.op, kind: c.kind, name: c.name })),
+          resume: { digest: o.p.digest },
+          ...(stateError ? { stateError } : {}),
+        },
+        o.mode,
+      ),
+    );
+  } else {
+    const sym = { create: "+", update: "~", delete: "-" };
+    const lines = (cs: Change[]) => cs.map((c) => `  ${sym[c.op]} ${name(c)}\n`).join("");
+    o.io.err(
+      `applied ${e.done.length} of ${o.p.changes.length}; failed at ${name(e.failed)} (${e.message}); not attempted: ${e.pending.length}\n` +
+        (e.done.length ? `applied:\n${lines(e.done)}` : "") +
+        `failed:\n${lines([e.failed])}` +
+        (e.pending.length ? `not attempted:\n${lines(e.pending)}` : "") +
+        "Nothing was rolled back: what is applied stays applied" +
+        (stateError ? "" : " and is recorded in state") +
+        `.\nResume: ${o.resumeCmd(o.p.digest)}\n`,
+    );
+  }
+  if (stateError) o.io.err(`state not recorded: ${stateError}\n`);
+  return 1;
 }
 
 /** What `--write` did: the fields written, and the edits that stay for the user to place by hand. */
@@ -487,6 +667,88 @@ function reportAdoption(r: AdoptResult, drifted: Change[], io: IO): void {
   io.err(
     `Kept ${r.skipped.length} dashboard edit(s) that could not be written to a file:\n${why}\nPaste these live values by hand:\n${adoptYaml(drifted, only)}`,
   );
+}
+
+/** A row of `GET /config/drift`: a managed resource someone edited outside the file. */
+interface Marked {
+  kind: string;
+  name: string;
+  source?: string;
+  editedAt?: string | null;
+  editedBy?: string | null;
+  editedVia?: string | null;
+}
+
+/** Every page of `GET /config/drift`; an older server (404) has none. */
+export async function fetchDrift(api: Api): Promise<Marked[]> {
+  const out: Marked[] = [];
+  let cursor = "";
+  for (;;) {
+    let page: unknown;
+    try {
+      page = await call(api, "GET", `config/drift?limit=100${cursor}`);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return out;
+      throw e;
+    }
+    out.push(...(rowsOf(page) as unknown as Marked[]));
+    const next = (page as { nextCursor?: unknown } | null)?.nextCursor;
+    if (typeof next !== "string" || !next) return out;
+    cursor = `&cursor=${encodeURIComponent(next)}`;
+  }
+}
+
+/**
+ * `bivrotha drift [<config.yaml>] [--env e] [--exit-code] [--json]` (DX-68). Without a file: what the
+ * server marked (`GET /config/drift`). With a file: those, plus the resources whose live value no
+ * longer matches what the last apply wrote (which also finds edits made before the server marked
+ * them). `--exit-code` exits 2 when there is any.
+ */
+async function drift(rest: string[], io: IO, defaults: Partial<Api> = {}): Promise<number> {
+  const file = positional(rest);
+  const marked = new Map<string, Marked>();
+  const via = new Map<string, string[]>();
+  const add = (m: Marked, from: string) => {
+    const k = `${m.kind}/${m.name}`;
+    marked.set(k, { ...marked.get(k), ...m });
+    via.set(k, [...(via.get(k) ?? []), from]);
+  };
+  let api: Api;
+  if (file) {
+    // the plan decides nothing here: any --on-drift is fine, none is needed
+    const p = await prepare([...rest, "--on-drift", "overwrite"], file, defaults);
+    api = p.api;
+    for (const m of await fetchDrift(api)) add(m, "server");
+    for (const c of p.drifted) add({ kind: c.kind, name: c.name }, "plan");
+  } else {
+    api = apiFrom(rest, process.env, defaults);
+    for (const m of await fetchDrift(api)) add(m, "server");
+  }
+  const items = [...marked.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([k, m]) => ({ ...m, found: via.get(k) }));
+  const mode = outputMode(parseArgs(rest));
+  if (mode !== "table")
+    io.out(
+      render(
+        { schemaVersion: 1, drifted: items.map((i) => ({ ...i, found: i.found?.join("+") })) },
+        mode,
+      ),
+    );
+  else if (!items.length) io.out("No resource was edited outside config.\n");
+  else
+    io.out(
+      `${items
+        .map(
+          (i) =>
+            `${i.kind}/${i.name}  edited outside config${i.editedBy ? ` by ${i.editedBy}` : ""}${
+              i.editedVia ? ` (${i.editedVia})` : ""
+            }${i.editedAt ? ` at ${i.editedAt}` : ""}${i.source ? `  [${i.source}]` : ""}`,
+        )
+        .join("\n")}\n\n${items.length} resource(s) edited outside config. \`bivrotha apply\` overwrites the edits; ` +
+        "`--on-drift adopt` keeps them.\n",
+    );
+  return rest.includes("--exit-code") && items.length ? EXIT.USAGE : 0;
 }
 
 async function approval(rest: string[], io: IO, defaults: Partial<Api> = {}): Promise<number> {

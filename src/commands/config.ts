@@ -1,25 +1,10 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import {
-  type Api,
-  applyChanges,
-  fetchLive,
-  fetchPolicy,
-  planAgainstLive,
-  sensitive,
-} from "../apply/client.ts";
+import { type Api, applyChanges, fetchLive, fetchPolicy, sensitive } from "../apply/client.ts";
 import { formatMarkdown } from "../apply/command.ts";
-import {
-  type Change,
-  type Config,
-  formatPlan,
-  KINDS,
-  type Kind,
-  parseConfig,
-  planDigest,
-} from "../apply/plan.ts";
+import { type Config, formatPlan, KINDS, type Kind, planDigest } from "../apply/plan.ts";
 import { PROMOTABLE, promotePlan, propertyEnvironment, propertyScoped } from "../apply/promote.ts";
-import { type Args, CliError, EXIT, has, need, str, usage } from "../args.ts";
+import { CliError, EXIT, has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { explicitMode, render, yamlDoc } from "../output.ts";
 import type { Env } from "./env.ts";
@@ -168,105 +153,6 @@ export async function exportCmd(e: Env): Promise<unknown> {
     } else e.io.out(doc);
   }
   if (secrets.length) e.io.err(`set these before \`bivrotha apply\`: ${secrets.join(" ")}\n`);
-  return EXIT.OK;
-}
-
-interface PlanFile {
-  version: 1;
-  createdAt: string;
-  api: string;
-  org: string | null;
-  config: string;
-  changes: Change[];
-}
-
-const key = (c: Change) => `${c.op} ${c.kind}/${c.name} ${JSON.stringify(c.fields ?? {})}`;
-
-/** Keep only changes for --target kind/name (or kind). Repeatable. */
-export function targetFilter(changes: Change[], targets: string[]): Change[] {
-  if (!targets.length) return changes;
-  return changes.filter((c) => targets.some((t) => t === c.kind || t === `${c.kind}/${c.name}`));
-}
-
-/** Same changes, ignoring order: an apply from a plan file refuses to run if live state moved since. */
-export function samePlan(a: Change[], b: Change[]): boolean {
-  const x = a.map(key).sort();
-  const y = b.map(key).sort();
-  return x.length === y.length && x.every((v, i) => v === y[i]);
-}
-
-/** `plan` and `apply` (CLI-11): --target, --detailed-exitcode, --out plan file, apply --plan, --prune. */
-export async function planApply(e: Env, cmd: "plan" | "apply"): Promise<number> {
-  const a: Args = e.args;
-  const ctx = e.ctx();
-  for (const w of ctx.warnings) e.io.err(`warning: ${w}\n`);
-  const api = {
-    base: ctx.apiUrl,
-    token: ctx.token,
-    org: ctx.org,
-    confirmProd: has(a, "--confirm-prod"),
-    http: e.fetch,
-  };
-  const planPath = cmd === "apply" ? str(a, "--plan") : undefined;
-  let saved: PlanFile | undefined;
-  let file = a.pos[1];
-  if (planPath) {
-    saved = JSON.parse(readFileSync(planPath, "utf8")) as PlanFile;
-    if (saved.version !== 1)
-      throw new CliError(`${planPath}: unknown plan file version`, EXIT.USAGE);
-    if (saved.api !== ctx.apiUrl || (saved.org ?? undefined) !== ctx.org)
-      throw new CliError(
-        `${planPath} was made for ${saved.api} org ${saved.org}; current is ${ctx.apiUrl} org ${ctx.org}`,
-        EXIT.USAGE,
-      );
-    file ??= saved.config;
-  }
-  if (!file)
-    throw usage(
-      `bivrotha ${cmd} <config.yaml> [--prune] [--target kind/name]${cmd === "plan" ? " [--out plan.json] [--detailed-exitcode]" : " [--plan plan.json] [--yes]"}`,
-    );
-  const desired = parseConfig(interpolate(readFileSync(file, "utf8"), e.env));
-  const targets = a.all.get("--target") ?? [];
-  const changes = targetFilter(await planAgainstLive(api, desired, has(a, "--prune")), targets);
-  if (saved && !samePlan(saved.changes, changes))
-    throw new CliError(
-      "live state or config changed since the plan was saved (drift); run `bivrotha plan --out` again",
-      EXIT.INVALID,
-    );
-  if (!has(a, "--quiet", "-q") || cmd === "plan") {
-    if (has(a, "--json") || str(a, "--output") === "json")
-      e.io.out(`${JSON.stringify({ changes }, null, 2)}\n`);
-    else e.io.out(formatPlan(changes));
-  }
-  if (cmd === "plan") {
-    const out = str(a, "--out");
-    if (out) {
-      const pf: PlanFile = {
-        version: 1,
-        createdAt: new Date().toISOString(),
-        api: ctx.apiUrl,
-        org: ctx.org ?? null,
-        config: file,
-        changes,
-      };
-      writeFileSync(out, `${JSON.stringify(pf, null, 2)}\n`);
-      e.io.err(`saved plan to ${out}; apply it with: bivrotha apply --plan ${out}\n`);
-    }
-    return has(a, "--detailed-exitcode") && changes.length ? EXIT.USAGE : EXIT.OK;
-  }
-  if (!changes.length) return EXIT.OK;
-  if (!has(a, "--yes", "-y") && !saved) {
-    if (!e.io.confirm)
-      throw new CliError("not a terminal: pass --yes to apply without a prompt", EXIT.ERROR);
-    const del = changes.filter((c) => c.op === "delete").length;
-    const warn = del ? `, including ${del} DELETION(S) that cannot be undone` : "";
-    if (!(await e.io.confirm(`Apply ${changes.length} change(s)${warn}?`))) {
-      e.io.err("aborted, nothing applied\n");
-      return EXIT.ERROR;
-    }
-  }
-  await applyChanges(api, changes);
-  if (!has(a, "--quiet", "-q")) e.io.err(`applied ${changes.length} change(s)\n`);
   return EXIT.OK;
 }
 

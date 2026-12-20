@@ -30,7 +30,30 @@ export interface Ctx {
   purgePreferences?: boolean | undefined;
 }
 
+/** One management API request, as `POST /batch` takes it (path relative to /api/v1/). */
+export interface ApiRequest {
+  method: "POST" | "PUT" | "PATCH" | "DELETE";
+  path: string;
+  body?: unknown;
+}
+
 export interface Adapter {
+  /**
+   * Kinds that must be applied before this one (DX-69), beyond the position `order` gives it: the
+   * apply order is checked against them in kinds.test.ts.
+   */
+  after?: string[];
+  /**
+   * The one request that applies `op` to this item, for `apply --atomic` (one `POST /batch`). Absent
+   * (or null) for a kind whose write is several calls or needs the answer of an earlier one: such a
+   * kind cannot be part of an atomic apply.
+   */
+  request?(
+    ctx: Ctx,
+    op: "create" | "update" | "delete",
+    d: Item | undefined,
+    live: Item | undefined,
+  ): ApiRequest | null;
   /** Identity within the kind (desired after ref resolution, and live). */
   key(i: Item): string;
   /** Display name when the YAML item has no `name` (keyed by property, email...). */
@@ -128,7 +151,23 @@ export async function listScoped(
 
 /** Plain collection: GET path, POST path, PUT path/{id}, DELETE path/{id}. */
 export function rest(path: string, extra: Partial<Adapter> = {}): Adapter {
+  // the generic request is the same calls as create/update/remove below, so only when none is replaced
+  const plain = !extra.create && !extra.update && !extra.remove;
   return {
+    ...(plain
+      ? {
+          request: (_ctx: Ctx, op: "create" | "update" | "delete", d?: Item, l?: Item) =>
+            op === "create"
+              ? { method: "POST" as const, path, body: without(d as Item, "property") }
+              : op === "update"
+                ? {
+                    method: "PUT" as const,
+                    path: `${path}/${enc(String(l?.id))}`,
+                    body: without(d as Item, "property"),
+                  }
+                : { method: "DELETE" as const, path: `${path}/${enc(String(l?.id))}` },
+        }
+      : {}),
     key: byName,
     async list(ctx) {
       return rowsOf(await ctx.call("GET", path)).map((r) => ({

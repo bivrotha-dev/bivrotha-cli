@@ -27,7 +27,7 @@ import { completion, newer, VERSION } from "../meta.ts";
 import { render, toYaml } from "../output.ts";
 import { findResource, runResource } from "../resources.ts";
 import type { Schema } from "../schema.ts";
-import { interpolate, samePlan, splitFiles, targetFilter, toConfig } from "./config.ts";
+import { interpolate, splitFiles, toConfig } from "./config.ts";
 import { checkEvent, validateValue } from "./dev.ts";
 import { runDoctor, skewFrom, whoamiRow } from "./doctor.ts";
 import { actorOf, parseEventFile, parseSse, tailMatch, toEnvelope } from "./events.ts";
@@ -468,16 +468,6 @@ describe("config as code (CLI-9, CLI-11, CLI-17)", () => {
     expect(secrets).toEqual(["DEST_HOOK_URL"]);
     expect(interpolate('url: "${env:U}"', { U: 'a"b' })).toBe('url: "a\\"b"');
     expect(() => interpolate("${env:MISSING}", {})).toThrow(/MISSING/);
-  });
-  it("targets, plan files and drift", () => {
-    const ch = [
-      { op: "create" as const, kind: "sources" as const, name: "web" },
-      { op: "delete" as const, kind: "destinations" as const, name: "old" },
-    ];
-    expect(targetFilter(ch, ["sources/web"])).toHaveLength(1);
-    expect(targetFilter(ch, ["destinations"])).toEqual([ch[1]]);
-    expect(samePlan(ch, [...ch].reverse())).toBe(true);
-    expect(samePlan(ch, ch.slice(1))).toBe(false);
   });
 });
 

@@ -17,6 +17,7 @@ const DESIGN = [...EXPORT_DESIGN, "partition"] as const;
 
 // PRO-13 / WH-2: scheduled exports (profiles, events, audience membership, consent receipts).
 export const kind = {
+  after: ["warehouseConnections"],
   key: byName,
   compare: [...DESIGN, "active"],
   async list(ctx) {
