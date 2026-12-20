@@ -895,7 +895,7 @@ export async function query(e: Env): Promise<unknown> {
     const by = str(a, "--by");
     if (!by)
       throw usage(
-        "bivrotha query breakdown [<event>] --by country|attr.plan|flag.key [--measure count|uniques]",
+        "bivrotha query breakdown [<event>] --by country|attr.plan|flag.key [--measure count|uniques|per_person|sum:revenue|avg:attr.x|min:|max:|median:|p90:|p99:|distinct:attr.x]",
       );
     return get("analytics/breakdown", {
       event: str(a, "--event") ?? a.pos[2],
