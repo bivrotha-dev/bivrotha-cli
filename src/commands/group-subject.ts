@@ -2,6 +2,7 @@ import { has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { client } from "../http.ts";
 import { readBody } from "../resources.ts";
+import { GROUP_BENCHMARK_HELP } from "./group-benchmark.ts";
 import type { Env } from "./env.ts";
 import { GROUP_TOKEN_HELP } from "./group-token.ts";
 
@@ -38,6 +39,6 @@ export const command: Command = {
   when: (a) => a.pos[1] === "subject",
   run: groupSubject,
   summary: "group subject|token|policy ...  what a group knows about a person, its read tokens",
-  help: { group: `${GROUP_SUBJECT_HELP}\n${GROUP_TOKEN_HELP}` },
-  complete: { group: ["subject", "token", "policy"] },
+  help: { group: `${GROUP_SUBJECT_HELP}\n${GROUP_TOKEN_HELP}\n${GROUP_BENCHMARK_HELP}` },
+  complete: { group: ["subject", "token", "policy", "benchmark"] },
 };
