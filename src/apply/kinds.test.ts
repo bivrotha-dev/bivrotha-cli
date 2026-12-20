@@ -289,6 +289,52 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
     });
   });
 
+  it("consent compares purposeBasis as the API answers it (CS-2)", async () => {
+    const { ctx } = fake({
+      [`GET consent/settings?propertyId=${P}`]: {
+        regions: [
+          {
+            propertyId: P,
+            region: "DE",
+            mode: "opt_in",
+            defaultPurposes: [],
+            honorGpc: true,
+            honorDnt: false,
+            gpcRemoves: ["advertising", "clean_room", "research"],
+            dntRemoves: ["advertising", "clean_room", "research"],
+            purposeBasis: { analytics: "contract", measurement: "legitimate_interest" },
+            verifyConsentRef: false,
+            updatedAt: "t",
+          },
+        ],
+      },
+    });
+    const d = {
+      name: P,
+      property: "web",
+      regions: [
+        {
+          region: "de",
+          mode: "opt_in",
+          // long names, order and a consent entry (the default) do not make a difference
+          purposeBasis: {
+            PURPOSE_MEASUREMENT: "legitimate_interest",
+            analytics: "contract",
+            personalization: "consent",
+          },
+        },
+      ],
+    } as Item;
+    const live = await adapters.consent.list(ctx, [d]);
+    const desired = { ...d, propertyId: P };
+    expect(plan({ consent: [desired] }, { consent: live })).toEqual([]);
+    const other = {
+      ...desired,
+      regions: [{ region: "DE", mode: "opt_in", purposeBasis: { analytics: "consent" } }],
+    } as Item;
+    expect(plan({ consent: [other] }, { consent: live })).not.toEqual([]);
+  });
+
   it("consent manages the two per-property options and leaves out what the file does not name", async () => {
     const { ctx, calls } = fake({
       [`GET consent/settings?propertyId=${P}`]: {
