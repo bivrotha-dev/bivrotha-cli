@@ -235,7 +235,19 @@ export function revenueQuery(a: Args, property?: string): Record<string, string>
 }
 
 const REFUND_USAGE =
-  "bivrotha events refund <eventId> | --order-id <id> [--property id] [--amount 12.30] [--currency EUR] [--refund-id key] [--kind refund|cancellation|return|chargeback] [--occurred-at iso] [--item id:qty:amount ...] [--reason r]";
+  "bivrotha events refund <eventId> | --order-id <id> [--property id] [--amount 12.30] [--currency EUR] [--refund-id key] [--kind refund|cancellation|return|chargeback] [--method original|card|bank|wallet|points|store_credit|gift_card|crypto|other] [--occurred-at iso] [--item id:qty:amount ...] [--reason r]";
+
+const REFUND_METHODS = [
+  "original",
+  "card",
+  "bank",
+  "wallet",
+  "points",
+  "store_credit",
+  "gift_card",
+  "crypto",
+  "other",
+];
 
 /**
  * Body of `events refund` (EV-105, EV-106): one of <eventId> or --order-id names the purchase;
@@ -249,6 +261,9 @@ export function refundBody(a: Args, property?: string): Record<string, unknown> 
   const kind = str(a, "--kind");
   if (kind !== undefined && !["refund", "cancellation", "return", "chargeback"].includes(kind))
     throw usage("--kind refund|cancellation|return|chargeback");
+  const method = str(a, "--method");
+  if (method !== undefined && !REFUND_METHODS.includes(method))
+    throw usage(`--method ${REFUND_METHODS.join("|")}`);
   const items = (a.all.get("--item") ?? []).map((spec) => {
     const [itemId, qty, amount] = spec.split(":");
     if (!itemId || (qty && !/^[0-9]+$/.test(qty)) || (amount && !/^[0-9]+(\.[0-9]+)?$/.test(amount)))
@@ -271,6 +286,7 @@ export function refundBody(a: Args, property?: string): Record<string, unknown> 
     ...(currency ? { currency: currency.toUpperCase() } : {}),
     ...(refundId ? { refundId } : {}),
     ...(kind ? { kind } : {}),
+    ...(method ? { method } : {}),
     ...(at ? { occurredAt: at } : {}),
     ...(items.length ? { items } : {}),
     reason: str(a, "--reason") ?? "",
