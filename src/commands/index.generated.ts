@@ -86,6 +86,7 @@ import { command as metaCommand } from "./meta.ts";
 import { command as metricsCommand } from "./metrics.ts";
 import { command as migrateCommand } from "./migrate.ts";
 import { command as networkAgreementCommand } from "./network-agreement.ts";
+import { command as networkBenchmarksCommand } from "./network-benchmarks.ts";
 import { command as networkReceivedCommand } from "./network-received.ts";
 import { command as networkReportCommand } from "./network-report.ts";
 import { command as networkTransparencyCommand } from "./network-transparency.ts";
@@ -216,6 +217,7 @@ export const COMMAND_LIST: Command[] = [
   metricsCommand,
   migrateCommand,
   networkAgreementCommand,
+  networkBenchmarksCommand,
   networkReceivedCommand,
   networkReportCommand,
   networkTransparencyCommand,
