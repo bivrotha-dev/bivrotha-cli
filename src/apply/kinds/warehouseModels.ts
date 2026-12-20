@@ -137,10 +137,108 @@ export const schema = {
             maximum: 1000000,
             description: "The schema version stamped on each event. Default 1.",
           },
+          target: {
+            enum: [
+              "events",
+              "traits",
+              "preferences",
+              "consent",
+              "audience_members",
+              "groups",
+              "external_ids",
+              "refunds",
+              "catalog",
+            ],
+            description:
+              "What the rows become: events (default), traits, preferences, consent, audience_members, groups, external_ids, refunds or catalog. Setting catalog means catalog.",
+          },
+          purposesColumn: {
+            type: "string",
+            description:
+              "Column holding a row's purposes (JSON array, Postgres array or comma list); replaces purposes for that row.",
+          },
+          consentRefColumn: {
+            type: "string",
+            description:
+              "Column holding the receipt id or notice version the row was collected under; sent as the event's consentRef.",
+          },
+          keyColumn: {
+            type: "string",
+            description:
+              "preferences, long form: the column holding the preference key (with valueColumn).",
+          },
+          valueColumn: {
+            type: "string",
+            description:
+              "preferences, long form: the column holding the value.",
+          },
+          audienceId: {
+            type: "string",
+            description:
+              "audience_members: the static audience whose members the rows are (primaryKey is the subject column).",
+          },
+          groupColumn: {
+            type: "string",
+            description:
+              "groups: the column holding the group id; the row's subject is a member of it.",
+          },
+          namespace: {
+            type: "string",
+            description:
+              "external_ids: the namespace of every id of the model (or use namespaceColumn).",
+          },
+          namespaceColumn: {
+            type: "string",
+            description:
+              "external_ids: the column holding each row's namespace (or use namespace).",
+          },
+          externalIdColumn: {
+            type: "string",
+            description:
+              "external_ids: the column holding the other tool's id (primaryKey is this column, namespaceColumn first when set).",
+          },
+          orderIdColumn: {
+            type: "string",
+            description:
+              "refunds: the column holding the order the refund belongs to.",
+          },
+          amountColumn: {
+            type: "string",
+            description:
+              "refunds: the column holding the refunded amount; without a value the refund is full.",
+          },
+          currencyColumn: {
+            type: "string",
+            description:
+              "refunds: the column holding the 3 letter currency code.",
+          },
+          noticeVersionColumn: {
+            type: "string",
+            description:
+              "consent: the column holding the notice version the answer was given under.",
+          },
+          grantedAtColumn: {
+            type: "string",
+            description:
+              "consent: the column holding when the answer was given. Default: the sync time.",
+          },
+          revokedColumn: {
+            type: "string",
+            description:
+              "consent: a true value withdraws the row's purposes instead of granting them.",
+          },
+          allowMassRemoval: {
+            type: "boolean",
+            description:
+              "external_ids and audience_members: apply a run that removes more than half of what the model wrote.",
+          },
         },
         anyOf: [
           {
             required: ["catalog"],
+          },
+          {
+            required: ["target"],
           },
           {
             required: ["subjectColumn", "purposes"],
