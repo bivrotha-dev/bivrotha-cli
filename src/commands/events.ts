@@ -514,7 +514,7 @@ export async function events(e: Env): Promise<unknown> {
     const name = need(
       a,
       2,
-      "bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--groups kind=id,kind=id] [--purpose p] [--event-id id] [--dedupe-key k] [--country US [--subdivision CA]] [--gpc] [--actor-kind k [--actor-id id] [--actor-on-behalf-of who]] [--seq n] [--role r] [--for-self true|false] [--recipient who] [--wearer id] [--non-interactive] [--dry-run] [--wait [--timeout-ms n]]",
+      "bivrotha events send <name> [--data '{...}'] [--subject s] [--group groupId] [--group-subject groupId] [--groups kind=id,kind=id] [--purpose p] [--event-id id] [--dedupe-key k] [--country US [--subdivision CA]] [--gpc] [--actor-kind k [--actor-id id] [--actor-on-behalf-of who]] [--seq n] [--role r] [--for-self true|false] [--recipient who] [--wearer id] [--non-interactive] [--dry-run] [--wait [--timeout-ms n]]",
     );
     const ev = toEnvelope(
       {
@@ -527,6 +527,14 @@ export async function events(e: Env): Promise<unknown> {
       },
       purposes(a),
     );
+    // EV-92: the event is about a group and no person (server key): the group is the whole subject
+    const groupSubject = str(a, "--group-subject");
+    if (groupSubject !== undefined) {
+      if (str(a, "--subject") || str(a, "--group"))
+        throw usage("--group-subject is the whole subject: leave out --subject and --group");
+      (ev as Record<string, unknown>).subject = { groupId: groupSubject };
+      delete (ev as Record<string, unknown>).groupId;
+    }
     // EV-18: one fact, one event: a later event with the same key is a duplicate of the first
     const dedupeKey = str(a, "--dedupe-key");
     if (dedupeKey !== undefined) (ev as Record<string, unknown>).dedupeKey = dedupeKey;

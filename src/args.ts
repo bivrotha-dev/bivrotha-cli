@@ -313,6 +313,9 @@ const VALUED = new Set([
   "--items",
   "--sessions",
   "--simulate",
+  // events about a group, and group roll-ups (EV-92, EV-93)
+  "--group-subject",
+  "--rollup",
 ]);
 
 export interface Args {
