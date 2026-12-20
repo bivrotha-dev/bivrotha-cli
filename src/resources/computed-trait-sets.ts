@@ -9,6 +9,12 @@ export const resource: Resource = {
   path: "computed-traits/sets",
   verbs: ["list"],
   key: "path",
+  why: {
+    get: "list shows every set, there are few of them",
+    create: "the sets ship with the platform: install <name> writes one",
+    update: "the sets ship with the platform: install <name> --merge true refreshes one",
+    delete: "delete the traits a set wrote with `computed-traits delete`",
+  },
   actions: { install: ["POST", ""] },
   actionFlags: { install: { "--version": "version", "--merge": "merge" } },
   note:

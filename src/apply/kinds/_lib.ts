@@ -105,7 +105,7 @@ export function rowsOf(j: unknown): Record<string, unknown>[] {
   return (o?.items ?? []) as Record<string, unknown>[];
 }
 
-export const without = (i: Item, ...ks: string[]) => {
+export const without = (i: Record<string, unknown>, ...ks: string[]) => {
   const o: Record<string, unknown> = { ...i };
   for (const k of ks) delete o[k];
   return o;

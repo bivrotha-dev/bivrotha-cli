@@ -29,7 +29,7 @@ function tsType(s: Schema, ind: string, strict = false): string {
   // EV-55: a quantity's `value` is `type: ["number", "string"]`
   if (Array.isArray(s.type))
     return (s.type as string[])
-      .map((t) => tsType({ type: t as Schema["type"] }, ind, strict))
+      .map((t) => tsType({ type: t as NonNullable<Schema["type"]> }, ind, strict))
       .join(" | ");
   switch (s.type) {
     case "string":
@@ -65,7 +65,12 @@ export function emitTypeScript(schemas: Schema[]): string {
   const events = schemas.filter((s) => s.title !== TRAITS);
   for (const s of events) {
     if (s.deprecated)
-      out.push(docBlock({ ...s, description: s.description?.replace(/\*\//g, "") }, "").trimEnd());
+      out.push(
+        docBlock(
+          { ...s, ...(s.description ? { description: s.description.replace(/\*\//g, "") } : {}) },
+          "",
+        ).trimEnd(),
+      );
     else if (s.description) out.push(`/** ${s.description.replace(/\*\//g, "")} */`);
     out.push(`export interface ${pascal(s.title ?? "Event")}Attributes ${tsType(s, "")}`, "");
   }

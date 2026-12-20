@@ -340,10 +340,10 @@ describe("lookalike block weights", () => {
     );
   });
   it("a value flag written without = is refused with the fix, not misread", () => {
-    // `--preset cold_start` parses as a bare switch plus a positional
+    // `--weights A=0.2` parses as a bare switch plus a positional (--preset takes a word: PF-123)
     expect(() =>
-      configBody(parseArgs(["lookalike", "config", "set", "--preset", "cold_start"])),
-    ).toThrow(/--preset=<value>/);
+      configBody(parseArgs(["lookalike", "config", "set", "--weights", "A=0.2"])),
+    ).toThrow(/--weights=<value>/);
   });
   it("backtest run and tune bodies", () => {
     const b = (...argv: string[]) =>

@@ -128,7 +128,8 @@ export async function recommendBulk(e: Env): Promise<unknown> {
       throw new CliError(`bulk run ${r.id} is ${r.status}: it has no result yet`, EXIT.ERROR);
     // the link is its own credential: no token goes to it
     const res = await e.fetch(r.resultUrl, { headers: { "accept-encoding": "gzip" } });
-    if (!res.ok) throw new CliError(`result download: HTTP ${res.status}`, EXIT.ERROR);
+    if (!res.ok)
+      throw new CliError(`result download: HTTP ${res.status} http_${res.status}`, EXIT.ERROR);
     e.io.out(await res.text());
     return 0;
   }

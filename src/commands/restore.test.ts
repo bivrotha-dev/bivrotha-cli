@@ -100,7 +100,7 @@ describe("restore", () => {
     });
     expect(await bv(["restore", ID], same.f)).toBe(EXIT.INVALID);
     expect(same.calls.some((c) => c.method === "POST")).toBe(false);
-    const odd = fakeFetch({ [`GET /api/v1/trash/${ID}`]: [200, entry("webhooks", { name: "w" })] });
+    const odd = fakeFetch({ [`GET /api/v1/trash/${ID}`]: [200, entry("tokens", { name: "w" })] });
     expect(await bv(["restore", ID], odd.f)).toBe(EXIT.INVALID);
   });
 

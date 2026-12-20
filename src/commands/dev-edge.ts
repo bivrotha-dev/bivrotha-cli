@@ -1070,6 +1070,140 @@ export function createDevEdge(o: DevOptions) {
       ({ p }) => ({ body: { changeId: p[0], status: "applied" } }),
     ],
     ["PATCH", /^\/v1\/events\/([^/]+)$/, ({ p }) => ({ body: { id: p[0], status: "accepted" } })],
+    // a dev session stores no catalog, no refund and no test profile of its own: these answer the
+    // shape of the edge for a call that matched nothing
+    [
+      "POST",
+      /^\/v1\/catalogs\/availability$/,
+      ({ body }) => ({
+        body: {
+          updated: 0,
+          unknown: arr(body.items).map((i) => String(obj(i).id ?? "")),
+          appliedAt: now(),
+        },
+      }),
+    ],
+    [
+      "PUT",
+      /^\/v1\/catalogs\/signals$/,
+      ({ body }) => ({
+        body: { stored: 0, unknown: arr(body.signals).map((s) => String(obj(s).id ?? "")) },
+      }),
+    ],
+    [
+      "POST",
+      /^\/v1\/consent\/batch$/,
+      ({ body }) => {
+        const rows = arr(body.rows);
+        if (!rows.length || rows.length > 1000)
+          return fail(400, "invalid_request", "rows needs 1 to 1000 entries");
+        return {
+          status: 202,
+          body: {
+            accepted: rows.length,
+            rejected: 0,
+            rows: rows.map((r, index) => ({
+              index,
+              subject: subjectOf(obj(r).subject) ?? "",
+              status: "accepted",
+              changeId: `dev-consent-${++consentChanges}`,
+            })),
+          },
+        };
+      },
+    ],
+    [
+      "POST",
+      /^\/v1\/consent\/lookup$/,
+      ({ body }) => {
+        const subjects = strs(body.subjects);
+        if (!subjects.length || subjects.length > 1000)
+          return fail(400, "invalid_request", "subjects needs 1 to 1000 entries");
+        return {
+          body: {
+            results: subjects.map((subject) => {
+              const c = consentOf([subject]);
+              const state = (p: string) =>
+                c?.purposes.includes(p) || p === "security"
+                  ? "granted"
+                  : c?.denied.includes(p)
+                    ? "denied"
+                    : "unset";
+              return {
+                subject,
+                found: !!c,
+                purposes: c?.purposes ?? [],
+                denied: c?.denied ?? [],
+                state: Object.fromEntries(PURPOSES.map((p) => [p, state(p)] as const)),
+              };
+            }),
+          },
+        };
+      },
+    ],
+    [
+      "POST",
+      /^\/v1\/embed-tokens$/,
+      () => fail(400, "invalid_request", "dev edge issues no embed tokens"),
+    ],
+    [
+      "POST",
+      /^\/v1\/events\/delete$/,
+      ({ body }) => {
+        const ids = strs(body.eventIds).filter((id) => fates.has(id));
+        const dry = body.dryRun === true;
+        if (!dry) for (const id of ids) fates.delete(id);
+        return {
+          body: {
+            dryRun: dry,
+            matched: ids.length,
+            deleted: dry ? 0 : ids.length,
+            subjects: 0,
+            restorableUntil: null,
+          },
+        };
+      },
+    ],
+    [
+      "DELETE",
+      /^\/v1\/events\/([^/]+)$/,
+      ({ p }) => ({ body: { id: p[0], retracted: fates.delete(p[0] ?? "") } }),
+    ],
+    [
+      "PUT DELETE",
+      /^\/v1\/profiles\/fixtures$/,
+      ({ m, body }) =>
+        m === "PUT"
+          ? { body: { written: 0, subjects: Object.keys(obj(body.fixtures)) } }
+          : { body: { deleted: 0 } },
+    ],
+    [
+      "GET",
+      /^\/v1\/profiles\/([^/]+)\/next-questions$/,
+      ({ p }) => ({ body: { subject: p[0], consent: "missing", questions: [] } }),
+    ],
+    [
+      "GET",
+      /^\/v1\/profiles\/([^/]+)\/why-not$/,
+      ({ p, q }) => ({
+        body: {
+          subject: p[0],
+          key: q.get("key") ?? "",
+          present: false,
+          reasons: [{ code: "never_observed" }],
+          checkedAt: now(),
+        },
+      }),
+    ],
+    [
+      "POST GET",
+      /^\/v1\/refunds$/,
+      ({ m }) =>
+        m === "GET"
+          ? { body: { items: [] } }
+          : fail(400, "invalid_request", "dev edge stores no refunds"),
+    ],
+    ["DELETE", /^\/v1\/refunds\/([^/]+)$/, () => fail(404, "not_found", "no such refund")],
     [
       "POST",
       /^\/v1\/handoff\/issue$/,

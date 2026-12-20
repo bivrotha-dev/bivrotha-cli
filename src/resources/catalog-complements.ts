@@ -17,6 +17,11 @@ export const resource: Resource = {
   path: "catalogs/complements",
   verbs: [],
   key: "path",
+  why: {
+    list: "the map is one document: get shows it",
+    create: "put writes the map",
+    update: "put writes the map (--merge changes only the categories in the file)",
+  },
   custom: {
     // the file is the map: {"Tops": ["Bottoms", "Shoes"]}; --merge changes only the keys it names, null deletes one
     get: (c, a) => {

@@ -174,6 +174,12 @@ describe("resources match config kinds (CLI-4a, CLI-4c)", () => {
       logDrains: "log-drains",
       propertyGroups: "property-groups",
       explainTemplates: "explain-templates",
+      journeySettings: "journey-settings",
+      alertChannels: "alert-channels",
+      computedTraitSets: "computed-trait-sets",
+      catalog_triggers: "catalog-triggers",
+      serviceAccounts: "service-accounts",
+      identityPropertyRules: "rules",
     };
     // kinds the CLI serves with a command word (properties origins, profile state-rules, ...)
     const byCommand: Record<string, string> = {
@@ -185,6 +191,25 @@ describe("resources match config kinds (CLI-4a, CLI-4c)", () => {
       profileChanges: "profile",
       preferenceTopics: "preferences",
       rightsPolicy: "rights",
+      vocabulary: "schemas",
+      analyticsSettings: "analytics",
+      analyticsDimensions: "analytics",
+      connectorInbound: "connectors",
+      lookalike: "lookalike",
+      lookalikeSeeds: "lookalike",
+      lookalikeUrlMap: "lookalike",
+      groupBenchmarks: "group",
+      attributionTouchTypes: "attribution",
+      attributionCodes: "attribution",
+      attributionSettings: "attribution",
+      campaignLinks: "links",
+      conversions: "conversions",
+      mappingValues: "mappings",
+      mappings: "mappings",
+      aspectOverrides: "aspects",
+      interestSettings: "interests",
+      eventUnits: "events",
+      riskFlagKeys: "profiles",
     };
     for (const k of KINDS) {
       const served =

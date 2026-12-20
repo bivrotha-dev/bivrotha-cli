@@ -396,6 +396,7 @@ describe("adapters", () => {
               "variables",
               "environments",
               "codegen", // settings for `generate`, not a resource kind: plan and apply skip it
+              "orgs", // per-org variables of an org-group apply (OP-101), not a resource kind
             ].includes(k),
         )
         .sort(),
@@ -414,6 +415,7 @@ describe("adapters", () => {
           "variables",
           "environments",
           "codegen",
+          "orgs",
         ].includes(k),
     );
     const readme = readFileSync("README.md", "utf8");
