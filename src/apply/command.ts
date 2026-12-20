@@ -12,8 +12,9 @@ import {
   call,
   decideApproval,
   fetchPolicy,
-  fetchState,
+  fetchStateRows,
   findApproval,
+  foreignNotes,
   planNotes,
   planWithState,
   recordState,
@@ -262,7 +263,7 @@ async function prepare(
   const problems = (await validateConfig(file, lo)).filter((p) => p.rule !== "duplicate");
   if (problems.length) throw new InvalidConfig(problems);
   const { config: desired, loaded } = await loadWithOrigins(file, lo);
-  const state = await fetchState(api);
+  const { state, foreign } = await fetchStateRows(api);
   const { changes: all, desired: resolved, live } = await planWithState(
     api,
     desired,
@@ -296,6 +297,7 @@ async function prepare(
   const sens = policy.requireApproval ? sensitive(policy, changes) : [];
   const digest = planDigest(changes);
   return {
+    foreign: foreignNotes(resolved, foreign),
     api,
     env,
     resolved,
@@ -400,7 +402,8 @@ async function runConfigChecked(
       )}\n`,
     );
   // What the changes would do beyond the diff (the events a retention policy would delete).
-  const notes = await planNotes(p.api, p.changes);
+  // DX-71: items the file defines that Terraform or Pulumi manages
+  const notes = [...(await planNotes(p.api, p.changes)), ...p.foreign];
   // AJ-14: names in the audiences this plan writes that match nothing the org has
   const warnings = await planWarnings(p.api, p.changes);
   // DX-67: keys whose `rotateEveryDays` has passed
