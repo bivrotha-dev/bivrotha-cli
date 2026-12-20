@@ -131,6 +131,24 @@ export const schema = {
               type: "boolean",
               default: false,
             },
+            gpcRemoves: {
+              type: "array",
+              maxItems: 7,
+              items: {
+                $ref: "#/$defs/purpose",
+              },
+              description:
+                "Purposes a GPC signal removes where honorGpc is on. Left out: advertising, clean_room, research. security is refused. A row for the US, a US subdivision or a group with US subdivisions must keep the three (the API answers 422 gpc_removes_below_required).",
+            },
+            dntRemoves: {
+              type: "array",
+              maxItems: 7,
+              items: {
+                $ref: "#/$defs/purpose",
+              },
+              description:
+                "Purposes a DNT signal removes where honorDnt is on. Left out: advertising, clean_room, research. security is refused.",
+            },
             verifyConsentRef: {
               type: "boolean",
               default: false,

@@ -194,6 +194,15 @@ export async function putDoc(
   await ctx.call("PUT", o.putPath ?? `${path}?propertyId=${enc(p)}`, body, h);
 }
 
+/** What GPC and DNT remove when a region row names no list (CS-6): the API fills the same three in. */
+const SIGNAL_REMOVES = ["advertising", "clean_room", "research"];
+
+/** A list of purposes in the form the API answers: short names, no repeats, sorted; the built-in three when absent. */
+const signalList = (v: unknown): string[] =>
+  Array.isArray(v)
+    ? [...new Set(v.map((p) => String(p).trim().toLowerCase().replace(/^purpose_/, "")))].sort()
+    : SIGNAL_REMOVES;
+
 /** Consent region policy with the API's defaults filled in and a stable order, so YAML and live compare equal. */
 export function consentRegions(v: unknown): Record<string, unknown>[] {
   if (!Array.isArray(v)) return [];
@@ -206,6 +215,8 @@ export function consentRegions(v: unknown): Record<string, unknown>[] {
       defaultPurposes: r.defaultPurposes ?? [],
       honorGpc: r.honorGpc ?? true,
       honorDnt: r.honorDnt ?? false,
+      gpcRemoves: signalList(r.gpcRemoves),
+      dntRemoves: signalList(r.dntRemoves),
       verifyConsentRef: r.verifyConsentRef ?? false,
     }))
     .sort((a, b) => (a.region < b.region ? -1 : a.region > b.region ? 1 : 0));

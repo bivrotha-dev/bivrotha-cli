@@ -247,6 +247,8 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
             defaultPurposes: [],
             honorGpc: true,
             honorDnt: false,
+            gpcRemoves: ["advertising", "clean_room", "research"],
+            dntRemoves: ["advertising", "clean_room", "research"],
             verifyConsentRef: false,
             updatedAt: "t",
           },
@@ -305,6 +307,12 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
       consentRegions([
         { region: "uk", mode: "opt_in" },
         { region: "*", mode: "opt_out", honorGpc: false },
+        {
+          region: "de",
+          mode: "opt_in",
+          gpcRemoves: ["Measurement", "advertising", "advertising"],
+          dntRemoves: [],
+        },
       ]),
     ).toEqual([
       {
@@ -313,6 +321,19 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
         defaultPurposes: [],
         honorGpc: false,
         honorDnt: false,
+        gpcRemoves: ["advertising", "clean_room", "research"],
+        dntRemoves: ["advertising", "clean_room", "research"],
+        verifyConsentRef: false,
+      },
+      {
+        region: "DE",
+        mode: "opt_in",
+        defaultPurposes: [],
+        honorGpc: true,
+        honorDnt: false,
+        // sorted and without repeats, as the API answers; [] stays empty (nothing removed)
+        gpcRemoves: ["advertising", "measurement"],
+        dntRemoves: [],
         verifyConsentRef: false,
       },
       {
@@ -321,6 +342,8 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
         defaultPurposes: [],
         honorGpc: true,
         honorDnt: false,
+        gpcRemoves: ["advertising", "clean_room", "research"],
+        dntRemoves: ["advertising", "clean_room", "research"],
         verifyConsentRef: false,
       },
     ]);
