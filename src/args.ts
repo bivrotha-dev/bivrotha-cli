@@ -183,6 +183,7 @@ const VALUED = new Set([
   "--recent",
   "--event-name",
   "--revision",
+  "--replaced-by",
   "--after",
   "--conversion",
   "--segments",
