@@ -27,6 +27,7 @@ export const kind = {
     "primaryGoal",
     "variants",
     "links",
+    "sponsored",
   ],
   // The API fills these defaults; without them a partial attribution or a goal with no match shows drift.
   view: (d) => ({
@@ -67,6 +68,8 @@ const STRATEGIES = [
   "recently_updated",
   "lookalike",
   "from_followed",
+  "ending_soon",
+  "more_from_owner",
 ];
 
 /** The strategies `fallbacks` may name (the app's FALLBACK_STRATEGIES). */
@@ -106,7 +109,7 @@ export const schema = {
       filters: {
         type: "object",
         description:
-          "The slot's default filters (docs/recommendations.md, section 6): priceMin, priceMax, currency, categories, brands, owners (at most 1000), locale, attributes, conditions, sizes (with sizeSystem), colors, materials, departments, genders, inStock, excludeSeen, excludePurchased, excludeIds, knownOnly, strict.",
+          "The slot's default filters (docs/recommendations.md, section 6): priceMin, priceMax, currency, categories, brands, owners (at most 1000), locale, attributes, conditions, sizes (with sizeSystem), colors, materials, departments, genders, inStock, excludeSeen, excludeAnchors, excludePurchased, excludeIds, knownOnly, strict.",
         properties: {
           strict: {
             type: "boolean",
@@ -122,7 +125,7 @@ export const schema = {
       rules: {
         type: "object",
         description:
-          'Business rules: pin, boost, bury, diversity. A boost or bury entry is {field, value, weight} and may carry op: eq (default), lt or gt; lt and gt compare numerically on the fields sell_score, price and stock, e.g. bury [{field: sell_score, op: lt, value: "0.2", weight: 0.6}]. A rule field is id, brand, category, owner, locale, currency, condition, size, sizeSystem, color, material, department, gender or attributes.<key>.',
+          'Business rules: pin, boost, bury, diversity, explore ({share: 0 to 0.5}: that share of the list is catalog items the strategy did not rank, flagged exploration). A boost or bury entry is {field, value, weight} and may carry op: eq (default), lt or gt; lt and gt compare numerically on the fields sell_score, price and stock, e.g. bury [{field: sell_score, op: lt, value: "0.2", weight: 0.6}]. A rule field is id, brand, category, owner, locale, currency, condition, size, sizeSystem, color, material, department, gender, groupId or attributes.<key>. rules.collapse is groupId (the default: one item per variation group) or none.',
       },
       preferences: {
         type: "object",
@@ -256,6 +259,24 @@ export const schema = {
         },
         description:
           "2 to 5 weighted strategies interleaved into one list; replaces strategy as the slot's default. A flag variant that maps to a strategy replaces the mix. A request's own strategy or mix wins (docs/recommendations.md, Blending strategies).",
+      },
+      sponsored: {
+        type: "object",
+        additionalProperties: false,
+        description:
+          "Where the sponsored candidates a recommend request sends are placed in this slot (RC-69). The request brings the candidates; the slot says where they go and how relevant they must be. An item placed is marked sponsored and must be labelled where you show it.",
+        properties: {
+          positions: {
+            type: "array",
+            minItems: 1,
+            maxItems: 10,
+            uniqueItems: true,
+            items: { type: "integer", minimum: 1 },
+            description: "1-based places in the answer, each at most the slot's limit.",
+          },
+          minRelevance: { type: "number", minimum: 0, maximum: 1, description: "Default 0.3." },
+          max: { type: "integer", minimum: 1, maximum: 10, description: "At most this many are placed (default: all positions)." },
+        },
       },
       links: {
         description:

@@ -3418,6 +3418,36 @@
             },
             "description": "2 to 5 weighted strategies interleaved into one list; replaces strategy as the slot's default. A flag variant that maps to a strategy replaces the mix. A request's own strategy or mix wins (docs/recommendations.md, Blending strategies)."
           },
+          "sponsored": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Where the sponsored candidates a recommend request sends are placed in this slot (RC-69). The request brings the candidates; the slot says where they go and how relevant they must be. An item placed is marked sponsored and must be labelled where you show it.",
+            "properties": {
+              "positions": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 10,
+                "uniqueItems": true,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "1-based places in the answer, each at most the slot's limit."
+              },
+              "minRelevance": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Default 0.3."
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10,
+                "description": "At most this many are placed (default: all positions)."
+              }
+            }
+          },
           "links": {
             "description": "Default of a recommend request's `links` (RC-91): every item gets a clickUrl (and imageUrl) that records the click and goes to the item, or to a similar one when it has sold. true is the defaults. Server callers only; a request's own links win and `links: false` turns it off.",
             "oneOf": [
@@ -3455,7 +3485,7 @@
     },
     "catalogFeeds": {
       "type": "array",
-      "description": "Catalog pull feeds (REC-3), keyed by catalog and url. A change of format, mode, everyMinutes or fieldMap updates the feed in place and keeps its change-hook token; a changed url is a new feed. The url may carry {lastRunAt} or {lastRunAtUnix} (path and query only, mode upsert) for a delta feed.",
+      "description": "Catalog pull feeds (REC-3), keyed by catalog and url. A change of format, mode, layout, everyMinutes, fieldMap, headers, alertAfterFailures or maxDeleteShare updates the feed in place and keeps its change-hook token; a changed url is a new feed. The url may carry {lastRunAt} or {lastRunAtUnix} (path and query only, mode upsert) for a delta feed.",
       "items": {
         "type": "object",
         "required": [
@@ -3502,6 +3532,39 @@
               "minLength": 1,
               "maxLength": 128
             }
+          },
+          "layout": {
+            "type": "string",
+            "enum": [
+              "single",
+              "index"
+            ],
+            "description": "single: url is the file. index: url returns the part files (JSON {parts:[{url}]} or one https url per line, at most 1000)."
+          },
+          "headers": {
+            "type": "object",
+            "description": "Request headers sent with every fetch (at most 10), for example Authorization. Values only by reference (${env:NAME}); they are sealed server-side and never read back, so they are not compared.",
+            "maxProperties": 10,
+            "propertyNames": {
+              "pattern": "^[A-Za-z0-9-]{1,64}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "alertAfterFailures": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Failed runs in a row before the catalog_feed_failing alert (default 3)."
+          },
+          "maxDeleteShare": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Mode replace: a run that would delete a larger share of a catalog of 20 items or more is paused (default 0.5)."
           }
         }
       }
@@ -6155,6 +6218,10 @@
           "minimum": 1,
           "maximum": 365,
           "description": "Half-life of popularity and co-visit counts in days (default 7)."
+        },
+        "impressionMemory": {
+          "type": "boolean",
+          "description": "Keep, per person and item, how often an item was shown and whether it was clicked, for 30 days, so a slot's rules.fatigue works (RC-68). Default false; turning it off deletes what was kept."
         }
       },
       "additionalProperties": false

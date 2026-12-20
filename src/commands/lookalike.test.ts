@@ -179,6 +179,80 @@ describe("lookalike seeds", () => {
   });
 });
 
+describe("lookalike seeds (RC-102)", () => {
+  const AUD = "11111111-1111-4111-8111-111111111111";
+  it("adds a seed with an exclude group and its own weights", async () => {
+    const { f, calls } = fakeFetch({ "POST /api/v1/lookalike/seeds": [201, { id: "vip" }] });
+    expect(
+      await bv(
+        [
+          ...["lookalike", "seeds", "add", "Buyers", "--source", "audience", "--ref", AUD],
+          ...["--exclude-source", "audience", "--exclude-ref", AUD.replace("1111", "2222")],
+          "--weights=A=0.5,F=0",
+        ],
+        f,
+      ),
+    ).toBe(0);
+    expect(calls[0]?.body).toEqual({
+      name: "Buyers",
+      source: "audience",
+      ref: AUD,
+      exclude: { source: "audience", ref: AUD.replace("1111", "2222") },
+      blockWeights: { A: 0.5, F: 0 },
+    });
+  });
+  it("adds a top-percentile seed and refuses a ref with it", async () => {
+    const { f, calls } = fakeFetch({ "POST /api/v1/lookalike/seeds": [201, { id: "top" }] });
+    expect(
+      await bv(
+        [
+          ...["lookalike", "seeds", "add", "Top", "--source", "top_percentile"],
+          ...["--metric", "orders", "--window", "180", "--percentile", "80", "--within", AUD],
+        ],
+        f,
+      ),
+    ).toBe(0);
+    expect(calls[0]?.body).toEqual({
+      name: "Top",
+      source: "top_percentile",
+      definition: { metric: "orders", windowDays: 180, percentile: 80, within: AUD },
+    });
+    for (const bad of [
+      ["--source", "top_percentile", "--ref", AUD],
+      ["--source", "top_percentile", "--metric", "orders", "--ref", AUD],
+      ["--source", "top_percentile", "--metric", "visits"],
+      ["--source", "top_percentile", "--metric", "property"],
+      ["--source", "top_percentile", "--metric", "orders", "--window", "7"],
+      ["--source", "audience", "--ref", AUD, "--exclude-source", "audience"],
+    ])
+      expect(await bv(["lookalike", "seeds", "add", "x", ...bad], f)).toBe(EXIT.USAGE);
+    expect(calls).toHaveLength(1);
+  });
+  it("previews without a name and sets best_customers", async () => {
+    const { f, calls } = fakeFetch({
+      "POST /api/v1/lookalike/seeds/preview": [200, { status: "ok" }],
+      "PUT /api/v1/lookalike/seeds/best_customers": [200, { id: "best_customers" }],
+    });
+    expect(
+      await bv(["lookalike", "seeds", "preview", "--source", "audience", "--ref", AUD], f),
+    ).toBe(0);
+    expect(calls[0]).toEqual({
+      method: "POST",
+      path: "/api/v1/lookalike/seeds/preview",
+      body: { name: "preview", source: "audience", ref: AUD },
+    });
+    expect(
+      await bv(["lookalike", "seeds", "set-best", "--metric", "aov", "--percentile", "95"], f),
+    ).toBe(0);
+    expect(calls[1]).toEqual({
+      method: "PUT",
+      path: "/api/v1/lookalike/seeds/best_customers",
+      body: { definition: { metric: "aov", percentile: 95 } },
+    });
+    expect(await bv(["lookalike", "seeds", "set-best"], f)).toBe(EXIT.USAGE);
+  });
+});
+
 describe("lookalike query", () => {
   it("builds the edge-shaped body", () => {
     const dir = `${process.env.TMPDIR ?? "/tmp"}/bv-lk-${Date.now()}`;

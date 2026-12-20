@@ -144,6 +144,8 @@ describe("resources match config kinds (CLI-4a, CLI-4c)", () => {
       catalog: "catalogs",
       recommendationSlots: "recommendation-slots",
       catalogFeeds: "catalog-feeds",
+      catalogCategoryMap: "catalog-category-map",
+      catalogSynonyms: "catalog-synonyms",
       computedTraits: "computed-traits",
       warehouseExports: "warehouse-exports",
       warehouseConnections: "warehouse-connections",
