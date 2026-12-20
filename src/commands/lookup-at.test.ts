@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EXIT, parseArgs } from "../args.ts";
 import { run } from "../cli.ts";
 import type { Secrets } from "../ctx.ts";
-import { atFlag } from "./lookup.ts";
+import { atFlag, classFlag } from "./lookup.ts";
 
 // PF-14: `bivrotha lookup <subject> --at <time>` reads through the management API.
 
@@ -67,5 +67,29 @@ describe("lookup --at (PF-14)", () => {
     expect(await bv(["lookup"])).toBe(EXIT.USAGE);
     expect(urls.length).toBe(before);
     expect(() => atFlag(parseArgs(["lookup", "u1", "--at"]))).toThrow(/needs a value/);
+  });
+});
+
+describe("profile get --class (PF-Q12)", () => {
+  it("reads the management API with the classes", async () => {
+    expect(await bv(["profile", "get", "u1", "--class", "A,B"])).toBe(EXIT.OK);
+    expect(last().pathname).toMatch(/\/profiles$/);
+    expect(last().searchParams.get("class")).toBe("A,B");
+    expect(last().searchParams.get("subject")).toBe("u1");
+    expect(last().searchParams.has("at")).toBe(false);
+  });
+
+  it("takes a past time with it", async () => {
+    expect(await bv(["lookup", "u1", "--at=2026-12-01T10:00:00Z", "--class=C"])).toBe(EXIT.OK);
+    expect(last().searchParams.get("at")).toBe("2026-12-01T10:00:00.000Z");
+    expect(last().searchParams.get("class")).toBe("C");
+  });
+
+  it("refuses a class that is not A, B or C before any call", async () => {
+    const before = urls.length;
+    expect(await bv(["profile", "get", "u1", "--class", "A,D"])).toBe(EXIT.USAGE);
+    expect(urls.length).toBe(before);
+    const bare = parseArgs(["profile", "get", "u1", "--class"]);
+    expect(() => classFlag(bare)).toThrow(/needs a value/);
   });
 });

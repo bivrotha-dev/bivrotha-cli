@@ -67,6 +67,7 @@ import { command as traitsCommand } from "./traits.ts";
 import { command as versionCommand } from "./version.ts";
 import { command as visitorTokensCommand } from "./visitor-tokens.ts";
 import { command as vocabularyCommand } from "./vocabulary.ts";
+import { command as warehouseCommand } from "./warehouse.ts";
 import { command as webhooksCommand } from "./webhooks.ts";
 
 /** Every command file's `command` (one or several), by file name. */
@@ -136,5 +137,6 @@ export const COMMAND_LIST: Command[] = [
   versionCommand,
   visitorTokensCommand,
   vocabularyCommand,
+  warehouseCommand,
   webhooksCommand,
 ].flat();

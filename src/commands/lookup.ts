@@ -16,6 +16,7 @@ import { consentChange } from "./consent-change.ts";
 import { signedFields, snippet, testWebhook } from "./consent-tools.ts";
 import { consentPolicy } from "./consent-policy.ts";
 import { sensitiveTerms } from "./sensitive-terms.ts";
+import { profileExport } from "./profile-export.ts";
 import { profileUnmerge } from "./profile-unmerge.ts";
 import { tombstone } from "./tombstone.ts";
 
@@ -27,6 +28,7 @@ const PROFILE_USE = `bivrotha profile get <subject> [--explain] [--purpose p] [-
   [--after-event id [--wait-ms 0..2000]]
 bivrotha profile get <subject> --wearer <id>
 bivrotha lookup <subject> [--at time] [--purpose p] [--include a] [--keys k]   the profile as it was at a past time
+bivrotha profile get <subject> --class A,B   only traits of these classes (A intrinsic, B contributed, C derived)
 bivrotha wearer list|get|set|delete <subject> [<id>] [--data '{"label","relation","sizes","halfLifeDays"}']
 bivrotha profile changes [--after cursor] [--subject s] [--kinds a,b] [--limit n] [--legacy]
 bivrotha profile alias <anonymousId> <accountId>
@@ -35,7 +37,8 @@ bivrotha profile traits history <subject> [--key k] [--limit n] [--cursor c]
 bivrotha profile traits remove <subject> <key>
 bivrotha profile alias --file pairs.ndjson|pairs.csv [--dry-run]
 bivrotha profile state-rules get|set|clear [--property <id>] [--data '{...}']
-bivrotha profile unmerge <subject> <mergeId> [--dry-run] [--yes]`;
+bivrotha profile unmerge <subject> <mergeId> [--dry-run] [--yes]
+bivrotha profile export [--updated-after iso|7d] [--audience id] [--include a,b] [--source first_party] [--out file.ndjson.gz]`;
 
 /** A flag's value; a flag given with no value is a usage error, not a silently ignored option. */
 function val(a: Env["args"], flag: string): string | undefined {
@@ -132,6 +135,7 @@ export async function profile(e: Env): Promise<unknown> {
     return client(e.ctx(), e.fetch).edge("GET", "v1/profiles/changes", { query });
   }
   if (a.pos[1] === "unmerge") return profileUnmerge(e);
+  if (a.pos[1] === "export") return profileExport(e);
   if (a.pos[1] === "alias") {
     const file = str(a, "--file");
     // Many pairs: 1000 per request, one line of counts and the pairs that were refused.
@@ -160,15 +164,26 @@ export function atFlag(a: Env["args"], now = Date.now()): string | undefined {
   return v === undefined ? undefined : instant(v, 0, now);
 }
 
+/** `--class A,B` (PF-Q12): only the traits of these signal classes; A intrinsic, B contributed, C derived. */
+export function classFlag(a: Env["args"]): string | undefined {
+  const v = val(a, "--class");
+  if (v === undefined) return undefined;
+  if (!/^[ABC](,[ABC])*$/.test(v)) throw usage("--class is a comma-separated list of A, B, C");
+  return v;
+}
+
 async function readProfile(e: Env, subject: string): Promise<unknown> {
   const a = e.args;
   const c = client(e.ctx(), e.fetch);
   const at = atFlag(a);
-  if (at) {
+  const cls = classFlag(a);
+  // a past time and a class filter are read through the management API; the edge answers the current document
+  if (at || cls) {
     return c.mgmt("GET", "profiles", {
       query: {
         subject,
-        at,
+        ...(at ? { at } : {}),
+        ...(cls ? { class: cls } : {}),
         purpose: purpose(e),
         ...(c.ctx.property ? { property: c.ctx.property } : {}),
         ...(has(a, "--explain") ? { explain: 1 } : {}),

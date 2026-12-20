@@ -85,7 +85,9 @@ bivrotha events traces [--subject s] [--since <iso>] [--limit 100]   live debugg
   [--interests-limit 1..500] [--interests-prefix a/,b/] [--min-score 0..1] [--last-events-limit 0..50]
   [--scope merged|property]   property: only what the credential's property built
 bivrotha profile changes [--after cursor] [--subject s] [--kinds a,b] [--limit 100] [--legacy]   the change feed
-bivrotha profile alias <anonymousId> <accountId>   join at login: profileId, merged, eventsMoved`,
+bivrotha profile alias <anonymousId> <accountId>   join at login: profileId, merged, eventsMoved
+bivrotha profile export [--updated-after iso|7d] [--audience id] [--include a,b] [--source first_party] [--limit n] [--out file.ndjson.gz]
+  Every profile (or only those changed since a time, or one audience's) as ndjson; prints count and the asOf to pass next time.`,
   group: `bivrotha group list [--after cursor] [--limit 100] [--kind store] [--trait plan=pro]
   [--member account:42 [--role owner]]   filter by kind, a group trait (up to 3) or a person's groups
 bivrotha group get <groupId> [--purpose analytics] [--limit 50] [--after cursor]

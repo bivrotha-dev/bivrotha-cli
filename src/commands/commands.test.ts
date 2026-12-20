@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { parseYaml } from "../apply/yaml.ts";
 import { EXIT, parseArgs } from "../args.ts";
@@ -1372,5 +1373,139 @@ describe("export --split (DX-70)", () => {
       version: 1,
       include: ["config/*.yaml", "config/schemas/*.schema.json"],
     });
+  });
+});
+
+describe("profile export and warehouse contracts (PF-110, PF-111)", () => {
+  const ORG = "00000000-0000-0000-0000-000000000001";
+  const deps = {
+    env: { BIVROTHA_CONFIG_DIR: "/tmp/__bv_cfg_none", CI: "1", BIVROTHA_ORG: ORG },
+    secrets: mem(),
+    tty: false,
+  };
+  const io = () => {
+    const o: string[] = [];
+    const e: string[] = [];
+    return { o, e, io: { out: (s: string) => void o.push(s), err: (s: string) => void e.push(s) } };
+  };
+  /** A management API that answers the given bodies in order, recording the URLs. */
+  const pages = (...bodies: unknown[]) => {
+    const urls: URL[] = [];
+    const f = (async (url: string) => {
+      urls.push(new URL(url));
+      const text = JSON.stringify(bodies.shift() ?? {});
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: (k: string) => (k === "content-type" ? "application/json" : null) },
+        text: async () => text,
+      };
+    }) as unknown as typeof fetch;
+    return { f, urls };
+  };
+  const doc = (n: number) => ({ subject: `account:${n}`, known: true });
+
+  it("profile export follows the cursors into a gzipped file and prints the asOf", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "bv-export-"));
+    const out = join(dir, "profiles.ndjson.gz");
+    const { f, urls } = pages(
+      { profiles: [doc(1), doc(2)], next: "c1", asOf: "2026-12-19T10:00:00.000Z" },
+      { profiles: [doc(3)], next: null, asOf: "2026-12-19T10:00:00.000Z" },
+    );
+    const a = io();
+    const argv = ["profile", "export", "--updated-after", "2026-12-01T00:00:00Z"];
+    const more = ["--audience", "a1", "--include", "traits,interests", "--source", "first_party"];
+    const all = [...argv, ...more, "--out", out, "--json", "--token", "t"];
+    expect(await run(all, a.io, { ...deps, fetch: f })).toBe(0);
+    expect(urls.map((u) => u.pathname)).toEqual([
+      "/api/v1/profiles/export",
+      "/api/v1/profiles/export",
+    ]);
+    expect(Object.fromEntries(urls[0]?.searchParams ?? [])).toMatchObject({
+      updatedAfter: "2026-12-01T00:00:00.000Z",
+      audience: "a1",
+      include: "traits,interests",
+      source: "first_party",
+      limit: "200",
+    });
+    expect(urls[0]?.searchParams.has("cursor")).toBe(false);
+    expect(urls[1]?.searchParams.get("cursor")).toBe("c1");
+    const lines = gunzipSync(readFileSync(out)).toString().trim().split("\n");
+    expect(lines.map((l) => JSON.parse(l).subject)).toEqual([
+      "account:1",
+      "account:2",
+      "account:3",
+    ]);
+    expect(JSON.parse(a.o.join(""))).toEqual({
+      count: 3,
+      asOf: "2026-12-19T10:00:00.000Z",
+      next: null,
+      file: out,
+    });
+  });
+
+  it("without --out the documents go to stdout and --limit stops early", async () => {
+    const { f, urls } = pages({
+      profiles: [doc(1), doc(2)],
+      next: "c9",
+      asOf: "2026-12-19T10:00:00.000Z",
+    });
+    const a = io();
+    expect(
+      await run(["profile", "export", "--limit", "2", "--token", "t"], a.io, { ...deps, fetch: f }),
+    ).toBe(0);
+    expect(urls).toHaveLength(1);
+    expect(urls[0]?.searchParams.get("limit")).toBe("2");
+    expect(a.o.map((l) => JSON.parse(l).subject)).toEqual(["account:1", "account:2"]);
+    expect(JSON.parse(a.e.join(""))).toMatchObject({ count: 2, next: "c9" });
+  });
+
+  it("profile export refuses a bad flag before any call", async () => {
+    const { f, urls } = pages();
+    const bads = [
+      ["--limit", "0"],
+      ["--source", "all-ish"],
+      ["--updated-after", "when"],
+    ];
+    for (const bad of bads) {
+      const argv = ["profile", "export", ...bad, "--token", "t"];
+      expect(await run(argv, io().io, { ...deps, fetch: f })).toBe(EXIT.USAGE);
+    }
+    expect(urls).toHaveLength(0);
+  });
+
+  it("warehouse contracts lists a row per column and narrows to one dataset", async () => {
+    const answer = {
+      datasets: {
+        profiles: {
+          current: 2,
+          versions: [
+            {
+              version: 1,
+              status: "deprecated",
+              sunsetAt: "2027-08-01T00:00:00Z",
+              columns: [{ name: "profile_id", type: "string", nullable: false }],
+            },
+            {
+              version: 2,
+              status: "current",
+              columns: [{ name: "profile_id", type: "string", nullable: false }],
+            },
+          ],
+        },
+      },
+    };
+    const { f, urls } = pages(answer);
+    const a = io();
+    expect(
+      await run(["warehouse", "contracts", "--dataset", "profiles", "--token", "t"], a.io, {
+        ...deps,
+        fetch: f,
+      }),
+    ).toBe(0);
+    expect(urls[0]?.pathname).toBe("/api/v1/warehouse/exports/contracts");
+    expect(urls[0]?.searchParams.get("dataset")).toBe("profiles");
+    expect(a.o.join("")).toContain("deprecated (until 2027-08-01)");
+    expect(a.o.join("")).toContain("profile_id");
   });
 });

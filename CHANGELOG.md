@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `bivrotha profile export [--updated-after t] [--audience id] [--include a,b] [--source first_party] [--out file.ndjson.gz]` (PF-110): the profile export as ndjson, following the cursors; prints the `asOf` to pass next time. `bivrotha warehouse contracts [--dataset d]` (PF-111) prints the versioned column contracts. `profile get --class A,B` (PF-Q12) keeps only the traits of those signal classes. The `warehouseExports` config kind takes `include`, `includeDerived`, `contractVersion` and `csvFormulaGuard`.
 - `bivrotha properties app-clients list|set`: the native apps registered on a property and what a
   public-key call with no Origin must prove (`open`, `visitor_token`, `attested`); and the config
   kind `propertyAppClients` for the same as code. Several command files may now share a first word
