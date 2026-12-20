@@ -30,6 +30,7 @@ const VALUED = new Set([
   "--edge",
   "--org",
   "--property",
+  "--pack",
   "--token",
   "--profile",
   "--overlap-hours",

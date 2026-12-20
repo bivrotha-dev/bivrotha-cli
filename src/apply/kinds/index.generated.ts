@@ -10,6 +10,7 @@ import { kind as orgKind } from "./org.ts";
 import { kind as sourcesKind } from "./sources.ts";
 import { kind as destinationsKind } from "./destinations.ts";
 import { kind as audiencesKind } from "./audiences.ts";
+import { kind as vocabularyKind } from "./vocabulary.ts";
 import { kind as schemasKind } from "./schemas.ts";
 import { kind as transformationsKind } from "./transformations.ts";
 import { kind as flagsKind } from "./flags.ts";
@@ -23,6 +24,7 @@ import { kind as catalogFeedsKind } from "./catalogFeeds.ts";
 import { kind as monitorsKind } from "./monitors.ts";
 import { kind as identityRulesKind } from "./identityRules.ts";
 import { kind as memberPolicyKind } from "./memberPolicy.ts";
+import { kind as rightsPolicyKind } from "./rightsPolicy.ts";
 import { kind as preferenceCentreKind } from "./preferenceCentre.ts";
 import { kind as warehouseConnectionsKind } from "./warehouseConnections.ts";
 import { kind as warehouseModelsKind } from "./warehouseModels.ts";
@@ -39,6 +41,7 @@ import { kind as sdkConfigKind } from "./sdkConfig.ts";
 import { kind as eventPolicyKind } from "./eventPolicy.ts";
 import { kind as schemaSettingsKind } from "./schemaSettings.ts";
 import { kind as recommend_settingsKind } from "./recommend_settings.ts";
+import { kind as profileStateRulesKind } from "./profileStateRules.ts";
 import { kind as usersKind } from "./users.ts";
 import { kind as preferenceDefinitionsKind } from "./preferenceDefinitions.ts";
 import { kind as preferenceTopicsKind } from "./preferenceTopics.ts";
@@ -46,6 +49,7 @@ import { kind as handoffKind } from "./handoff.ts";
 import { kind as identityKindsKind } from "./identityKinds.ts";
 import { kind as networkControlsKind } from "./networkControls.ts";
 import { kind as profilePanelKind } from "./profilePanel.ts";
+import { kind as customAspectsKind } from "./customAspects.ts";
 import { kind as milestonesKind } from "./milestones.ts";
 import { kind as profileChangesKind } from "./profileChanges.ts";
 
@@ -59,6 +63,7 @@ export const adapters = {
   sources: sourcesKind,
   destinations: destinationsKind,
   audiences: audiencesKind,
+  vocabulary: vocabularyKind,
   schemas: schemasKind,
   transformations: transformationsKind,
   flags: flagsKind,
@@ -72,6 +77,7 @@ export const adapters = {
   monitors: monitorsKind,
   identityRules: identityRulesKind,
   memberPolicy: memberPolicyKind,
+  rightsPolicy: rightsPolicyKind,
   preferenceCentre: preferenceCentreKind,
   warehouseConnections: warehouseConnectionsKind,
   warehouseModels: warehouseModelsKind,
@@ -88,6 +94,7 @@ export const adapters = {
   eventPolicy: eventPolicyKind,
   schemaSettings: schemaSettingsKind,
   recommend_settings: recommend_settingsKind,
+  profileStateRules: profileStateRulesKind,
   users: usersKind,
   preferenceDefinitions: preferenceDefinitionsKind,
   preferenceTopics: preferenceTopicsKind,
@@ -95,6 +102,7 @@ export const adapters = {
   identityKinds: identityKindsKind,
   networkControls: networkControlsKind,
   profilePanel: profilePanelKind,
+  customAspects: customAspectsKind,
   milestones: milestonesKind,
   profileChanges: profileChangesKind,
 } satisfies Record<string, Adapter>;
