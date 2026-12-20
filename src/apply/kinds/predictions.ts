@@ -175,6 +175,35 @@ export const schema = {
           definition: { type: "object" },
         },
       },
+      activity_events: {
+        type: "array",
+        maxItems: 50,
+        items: { type: "string", minLength: 1, maxLength: 128 },
+        description:
+          "The events that count as the person being active: the `*` label and the base features count only these. Omit for any event.",
+      },
+      property_id: {
+        type: "string",
+        format: "uuid",
+        description: "Train and score on this property's events only. Joined with property_ids.",
+      },
+      property_ids: {
+        type: "array",
+        maxItems: 20,
+        items: { type: "string", format: "uuid" },
+        description: "Train and score on these properties' events only (at most 20). Omit for every property.",
+      },
+      aspect: {
+        type: "string",
+        pattern: "^[a-z][a-z0-9_]*\\.[a-z0-9_]+$",
+        description:
+          "A standard aspect the model fills with its score, such as predictions_scores.churn_probability. It must be a standard aspect with source inferred, no explicit consent and a 0..1 ratio, a 0..100 score or a number from 0 to 1; one active model fills an aspect (409 aspect_taken). Omit for none.",
+      },
+      split: {
+        enum: ["time", "subject"],
+        description:
+          "How the hold-out numbers are measured: time (fit on an earlier snapshot, judge a later one; the default for a new model) or subject (held-out people of one snapshot). A model stored before this keeps subject.",
+      },
     },
   },
 };
