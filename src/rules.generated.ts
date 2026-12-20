@@ -1651,6 +1651,20 @@ export const RULES: RuleEntry[] = [
     "fix": "The visitor sent a Global Privacy Control signal, which counts as an opt-out of sale and sharing."
   },
   {
+    "code": "consent:sale_share_opt_out",
+    "kind": "reason",
+    "origin": "engine",
+    "appliesTo": [
+      "fate.reason"
+    ],
+    "statuses": [
+      "processed"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The subject opted out of the sale or sharing of their data, so the purposes that sell or share were taken off the event."
+  },
+  {
     "code": "consent:minor",
     "kind": "reason",
     "origin": "engine",
@@ -1809,6 +1823,20 @@ export const RULES: RuleEntry[] = [
     "retryable": false,
     "action": "none",
     "fix": "The visitor sent a Global Privacy Control signal, which counts as an opt-out of sale and sharing."
+  },
+  {
+    "code": "sale_share_opt_out",
+    "kind": "reason",
+    "origin": "engine",
+    "appliesTo": [
+      "fate.reason"
+    ],
+    "statuses": [
+      "dropped"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "The subject opted out of the sale or sharing of their data, so the purposes that sell or share were taken off the event."
   },
   {
     "code": "minor",
