@@ -1,3 +1,4 @@
+import { API_NAMES } from "../api-names.generated.ts";
 import { CliError, EXIT, has, need, str } from "../args.ts";
 import type { Command } from "../command.ts";
 import { client, errorText, exitFor, pin } from "../http.ts";
@@ -15,6 +16,32 @@ export function splitPath(raw: string): { path: string; query: Record<string, st
     query[k] = v;
   });
   return { path, query };
+}
+
+/**
+ * DX-84: a call by name. `sources.stats` (the `x-sdk-name` of the OpenAPI document) or an
+ * operationId stands for a method and a path; `key=value` words fill the path's `{key}` parameters
+ * and send any other key as a query parameter: `bivrotha api sources.stats id=<uuid>`.
+ */
+export function byName(
+  name: string,
+  words: string[],
+): { method: string; path: string; query: Record<string, string> } | undefined {
+  if (!Object.hasOwn(API_NAMES, name)) return undefined;
+  const [method, template] = API_NAMES[name] as readonly [string, string];
+  const given = new Map<string, string>();
+  for (const w of words) {
+    const at = w.indexOf("=");
+    if (at <= 0) throw new CliError(`${w}: give path and query parameters as key=value`, EXIT.USAGE);
+    given.set(w.slice(0, at), w.slice(at + 1));
+  }
+  const path = template.replace(/\{(\w+)\}/g, (_, k: string) => {
+    const v = given.get(k);
+    if (v === undefined) throw new CliError(`${name} needs ${k}=<value> (${method} ${template})`, EXIT.USAGE);
+    given.delete(k);
+    return encodeURIComponent(v);
+  });
+  return { method, path, query: Object.fromEntries(given) };
 }
 
 /**
@@ -73,7 +100,16 @@ export async function api(e: Env): Promise<unknown> {
   if (a.pos[1] === "diff") return diff(e);
   const usage =
     "bivrotha api GET|POST|PUT|PATCH|DELETE|batch /path [--data '{...}']\n" +
+    "       bivrotha api <group.method> [key=value ...] [--data '{...}']  (sources.stats id=<uuid>)\n" +
     "       bivrotha api diff --from <date> [--to <date>]";
+  const named = byName(need(a, 1, usage), a.pos.slice(2));
+  if (named) {
+    const body = str(a, "--data") !== undefined || str(a, "--file") !== undefined;
+    return client(e.ctx(), e.fetch).mgmt(named.method, named.path, {
+      query: named.query,
+      ...(body ? { body: readBody(a) } : {}),
+    });
+  }
   const method = need(a, 1, usage).toUpperCase();
   if (method === "BATCH") return batch(e);
   if (!(METHODS as readonly string[]).includes(method)) throw new CliError(usage, EXIT.USAGE);
