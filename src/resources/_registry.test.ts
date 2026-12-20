@@ -100,6 +100,7 @@ const RESOURCE_NAMES = [
   "scim-tokens",
   "scim-group-mappings",
   "drains",
+  "property-groups",
 ];
 const KIND_NAMES = [
   "properties",
@@ -152,6 +153,7 @@ const KIND_NAMES = [
   "profileChanges",
   "logDrains",
   "explainTemplates",
+  "propertyGroups",
 ];
 /** Every first word the hand-written dispatch switch handled. */
 const COMMAND_WORDS = [
