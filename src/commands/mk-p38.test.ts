@@ -125,4 +125,17 @@ describe("campaign links, codes and exposure (MK-57, MK-59, MK-60)", () => {
     writeFileSync(bad, "code,touchType,touchId\nA,creator,");
     expect((await bv(["attribution", "codes", "import", bad], f)).code).toBe(EXIT.USAGE);
   });
+
+  it("sends link, source, exposure and meta grouping on the attribution report", async () => {
+    const { f, calls } = fakeFetch({ rows: [] });
+    await bv(["query", "attribution", "--group-by", "meta.server", "--source", "code", "--link", "abc123XYZ", "--include-exposure", "--json"], f);
+    expect(calls[0]).toMatchObject({
+      path: "/api/v1/analytics/attribution",
+      query: { groupBy: "meta.server", source: "code", link: "abc123XYZ", includeExposure: "true" },
+    });
+    await bv(["query", "attribution", "--group-by", "link", "--json"], f);
+    expect(calls[1]?.query).toMatchObject({ groupBy: "link" });
+    expect(calls[1]?.query.includeExposure).toBeUndefined();
+    expect((await bv(["query", "attribution", "--group-by", "meta.bad key"], f)).code).toBe(EXIT.USAGE);
+  });
 });
