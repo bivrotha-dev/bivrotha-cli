@@ -8570,6 +8570,42 @@
       },
       "additionalProperties": false
     },
+    "eventUnits": {
+      "type": "array",
+      "description": "Units that are not ISO 4217 currencies (EV-54): points, credits, tokens, stablecoins. A schema field of type units, {amount, unit}, is rounded to the unit's decimals and reported on its own line, never converted.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "decimals"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{1,11}$",
+            "description": "The unit's code, e.g. USDC. An ISO 4217 currency code is refused."
+          },
+          "decimals": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18
+          },
+          "kind": {
+            "enum": [
+              "crypto",
+              "points",
+              "credits",
+              "other"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      }
+    },
     "logDrains": {
       "type": "array",
       "description": "Log drains (OP-84): ship the requests, deliveries, alerts or audit stream to an https intake or an S3-compatible bucket. Secret values only by reference; they are sealed server-side and never read back. Changing kind or stream replaces the drain.",

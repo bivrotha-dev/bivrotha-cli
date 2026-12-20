@@ -13,6 +13,16 @@ export const resource: Resource = {
   getById: true,
   update: "PATCH",
   actions: { restore: ["POST", "restore"] },
+  // EV-52: `orgs update <id> --reporting-currency EUR` (`none` clears it)
+  flagBody: (a) => {
+    const v = str(a, "--reporting-currency");
+    if (!v) {
+      if (has(a, "--reporting-currency"))
+        throw usage("bivrotha orgs update <id> --reporting-currency <ISO 4217 code>|none");
+      return {};
+    }
+    return { reportingCurrency: v.toLowerCase() === "none" ? null : v.toUpperCase() };
+  },
   custom: {
     // OP-22: dry run (--to <region>), ask (--to <region> --ask) or status (no --to)
     "region-migration": (c, a) => {
@@ -30,5 +40,7 @@ export const resource: Resource = {
   note:
     "delete keeps an org with no live properties for 30 days and restore <id> brings it back " +
     "(409 org_not_empty while a property is not deleted, 409 restore_window_passed afterwards); " +
-    "region-migration <id> --to eu shows what moving the org to that region would move, add --ask to ask",
+    "region-migration <id> --to eu shows what moving the org to that region would move, add --ask to ask; " +
+    "update <id> --reporting-currency EUR sets the currency revenue is also stored and reported in " +
+    "(400 unknown_currency without a daily rate; none clears it)",
 };

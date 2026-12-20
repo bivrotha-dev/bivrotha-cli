@@ -1083,6 +1083,53 @@ export const RULES: RuleEntry[] = [
     "fix": "Send the attribute as the id of a catalog item: a string of 1 to 256 characters."
   },
   {
+    "code": "type:units",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted",
+      "quarantined",
+      "rejected"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "Send the attribute as the units type its schema declares: {\"amount\":\"<decimal>\",\"unit\":\"<CODE>\"}, the unit 2 to 12 upper case letters, digits or underscores. The field entry carries a reason: not_object, extra_keys, amount_not_decimal, amount_too_large (more than 30 integer digits) or unit_not_code."
+  },
+  {
+    "code": "units:unregistered",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The unit is not one the org registered, so its amount was kept as sent with no rounding. Register it with PUT /v1/events/units (code, decimals, kind) to have amounts rounded to its decimals and listed in the revenue report."
+  },
+  {
+    "code": "base_currency_mismatch",
+    "kind": "rule",
+    "origin": "edge",
+    "appliesTo": [
+      "fields.rule",
+      "warnings.rule"
+    ],
+    "statuses": [
+      "accepted"
+    ],
+    "retryable": false,
+    "action": "fix_sender",
+    "fix": "The <field>_base amount is not in the org's reporting currency, so it was ignored and the original amount was converted with the event day's rate. Send the base in the reporting currency, or leave it out."
+  },
+  {
     "code": "duration_rewritten",
     "kind": "rule",
     "origin": "edge",
