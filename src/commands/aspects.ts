@@ -37,6 +37,10 @@ bivrotha aspects changes [--since n] [--change a,b] [--affected] [--limit n] [--
 bivrotha aspects override set <key> [--disabled] [--label l] [--purposes a,b] [--explicit-consent true|false]
   [--half-life-days n] [--extra-values a,b] [--value-alias FROM=to ...] [--inferable true|false]
 bivrotha aspects override clear <key>
+  The standard aspect map with this org's overrides (docs/concepts/aspects.md). override set replaces the
+  whole override: a flag you leave out goes back to the standard. --half-life-days is 1 to 3650,
+  --extra-values adds enum members (a-z, 0-9, _), --value-alias maps your spelling to a value
+  (repeat it; case-insensitive), --inferable false keeps the value out of interest inference.
 bivrotha aspects custom list [--search q] [--sensitivity s] [--all]
 bivrotha aspects custom show <x.name> [--depth 1|2]
 bivrotha aspects custom set <x.name> [--data json|@file] [--label l] [--type t] [--values a,b] [--description d]
@@ -62,11 +66,7 @@ bivrotha aspects proposals withdraw <id>
   carried it. Until it is accepted use an org value (override --extra-values) or aspects custom set.
 bivrotha aspects question <key>... [--locale en]
   The question that asks for each aspect (up to 50 keys; no login): wording, input, options, unit,
-  range, consent and how to write the answer. A locale without wording answers in en.
-  The standard aspect map with this org's overrides (docs/concepts/aspects.md). override set replaces the
-  whole override: a flag you leave out goes back to the standard. --half-life-days is 1 to 3650,
-  --extra-values adds enum members (a-z, 0-9, _), --value-alias maps your spelling to a value
-  (repeat it; case-insensitive), --inferable false keeps the value out of interest inference.`;
+  range, consent and how to write the answer. A locale without wording answers in en.`;
 
 const enc = encodeURIComponent;
 
