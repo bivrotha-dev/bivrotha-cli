@@ -12,7 +12,12 @@ bivrotha limits rates
   The edge's rate-limit buckets as it enforces them now (GET /v1/limits on the edge; needs no login):
   scope, what a bucket is kept per, requests per second, burst and which calls it counts.
   A 429 names the bucket that refused in its \`scope\`. Counts are kept per edge replica.
-  -o json prints the whole rateLimits object next to the buckets.`;
+  -o json prints the whole rateLimits object next to the buckets.
+
+bivrotha limits profile
+  The limits of one profile (GET /api/v1/limits, \`profile\`; needs no login): key, max ("none" when
+  there is none), what one cap covers, what happens past it and how the sender is told. The same
+  rows as the Profiles table in the limits docs and \`profile\` of the edge's GET /v1/limits.`;
 
 interface Bucket {
   scope: string;
@@ -20,6 +25,14 @@ interface Bucket {
   ratePerSecond: number;
   burst: number;
   appliesTo: string;
+}
+
+interface ProfileLimit {
+  key: string;
+  max: number | null;
+  per: string;
+  past: string;
+  told: string;
 }
 
 interface Route {
@@ -37,6 +50,7 @@ interface Limits {
     routes?: Route[];
   }[];
   freeRoutes?: unknown[];
+  profile?: ProfileLimit[];
 }
 
 /** `routes` as one cell: `POST /v1/profiles/lookup (per_subject)`, `*` after a route a hard cap refuses. */
@@ -54,6 +68,7 @@ export const command: Command = {
   async run(e) {
     if (isOrgLimits(e)) return orgLimits(e);
     const rates = e.args.pos[1] === "rates";
+    const profile = e.args.pos[1] === "profile";
     const url = rates ? `${e.ctx().edgeUrl}/v1/limits` : `${e.ctx().apiUrl}/api/v1/limits`;
     let res: Awaited<ReturnType<typeof e.fetch>>;
     try {
@@ -75,6 +90,12 @@ export const command: Command = {
       return { items: buckets, rateLimits: body.rateLimits };
     }
     const doc = JSON.parse(text) as Limits;
+    if (profile) {
+      if (!doc.profile) {
+        throw new CliError(`GET ${url}: the API lists no profile limits`, EXIT.UNAVAILABLE);
+      }
+      return doc.profile.map((l) => ({ ...l, max: l.max ?? "none" }));
+    }
     return doc.meters.map((m) => ({
       meter: m.meter,
       name: m.label,
