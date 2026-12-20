@@ -19,7 +19,7 @@ export const COMMANDS: Record<string, string[]> = {
   events: ["send", "tail", "get", "replay", "import"],
   profile: ["get", "changes", "alias"],
   recommend: [],
-  lookalike: ["config", "seeds", "query", "backtest", "budget"],
+  lookalike: ["config", "seeds", "query", "backtest", "budget", "url-map"],
   consent: ["get", "set", "revoke", "tombstone"],
   preferences: ["get", "history", "set", "clear", "list", "update", "delete"],
   experiments: ["list", "get", "create", "update", "delete", "results", "start", "stop"],
