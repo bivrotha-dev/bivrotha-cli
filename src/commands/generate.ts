@@ -283,14 +283,15 @@ async function generate(a: Args, e: Env): Promise<number> {
     throw usage("--validators goes with --format ts or ts-augment");
   if (validators && !out) throw usage("--validators needs --out");
   const once = async () => {
-    let got: Bundle | undefined;
+    let got: Extract<Bundle, { unchanged: false }> | undefined;
     if (fromApi) {
       const known = has(a, "--if-changed") && out ? savedEtag(target(out, em[0])) : undefined;
-      got = await fetchBundle(e, known);
-      if (got.unchanged) {
-        e.io.out(`unchanged: ${target(out ?? "", em[0])} already holds the plan ${got.etag}\n`);
+      const b = await fetchBundle(e, known);
+      if (b.unchanged) {
+        e.io.out(`unchanged: ${target(out ?? "", em[0])} already holds the plan ${b.etag}\n`);
         return;
       }
+      got = b;
     }
     const schemas = got ? ofBundle(got.doc) : await load();
     // the trait plan is not an event (EV-63)

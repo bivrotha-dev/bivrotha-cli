@@ -19,7 +19,7 @@ export const kind = {
   async list(ctx) {
     const j = (await ctx.call("GET", "events/units")) as { items?: Item[] } | null;
     return (j?.items ?? []).map((r) => ({
-      name: r.code,
+      name: String(r.code),
       decimals: r.decimals,
       kind: r.kind,
       label: r.label ?? "",

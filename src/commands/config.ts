@@ -42,7 +42,7 @@ const REF_FIELDS: Record<string, string> = { alertChannels: "target" };
 /** The fields a kind's schema lists, when it lists them exhaustively (`additionalProperties: false`). */
 let schemaDoc: { properties?: Record<string, Record<string, unknown>> } | undefined;
 function closedFields(kind: string): Set<string> | null {
-  schemaDoc ??= configSchema() as typeof schemaDoc;
+  schemaDoc ??= configSchema() as NonNullable<typeof schemaDoc>;
   const s = schemaDoc?.properties?.[kind];
   const items = (s?.type === "array" ? s.items : s) as
     | { additionalProperties?: unknown; properties?: Record<string, unknown> }

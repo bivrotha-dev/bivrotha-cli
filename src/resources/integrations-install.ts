@@ -13,6 +13,10 @@ export const resource: Resource = {
   actionFlags: { install: { "--account": "account" } },
   why: {
     list: "the catalog is on the dashboard and in the docs; connect one with `connectors create`",
+    get: "the catalog is on the dashboard and in the docs",
+    create: "install <id> starts the install; the connector is created after consent",
+    update: "change the connector it created with `connectors update`",
+    delete: "remove the connector it created with `connectors delete`",
   },
   note:
     "install <id> --property <id> --account <shop domain> prints {authorizeUrl, expiresAt}: open the " +

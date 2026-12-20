@@ -14,6 +14,13 @@ export const resource: Resource = {
   path: "catalogs/owners",
   verbs: [],
   key: "path",
+  why: {
+    list: USE_EXPORT,
+    get: USE_EXPORT,
+    create: "an owner exists once an item names it: write items with catalog-items",
+    update: "an owner exists once an item names it: write items with catalog-items",
+    delete: USE_ERASE,
+  },
   note:
     "erase <owner> [--catalog a,b] [--dry-run]: deletes the owner's items, the co-visit, co-buy and popularity rows that name them, " +
     "inbox rows and the item id on feedback lines; --dry-run prints the counts and deletes nothing (run it first: erasing cannot be undone). " +

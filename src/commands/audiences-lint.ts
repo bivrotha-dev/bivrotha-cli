@@ -62,7 +62,7 @@ export async function lint(e: Env): Promise<unknown> {
   if (!def || typeof def !== "object" || !("root" in def)) throw usage(LINT_HELP);
   const warnings = lintDefinition(def);
   if (has(e.args, "--strict") && warnings.length) {
-    e.out(JSON.stringify({ file, warnings }, null, 2));
+    e.io.out(`${JSON.stringify({ file, warnings }, null, 2)}\n`);
     return 1;
   }
   return { file, absent: def.absent ?? "match_ne", warnings };

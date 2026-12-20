@@ -439,6 +439,89 @@ for (const f of [
 ])
   VALUED.add(f);
 VALUED.add("--subject-metadata-key");
+// flags the later commands read with str(): a word after them is their value, not a positional
+for (const f of [
+  "--min-cohort",
+  "--week-start",
+  "--url-param",
+  "--attribute",
+  "--id-attr",
+  "--campaign-attr",
+  "--lookback-days",
+  "--usage",
+  "--inbound",
+  "--unmapped",
+  "--trust-person-id",
+  "--consent-basis",
+  "--reads",
+  "--primary",
+  "--decimals",
+  "--aspects",
+  "--refunds-by",
+  "--stream",
+  "--aspects-mode",
+  "--refunded-purchases",
+  "--revenue-refunds-by",
+  "--security-lane",
+  "--external-cross-scope-merge",
+  "--observed-at",
+  "--purchase-events",
+  "--explain-locale",
+  "--explain-after",
+  "--explain-limit",
+  "--report",
+  "--definition",
+  "--dimensions",
+  "--compare-from",
+  "--compare-to",
+  "--link",
+  "--field",
+  "--value",
+  "--signer-title",
+  "--company",
+  "--subject-org",
+  "--min-percentile",
+  "--interest-rules",
+  "--score-deltas",
+  "--kinds-disabled",
+  "--model-delta",
+  "--model-bands",
+  "--every",
+  "--connector",
+  "--period",
+  "--case",
+  "--reporting-currency",
+  "--interest-attributes",
+  "--cluster-cap",
+  "--step",
+  "--holdout",
+  "--enrol-key",
+  "--notice-version-not",
+  "--verified",
+  "--changed-since",
+  "--timezone",
+  "--account",
+  "--export",
+  "--feature",
+  "--reassign-to",
+  "--user",
+  "--property-id",
+])
+  VALUED.add(f);
+// lookalike: seed definition and exclusion (RC-102), the revenue stream (EV-51), the vector schema
+// (RC-97), outcome events and the landing page of a query (RC-98); --weights stays `--weights=A=0.2`
+for (const f of [
+  "--percentile",
+  "--exclude-source",
+  "--exclude-ref",
+  "--ltv-stream",
+  "--schema",
+  "--outcome-events",
+  "--landing-item",
+  "--landing-category",
+  "--landing-owner",
+])
+  VALUED.add(f);
 // events delete by order, source key, attribute or id list, and refunds by order (EV-102, EV-103, EV-105)
 for (const f of [
   "--order-id",
@@ -488,11 +571,19 @@ export function parseArgs(argv: string[]): Args {
     // `config fmt --check` is a switch; `generate --check <dir>` takes a value
     // `audience-destinations detach --remove` is a switch; `traits --remove <name>` takes a value
     else if (
-      VALUED.has(k) &&
+      // `computed-trait-sets install --merge true`; everywhere else --merge is a switch
+      (VALUED.has(k) ||
+        (k === "--merge" && /^(computed-trait-sets|trait-sets)$/.test(a.pos[0] ?? ""))) &&
       !(k === "--check" && a.pos[0] === "config") &&
       !(k === "--remove" && /^(audience-destinations?|bindings)$/.test(a.pos[0] ?? "")) &&
       // `generate --api` alone reads the tracking plan from the API (EV-64); `--api <url>` stays the API host
-      !(k === "--api" && a.pos[0] === "generate" && (argv[i + 1] ?? "-").startsWith("-"))
+      !(k === "--api" && a.pos[0] === "generate" && (argv[i + 1] ?? "-").startsWith("-")) &&
+      // `mappings coverage --values` is a switch; `aspects ... --values a,b` takes a list (PF-P29)
+      !(k === "--values" && a.pos[0] === "mappings") &&
+      // `catalogs availability --available` is a switch (MK-73); `catalog-items list --available true` filters
+      !(k === "--available" && a.pos[1] === "availability") &&
+      // `--version` alone prints the CLI version; `journeys ... --version 3` (AJ-42) takes a value
+      !(k === "--version" && (argv[i + 1] ?? "-").startsWith("-"))
     ) {
       const n = argv[i + 1];
       if (n === undefined || /^--[a-z][\w-]*$/.test(n)) throw usage(`${k} needs a value`);

@@ -5,7 +5,7 @@ export const order = 265;
 
 const PER_CALL = 5000;
 
-const query = (d: { eventName?: unknown; field: unknown }) =>
+const query = (d: Item) =>
   `field=${enc(String(d.field))}${d.eventName ? `&eventName=${enc(String(d.eventName))}` : ""}`;
 
 /** Every entry of one field, paged through GET /mappings/values. */

@@ -55,7 +55,16 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
       securityLane: false,
       externalSubjects: { crossScopeMerge: false },
     };
-    expect(live).toEqual([{ ...doc, ...guard, name: P, propertyId: P }]);
+    // PF-38, EV-106, EV-107, MK-50, MK-116: how fields read as aspects, refunds, returns and gift cards
+    const revenue = {
+      oversize: "reject",
+      aspectsMode: "auto",
+      refundedPurchases: "count",
+      revenueRefundsBy: "purchase",
+      returnEffects: {},
+      revenueRules: { giftCards: "deferred" },
+    };
+    expect(live).toEqual([{ ...doc, ...guard, ...revenue, name: P, propertyId: P }]);
     const dflt = fake({ [`GET events/policy?propertyId=${P}`]: { isDefault: true } });
     expect(await adapters.eventPolicy.list(dflt.ctx, [{ name: P } as Item])).toEqual([]);
     const d = { name: P, property: "web", piiMode: "block" };
@@ -184,6 +193,14 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
     });
     const live = await adapters.schemaSettings.list(ctx);
     expect(live[0]?.name).toBe("purchase");
+    // what a file that names none of them says: PF-38 follows the property, EV-60 has no renames
+    const stored = {
+      aspects: null,
+      deprecated: null,
+      aliases: [],
+      fieldAliases: {},
+      deprecatedFields: {},
+    };
     await adapters.schemaSettings.create(ctx, {
       name: "signup",
       sensitive: { email: ["PURPOSE_SUPPORT"] },
@@ -198,6 +215,7 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
         subjectMatter: {},
         interestSignal: "normal",
         interestSignalByRole: {},
+        ...stored,
       },
     });
     // PF-18: how much the event builds interest, overall and per role
@@ -226,6 +244,7 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
         subjectMatter: { title: "item", "items.brand": "item" },
         interestSignal: "normal",
         interestSignalByRole: {},
+        ...stored,
       },
     });
   });
@@ -393,6 +412,7 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
         honorDnt: false,
         gpcRemoves: ["advertising", "clean_room", "research"],
         dntRemoves: ["advertising", "clean_room", "research"],
+        purposeBasis: {},
         verifyConsentRef: false,
         ageOfConsent: null,
         maxAgeDays: null,
@@ -406,6 +426,7 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
         // sorted and without repeats, as the API answers; [] stays empty (nothing removed)
         gpcRemoves: ["advertising", "measurement"],
         dntRemoves: [],
+        purposeBasis: {},
         verifyConsentRef: false,
         ageOfConsent: null,
         maxAgeDays: null,
@@ -418,6 +439,7 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
         honorDnt: false,
         gpcRemoves: ["advertising", "clean_room", "research"],
         dntRemoves: ["advertising", "clean_room", "research"],
+        purposeBasis: {},
         verifyConsentRef: false,
         ageOfConsent: null,
         maxAgeDays: null,

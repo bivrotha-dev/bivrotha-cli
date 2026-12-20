@@ -1,5 +1,5 @@
 import { type Api, ctxOf } from "./client.ts";
-import { traitBody } from "./kinds/_lib.ts";
+import { type Item, traitBody } from "./kinds/_lib.ts";
 import type { Change } from "./plan.ts";
 
 /** A name in an audience definition that matches nothing the org has (AJ-14). Never an error. */
@@ -31,7 +31,7 @@ export async function planWarnings(api: Api, changes: Change[]): Promise<PlanWar
   const ctx = ctxOf(api);
   const out: PlanWarning[] = [];
   for (const c of changes) {
-    const d = c.desired as Record<string, unknown> | undefined;
+    const d = c.desired as Item | undefined;
     // PF-86: a new or changed computed trait is tried on the stored events; the warnings say why a
     // count would be 0 (a path no event carries, an event nobody sent)
     if (c.kind === "computedTraits" && c.op !== "delete" && d) {
