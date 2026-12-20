@@ -401,6 +401,7 @@ for (const f of ["--running", "--against", "--goal", "--window-secs", "--version
 // journey templates (AJ-60)
 VALUED.add("--destination");
 // funnel, retention, paths and active-people options (AJ-87, AJ-88, AJ-94, AJ-100)
+// and query attribution (MK-53, AJ-98): the model, its window, the touch types, the conversion's conditions and value
 for (const f of [
   "--order",
   "--match-on",
@@ -412,6 +413,12 @@ for (const f of [
   "--within",
   "--window-days",
   "--events",
+  "--model",
+  "--touch",
+  "--where",
+  "--value-attr",
+  "--campaign",
+  "--code-params",
 ])
   VALUED.add(f);
 // events delete by order, source key, attribute or id list, and refunds by order (EV-102, EV-103, EV-105)
