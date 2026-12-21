@@ -198,7 +198,10 @@ export const API_NAMES: Record<string, readonly [string, string]> = {
   "audiences.templates": ["GET", "/audiences/templates"],
   "audiences.update": ["PUT", "/audiences/{id}"],
   "audiences.updateDestinations": ["PATCH", "/audiences/{id}/destinations/{destId}"],
+<<<<<<< HEAD
   "audiences.versions": ["GET", "/audiences/{id}/versions"],
+=======
+>>>>>>> cx/fix8/ts-tests-b
   "audiences.versionsActivate": ["POST", "/audiences/{id}/versions/{version}/activate"],
   "audit.actions": ["GET", "/audit/actions"],
   "audit.list": ["GET", "/audit"],
@@ -2208,7 +2211,10 @@ export const API_NAMES: Record<string, readonly [string, string]> = {
   "serviceAccounts.list": ["GET", "/service-accounts"],
   "serviceAccounts.tokens": ["GET", "/service-accounts/{id}/tokens"],
   "serviceAccounts.tokensRotate": ["POST", "/service-accounts/{id}/tokens/{tokenId}/rotate"],
+<<<<<<< HEAD
   "serviceAccounts.update": ["PATCH", "/service-accounts/{id}"],
+=======
+>>>>>>> cx/fix8/ts-tests-b
   "serviceAccounts.updateById": ["PATCH", "/service-accounts/{id}"],
   "sources.create": ["POST", "/sources"],
   "sources.createPulls": ["POST", "/sources/pulls"],
