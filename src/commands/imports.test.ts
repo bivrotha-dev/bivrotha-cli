@@ -155,7 +155,7 @@ describe("bivrotha imports (EV-96)", () => {
     const file = tmp("a.ndjson", '{"a":1}\n{"a":2}\n');
     const { f, calls } = fakeFetch({
       "POST /api/v1/imports": [[201, { id: ID, mode: "upload", status: "running" }]],
-      ["GET /api/v1/imports/" + ID]: [
+      [`GET /api/v1/imports/${ID}`]: [
         [200, { id: ID, status: "running", format: "ndjson", cursorRow: 0, propertyId: PROP }],
       ],
       ["POST /v1/imports/" + ID + "/rows"]: [
