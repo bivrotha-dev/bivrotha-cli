@@ -172,6 +172,28 @@ export function targeted(changes: Change[], targets: string[]): Change[] {
   return changes.filter((c) => targets.some((t) => t === c.kind || t === `${c.kind}/${c.name}`));
 }
 
+/**
+ * `--property <id|name>`: only the changes of that property's resources. Org-wide kinds are left
+ * out. `names` are the property's id and names (from `propertyNames`); an item matches by either.
+ */
+export function forProperty(changes: Change[], names: ReadonlySet<string>): Change[] {
+  return changes.filter((c) => {
+    if (!adapter(c.kind).property) return false;
+    const i = (c.desired ?? c.live ?? {}) as Record<string, unknown>;
+    return [i.propertyId, i.property].some((v) => typeof v === "string" && names.has(v));
+  });
+}
+
+/** The id, name and domains by which one property is known, for a ref given by id, name or domain. */
+export async function propertyNames(api: Api, ref: string): Promise<Set<string>> {
+  const rows = rowsOf(await call(api, "GET", "properties"));
+  const row = rows.find(
+    (p) => p.id === ref || p.name === ref || (Array.isArray(p.domains) && p.domains.includes(ref)),
+  );
+  if (!row) throw new Error(`--property ${ref}: no such property in this org`);
+  return new Set([ref, String(row.id), ...(typeof row.name === "string" ? [row.name] : [])]);
+}
+
 /** Keeps the changes of items defined in one file of an include tree (`--target-file`). */
 export function targetedFile(
   changes: Change[],
@@ -310,8 +332,13 @@ async function prepare(
         `--target-file ${targetFile}: not part of this config (files: ${loaded.parts.map((p) => p.rel).join(", ")})`,
       );
   }
+  const scope = opt(args, "--property");
+  const inScope = scope ? forProperty(all, await propertyNames(api, scope)) : all;
   const changes = targetedFile(
-    targeted(onDrift === "adopt" ? all.filter((c) => !c.drift) : all, opts(args, "--target")),
+    targeted(
+      onDrift === "adopt" ? inScope.filter((c) => !c.drift) : inScope,
+      opts(args, "--target"),
+    ),
     fileOf,
     wanted,
   );

@@ -170,6 +170,10 @@
             "maxItems": 2
           }
         },
+        "movedFrom": {
+          "type": "string",
+          "description": "The item was renamed in the file (renamedFrom): the live resource that had this name is renamed, not deleted and created."
+        },
         "drift": {
           "type": "boolean",
           "description": "The live resource was edited outside config since the last apply."

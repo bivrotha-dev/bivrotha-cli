@@ -53,6 +53,51 @@ const query = (e: Env, names: string[]) => {
   return q;
 };
 
+/** The edge's liveness route, read with the plain fetch: it needs no login. */
+async function edgeHealth(e: Env, edgeUrl: string) {
+  const t = Date.now();
+  try {
+    const r = await e.fetch(`${edgeUrl.replace(/\/+$/, "")}/healthz`, { method: "GET" });
+    return { ok: r.ok, ms: Date.now() - t, ...(r.ok ? {} : { status: r.status }) };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/** `status` alone: is the service up, who and where you are, and how much of the plan you have used. */
+async function overview(e: Env): Promise<unknown> {
+  const ctx = e.ctx();
+  const api = await publicGet(e, "", new URLSearchParams()).then(
+    (j) => ({ ok: true, status: (j as { status?: string }).status ?? "unknown" }),
+    (err: unknown) => ({ ok: false, error: err instanceof Error ? err.message : String(err) }),
+  );
+  const edge = await edgeHealth(e, ctx.edgeUrl);
+  const usage = ctx.token
+    ? await client(ctx, e.fetch)
+        .mgmt("GET", "billing/usage")
+        .catch(() => null)
+    : null;
+  const out = {
+    context: {
+      profile: ctx.profileName,
+      org: ctx.org ?? null,
+      property: ctx.property ?? null,
+      api: ctx.apiUrl,
+      edge: ctx.edgeUrl,
+      loggedIn: !!ctx.token,
+    },
+    api,
+    edge,
+    usage,
+    next: ctx.token
+      ? api.ok && edge.ok
+        ? "bivrotha doctor checks your integration"
+        : "bivrotha status incidents shows what is going on"
+      : "bivrotha login",
+  };
+  return out;
+}
+
 /** `status [show|incidents|maintenance|impact|subscriptions test]`: the status page from the terminal. */
 export const command: Command = {
   names: ["status"],
@@ -62,6 +107,7 @@ export const command: Command = {
   complete: { status: ["show", "incidents", "maintenance", "impact", "subscriptions"] },
   async run(e) {
     const sub = e.args.pos[1];
+    if (sub === undefined) return overview(e);
     if (sub === "show") return publicGet(e, "", new URLSearchParams());
     if (sub === "incidents")
       return publicGet(e, "/incidents", query(e, ["days", "kind", "component", "region"]));

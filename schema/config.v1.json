@@ -212,6 +212,11 @@
             ],
             "maxLength": 2000,
             "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -560,6 +565,11 @@
             "type": "boolean",
             "default": true,
             "description": "false: the edge ignores sentAt for this source."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -1039,6 +1049,11 @@
             ],
             "maxLength": 2000,
             "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -1091,6 +1106,11 @@
               "maxLength": 200
             },
             "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -1196,6 +1216,11 @@
               "maxLength": 200
             },
             "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -1283,6 +1308,11 @@
             ],
             "maxLength": 2000,
             "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -1359,6 +1389,11 @@
             ],
             "maxLength": 2000,
             "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -1728,6 +1763,11 @@
             ],
             "maxLength": 2000,
             "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -2646,6 +2686,11 @@
             ],
             "maxLength": 2000,
             "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -2718,6 +2763,11 @@
             ],
             "maxLength": 2000,
             "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -3117,6 +3167,11 @@
             ],
             "maxLength": 2000,
             "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -3578,6 +3633,11 @@
               "maxLength": 200
             },
             "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -4070,6 +4130,11 @@
                 }
               }
             ]
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -4418,6 +4483,11 @@
             ],
             "maxLength": 2000,
             "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -4500,6 +4570,11 @@
             ],
             "maxLength": 2000,
             "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -4617,6 +4692,11 @@
               "maxLength": 200
             },
             "description": "Labels (key -> value) of the resource, set through PATCH /labels/{kind}/{id}; the whole map is replaced, so a key the file leaves out is removed."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -4675,6 +4755,11 @@
                 "description": "A reader of the public link may send their own from, to, timezone and propertyId."
               }
             }
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -4802,6 +4887,11 @@
           "groupKind": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -5223,6 +5313,11 @@
             ],
             "maxLength": 2000,
             "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -5439,6 +5534,11 @@
                 ]
               }
             ]
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -5464,6 +5564,11 @@
             "type": "integer",
             "minimum": 1,
             "description": "The set version; default the newest."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -5971,6 +6076,11 @@
               "type": "string"
             },
             "description": "Band name -> the aspect value it fills."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -6112,6 +6222,11 @@
             ],
             "maxLength": 2000,
             "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -6165,6 +6280,11 @@
           },
           "higherIsBetter": {
             "type": "boolean"
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -6240,6 +6360,11 @@
           "profileTrait": {
             "type": "boolean",
             "default": true
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -6281,6 +6406,11 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -6426,6 +6556,11 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -6460,6 +6595,11 @@
           "description": {
             "type": "string",
             "maxLength": 200
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -6891,6 +7031,11 @@
             ],
             "maxLength": 2000,
             "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -6928,6 +7073,11 @@
           "days": {
             "type": "integer",
             "minimum": 0
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -8077,6 +8227,11 @@
                 "strong"
               ]
             }
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -8358,6 +8513,11 @@
                 "maximum": 1000
               }
             }
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -8724,6 +8884,11 @@
             "type": "object",
             "description": "The profile document: `preset` (cold, buyer, seller, buyer_and_seller, heavy) and any of traits, aspects, affinities, interests, preferences, segments, predictions, computed, state, consent, activity, identities, groups. Up to 1 MB.",
             "additionalProperties": true
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -8757,6 +8922,11 @@
               "minLength": 1
             },
             "description": "Permission names such as data.read; GET /roles lists them."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -8832,6 +9002,11 @@
           "environment": {
             "type": "string",
             "description": "Limits the grant to the properties of one environment (dev, staging, prod)."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -8888,6 +9063,11 @@
                 }
               }
             }
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -8928,6 +9108,11 @@
               "maxLength": 200
             },
             "description": "Your value to a taxonomy node id (GET /taxonomy)."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -9111,6 +9296,11 @@
                 "maximum": 5
               }
             }
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -9163,6 +9353,11 @@
           },
           "required": {
             "type": "boolean"
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -9259,6 +9454,11 @@
             ],
             "maxLength": 2000,
             "description": "Free text about the resource, set through PATCH /labels/{kind}/{id}."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -9298,6 +9498,11 @@
             "minimum": 0,
             "maximum": 1,
             "default": 1
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -9370,6 +9575,11 @@
             "maximum": 720,
             "default": 24,
             "description": "How long the old key stays valid after `--rotate-due` (0 revokes it at once)."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -9414,6 +9624,11 @@
               "lower",
               "digits"
             ]
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -9755,6 +9970,11 @@
           },
           "inferable": {
             "type": "boolean"
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -9880,6 +10100,11 @@
           },
           "inferable": {
             "type": "boolean"
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -10008,6 +10233,11 @@
                 }
               ]
             }
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         },
         "additionalProperties": false
@@ -10271,6 +10501,11 @@
           "label": {
             "type": "string",
             "maxLength": 80
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -10333,6 +10568,11 @@
           "description": {
             "type": "string",
             "maxLength": 500
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -10386,6 +10626,11 @@
           },
           "enabled": {
             "type": "boolean"
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }
@@ -10415,6 +10660,11 @@
           "isolateProfiles": {
             "type": "boolean",
             "description": "The group's properties are one identity space: its people are never merged with another group's. Refused once a member holds events."
+          },
+          "renamedFrom": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply."
           }
         }
       }

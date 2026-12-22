@@ -136,6 +136,30 @@ export function withMeta(schema, fields) {
   };
 }
 
+/**
+ * Every kind whose items are named takes `renamedFrom` (a rename of the live item is a move, not a
+ * delete and a create; apply/plan.ts); a kind that has the field itself keeps its own.
+ */
+export function withRename(schema) {
+  const props = schema?.type === "array" ? schema.items?.properties : undefined;
+  if (!props || !("name" in props) || "renamedFrom" in props) return schema;
+  return {
+    ...schema,
+    items: {
+      ...schema.items,
+      properties: {
+        ...props,
+        renamedFrom: {
+          type: "string",
+          minLength: 1,
+          description:
+            "The name this item had before. When no live item has `name` but one has this name, plan and apply rename that item (a move) instead of deleting it and creating a new one. Remove the line after the apply.",
+        },
+      },
+    },
+  };
+}
+
 /** The config file's JSON Schema: the base with each kind's schema under `properties`, in apply order. */
 export function renderSchema(base, kinds) {
   for (const [name, schema] of kinds)
@@ -174,7 +198,9 @@ async function main() {
         const meta = m.kind?.metaKind ? m.kind : META[k];
         return [
           k,
-          withMeta(m.schema, meta ? (meta.metaFields ?? ["labels", "description"]) : null),
+          withRename(
+            withMeta(m.schema, meta ? (meta.metaFields ?? ["labels", "description"]) : null),
+          ),
         ];
       }),
     ),

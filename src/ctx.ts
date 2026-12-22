@@ -27,6 +27,8 @@ export interface Profile {
 export interface ConfigFile {
   current?: string;
   profiles: Record<string, Profile>;
+  /** User command aliases (`bivrotha alias set`): first word -> the words it stands for. */
+  aliases?: Record<string, string>;
 }
 
 /** Where secrets live. The OS keychain when there is one, else a 0600 file. Injectable for tests. */

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { arrangeAudiences } from "./audienceRefs.ts";
 import { adapter, type Item, KINDS, type Kind, stable } from "./kinds.ts";
 import { metaFieldsOf } from "./meta.ts";
+import { RENAMEABLE, renameRefused } from "./rename.ts";
 import { parseYaml } from "./yaml.ts";
 
 export { type Item, KINDS, type Kind } from "./kinds.ts";
@@ -29,6 +30,8 @@ export interface Change {
   live?: Item;
   /** The live resource differs from what the last apply wrote: someone edited it outside the file (CFG-5). */
   drift?: boolean;
+  /** The item was renamed in the file (`renamedFrom: old`): this is a move of the live resource, not a delete and a create. */
+  movedFrom?: string;
   /** OP-30: who edited the live resource outside the file, and when (from the server's drift marks). */
   driftBy?: string;
   driftAt?: string;
@@ -64,6 +67,8 @@ export function configFromRaw(raw: Record<string, unknown> | null): Config {
       const name = typeof it.name === "string" && it.name ? it.name : a.label?.(it);
       if (!name || name === "undefined") throw new Error(`${k}: item without name`);
       const item = { ...it, name } as Item;
+      if (item.renamedFrom !== undefined && !RENAMEABLE.has(k))
+        throw new Error(renameRefused(k, name));
       const key = a.key(item);
       if (seen.has(key)) throw new Error(`${k}: duplicate "${key}"`);
       seen.add(key);
@@ -82,6 +87,7 @@ export function comparedFields(kind: Kind, d: Item): string[] {
   return Object.keys(d).filter(
     (k) =>
       k !== "name" &&
+      k !== "renamedFrom" &&
       k !== "property" &&
       !a.writeOnly?.includes(k) &&
       // labels and description of a kind that keeps them are always compared when the file states them
@@ -106,9 +112,22 @@ export function plan(desired: Config, live: Config, prune = false, state?: State
     const want = kind === "audiences" ? arrangeAudiences(given, live[kind] ?? []) : given;
     const a = adapter(kind);
     const have = new Map((live[kind] ?? []).map((i) => [a.key(i), i]));
-    for (const d of want) {
+    for (const d0 of want) {
+      // `renamedFrom: old` (a name, for a kind whose identity holds the name) makes a rename a move of the live item
+      const { renamedFrom, ...rest } = d0 as Item & { renamedFrom?: unknown };
+      const d = rest as Item;
       const key = a.key(d);
-      const l = have.get(key);
+      let l = have.get(key);
+      let movedFrom: string | undefined;
+      if (!l && typeof renamedFrom === "string" && renamedFrom !== d.name) {
+        const oldKey = a.key({ ...d, name: renamedFrom });
+        const old = oldKey === key ? undefined : have.get(oldKey);
+        if (old) {
+          l = old;
+          movedFrom = renamedFrom;
+          have.delete(oldKey);
+        }
+      }
       have.delete(key);
       const recorded = state?.get(`${kind}/${key}`);
       if (!l) {
@@ -119,7 +138,9 @@ export function plan(desired: Config, live: Config, prune = false, state?: State
       }
       const v = viewed(kind, d);
       const fs = comparedFields(kind, d);
-      const fields: Record<string, [unknown, unknown]> = {};
+      const fields: Record<string, [unknown, unknown]> = movedFrom
+        ? { name: [movedFrom, d.name] }
+        : {};
       for (const k of fs) if (!eq(l[k], v[k])) fields[k] = [l[k], v[k]];
       if (!Object.keys(fields).length) continue;
       const drift = recorded !== undefined && recorded !== resourceDigest(kind, fs, l);
@@ -131,6 +152,7 @@ export function plan(desired: Config, live: Config, prune = false, state?: State
         id: String(l.id ?? ""),
         desired: d,
         live: l,
+        ...(movedFrom ? { movedFrom } : {}),
         ...(drift ? { drift } : {}),
       });
     }
@@ -164,7 +186,7 @@ export function formatPlan(changes: Change[], origin?: (c: Change) => string | u
   if (!changes.length) return "No changes. Live state matches config.\n";
   const sym = { create: "+", update: "~", delete: "-" };
   const lines = changes.flatMap((c) => [
-    `${sym[c.op]} ${c.kind}/${c.name}${origin?.(c) ? ` (${origin(c)})` : ""} (${c.op})${driftNote(c)}`,
+    `${sym[c.op]} ${c.kind}/${c.name}${origin?.(c) ? ` (${origin(c)})` : ""} (${c.movedFrom ? `move from ${c.movedFrom}` : c.op})${driftNote(c)}`,
     ...Object.entries(c.fields ?? {}).map(
       ([k, [a, b]]) => `    ${k}: ${redact(k, a)} -> ${redact(k, b)}`,
     ),

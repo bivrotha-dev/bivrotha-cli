@@ -183,6 +183,17 @@ export async function listAll(
   return mode === "table" || !out ? { items } : undefined;
 }
 
+/** Short forms of the verbs every resource takes: `bv audiences ls`, `bv keys rm <id>`. A verb the resource defines itself wins. */
+export const VERB_ALIASES: Record<string, Verb> = {
+  ls: "list",
+  show: "get",
+  rm: "delete",
+  remove: "delete",
+  new: "create",
+  add: "create",
+  edit: "update",
+};
+
 /** Run `<resource> <verb> [id]`. Returns the API's JSON. */
 export async function runResource(
   c: Client,
@@ -190,7 +201,9 @@ export async function runResource(
   a: Args,
   out?: (s: string) => void,
 ): Promise<unknown> {
-  const verb = a.pos[1] ?? "list";
+  const asked = a.pos[1] ?? "list";
+  const own = (r.verbs as string[]).includes(asked) || !!r.actions?.[asked] || !!r.custom?.[asked];
+  const verb = own ? asked : (VERB_ALIASES[asked] ?? asked);
   const fq: Record<string, string> = {};
   for (const [flag, param] of Object.entries(r.flagQuery ?? {})) {
     const v = str(a, flag);

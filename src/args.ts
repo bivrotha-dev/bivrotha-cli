@@ -586,7 +586,7 @@ export function parseArgs(argv: string[]): Args {
         (k === "--merge" && /^(computed-trait-sets|trait-sets)$/.test(a.pos[0] ?? "")) ||
         // `identity review <subject> --merge 7` names the merge; `identity rekey --merge` is a switch
         (k === "--merge" && a.pos[0] === "identity" && a.pos[1] === "review")) &&
-      !(k === "--check" && a.pos[0] === "config") &&
+      !(k === "--check" && /^(config|export|pull)$/.test(a.pos[0] ?? "")) &&
       !(k === "--remove" && /^(audience-destinations?|bindings)$/.test(a.pos[0] ?? "")) &&
       // `generate --api` alone reads the tracking plan from the API (EV-64); `--api <url>` stays the API host
       !(k === "--api" && a.pos[0] === "generate" && (argv[i + 1] ?? "-").startsWith("-")) &&

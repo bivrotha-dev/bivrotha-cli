@@ -8,6 +8,7 @@ import { command as agentsCommand } from "./agents.ts";
 import { command as aiContextCommand } from "./ai-context.ts";
 import { command as ajP23AddressesCommand } from "./aj-p23-addresses.ts";
 import { command as alertsCommand } from "./alerts.ts";
+import { command as aliasCommand } from "./alias.ts";
 import { command as analyticsDimensionsCommand } from "./analytics-dimensions.ts";
 import { command as analyticsMrrCommand } from "./analytics-mrr.ts";
 import { command as analyticsSettingsCommand } from "./analytics-settings.ts";
@@ -90,6 +91,7 @@ import { command as integrationsConnectCommand } from "./integrations-connect.ts
 import { command as integrationsCommand } from "./integrations.ts";
 import { command as interestsCommand } from "./interests.ts";
 import { command as jobsCommand } from "./jobs.ts";
+import { command as keysSnippetCommand } from "./keys-snippet.ts";
 import { command as legalCommand } from "./legal.ts";
 import { command as limitsCommand } from "./limits.ts";
 import { command as linksCommand } from "./links.ts";
@@ -131,6 +133,7 @@ import { command as schemasLearnedCommand } from "./schemas-learned.ts";
 import { command as sdksCommand } from "./sdks.ts";
 import { command as securityCommand } from "./security.ts";
 import { command as serviceAccountFederationsCommand } from "./service-account-federations.ts";
+import { command as shorthandsCommand } from "./shorthands.ts";
 import { command as sourcesCommand } from "./sources.ts";
 import { command as statusCommand } from "./status.ts";
 import { command as supportCommand } from "./support.ts";
@@ -156,6 +159,7 @@ export const COMMAND_LIST: Command[] = [
   aiContextCommand,
   ajP23AddressesCommand,
   alertsCommand,
+  aliasCommand,
   analyticsDimensionsCommand,
   analyticsMrrCommand,
   analyticsSettingsCommand,
@@ -238,6 +242,7 @@ export const COMMAND_LIST: Command[] = [
   integrationsCommand,
   interestsCommand,
   jobsCommand,
+  keysSnippetCommand,
   legalCommand,
   limitsCommand,
   linksCommand,
@@ -279,6 +284,7 @@ export const COMMAND_LIST: Command[] = [
   sdksCommand,
   securityCommand,
   serviceAccountFederationsCommand,
+  shorthandsCommand,
   sourcesCommand,
   statusCommand,
   supportCommand,

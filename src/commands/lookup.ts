@@ -225,8 +225,10 @@ export async function profile(e: Env): Promise<unknown> {
   }
   if (a.pos[1] === "traits") return traits(e);
   if (a.pos[1] === "state-rules") return stateRules(e);
-  if (a.pos[1] !== "get") throw usage(PROFILE_USE);
-  return readProfile(e, need(a, 2, "bivrotha profile get <subject>"));
+  if (a.pos[1] === "get") return readProfile(e, need(a, 2, "bivrotha profile get <subject>"));
+  // `profile <subject>` is `profile get <subject>`
+  if (a.pos[1]) return readProfile(e, a.pos[1]);
+  throw usage(PROFILE_USE);
 }
 
 /**

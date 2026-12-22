@@ -369,7 +369,11 @@ export function mergeEnv(existing: string, vars: Record<string, string>): string
  * `init [--property id] [--env dev] [--no-install] [--yes]`: zero to first event (CLI-3).
  * Detect, create a property and key, write the env file, install, write the snippet, send a test event.
  */
-export async function init(e: Env): Promise<number> {
+export async function init(
+  e: Env,
+  /** quickstart: told which test event was sent, and the client that may read its fate back */
+  onSent?: (eventId: string, c: ReturnType<typeof client>) => void,
+): Promise<number> {
   const a = e.args;
   const cwd = process.cwd();
   const d = detect(cwd);
@@ -465,6 +469,7 @@ export async function init(e: Env): Promise<number> {
   try {
     await ec.edge("POST", "v1/events", { body: ev });
     say(`Sent a test event (${ev.eventId}).`);
+    onSent?.(ev.eventId, ec);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     say(`Test event failed: ${msg}`);
@@ -478,4 +483,4 @@ export async function init(e: Env): Promise<number> {
   return EXIT.OK;
 }
 
-export const command: Command = { names: ["init"], run: init };
+export const command: Command = { names: ["init"], run: (e) => init(e) };

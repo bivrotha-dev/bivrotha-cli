@@ -16,15 +16,15 @@ export const COMMANDS: Record<string, string[]> = {
   env: ["list", "set", "rm"],
   init: [],
   doctor: [],
-  events: ["send", "tail", "get", "replay", "import"],
+  events: ["send", "tail", "last", "list", "get", "replay", "import"],
   profile: ["get", "changes", "alias"],
   recommend: [],
   lookalike: ["config", "seeds", "query", "backtest", "budget", "url-map"],
   consent: ["get", "set", "revoke", "tombstone"],
   preferences: ["get", "history", "set", "clear", "list", "update", "delete"],
   experiments: ["list", "get", "create", "update", "delete", "results", "start", "stop"],
-  audience: ["members"],
-  attribution: ["touch-types", "settings"],
+  audience: ["members", "history", "size"],
+  attribution: ["touch-types", "settings", "codes"],
   conversions: ["get", "set", "reset"],
   dimensions: ["list", "set", "backfill"],
   query: [
@@ -55,7 +55,16 @@ export const COMMANDS: Record<string, string[]> = {
   import: ["segment", "rudderstack", "amplitude", "mixpanel", "posthog", "ga4"],
   dev: [],
   webhooks: ["listen", "verify", "sign", "trigger", "relay"],
-  completion: ["bash", "zsh", "fish"],
+  completion: ["bash", "zsh", "fish", "powershell"],
+  alias: ["list", "set", "rm"],
+  quickstart: [],
+  status: ["show", "incidents", "maintenance", "impact"],
+  open: [],
+  where: [],
+  diff: [],
+  switch: ["org", "property", "profile", "key"],
+  tail: [],
+  send: [],
   version: [],
   help: [],
 };
@@ -158,7 +167,35 @@ ${top
   )
   .join("\n")}
 `;
-  throw new Error("completion: bash, zsh or fish");
+  if (shell === "powershell" || shell === "pwsh")
+    return `# bivrotha PowerShell completion. Add to $PROFILE: bivrotha completion powershell | Out-String | Invoke-Expression
+$bivrothaTop = @(${top.map((c) => `'${c}'`).join(",")})
+$bivrothaSubs = @{
+${top
+  .filter((c) => subs(c).length)
+  .map(
+    (c) =>
+      `  '${c}' = @(${subs(c)
+        .map((x) => `'${x}'`)
+        .join(",")})`,
+  )
+  .join("\n")}
+}
+$bivrothaFlags = @(${GLOBAL_FLAGS.map((f) => `'${f}'`).join(",")})
+Register-ArgumentCompleter -Native -CommandName bivrotha,bv,net -ScriptBlock {
+  param($wordToComplete, $commandAst, $cursorPosition)
+  $words = @($commandAst.CommandElements | ForEach-Object { $_.ToString() })
+  $done = if ($wordToComplete -eq '') { $words.Count } else { $words.Count - 1 }
+  $pool = if ($wordToComplete -like '-*') { $bivrothaFlags }
+    elseif ($done -le 1) { $bivrothaTop }
+    elseif ($bivrothaSubs.ContainsKey($words[1])) { $bivrothaSubs[$words[1]] }
+    else { @() }
+  $pool | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {
+    [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
+  }
+}
+`;
+  throw new Error("completion: bash, zsh, fish or powershell");
 }
 
 /** true when b is a newer semver than a (pre-releases ignored). */
