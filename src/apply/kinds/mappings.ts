@@ -24,8 +24,10 @@ export const kind = {
   compare: ["taxonomyNodeId", "weight"],
   async list(ctx, desired) {
     const out: Item[] = [];
-    for (const e of new Set(desired.map((d) => String(d.eventName)))) {
-      for (const r of rowsOf(await ctx.call("GET", `mappings?event=${enc(e)}`)))
+    // an export has no file: GET /mappings without an event lists every event's
+    const events = desired.length ? [...new Set(desired.map((d) => String(d.eventName)))] : [""];
+    for (const e of events) {
+      for (const r of rowsOf(await ctx.call("GET", e ? `mappings?event=${enc(e)}` : "mappings")))
         if (r.match === null || r.match === undefined) out.push({ ...r, name: keyOf(r) });
     }
     return out;

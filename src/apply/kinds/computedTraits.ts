@@ -4,6 +4,18 @@ import { type Adapter, byName, enc, type Item, rowsOf, traitPut, without } from 
 export const order = 200;
 
 // PRO-11: counters and aggregates over events, returned on the profile.
+/** A ratio and a formula take no event, window or unit: the API answers them with the defaults (`unit: person`). */
+const SHAPE: Record<string, string[]> = {
+  ratio: ["name", "agg", "ratio"],
+  expr: ["name", "agg", "expr", "aspect"],
+};
+const onlyShape = (i: Item): Item => {
+  const keep = SHAPE[String(i.agg)];
+  return keep
+    ? (Object.fromEntries(Object.entries(i).filter(([k]) => keep.includes(k))) as Item)
+    : i;
+};
+
 export const kind = {
   key: byName,
   compare: [
@@ -32,21 +44,23 @@ export const kind = {
     "aspect",
   ],
   async list(ctx) {
-    return rowsOf(await ctx.call("GET", "computed-traits")).map((r) => ({
-      // the build state (PF-85) is the server's, not part of the definition a file manages
-      ...without(
-        r as Item,
-        "property",
-        "status",
-        "backfill",
-        "coverage",
-        "lastComputedAt",
-        "updatedAt",
-        "aspectErrors",
-      ),
-      name: String(r.name),
-      ...(r.property !== undefined ? { field: r.property } : {}),
-    }));
+    return rowsOf(await ctx.call("GET", "computed-traits")).map((r) =>
+      onlyShape({
+        // the build state (PF-85) is the server's, not part of the definition a file manages
+        ...without(
+          r as Item,
+          "property",
+          "status",
+          "backfill",
+          "coverage",
+          "lastComputedAt",
+          "updatedAt",
+          "aspectErrors",
+        ),
+        name: String(r.name),
+        ...(r.property !== undefined ? { field: r.property } : {}),
+      }),
+    );
   },
   create: traitPut,
   update: traitPut,

@@ -48,6 +48,9 @@ function apiTakesName(method: string, path: string): boolean {
 async function renameable(kind: (typeof KINDS)[number]): Promise<{ ok: boolean; why: string }> {
   const a = adapter(kind);
   if (a.key({ name: "x" } as never) !== "x") return { ok: false, why: "identity is not the name" };
+  // the id of a transformation is its name (rows are versions of it): PUT /transformations/{id} answers 400
+  // name_mismatch to a body that names another, which the live round trip (tests/e2e) shows
+  if (kind === "transformations") return { ok: false, why: "the id is the name" };
   const live = { id: "L1", name: "old", propertyId: "P1", property: "P1" };
   const calls: { m: string; p: string; b: unknown }[] = [];
   const ctx = {

@@ -105,6 +105,27 @@ export function rowsOf(j: unknown): Record<string, unknown>[] {
   return (o?.items ?? []) as Record<string, unknown>[];
 }
 
+/**
+ * `v` without the keys the API fills in at their default (`isDefault(key, value)`), at any depth. Both the
+ * file and the live read go through it, so a file that states a default and one that leaves it out compare
+ * equal, and an export is the short form (which the API fills in again).
+ */
+export function bare(v: unknown, isDefault: (key: string, value: unknown) => boolean): unknown {
+  if (Array.isArray(v)) return v.map((x) => bare(x, isDefault));
+  if (v && typeof v === "object")
+    return Object.fromEntries(
+      Object.entries(v)
+        .filter(([k, x]) => !isDefault(k, x))
+        .map(([k, x]) => [k, bare(x, isDefault)]),
+    );
+  return v;
+}
+/** An item with its `field` read through bare(). */
+export const bareField =
+  (field: string, isDefault: (key: string, value: unknown) => boolean) =>
+  (i: Item): Item =>
+    i[field] === undefined ? i : { ...i, [field]: bare(i[field], isDefault) };
+
 export const without = (i: Record<string, unknown>, ...ks: string[]) => {
   const o: Record<string, unknown> = { ...i };
   for (const k of ks) delete o[k];

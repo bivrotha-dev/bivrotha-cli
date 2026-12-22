@@ -9,10 +9,17 @@ export const kind = {
   // Only the grant itself is stored.
   compare: ["role", "environment"],
   async list(ctx) {
-    return rowsOf(await ctx.call("GET", "users")).map((r) => ({
-      ...r,
-      name: String(r.email),
-    }));
+    // a service account's own member row belongs to the `serviceAccounts` kind; the rest of a row (last
+    // activity, mfa, teams) is the server's, not the grant
+    return rowsOf(await ctx.call("GET", "users"))
+      .filter((r) => !String(r.email).endsWith("@service.bivrotha.invalid"))
+      .map((r) => ({
+        name: String(r.email),
+        email: r.email,
+        role: r.role,
+        ...(r.propertyId ? { propertyId: r.propertyId } : {}),
+        ...(r.environment ? { environment: r.environment } : {}),
+      }));
   },
   create: async (ctx, d) => void (await ctx.call("POST", "users", userBody(ctx, d))),
   // PATCH /users/{userId} changes the role or scope of the existing grant.

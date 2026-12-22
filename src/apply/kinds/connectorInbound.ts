@@ -39,8 +39,10 @@ export const kind = {
   compare: ["inbound", "unmapped", "trustPersonId", "consentBasis", "reads"],
   view: (d) => ({ ...d, ...view(d) }),
   async list(ctx) {
+    // the list answers a source's envelope settings under `settings` (inbound, unmapped, trustPersonId...)
     return rowsOf(await ctx.call("GET", "connectors"))
       .filter((r) => !r.disabled)
+      .map((r) => ({ ...r, ...((r.settings as Rules | undefined) ?? {}) }))
       .filter(
         (r) => Object.keys(rulesOf(r.inbound)).length > 0 || (r.unmapped ?? "drop") !== "drop",
       )

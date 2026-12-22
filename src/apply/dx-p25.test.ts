@@ -340,8 +340,8 @@ describe("hostnames, alertChannels, lookalike, mappings, aspectOverrides (stage 
       live[0] as Item,
     );
     expect(last(calls)).toMatchObject({ method: "PUT", path: "lookalike/config" });
+    // the org rides in the query: the API's body is closed and refuses an orgId in it
     expect(last(calls)?.body).toEqual({
-      orgId: ORG,
       k: 200,
       horizonDays: 90,
       outcomes: ["purchase"],

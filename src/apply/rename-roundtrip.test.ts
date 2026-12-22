@@ -5,7 +5,7 @@ import { type Api, applyChanges, fetchLive, planAgainstLive } from "./client.ts"
 import { configFromRaw, formatPlan, plan } from "./plan.ts";
 import { parseYaml } from "./yaml.ts";
 
-/** In-memory management API for one plain collection (`transformations`): the generic REST shape. */
+/** In-memory management API for one plain collection (`sources`): the generic REST shape. */
 function server(rows: Record<string, unknown>[] = []) {
   const log: string[] = [];
   let n = rows.length;
@@ -15,13 +15,13 @@ function server(rows: Record<string, unknown>[] = []) {
     const b = i?.body ? JSON.parse(i.body) : undefined;
     log.push(`${m} ${path}`);
     const ok = (v: unknown) => ({ ok: true, status: 200, json: async () => v });
-    if (path === "transformations") {
+    if (path === "sources") {
       if (m === "GET") return ok(rows);
       rows.push({ id: `t${++n}`, ...b });
       return ok({});
     }
     const id = path.split("/")[1];
-    if (path.startsWith("transformations/")) {
+    if (path.startsWith("sources/")) {
       const at = rows.findIndex((r) => r.id === id);
       if (m === "PUT") rows[at] = { id, ...b };
       if (m === "DELETE") rows.splice(at, 1);
@@ -35,49 +35,48 @@ function server(rows: Record<string, unknown>[] = []) {
 
 const t = (name: string, extra: Record<string, unknown> = {}) => ({
   name,
-  kind: "dsl",
-  eventName: "e",
-  active: true,
+  kind: "server",
+  tags: [],
   ...extra,
 });
 
 describe("renamedFrom: a rename is a move", () => {
-  const live = { transformations: [{ id: "t1", ...t("old") }] };
+  const live = { sources: [{ id: "t1", ...t("old") }] };
 
   it("plans one update of the live item, never a delete and a create", () => {
-    const desired = configFromRaw({ transformations: [t("new", { renamedFrom: "old" })] });
+    const desired = configFromRaw({ sources: [t("new", { renamedFrom: "old" })] });
     const c = plan(desired, live, true);
     expect(c.map((x) => `${x.op} ${x.name}`)).toEqual(["update new"]);
     expect(c[0]?.movedFrom).toBe("old");
     expect(c[0]?.id).toBe("t1");
     expect(c[0]?.fields).toEqual({ name: ["old", "new"] });
     expect(c[0]?.desired).not.toHaveProperty("renamedFrom");
-    expect(formatPlan(c)).toMatch(/transformations\/new \(move from old\)/);
+    expect(formatPlan(c)).toMatch(/sources\/new \(move from old\)/);
   });
 
   it("is idempotent: once the new name is live, the leftover renamedFrom changes nothing", () => {
-    const desired = configFromRaw({ transformations: [t("new", { renamedFrom: "old" })] });
-    expect(plan(desired, { transformations: [{ id: "t1", ...t("new") }] }, true)).toEqual([]);
+    const desired = configFromRaw({ sources: [t("new", { renamedFrom: "old" })] });
+    expect(plan(desired, { sources: [{ id: "t1", ...t("new") }] }, true)).toEqual([]);
   });
 
   it("creates when the old name is not live either", () => {
-    const desired = configFromRaw({ transformations: [t("new", { renamedFrom: "gone" })] });
+    const desired = configFromRaw({ sources: [t("new", { renamedFrom: "gone" })] });
     expect(plan(desired, live).map((x) => x.op)).toEqual(["create"]);
   });
 
   it("carries other edits with the move", () => {
     const desired = configFromRaw({
-      transformations: [t("new", { renamedFrom: "old", active: false })],
+      sources: [t("new", { renamedFrom: "old", tags: ["x"] })],
     });
     expect(plan(desired, live)[0]?.fields).toEqual({
       name: ["old", "new"],
-      active: [true, false],
+      tags: [[], ["x"]],
     });
   });
 
   it("apply renames the live row in place (same id)", async () => {
     const s = server([{ id: "t1", ...t("old") }]);
-    const desired = configFromRaw({ transformations: [t("new", { renamedFrom: "old" })] });
+    const desired = configFromRaw({ sources: [t("new", { renamedFrom: "old" })] });
     await applyChanges(s.api, await planAgainstLive(s.api, desired, true));
     expect(s.rows).toEqual([{ id: "t1", ...t("new") }]);
     expect(s.log.filter((l) => /^(POST|DELETE)/.test(l))).toEqual([]);
@@ -88,10 +87,10 @@ describe("renamedFrom: a rename is a move", () => {
 describe("export -> apply to an empty org -> export", () => {
   it("gives the same files", async () => {
     const source = server([
-      { id: "a", ...t("one", { order: 1 }) },
-      { id: "b", ...t("two", { kind: "js", source: "return e", spec: undefined }) },
+      { id: "a", ...t("one", { tags: ["a"] }) },
+      { id: "b", ...t("two", { tags: ["b"] }) },
     ]);
-    const kinds = ["transformations"] as const;
+    const kinds = ["sources"] as const;
     const exportFiles = async (api: Api) => {
       const { config } = toConfig(await fetchLive(api, [...kinds]));
       return yamlDoc(config);

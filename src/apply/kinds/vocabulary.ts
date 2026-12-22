@@ -21,6 +21,8 @@ async function packEvents(ctx: Ctx, v: string): Promise<Map<string, string[]>> {
   return out;
 }
 
+export const PACKS = ["core", "marketplace", "app_lifecycle", "live_commerce"];
+
 const names = (d: Item): string[] => (Array.isArray(d.packs) ? (d.packs as string[]) : []);
 
 const install = async (ctx: Ctx, d: Item, have: string[]) => {

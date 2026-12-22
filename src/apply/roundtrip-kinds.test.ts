@@ -192,7 +192,6 @@ export const UNCOVERED: Record<string, string> = {
   preferenceDefinitions: "no-example",
   preferenceTopics: "no-example",
   handoff: "write-path",
-  mappings: "document",
   keys: "write-path",
   identityKinds: "no-example",
   networkControls: "document",

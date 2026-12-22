@@ -7,7 +7,7 @@ const subjectOf = (i: Record<string, unknown>) => String(i.subject ?? i.name);
 const scopeKey = (i: Item) => `${String(i.propertyId ?? i.property)}/${subjectOf(i)}`;
 
 interface Page {
-  fixtures?: { subject: string }[];
+  fixtures?: { subject: string; profile?: unknown }[];
   nextCursor?: string | null;
 }
 
@@ -30,12 +30,23 @@ export const kind = {
     for (const p of propIds(ctx, desired)) {
       let cursor: string | undefined;
       do {
-        const page = (await ctx.call(
-          "GET",
-          `profiles/fixtures?property=${enc(p)}&limit=200${cursor ? `&cursor=${enc(cursor)}` : ""}`,
-        )) as Page | null;
+        const page = (await ctx
+          .call(
+            "GET",
+            `profiles/fixtures?property=${enc(p)}&limit=200${cursor ? `&cursor=${enc(cursor)}` : ""}`,
+          )
+          // a production property has no fixtures: the API answers 409 for it, which is no error of a listing
+          .catch((e: unknown) => {
+            if ((e as { code?: string }).code === "fixtures_non_production") return null;
+            throw e;
+          })) as Page | null;
         for (const f of page?.fixtures ?? [])
-          out.push({ name: f.subject, subject: f.subject, propertyId: p });
+          out.push({
+            name: f.subject,
+            subject: f.subject,
+            propertyId: p,
+            profile: f.profile ?? {},
+          });
         cursor = page?.nextCursor ?? undefined;
       } while (cursor);
     }

@@ -3215,27 +3215,52 @@
         "properties": {
           "connector": {
             "enum": [
-              "shopify",
-              "stripe",
-              "woocommerce",
-              "wordpress",
-              "webflow",
-              "bigcommerce",
-              "generic",
+              "atlas",
               "auth0",
-              "okta",
-              "clerk",
-              "supabase",
-              "paddle",
+              "bigcommerce",
+              "brevo",
               "chargebee",
+              "chatly",
+              "clerk",
+              "cloudflare",
+              "concierge",
               "contentful",
-              "sanity",
+              "crossly",
+              "discord",
+              "ebay",
+              "envelope",
+              "formflow",
+              "forumulate",
               "ghost",
+              "hermetica",
+              "indrava",
+              "launchdarkly",
+              "linkyhub",
+              "lucida",
+              "mailgun",
+              "mparticle",
+              "netlify",
+              "okta",
+              "paddle",
+              "referalli",
+              "restorehub",
+              "rudderstack",
+              "sanity",
+              "segment",
+              "seolyticize",
+              "ses",
+              "shopify",
+              "statsig",
+              "stripe",
+              "supabase",
+              "trackified",
               "typeform",
               "vercel",
-              "netlify",
-              "cloudflare",
-              "discord"
+              "watchtower",
+              "webflow",
+              "woocommerce",
+              "wordpress",
+              "generic"
             ]
           },
           "sourceKey": {
@@ -3266,6 +3291,11 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{1,31}$",
+            "description": "The envelope connector only: the id of the private catalog entry the source speaks for."
           },
           "labels": {
             "type": "object",
@@ -5368,7 +5398,7 @@
           },
           "connectionId": {
             "type": "string",
-            "description": "A self-serve warehouse connection (warehouseConnections) with sealed credentials."
+            "description": "A self-serve warehouse connection (warehouseConnections) with sealed credentials, by name (or by uuid)."
           },
           "dsnEnv": {
             "type": "string",

@@ -1,4 +1,11 @@
-import type { Adapter, Ctx, Item } from "./_lib.ts";
+import { type Adapter, bareField, type Ctx, type Item } from "./_lib.ts";
+
+/** The API fills in `where: []` and `scope: "profile"` on a milestone. */
+const shorten = bareField(
+  "milestones",
+  (k, v) =>
+    (k === "where" && Array.isArray(v) && v.length === 0) || (k === "scope" && v === "profile"),
+);
 
 /** Position in the apply order (after the profile panel). A new kind picks a free number. */
 export const order = 300;
@@ -11,12 +18,13 @@ export const kind = {
   label: () => "default",
   singleton: true,
   compare: FIELDS,
+  view: shorten,
   async list(ctx) {
     const j = (await ctx.call("GET", "milestones")) as Item | null;
     const rows = Array.isArray(j?.milestones) ? j.milestones : [];
     // an org with none saved has nothing to compare
     return rows.length
-      ? [{ name: "default", stageAspect: j?.stageAspect ?? undefined, milestones: rows }]
+      ? [shorten({ name: "default", stageAspect: j?.stageAspect ?? undefined, milestones: rows })]
       : [];
   },
   create: (ctx, d) => save(ctx, d),

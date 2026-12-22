@@ -8,7 +8,7 @@ const read = async (ctx: Ctx) =>
   ((await ctx.call("GET", "lookalike/url-map")) ?? { rules: [] }) as { rules?: unknown[] };
 
 const put = async (ctx: Ctx, d: Item) =>
-  void (await ctx.call("PUT", "lookalike/url-map", { orgId: ctx.org, rules: d.rules ?? [] }));
+  void (await ctx.call("PUT", "lookalike/url-map", { rules: d.rules ?? [] }));
 
 // RC-98: the URL map that turns a landing URL into a category, an item or an owner, one document per
 // org. The file states the whole map (PUT replaces it), so an empty list removes it.

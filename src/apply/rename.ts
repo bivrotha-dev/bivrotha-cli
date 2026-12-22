@@ -10,7 +10,6 @@ export const RENAMEABLE: ReadonlySet<string> = new Set([
   "sources",
   "destinations",
   "audiences",
-  "transformations",
   "experiments",
   "monitors",
   "reports",

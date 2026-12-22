@@ -1,4 +1,10 @@
-import { type Adapter, byName, enc, rowsOf, without } from "./_lib.ts";
+import { type Adapter, bareField, byName, enc, rowsOf, without } from "./_lib.ts";
+
+/** The API fills in `invert: false` and `missing: 0` on a term. */
+const shorten = bareField(
+  "terms",
+  (k, v) => (k === "invert" && v === false) || (k === "missing" && v === 0),
+);
 
 /** Position in the apply order (after the computed traits, audiences and predictions its terms read). */
 export const order = 201;
@@ -8,11 +14,14 @@ export const kind = {
   after: ["audiences", "computedTraits", "predictions"],
   key: byName,
   compare: ["purpose", "scope", "terms", "bands", "aspect", "bandValues"],
+  view: shorten,
   async list(ctx) {
-    return rowsOf(await ctx.call("GET", "scores")).map((r) => ({
-      ...without(r, "trait", "bandTrait", "profiles", "bandCounts"),
-      name: String(r.name),
-    }));
+    return rowsOf(await ctx.call("GET", "scores")).map((r) =>
+      shorten({
+        ...without(r, "trait", "bandTrait", "profiles", "bandCounts"),
+        name: String(r.name),
+      }),
+    );
   },
   create: (ctx, d) => put(ctx, d),
   update: (ctx, d) => put(ctx, d),

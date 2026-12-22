@@ -1,5 +1,14 @@
 import { hasNameRefs, resolveNames } from "../audienceRefs.ts";
-import { type Adapter, type Ctx, enc, type Item, rest, rowsOf, without } from "./_lib.ts";
+import {
+  type Adapter,
+  bareField,
+  type Ctx,
+  enc,
+  type Item,
+  rest,
+  rowsOf,
+  without,
+} from "./_lib.ts";
 
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 40;
@@ -55,8 +64,17 @@ async function named(ctx: Ctx, d: Item): Promise<Item> {
   return item;
 }
 
+/** The API fills in `absent: "unknown"` on a definition and `where: []` on an event leaf. */
+const shorten = bareField(
+  "definition",
+  (k, v) =>
+    (k === "where" && Array.isArray(v) && v.length === 0) || (k === "absent" && v === "unknown"),
+);
+
 export const kind: Adapter = {
   ...base,
+  view: shorten,
+  list: async (ctx, desired) => (await base.list(ctx, desired)).map(shorten),
   // a name has to be looked up first, so such an item cannot be part of an atomic apply
   request: (ctx, op, d, l) =>
     d && hasNameRefs(d) ? null : (base.request?.(ctx, op, d, l) ?? null),

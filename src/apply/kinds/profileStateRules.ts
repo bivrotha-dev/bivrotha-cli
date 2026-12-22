@@ -19,7 +19,6 @@ const live = (name: string, v: View, extra: Record<string, unknown>): Item => ({
 
 const put = async (ctx: Ctx, d: Item) =>
   void (await ctx.call("PUT", "profiles/state-rules", {
-    orgId: ctx.org,
     ...(d.propertyId || d.property ? { property: pid(ctx, d) } : {}),
     lifecycle: d.lifecycle ?? {},
     intent: d.intent ?? {},
@@ -28,6 +27,7 @@ const put = async (ctx: Ctx, d: Item) =>
 // PF-4: the rules behind the `intent` and `lifecycle` states, per org and per property. A scope's
 // rules are all stored together (PUT replaces them), so an item lists every field it changes.
 export const kind = {
+  property: true,
   key: (i) => scopeOf(i),
   label: (i) => scopeOf(i),
   compare: ["lifecycle", "intent"],

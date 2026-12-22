@@ -1,5 +1,6 @@
 import {
   type Adapter,
+  bareField,
   type Ctx,
   enc,
   type Item,
@@ -22,10 +23,20 @@ const body = (ctx: Ctx, d: Item) => {
     ...(propertyId ? { propertyId } : {}),
   };
 };
+/** The API fills in an empty `description` and `owner` and `required: false` on a field. */
+const shorten = bareField(
+  "jsonSchema",
+  (k, v) =>
+    ((k === "description" || k === "owner") && v === "") || (k === "required" && v === false),
+);
+
 export const kind = {
   key: orgOrProperty,
-  list: (ctx, desired) =>
-    listScoped(ctx, "schemas", desired, (r) => String(r.name ?? r.eventName ?? r.id)),
+  view: shorten,
+  list: async (ctx, desired) =>
+    (await listScoped(ctx, "schemas", desired, (r) => String(r.name ?? r.eventName ?? r.id))).map(
+      shorten,
+    ),
   create: async (ctx, d) => void (await ctx.call("PUT", "schemas", body(ctx, d))),
   update: async (ctx, d) => void (await ctx.call("PUT", "schemas", body(ctx, d))),
   remove: async (ctx, l) =>

@@ -108,9 +108,21 @@ export async function call(
     noteWindow(api.http, r.headers);
   }
   if (!r.ok) {
-    const j = (await r.json().catch(() => null)) as { error?: string } | null;
+    const j = (await r.json().catch(() => null)) as {
+      error?: string;
+      message?: string;
+      fields?: { path?: string; message?: string; rule?: string }[];
+    } | null;
     const code = typeof j?.error === "string" ? j.error : undefined;
-    const msg = `${method} ${path}: HTTP ${r.status}${code ? ` ${code}` : ""}`;
+    // the fields the API names, so a rejected body says which one (the first few); else its message
+    const named = Array.isArray(j?.fields)
+      ? j.fields
+          .slice(0, 3)
+          .map((f) => `${f.path ?? "?"}: ${f.message ?? f.rule ?? "invalid"}`)
+          .join("; ")
+      : "";
+    const why = named || (typeof j?.message === "string" ? j.message.slice(0, 200) : "");
+    const msg = `${method} ${path}: HTTP ${r.status}${code ? ` ${code}` : ""}${why ? ` (${why})` : ""}`;
     throw new ApiError(msg, r.status, code, j ?? undefined);
   }
   return r.status === 204 ? null : r.json().catch(() => null);

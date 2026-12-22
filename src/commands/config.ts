@@ -9,6 +9,7 @@ import {
   sensitive,
 } from "../apply/client.ts";
 import { formatMarkdown, propertyNames } from "../apply/command.ts";
+import { PACKS } from "../apply/kinds/vocabulary.ts";
 import { adapter, rowsOf } from "../apply/kinds.ts";
 import { type Config, formatPlan, KINDS, type Kind, planDigest } from "../apply/plan.ts";
 import { PROMOTABLE, promotePlan, propertyEnvironment, propertyScoped } from "../apply/promote.ts";
@@ -31,7 +32,17 @@ const SERVER = new Set([
   "deletedAt",
   "version",
   "etag",
+  // links and keys the server makes for a resource
+  "dashboardUrl",
+  // the environment space a property of an isolated org lives in
+  "spaceId",
 ]);
+
+/** What the server assigns to a resource of one kind, which a file cannot state: kind -> fields. */
+const ASSIGNED: Record<string, string[]> = {
+  properties: ["publicKey"],
+  sources: ["publicKey", "keys", "prefix", "expiresAt", "builtIn"],
+};
 
 /** Kinds whose items name a property, which the export keeps as `propertyId` (the other kinds drop it). */
 const KEEP_PROPERTY = new Set([
@@ -76,6 +87,10 @@ export function toConfig(live: Config): {
 } {
   const config: Record<string, unknown[] | Record<string, unknown>> = {};
   const secrets: string[] = [];
+  // a property is named in the file by its name: an id means nothing in another org
+  const propName = new Map(
+    (live.properties ?? []).map((p) => [String(p.id), String(p.name)] as const),
+  );
   for (const k of KINDS) {
     const rows = live[k];
     if (!rows) continue;
@@ -84,8 +99,29 @@ export function toConfig(live: Config): {
     const closed = closedFields(k);
     const items = rows
       .map((r) => {
-        const o: Record<string, unknown> = { name: r.name };
+        // a kind that is keyed by its property has no `name` of its own (the property is its name)
+        const named = !closed || closed.has("name");
+        const o: Record<string, unknown> = named ? { name: r.name } : {};
+        const prop = typeof r.propertyId === "string" ? propName.get(r.propertyId) : undefined;
+        const byName = prop !== undefined && (!closed || closed.has("property"));
+        if (byName) {
+          o.property = prop;
+          if (named && r.name === r.propertyId) o.name = prop;
+        }
         for (const [f, v] of Object.entries(r)) {
+          if (byName && f === "propertyId") continue;
+          if (ASSIGNED[k]?.includes(f)) continue;
+          // a sealed secret is never listed back; the file names where its value comes from
+          if (k === "warehouseConnections" && f === "secretKeys" && Array.isArray(v)) {
+            o.secrets = Object.fromEntries(
+              (v as string[]).map((key) => {
+                const ref = envName(k, String(r.name), key);
+                secrets.push(ref);
+                return [key, `\${env:${ref}}`];
+              }),
+            );
+            continue;
+          }
           if (SERVER.has(f) && !(f === "propertyId" && KEEP_PROPERTY.has(k))) continue;
           if (f === "name" || v === null || v === undefined) continue;
           if (closed && !closed.has(f)) continue;
@@ -96,6 +132,8 @@ export function toConfig(live: Config): {
             continue;
           }
           if (k === "schemas" && f === "eventName") continue;
+          // `settings` of a destination holds its public keys and a secret key's state; `config` has the references
+          if (k === "destinations" && f === "settings") continue;
           if (k === "destinations" && f === "config" && v && typeof v === "object") {
             o.config = Object.fromEntries(
               Object.keys(v).map((key) => {
@@ -108,13 +146,22 @@ export function toConfig(live: Config): {
           }
           o[f] = v;
         }
+        // a source's secret is sealed and never listed back, yet creating one needs it
+        if (k === "connectors") {
+          const ref = envName(k, String(r.connector), String(r.sourceKey), "secret");
+          secrets.push(ref);
+          o.secret = `\${env:${ref}}`;
+        }
         return o;
       })
       .sort((a, b) => String(a.name).localeCompare(String(b.name)));
     // a singleton is one map in the file, with no name
-    if (adapter(k).singleton && items[0]) {
-      const { name: _n, ...one } = items[0];
-      config[k] = one;
+    if (adapter(k).singleton) {
+      // an org with no pack installed has no vocabulary to write (a file needs one pack at least)
+      if (items[0] && !(k === "vocabulary" && !(items[0].packs as unknown[] | undefined)?.length)) {
+        const { name: _n, ...one } = items[0];
+        config[k] = one;
+      }
     } else config[k] = items;
   }
   return { config, secrets };
@@ -208,11 +255,15 @@ export async function exportCmd(e: Env): Promise<unknown> {
   )
     .filter((p) => !names || names.has(String(p.id)))
     .map((p) => String(p.id));
-  const seed: Config = Object.fromEntries(
-    kinds
-      .filter((k) => adapter(k).property)
-      .map((k) => [k, ids.map((id) => ({ name: id, propertyId: id }))]),
-  );
+  const seed: Config = {
+    ...Object.fromEntries(
+      kinds
+        .filter((k) => adapter(k).property)
+        .map((k) => [k, ids.map((id) => ({ name: id, propertyId: id }))]),
+    ),
+    // the packs an org installs are read by asking about each of them
+    ...(kinds.includes("vocabulary") ? { vocabulary: [{ name: "default", packs: PACKS }] } : {}),
+  };
   let live = await fetchLive(api, kinds, seed);
   if (names) {
     live = Object.fromEntries(

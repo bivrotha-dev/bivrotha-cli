@@ -39,7 +39,8 @@ async function put(ctx: Ctx, d: Item) {
       ? { blockWeights: { ...(live.blockWeights as object), ...(stated.blockWeights as object) } }
       : {}),
   };
-  await ctx.call("PUT", "lookalike/config", { orgId: ctx.org, ...body });
+  // the org rides in the query (call adds it); this route's body takes no orgId
+  await ctx.call("PUT", "lookalike/config", body);
 }
 
 // MK-4, RC-61: the lookalike settings, one document per org (k, horizon, outcomes, block weights,

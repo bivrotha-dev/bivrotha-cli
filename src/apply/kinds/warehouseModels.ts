@@ -1,13 +1,38 @@
 import {
   type Adapter,
   byName,
+  type Ctx,
+  connectionIds,
   enc,
+  type Item,
   modelCreate,
   modelRemove,
   pid,
   rowsOf,
   without,
 } from "./_lib.ts";
+
+/** The API says `target: "catalog"` on a mapping that names a catalog (a catalog model is that target). */
+const shorten = (i: Item): Item => {
+  const m = i.mapping as Record<string, unknown> | undefined;
+  return m && m.catalog && m.target === "catalog"
+    ? { ...i, mapping: Object.fromEntries(Object.entries(m).filter(([k]) => k !== "target")) }
+    : i;
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * `connectionId` names a warehouse connection by its name (the id is the server's, different in every
+ * org, so a file that moves between orgs cannot hold it) or, as before, by its uuid.
+ */
+async function withConnection(ctx: Ctx, d: Item): Promise<Item> {
+  const ref = d.connectionId;
+  if (typeof ref !== "string" || UUID.test(ref)) return d;
+  const id = (await connectionIds(ctx)).get(ref);
+  if (!id) throw new Error(`warehouseModels/${d.name}: no warehouse connection named "${ref}"`);
+  return { ...d, connectionId: id };
+}
 
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 190;
@@ -16,15 +41,27 @@ export const kind = {
   after: ["warehouseConnections"],
   key: byName,
   property: true,
-  async list(ctx) {
-    return rowsOf(await ctx.call("GET", "warehouse/models")).map((r) => ({
-      ...r,
-      name: String(r.name),
-    }));
+  view: shorten,
+  async list(ctx, desired) {
+    const names = new Map([...(await connectionIds(ctx))].map(([n, id]) => [id, n]));
+    // the connection by name, unless the file still names it by uuid (then it reads back as one)
+    const byUuid = new Set(
+      desired.filter((d) => UUID.test(String(d.connectionId))).map((d) => String(d.name)),
+    );
+    return rowsOf(await ctx.call("GET", "warehouse/models")).map((r) =>
+      shorten({
+        ...r,
+        name: String(r.name),
+        ...(r.connectionId && !byUuid.has(String(r.name))
+          ? { connectionId: names.get(String(r.connectionId)) ?? r.connectionId }
+          : {}),
+      }),
+    );
   },
-  create: modelCreate,
+  create: async (ctx, d) => modelCreate(ctx, await withConnection(ctx, d)),
   // PUT keeps the id and run history; the server resets the watermark only when keys change.
-  async update(ctx, d, l) {
+  async update(ctx, d0, l) {
+    const d = await withConnection(ctx, d0);
     await ctx.call("PUT", `warehouse/models/${enc(String(l.id))}`, {
       ...without(d, "property", "id"),
       propertyId: pid(ctx, d),
@@ -65,7 +102,7 @@ export const schema = {
       connectionId: {
         type: "string",
         description:
-          "A self-serve warehouse connection (warehouseConnections) with sealed credentials.",
+          "A self-serve warehouse connection (warehouseConnections) with sealed credentials, by name (or by uuid).",
       },
       dsnEnv: {
         type: "string",
