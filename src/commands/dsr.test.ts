@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import whole from "../../../conformance.json" with { type: "json" };
+import whole from "../../testdata/conformance.json" with { type: "json" };
 import { EXIT, parseArgs } from "../args.ts";
 import { run } from "../cli.ts";
 import type { Secrets } from "../ctx.ts";
