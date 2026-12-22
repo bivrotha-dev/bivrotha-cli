@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { arrangeAudiences } from "./audienceRefs.ts";
 import { adapter, type Item, KINDS, type Kind, stable } from "./kinds.ts";
 import { metaFieldsOf } from "./meta.ts";
+import { RENAMEABLE, renameRefused } from "./rename.ts";
 import { parseYaml } from "./yaml.ts";
 
 export { type Item, KINDS, type Kind } from "./kinds.ts";
@@ -66,6 +67,8 @@ export function configFromRaw(raw: Record<string, unknown> | null): Config {
       const name = typeof it.name === "string" && it.name ? it.name : a.label?.(it);
       if (!name || name === "undefined") throw new Error(`${k}: item without name`);
       const item = { ...it, name } as Item;
+      if (item.renamedFrom !== undefined && !RENAMEABLE.has(k))
+        throw new Error(renameRefused(k, name));
       const key = a.key(item);
       if (seen.has(key)) throw new Error(`${k}: duplicate "${key}"`);
       seen.add(key);
