@@ -12,7 +12,13 @@ writeFileSync(file, "function request(e){ return null }\n");
 
 const run = async (argv: string[]) => {
   const calls: unknown[][] = [];
-  const c = { ctx: { org: "o1" }, mgmt: async (...a: unknown[]) => (calls.push(a), {}) };
+  const c = {
+    ctx: { org: "o1" },
+    mgmt: async (...a: unknown[]) => {
+      calls.push(a);
+      return {};
+    },
+  };
   const r = RESOURCES.find((x) => x.name === argv[0]);
   if (!r) throw new Error(`no resource ${argv[0]}`);
   await runResource(c as unknown as Client, r, parseArgs(argv));

@@ -90,7 +90,7 @@ export function comparedFields(kind: Kind, d: Item): string[] {
 }
 
 /** sha256 of an item projected onto the fields the file manages; same value for desired (viewed) and live when in sync. */
-export function resourceDigest(kind: Kind, fields: string[], i: Record<string, unknown>): string {
+export function resourceDigest(_kind: Kind, fields: string[], i: Record<string, unknown>): string {
   return sha(stable(Object.fromEntries(fields.map((f) => [f, i[f] ?? null]))));
 }
 

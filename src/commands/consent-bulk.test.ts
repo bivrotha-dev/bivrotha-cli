@@ -211,7 +211,7 @@ describe("bivrotha consent import / lookup / proof (CS-20, CS-17)", () => {
   });
   it("--url --wait starts a consent job and follows it until it ends", async () => {
     const statuses = ["running", "completed"];
-    const h = harness((url, init) =>
+    const h = harness((_url, init) =>
       init.method === "POST"
         ? { status: 201, body: { id: "j1", kind: "consent", status: "queued" } }
         : {

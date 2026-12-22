@@ -6,6 +6,9 @@ import { checkEvent, loadFixtures } from "./dev.ts";
 import { createDevEdge } from "./dev-edge.ts";
 import { fromRecorded, isRecorded, type RecordedFixture, replayEnvelopes } from "./dev-fixture.ts";
 
+// A parsed JSON body: JSON.parse answers `any`, and these tests read it by shape.
+type Json = ReturnType<typeof JSON.parse>;
+
 const recorded = (): RecordedFixture => ({
   version: 1,
   recordedAt: "2026-12-19T10:00:00Z",
@@ -52,7 +55,7 @@ const edge = () => {
       headers: {},
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    return { status: r.status, json: JSON.parse(String(r.body || "{}")) as Record<string, any> };
+    return { status: r.status, json: JSON.parse(String(r.body || "{}")) as Json };
   };
 };
 

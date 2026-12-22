@@ -7,7 +7,6 @@ import type { Env } from "./env.ts";
 const TEST_USE = `bivrotha consent test-webhook --property <id> --cmp <adapter> --file <body.json> --kid <kid> --signature <base64> --timestamp <unix seconds>
   Runs a consent platform's webhook payload through the consent service's real checks and names the one that fails.
   Nothing is stored, no replay is recorded. The body's property_id must be --property.`;
-const SNIPPET_USE = "bivrotha consent snippet --property <id> [--cmp <window global>]";
 
 const prop = (e: Env): string => {
   const p = str(e.args, "--property") ?? e.ctx().property;

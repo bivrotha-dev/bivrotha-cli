@@ -21,8 +21,7 @@ export const base = {
     secretRef: {
       type: "string",
       pattern: "^\\$\\{(env|file|vault):[^}]+\\}$",
-      description:
-        "Secrets are never inline: ${env:NAME}, ${file:./path} (relative to the config file) or ${vault:kv/data/path#field} (VAULT_ADDR, VAULT_TOKEN).",
+      description: `Secrets are never inline: \${env:NAME}, \${file:./path} (relative to the config file) or \${vault:kv/data/path#field} (VAULT_ADDR, VAULT_TOKEN).`,
     },
     propertyRef: {
       type: "string",
@@ -76,8 +75,7 @@ export const base = {
     },
     variables: {
       type: "object",
-      description:
-        "Referenced as ${var:name}; overridden by environments.<env>.variables and --var name=value. ${var:env} is the --env name.",
+      description: `Referenced as \${var:name}; overridden by environments.<env>.variables and --var name=value. \${var:env} is the --env name.`,
       additionalProperties: {
         type: ["string", "number", "boolean", "array", "object"],
       },

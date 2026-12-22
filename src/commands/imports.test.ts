@@ -158,7 +158,7 @@ describe("bivrotha imports (EV-96)", () => {
       [`GET /api/v1/imports/${ID}`]: [
         [200, { id: ID, status: "running", format: "ndjson", cursorRow: 0, propertyId: PROP }],
       ],
-      ["POST /v1/imports/" + ID + "/rows"]: [
+      [`POST /v1/imports/${ID}/rows`]: [
         [429, { error: "rate_limited" }, { "retry-after": "0" }],
         [
           202,
@@ -174,7 +174,7 @@ describe("bivrotha imports (EV-96)", () => {
           },
         ],
       ],
-      ["POST /v1/imports/" + ID + "/complete"]: [[200, { status: "completed" }]],
+      [`POST /v1/imports/${ID}/complete`]: [[200, { status: "completed" }]],
     });
     const out = io();
     expect(await bv(["imports", "create", "--file", file, "--format", "ndjson"], f, out)).toBe(
@@ -198,11 +198,11 @@ describe("bivrotha imports (EV-96)", () => {
     const note = `/tmp/__bv_cfg_none/imports/${ID}.json`;
     let seen = "";
     const { f } = fakeFetch({
-      ["GET /api/v1/imports/" + ID]: [
+      [`GET /api/v1/imports/${ID}`]: [
         [200, { id: ID, status: "running", format: "ndjson", cursorRow: 0, propertyId: PROP }],
       ],
-      ["POST /v1/imports/" + ID + "/rows"]: [[202, { read: 1, accepted: 1, cursorRow: 1 }]],
-      ["POST /v1/imports/" + ID + "/complete"]: [[200, {}]],
+      [`POST /v1/imports/${ID}/rows`]: [[202, { read: 1, accepted: 1, cursorRow: 1 }]],
+      [`POST /v1/imports/${ID}/complete`]: [[200, {}]],
     });
     const spy = (async (url: string, init?: Parameters<typeof fetch>[1]) => {
       // by the time the run is closed the note of the last chunk is on disk
@@ -217,18 +217,18 @@ describe("bivrotha imports (EV-96)", () => {
   it("continues after the run's cursor and refuses a run that is not open", async () => {
     const file = tmp("b.ndjson", '{"a":1}\n{"a":2}\n{"a":3}\n');
     const open = fakeFetch({
-      ["GET /api/v1/imports/" + ID]: [
+      [`GET /api/v1/imports/${ID}`]: [
         [200, { id: ID, status: "running", format: "ndjson", cursorRow: 2, propertyId: PROP }],
       ],
-      ["POST /v1/imports/" + ID + "/rows"]: [[202, { read: 1, accepted: 1 }]],
-      ["POST /v1/imports/" + ID + "/complete"]: [[200, {}]],
+      [`POST /v1/imports/${ID}/rows`]: [[202, { read: 1, accepted: 1 }]],
+      [`POST /v1/imports/${ID}/complete`]: [[200, {}]],
     });
     expect(await bv(["imports", "upload", ID, "--file", file], open.f)).toBe(EXIT.OK);
     const row = open.calls.find((c) => c.url.includes("/rows"));
     expect(row?.url).toContain("offset=2");
     expect(row?.body).toBe('{"a":3}\n');
     const closed = fakeFetch({
-      ["GET /api/v1/imports/" + ID]: [
+      [`GET /api/v1/imports/${ID}`]: [
         [200, { id: ID, status: "failed", format: "ndjson", cursorRow: 0, propertyId: PROP }],
       ],
     });
@@ -237,7 +237,7 @@ describe("bivrotha imports (EV-96)", () => {
 
   it("downloads the rejected rows to a file", async () => {
     const { f } = fakeFetch({
-      ["GET /api/v1/imports/" + ID + "/rejected"]: [[200, '{"row":2}\n{"row":4}\n']],
+      [`GET /api/v1/imports/${ID}/rejected`]: [[200, '{"row":2}\n{"row":4}\n']],
     });
     const out = join(mkdtempSync(join(tmpdir(), "bv-rej-")), "r.ndjson");
     expect(await bv(["imports", "rejected", ID, "--out", out], f)).toBe(EXIT.OK);
@@ -246,10 +246,10 @@ describe("bivrotha imports (EV-96)", () => {
 
   it("calls get, list, cancel and resume", async () => {
     const { f, calls } = fakeFetch({
-      ["GET /api/v1/imports/" + ID]: [[200, { id: ID }]],
+      [`GET /api/v1/imports/${ID}`]: [[200, { id: ID }]],
       "GET /api/v1/imports": [[200, { data: [], nextCursor: null }]],
-      ["POST /api/v1/imports/" + ID + "/cancel"]: [[200, { status: "cancelled" }]],
-      ["POST /api/v1/imports/" + ID + "/resume"]: [[200, { status: "queued" }]],
+      [`POST /api/v1/imports/${ID}/cancel`]: [[200, { status: "cancelled" }]],
+      [`POST /api/v1/imports/${ID}/resume`]: [[200, { status: "queued" }]],
     });
     for (const argv of [
       ["get", ID],

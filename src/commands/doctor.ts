@@ -368,7 +368,7 @@ export async function runDoctor(
     while (now() < deadline) {
       try {
         fate = (await c.edge("GET", `v1/events/${ev.eventId}`)) as Record<string, unknown>;
-        if (fate && fate.status && fate.status !== "pending") break;
+        if (fate?.status && fate.status !== "pending") break;
       } catch (e) {
         lastErr = msg(e);
       }

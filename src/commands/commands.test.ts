@@ -470,12 +470,12 @@ describe("config as code (CLI-9, CLI-11, CLI-17)", () => {
       schemas: [{ name: "buy", eventName: "buy", type: "object" }],
     });
     expect(config.destinations).toEqual([
-      { name: "hook", catalogId: "webhook", config: { url: "${env:DEST_HOOK_URL}" } },
+      { name: "hook", catalogId: "webhook", config: { url: `\${env:DEST_HOOK_URL}` } },
     ]);
     expect(config.schemas).toEqual([{ name: "buy", type: "object" }]);
     expect(secrets).toEqual(["DEST_HOOK_URL"]);
-    expect(interpolate('url: "${env:U}"', { U: 'a"b' })).toBe('url: "a\\"b"');
-    expect(() => interpolate("${env:MISSING}", {})).toThrow(/MISSING/);
+    expect(interpolate(`url: "\${env:U}"`, { U: 'a"b' })).toBe('url: "a\\"b"');
+    expect(() => interpolate(`\${env:MISSING}`, {})).toThrow(/MISSING/);
   });
 });
 

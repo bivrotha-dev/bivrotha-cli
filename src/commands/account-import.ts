@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { CliError, EXIT, has, need, str, usage } from "../args.ts";
+import { CliError, EXIT, has, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { client } from "../http.ts";
 import type { Env } from "./env.ts";

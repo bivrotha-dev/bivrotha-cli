@@ -3,11 +3,13 @@ import { parseArgs } from "../args.ts";
 import type { Client } from "../http.ts";
 import { RESOURCES, runResource } from "../resources.ts";
 
+const defined = <T>(v: T | null | undefined): T => v as T;
+
 const call = async (argv: string[]) => {
   const calls: unknown[][] = [];
   const c = { ctx: { org: "o1" }, mgmt: async (...a: unknown[]) => calls.push(a) };
   const r = RESOURCES.find((x) => x.name === argv[0] || x.aliases?.includes(argv[0] ?? ""));
-  await runResource(c as unknown as Client, r!, parseArgs(argv));
+  await runResource(c as unknown as Client, defined(r), parseArgs(argv));
   return calls[0];
 };
 

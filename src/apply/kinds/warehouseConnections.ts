@@ -64,7 +64,7 @@ export const schema = {
       },
       secrets: {
         type: "object",
-        description: "Secret name -> ${env:...} / ${file:...} / ${vault:...} reference.",
+        description: `Secret name -> \${env:...} / \${file:...} / \${vault:...} reference.`,
         additionalProperties: {
           $ref: "#/$defs/secretRef",
         },

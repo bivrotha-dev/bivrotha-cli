@@ -4,12 +4,14 @@ import type { Client } from "./http.ts";
 import { render } from "./output.ts";
 import { RESOURCES, runResource } from "./resources.ts";
 
+const defined = <T>(v: T | null | undefined): T => v as T;
+
 describe("destination health (IN-17)", () => {
   it("destinations resume <id> posts to /resume", async () => {
     const calls: unknown[] = [];
     const c = { ctx: {}, mgmt: async (...a: unknown[]) => calls.push(a) } as unknown as Client;
     const d = RESOURCES.find((r) => r.name === "destinations");
-    await runResource(c, d!, parseArgs(["destinations", "resume", "d1"]));
+    await runResource(c, defined(d), parseArgs(["destinations", "resume", "d1"]));
     expect(calls[0]).toMatchObject(["POST", "destinations/d1/resume", { query: {} }]);
   });
 

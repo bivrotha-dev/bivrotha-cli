@@ -5,6 +5,8 @@ import { parseArgs } from "./args.ts";
 import type { Client } from "./http.ts";
 import { RESOURCES, runResource } from "./resources.ts";
 
+const defined = <T>(v: T | null | undefined): T => v as T;
+
 const journeys = RESOURCES.find((r) => r.name === "journeys");
 
 describe("journeys status flags (AJ-37)", () => {
@@ -14,7 +16,7 @@ describe("journeys status flags (AJ-37)", () => {
       ctx: { org: "o1" },
       mgmt: async (...a: unknown[]) => calls.push(a),
     } as unknown as Client;
-    await runResource(c, journeys!, parseArgs(["journeys", "status", "j1", ...argv]));
+    await runResource(c, defined(journeys), parseArgs(["journeys", "status", "j1", ...argv]));
     return calls[0];
   };
   it("sends --enrol-existing and --on-resume in the body", async () => {
@@ -59,7 +61,7 @@ describe("journey enrolments and test sends (AJ-57, AJ-59)", () => {
       ctx: { org: "o1" },
       mgmt: async (...a: unknown[]) => calls.push(a),
     } as unknown as Client;
-    await runResource(c, journeys!, parseArgs(["journeys", ...argv]));
+    await runResource(c, defined(journeys), parseArgs(["journeys", ...argv]));
     return calls[0];
   };
   it("lists enrolments with the filters as query parameters", async () => {
@@ -96,7 +98,11 @@ describe("journey enrolments and test sends (AJ-57, AJ-59)", () => {
       mgmt: async (...a: unknown[]) => calls.push(a),
     } as unknown as Client;
     const r = RESOURCES.find((x) => x.name === "profile-journeys");
-    await runResource(c, r!, parseArgs(["profile-journeys", "list", "--subject", "account:a"]));
+    await runResource(
+      c,
+      defined(r),
+      parseArgs(["profile-journeys", "list", "--subject", "account:a"]),
+    );
     expect(calls[0]).toMatchObject([
       "GET",
       "profiles/journeys",

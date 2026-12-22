@@ -189,8 +189,8 @@ describe("config file", () => {
     expect(() => checkSecrets({ destinations: [{ config: { apiKey: "k" } }] })).toThrow(
       /config\.apiKey/,
     );
-    expect(() => checkSecrets({ connectors: [{ secret: "${env:STRIPE_SECRET}" }] })).not.toThrow();
-    expect(() => checkSecrets({ x: [{ secret: "${var:s}" }] })).toThrow(); // variables live in git
+    expect(() => checkSecrets({ connectors: [{ secret: `\${env:STRIPE_SECRET}` }] })).not.toThrow();
+    expect(() => checkSecrets({ x: [{ secret: `\${var:s}` }] })).toThrow(); // variables live in git
     expect(() =>
       checkSecrets({ warehouseModels: [{ dsnEnv: "BV_WH_X", primaryKey: ["id"] }] }),
     ).not.toThrow();
@@ -266,12 +266,12 @@ flags:
     ).toBe(10);
   });
 
-  it("reads ${vault:} from KV v2", async () => {
+  it(`reads \${vault:} from KV v2`, async () => {
     const d = dir();
     const f = join(d, "c.yaml");
     writeFileSync(
       f,
-      "connectors:\n  - connector: stripe\n    sourceKey: a\n    property: web\n    secret: ${vault:kv/data/stripe#webhook}\n",
+      `connectors:\n  - connector: stripe\n    sourceKey: a\n    property: web\n    secret: \${vault:kv/data/stripe#webhook}\n`,
     );
     const http = vi.fn(async () => ({
       ok: true,
@@ -774,7 +774,7 @@ describe("config validate (DX-62)", () => {
     const ok = put(
       d,
       "ok.yaml",
-      'destinations:\n  - name: h\n    catalogId: webhook\n    config: {apiKey: "${env:NOT_SET_ANYWHERE}"}\n',
+      `destinations:\n  - name: h\n    catalogId: webhook\n    config: {apiKey: "\${env:NOT_SET_ANYWHERE}"}\n`,
     );
     expect(await validateConfig(ok, { environ: {} })).toEqual([]);
     const bad = put(d, "bad.yaml", "flags:\n  - name: a\n    enabled: true\n");
@@ -1199,7 +1199,7 @@ audiences:
     const file = put(
       dir(),
       "c.yaml",
-      flagFile().replace("rollout_pct: 10", "rollout_pct: ${var:pct}"),
+      flagFile().replace("rollout_pct: 10", `rollout_pct: \${var:pct}`),
     );
     const { args } = await drifted(file, ["--var", "pct=10"]);
     const before = readFileSync(file, "utf8");

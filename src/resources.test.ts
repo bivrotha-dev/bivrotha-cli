@@ -5,6 +5,8 @@ import { run } from "./cli.ts";
 import type { Client } from "./http.ts";
 import { RESOURCES, runResource } from "./resources.ts";
 
+const defined = <T>(v: T | null | undefined): T => v as T;
+
 const keys = RESOURCES.find((r) => r.name === "keys");
 
 describe("keys rotate", () => {
@@ -14,7 +16,11 @@ describe("keys rotate", () => {
       ctx: {},
       mgmt: async (...a: unknown[]) => calls.push(a),
     } as unknown as Client;
-    await runResource(c, keys!, parseArgs(["keys", "rotate", "k1", "--overlap-hours", "0"]));
+    await runResource(
+      c,
+      defined(keys),
+      parseArgs(["keys", "rotate", "k1", "--overlap-hours", "0"]),
+    );
     expect(calls[0]).toEqual(["POST", "keys/k1/rotate", { query: { overlapHours: "0" } }]);
   });
 });
@@ -26,7 +32,7 @@ describe("sources stats (EV-73)", () => {
     const sources = RESOURCES.find((r) => r.name === "sources");
     await runResource(
       c,
-      sources!,
+      defined(sources),
       parseArgs([
         "sources",
         "stats",
@@ -52,7 +58,7 @@ describe("resource verbs (CLI-4)", () => {
     const calls: unknown[][] = [];
     const c = { ctx: { org: "o1" }, mgmt: async (...a: unknown[]) => calls.push(a) };
     const r = RESOURCES.find((x) => x.name === argv[0] || x.aliases?.includes(argv[0] ?? ""));
-    await runResource(c as unknown as Client, r!, parseArgs(argv));
+    await runResource(c as unknown as Client, defined(r), parseArgs(argv));
     return calls[0];
   };
   it("routes item verbs and actions to their API routes", async () => {
@@ -120,7 +126,7 @@ describe("verb coverage (CLI-4)", () => {
     const calls: unknown[][] = [];
     const c = { ctx: { org: "o1" }, mgmt: async (...a: unknown[]) => calls.push(a) };
     const r = RESOURCES.find((x) => x.name === argv[0]);
-    await runResource(c as unknown as Client, r!, parseArgs(argv));
+    await runResource(c as unknown as Client, defined(r), parseArgs(argv));
     return calls[0];
   };
   it("maps the new verbs to their routes", async () => {
@@ -177,7 +183,7 @@ describe("resources for webhooks, service accounts, roles, hostnames, monitors a
     const calls: unknown[][] = [];
     const c = { ctx: { org: "o1" }, mgmt: async (...a: unknown[]) => calls.push(a) };
     const r = RESOURCES.find((x) => x.name === argv[0] || x.aliases?.includes(argv[0] ?? ""));
-    await runResource(c as unknown as Client, r!, parseArgs(argv));
+    await runResource(c as unknown as Client, defined(r), parseArgs(argv));
     return calls[0];
   };
 
@@ -411,7 +417,11 @@ describe("destinations test (CS-65)", () => {
   const send = async (argv: string[]) => {
     const calls: unknown[] = [];
     const mgmt = async (...a: unknown[]) => calls.push(a);
-    await runResource({ ctx: { org: "o1" }, mgmt } as unknown as Client, dest!, parseArgs(argv));
+    await runResource(
+      { ctx: { org: "o1" }, mgmt } as unknown as Client,
+      defined(dest),
+      parseArgs(argv),
+    );
     return calls[0];
   };
   it("is synthetic without --subject", async () => {
@@ -446,7 +456,7 @@ describe("transformations failures, stats, shadow and test (IN-60)", () => {
     const c = { ctx: { org: "o1" }, mgmt: async (...a: unknown[]) => calls.push(a) };
     await runResource(
       c as unknown as Client,
-      RESOURCES.find((x) => x.name === "transformations")!,
+      defined(RESOURCES.find((x) => x.name === "transformations")),
       parseArgs(argv),
     );
     return calls[0];
@@ -501,7 +511,7 @@ describe("journeys versions and goal stats (AJ-42, AJ-55)", () => {
     const calls: unknown[][] = [];
     const c = { ctx: { org: "o1" }, mgmt: async (...a: unknown[]) => calls.push(a) };
     const r = RESOURCES.find((x) => x.name === "journeys");
-    await runResource(c as unknown as Client, r!, parseArgs(argv));
+    await runResource(c as unknown as Client, defined(r), parseArgs(argv));
     return calls[0];
   };
   it("lists, reads, compares and rolls back versions", async () => {

@@ -686,7 +686,7 @@ describe("export of the new kinds", () => {
       { name: "https://a.example/h", url: "https://a.example/h", events: ["*"] },
     ]);
     expect(config.alertChannels).toEqual([
-      { name: "ops", kind: "webhook", target: "${env:ALERTCHANNELS_OPS_TARGET}" },
+      { name: "ops", kind: "webhook", target: `\${env:ALERTCHANNELS_OPS_TARGET}` },
     ]);
     expect(secrets).toEqual(["ALERTCHANNELS_OPS_TARGET"]);
     expect(JSON.stringify(config)).not.toContain("token");

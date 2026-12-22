@@ -162,7 +162,7 @@ describe("per-org variables in the file", () => {
         `  ${A}: {variables: {tier: gold}}`,
         "  Beta: {variables: {tier: silver, region: us}}",
         "sources:",
-        "  - name: web-${var:region}-${var:tier}",
+        `  - name: web-\${var:region}-\${var:tier}`,
         "",
       ].join("\n"),
     );

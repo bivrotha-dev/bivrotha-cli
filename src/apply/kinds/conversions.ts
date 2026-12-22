@@ -11,7 +11,7 @@ const normal = (list: Conv[]): Conv[] => {
   return list.map((c, i) => ({
     event: c.event,
     ...(c.valueAttr ? { valueAttr: c.valueAttr } : {}),
-    primary: i === (marked < 0 ? 0 : marked),
+    primary: i === Math.max(marked, 0),
   }));
 };
 

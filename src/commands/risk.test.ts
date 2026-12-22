@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { EXIT } from "../args.ts";
 import { run } from "../cli.ts";
 import type { Secrets } from "../ctx.ts";
 

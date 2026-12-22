@@ -51,8 +51,7 @@ export const kind = {
 /** JSON Schema of the `alertChannels` key of the config file (schema/config.v1.json is generated from these). */
 export const schema = {
   type: "array",
-  description:
-    "Alert channels, identified by name (what a monitor's alerts go to; a `log` channel instead ships the delivery and rejected-event logs). `target` is write-only and given as a ${env:NAME} or ${vault:...} reference, because a webhook URL carries its own token; it is never compared, so a changed target is applied by removing and adding the channel. A channel that was never named is called `<kind>:<8 hex of sha256(target)>`.",
+  description: `Alert channels, identified by name (what a monitor's alerts go to; a \`log\` channel instead ships the delivery and rejected-event logs). \`target\` is write-only and given as a \${env:NAME} or \${vault:...} reference, because a webhook URL carries its own token; it is never compared, so a changed target is applied by removing and adding the channel. A channel that was never named is called \`<kind>:<8 hex of sha256(target)>\`.`,
   items: {
     type: "object",
     required: ["name", "kind", "target"],
@@ -73,16 +72,14 @@ export const schema = {
       headers: {
         type: "object",
         additionalProperties: { $ref: "#/$defs/secretRef" },
-        description:
-          "A log channel: headers sent with every batch (an Authorization header), each a ${env:...}, ${file:...} or ${vault:...} reference; write-only.",
+        description: `A log channel: headers sent with every batch (an Authorization header), each a \${env:...}, \${file:...} or \${vault:...} reference; write-only.`,
       },
       target: {
         anyOf: [
           { $ref: "#/$defs/secretRef" },
           { type: "string", pattern: "^[^\\s@:/]+@[^\\s@]+$" },
         ],
-        description:
-          "An e-mail address, or an https webhook URL, which must be a ${env:...}, ${file:...} or ${vault:...} reference because the URL carries its own token.",
+        description: `An e-mail address, or an https webhook URL, which must be a \${env:...}, \${file:...} or \${vault:...} reference because the URL carries its own token.`,
       },
     },
   },

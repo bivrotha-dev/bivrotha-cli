@@ -131,7 +131,7 @@ export function emitValidators(schemas: Schema[]): string {
 }
 
 /** EV-59: the value constraints of a schema as zod calls (`.min(1).max(9)`). */
-const zodBounds = (s: Schema, lo: number | undefined, hi: number | undefined) =>
+const zodBounds = (_s: Schema, lo: number | undefined, hi: number | undefined) =>
   `${lo === undefined ? "" : `.min(${lo})`}${hi === undefined ? "" : `.max(${hi})`}`;
 
 function zodType(s: Schema, ind: string): string {

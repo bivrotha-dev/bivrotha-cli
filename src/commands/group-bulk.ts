@@ -27,12 +27,16 @@ function fields(rec: string): string[] {
   for (let i = 0; i < rec.length; i++) {
     const ch = rec[i];
     if (q) {
-      if (ch === '"' && rec[i + 1] === '"') (cur += '"'), i++;
-      else if (ch === '"') q = false;
+      if (ch === '"' && rec[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else if (ch === '"') q = false;
       else cur += ch;
     } else if (ch === '"') q = true;
-    else if (ch === ",") out.push(cur), (cur = "");
-    else cur += ch;
+    else if (ch === ",") {
+      out.push(cur);
+      cur = "";
+    } else cur += ch;
   }
   out.push(cur);
   return out;

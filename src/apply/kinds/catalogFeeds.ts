@@ -90,8 +90,7 @@ export const schema = {
       },
       headers: {
         type: "object",
-        description:
-          "Request headers sent with every fetch (at most 10), for example Authorization. Values only by reference (${env:NAME}); they are sealed server-side and never read back, so they are not compared.",
+        description: `Request headers sent with every fetch (at most 10), for example Authorization. Values only by reference (\${env:NAME}); they are sealed server-side and never read back, so they are not compared.`,
         maxProperties: 10,
         propertyNames: { pattern: "^[A-Za-z0-9-]{1,64}$" },
         additionalProperties: { type: "string", minLength: 1, maxLength: 4096 },

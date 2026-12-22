@@ -103,8 +103,7 @@ export const schema = {
                 teamId: { type: "string", pattern: "^[A-Za-z0-9]{10}$" },
                 credential: {
                   $ref: "#/$defs/secretRef",
-                  description:
-                    "android_integrity: the service account key (JSON), as ${file:./key.json}.",
+                  description: `android_integrity: the service account key (JSON), as \${file:./key.json}.`,
                 },
               },
             },

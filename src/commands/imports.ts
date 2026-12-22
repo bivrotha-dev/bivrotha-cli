@@ -229,7 +229,7 @@ export function createBody(e: Env): Record<string, unknown> {
   if (format !== "csv" && format !== "ndjson") throw usage("--format csv|ndjson");
   const map = str(a, "--map");
   const mapping = map ? (JSON.parse(readFileSync(map, "utf8")) as unknown) : undefined;
-  if (format === "csv" && !mapping) throw usage("a csv needs --map mapping.json\n" + IMPORTS_HELP);
+  if (format === "csv" && !mapping) throw usage(`a csv needs --map mapping.json\n${IMPORTS_HELP}`);
   if (!ctx.property)
     throw new CliError(
       "--property (or BIVROTHA_PROPERTY_ID) names the property to import into",

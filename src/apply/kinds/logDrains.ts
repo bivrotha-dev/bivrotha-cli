@@ -43,8 +43,7 @@ export const schema = {
       },
       secrets: {
         type: "object",
-        description:
-          "https: token. object_storage: accessKeyId, secretAccessKey. Name -> ${env:...} / ${file:...} / ${vault:...} reference.",
+        description: `https: token. object_storage: accessKeyId, secretAccessKey. Name -> \${env:...} / \${file:...} / \${vault:...} reference.`,
         additionalProperties: { $ref: "#/$defs/secretRef" },
       },
       enabled: { type: "boolean" },

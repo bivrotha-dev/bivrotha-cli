@@ -464,7 +464,7 @@ describe("dev fixtures and config files (DX-59)", () => {
         "      required: [qty]",
         "destinations:",
         "  - name: hook",
-        "    secret: ${env:BV_TEST_NOT_SET_ANYWHERE}",
+        `    secret: \${env:BV_TEST_NOT_SET_ANYWHERE}`,
         "",
       ].join("\n"),
     );
