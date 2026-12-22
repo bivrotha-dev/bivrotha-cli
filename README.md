@@ -1008,10 +1008,10 @@ The release that added each command, sub-command, resource and global flag. `biv
 | Command, resource or flag | Since |
 |---|---|
 | `--api` | 0.2.0 |
-| `--dry-run` | next release |
+| `--dry-run` | 0.5.0 |
 | `--edge` | 0.2.0 |
 | `--env` | 0.2.0 |
-| `--env-space` | next release |
+| `--env-space` | 0.5.0 |
 | `--help` | 0.2.0 |
 | `--json` | 0.2.0 |
 | `--no-color` | 0.2.0 |
@@ -1025,33 +1025,33 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `account` | 0.4.0 |
 | `account-import` | 0.4.0 |
 | `account-imports` | 0.4.0 |
-| `agents` | next release |
-| `alert` | next release |
-| `alert-channels` | next release |
-| `alerts` | next release |
-| `alias` | next release |
-| `alias list` | next release |
-| `alias rm` | next release |
-| `alias set` | next release |
+| `agents` | 0.5.0 |
+| `alert` | 0.5.0 |
+| `alert-channels` | 0.5.0 |
+| `alerts` | 0.5.0 |
+| `alias` | 0.5.0 |
+| `alias list` | 0.5.0 |
+| `alias rm` | 0.5.0 |
+| `alias set` | 0.5.0 |
 | `analytics` | 0.4.0 |
-| `analytics-jobs` | next release |
-| `annotations` | next release |
+| `analytics-jobs` | 0.5.0 |
+| `annotations` | 0.5.0 |
 | `api` | 0.3.0 |
 | `apply` | 0.2.0 |
 | `approval` | 0.4.0 |
 | `aspect` | 0.4.0 |
-| `aspect-collisions` | next release |
-| `aspect-domains` | next release |
-| `aspect-mappings` | next release |
+| `aspect-collisions` | 0.5.0 |
+| `aspect-domains` | 0.5.0 |
+| `aspect-mappings` | 0.5.0 |
 | `aspects` | 0.4.0 |
-| `attribution` | next release |
-| `attribution codes` | next release |
-| `attribution settings` | next release |
-| `attribution touch-types` | next release |
+| `attribution` | 0.5.0 |
+| `attribution codes` | 0.5.0 |
+| `attribution settings` | 0.5.0 |
+| `attribution touch-types` | 0.5.0 |
 | `audience` | 0.2.0 |
-| `audience history` | next release |
+| `audience history` | 0.5.0 |
 | `audience members` | 0.2.0 |
-| `audience size` | next release |
+| `audience size` | 0.5.0 |
 | `audience-catalog` | 0.2.0 |
 | `audience-destinations` | 0.4.0 |
 | `audiences` | 0.4.0 |
@@ -1059,31 +1059,31 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `auth` | 0.4.0 |
 | `billing` | 0.4.0 |
 | `billing-identity` | 0.4.0 |
-| `billing-portal` | next release |
-| `billing-profile` | next release |
-| `catalog` | next release |
-| `catalog-category-map` | next release |
-| `catalog-changes` | next release |
-| `catalog-complements` | next release |
+| `billing-portal` | 0.5.0 |
+| `billing-profile` | 0.5.0 |
+| `catalog` | 0.5.0 |
+| `catalog-category-map` | 0.5.0 |
+| `catalog-changes` | 0.5.0 |
+| `catalog-complements` | 0.5.0 |
 | `catalog-feeds` | 0.2.0 |
 | `catalog-imports` | 0.4.0 |
 | `catalog-items` | 0.2.0 |
-| `catalog-owners` | next release |
-| `catalog-synonyms` | next release |
-| `catalog-triggers` | next release |
+| `catalog-owners` | 0.5.0 |
+| `catalog-synonyms` | 0.5.0 |
+| `catalog-triggers` | 0.5.0 |
 | `catalog-vectors` | 0.4.0 |
 | `catalogs` | 0.4.0 |
 | `changelog` | 0.4.0 |
-| `collaborations` | next release |
+| `collaborations` | 0.5.0 |
 | `completion` | 0.2.0 |
 | `completion bash` | 0.2.0 |
 | `completion fish` | 0.2.0 |
-| `completion powershell` | next release |
+| `completion powershell` | 0.5.0 |
 | `completion zsh` | 0.2.0 |
-| `computed-trait-sets` | next release |
+| `computed-trait-sets` | 0.5.0 |
 | `computed-traits` | 0.2.0 |
 | `config` | 0.4.0 |
-| `conformance` | next release |
+| `conformance` | 0.5.0 |
 | `connector` | 0.4.0 |
 | `connectors` | 0.4.0 |
 | `consent` | 0.2.0 |
@@ -1092,41 +1092,41 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `consent set` | 0.2.0 |
 | `consent tombstone` | 0.4.0 |
 | `consent-keys` | 0.4.0 |
-| `consent-notices` | next release |
+| `consent-notices` | 0.5.0 |
 | `consent-purposes` | 0.2.0 |
 | `consent-region-groups` | 0.4.0 |
 | `consent-settings` | 0.4.0 |
 | `consent-subject` | 0.2.0 |
 | `consent-subjects` | 0.4.0 |
-| `consent-timeline` | next release |
-| `conversions` | next release |
-| `conversions get` | next release |
-| `conversions reset` | next release |
-| `conversions set` | next release |
+| `consent-timeline` | 0.5.0 |
+| `conversions` | 0.5.0 |
+| `conversions get` | 0.5.0 |
+| `conversions reset` | 0.5.0 |
+| `conversions set` | 0.5.0 |
 | `custom-aspects` | 0.4.0 |
 | `dashboards` | 0.4.0 |
-| `data-health` | next release |
-| `debug` | next release |
+| `data-health` | 0.5.0 |
+| `debug` | 0.5.0 |
 | `deprecations` | 0.4.0 |
 | `dest` | 0.4.0 |
 | `destination` | 0.4.0 |
-| `destination-function-preview` | next release |
-| `destination-oauth` | next release |
+| `destination-function-preview` | 0.5.0 |
+| `destination-oauth` | 0.5.0 |
 | `destinations` | 0.2.0 |
 | `dev` | 0.2.0 |
-| `diff` | next release |
-| `dimensions` | next release |
-| `dimensions backfill` | next release |
-| `dimensions list` | next release |
-| `dimensions set` | next release |
+| `diff` | 0.5.0 |
+| `dimensions` | 0.5.0 |
+| `dimensions backfill` | 0.5.0 |
+| `dimensions list` | 0.5.0 |
+| `dimensions set` | 0.5.0 |
 | `docs` | 0.4.0 |
 | `doctor` | 0.2.0 |
-| `drains` | next release |
-| `drift` | next release |
+| `drains` | 0.5.0 |
+| `drift` | 0.5.0 |
 | `dsr` | 0.4.0 |
 | `edge-limits` | 0.4.0 |
-| `embed-token` | next release |
-| `embed-tokens` | next release |
+| `embed-token` | 0.5.0 |
+| `embed-tokens` | 0.5.0 |
 | `env` | 0.2.0 |
 | `env list` | 0.2.0 |
 | `env rm` | 0.2.0 |
@@ -1135,8 +1135,8 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `events` | 0.2.0 |
 | `events get` | 0.2.0 |
 | `events import` | 0.2.0 |
-| `events last` | next release |
-| `events list` | next release |
+| `events last` | 0.5.0 |
+| `events list` | 0.5.0 |
 | `events replay` | 0.2.0 |
 | `events send` | 0.2.0 |
 | `events tail` | 0.2.0 |
@@ -1151,15 +1151,15 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `experiments update` | 0.3.0 |
 | `explain-templates` | 0.4.0 |
 | `export` | 0.2.0 |
-| `exports` | next release |
+| `exports` | 0.5.0 |
 | `feedback` | 0.4.0 |
 | `flag` | 0.4.0 |
 | `flags` | 0.4.0 |
-| `function-destinations` | next release |
+| `function-destinations` | 0.5.0 |
 | `generate` | 0.2.0 |
 | `group` | 0.4.0 |
-| `group-proposals` | next release |
-| `group-token-policy` | next release |
+| `group-proposals` | 0.5.0 |
+| `group-token-policy` | 0.5.0 |
 | `groups` | 0.4.0 |
 | `handoff` | 0.4.0 |
 | `help` | 0.2.0 |
@@ -1174,7 +1174,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `import posthog` | 0.2.0 |
 | `import rudderstack` | 0.2.0 |
 | `import segment` | 0.2.0 |
-| `imports` | next release |
+| `imports` | 0.5.0 |
 | `init` | 0.2.0 |
 | `integration` | 0.4.0 |
 | `integrations` | 0.4.0 |
@@ -1184,46 +1184,46 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `invoices` | 0.4.0 |
 | `job` | 0.4.0 |
 | `jobs` | 0.4.0 |
-| `journey-settings` | next release |
+| `journey-settings` | 0.5.0 |
 | `journeys` | 0.4.0 |
-| `key` | next release |
+| `key` | 0.5.0 |
 | `keys` | 0.4.0 |
 | `labels` | 0.4.0 |
-| `legal` | next release |
-| `legal-processing-record` | next release |
-| `licenses` | next release |
+| `legal` | 0.5.0 |
+| `legal-processing-record` | 0.5.0 |
+| `licenses` | 0.5.0 |
 | `limits` | 0.4.0 |
-| `links` | next release |
-| `listings` | next release |
+| `links` | 0.5.0 |
+| `listings` | 0.5.0 |
 | `login` | 0.2.0 |
 | `logout` | 0.2.0 |
 | `lookalike` | 0.4.0 |
 | `lookalike backtest` | 0.4.0 |
-| `lookalike budget` | next release |
+| `lookalike budget` | 0.5.0 |
 | `lookalike config` | 0.4.0 |
 | `lookalike query` | 0.4.0 |
 | `lookalike seeds` | 0.4.0 |
-| `lookalike url-map` | next release |
+| `lookalike url-map` | 0.5.0 |
 | `lookalikes` | 0.4.0 |
 | `lookup` | 0.4.0 |
 | `mapping` | 0.4.0 |
 | `mappings` | 0.4.0 |
-| `market-ledger` | next release |
-| `market-statements` | next release |
+| `market-ledger` | 0.5.0 |
+| `market-statements` | 0.5.0 |
 | `member-policy` | 0.4.0 |
-| `meta` | next release |
-| `metrics` | next release |
-| `migrate` | next release |
+| `meta` | 0.5.0 |
+| `metrics` | 0.5.0 |
+| `migrate` | 0.5.0 |
 | `milestones` | 0.4.0 |
 | `model-preview` | 0.4.0 |
 | `models` | 0.4.0 |
 | `monitors` | 0.4.0 |
-| `moves` | next release |
+| `moves` | 0.5.0 |
 | `network` | 0.4.0 |
-| `next-questions` | next release |
+| `next-questions` | 0.5.0 |
 | `open` | 0.4.0 |
-| `operator-access` | next release |
-| `org-groups` | next release |
+| `operator-access` | 0.5.0 |
+| `org-groups` | 0.5.0 |
 | `orgs` | 0.4.0 |
 | `plan` | 0.2.0 |
 | `prediction` | 0.4.0 |
@@ -1243,49 +1243,49 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `profile alias` | 0.3.0 |
 | `profile changes` | 0.3.0 |
 | `profile get` | 0.2.0 |
-| `profile-journeys` | next release |
+| `profile-journeys` | 0.5.0 |
 | `profile-panel` | 0.4.0 |
 | `profiles` | 0.4.0 |
 | `promote` | 0.2.0 |
 | `properties` | 0.4.0 |
 | `property` | 0.4.0 |
-| `property-groups` | next release |
+| `property-groups` | 0.5.0 |
 | `pull` | 0.2.0 |
-| `pull-sources` | next release |
-| `pulls` | next release |
+| `pull-sources` | 0.5.0 |
+| `pulls` | 0.5.0 |
 | `query` | 0.2.0 |
-| `query active` | next release |
-| `query attributes` | next release |
-| `query attribution` | next release |
-| `query attribution-paths` | next release |
+| `query active` | 0.5.0 |
+| `query attributes` | 0.5.0 |
+| `query attribution` | 0.5.0 |
+| `query attribution-paths` | 0.5.0 |
 | `query breakdown` | 0.3.0 |
 | `query content` | 0.3.0 |
-| `query events` | next release |
-| `query explain` | next release |
+| `query events` | 0.5.0 |
+| `query explain` | 0.5.0 |
 | `query funnel` | 0.2.0 |
 | `query json` | 0.3.0 |
-| `query paths` | next release |
+| `query paths` | 0.5.0 |
 | `query retention` | 0.2.0 |
-| `query search-gaps` | next release |
+| `query search-gaps` | 0.5.0 |
 | `query series` | 0.2.0 |
-| `query subscriptions` | next release |
-| `query time-to-convert` | next release |
-| `quickstart` | next release |
+| `query subscriptions` | 0.5.0 |
+| `query time-to-convert` | 0.5.0 |
+| `quickstart` | 0.5.0 |
 | `readiness` | 0.4.0 |
 | `recommend` | 0.2.0 |
 | `recommend-settings` | 0.4.0 |
 | `recommendation-slots` | 0.2.0 |
-| `region-moves` | next release |
+| `region-moves` | 0.5.0 |
 | `reports` | 0.4.0 |
 | `request` | 0.4.0 |
 | `requests` | 0.4.0 |
-| `restore` | next release |
+| `restore` | 0.5.0 |
 | `retention` | 0.4.0 |
 | `revert` | 0.4.0 |
-| `rights` | next release |
+| `rights` | 0.5.0 |
 | `roles` | 0.4.0 |
 | `rules` | 0.4.0 |
-| `sa` | next release |
+| `sa` | 0.5.0 |
 | `sandbox` | 0.4.0 |
 | `schema` | 0.2.0 |
 | `schema compat` | 0.2.0 |
@@ -1296,49 +1296,49 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `schemas` | 0.4.0 |
 | `scim-group-mappings` | 0.4.0 |
 | `scim-tokens` | 0.4.0 |
-| `scores` | next release |
+| `scores` | 0.5.0 |
 | `sdk-config` | 0.2.0 |
 | `sdks` | 0.4.0 |
 | `search` | 0.4.0 |
 | `security` | 0.4.0 |
 | `security-policy` | 0.4.0 |
 | `security-policy-report` | 0.4.0 |
-| `send` | next release |
-| `sender-domains` | next release |
-| `service-account` | next release |
-| `service-accounts` | next release |
-| `shares` | next release |
+| `send` | 0.5.0 |
+| `sender-domains` | 0.5.0 |
+| `service-account` | 0.5.0 |
+| `service-accounts` | 0.5.0 |
+| `shares` | 0.5.0 |
 | `sla` | 0.4.0 |
 | `sla-claims` | 0.4.0 |
 | `source` | 0.4.0 |
 | `sources` | 0.4.0 |
 | `sso` | 0.4.0 |
-| `standing-queries` | next release |
-| `status` | next release |
-| `status impact` | next release |
-| `status incidents` | next release |
-| `status maintenance` | next release |
-| `status show` | next release |
+| `standing-queries` | 0.5.0 |
+| `status` | 0.5.0 |
+| `status impact` | 0.5.0 |
+| `status incidents` | 0.5.0 |
+| `status maintenance` | 0.5.0 |
+| `status show` | 0.5.0 |
 | `status-probes` | 0.4.0 |
 | `store-retention` | 0.4.0 |
-| `suggestions-report` | next release |
+| `suggestions-report` | 0.5.0 |
 | `support` | 0.4.0 |
-| `suppression` | next release |
-| `suppressions` | next release |
-| `switch` | next release |
-| `switch key` | next release |
-| `switch org` | next release |
-| `switch profile` | next release |
-| `switch property` | next release |
-| `tail` | next release |
+| `suppression` | 0.5.0 |
+| `suppressions` | 0.5.0 |
+| `switch` | 0.5.0 |
+| `switch key` | 0.5.0 |
+| `switch org` | 0.5.0 |
+| `switch profile` | 0.5.0 |
+| `switch property` | 0.5.0 |
+| `tail` | 0.5.0 |
 | `taxonomy` | 0.4.0 |
-| `teams` | next release |
+| `teams` | 0.5.0 |
 | `test-data` | 0.4.0 |
 | `token` | 0.4.0 |
 | `tokens` | 0.4.0 |
 | `traits` | 0.4.0 |
 | `transformations` | 0.4.0 |
-| `trash` | next release |
+| `trash` | 0.5.0 |
 | `usage` | 0.4.0 |
 | `use` | 0.2.0 |
 | `use key` | 0.2.0 |
@@ -1349,20 +1349,20 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `version` | 0.2.0 |
 | `visitor-token` | 0.4.0 |
 | `visitor-tokens` | 0.4.0 |
-| `warehouse` | next release |
+| `warehouse` | 0.5.0 |
 | `warehouse-connections` | 0.4.0 |
-| `warehouse-export` | next release |
+| `warehouse-export` | 0.5.0 |
 | `warehouse-exports` | 0.2.0 |
 | `wearer` | 0.4.0 |
 | `wearers` | 0.4.0 |
 | `webhook` | 0.4.0 |
-| `webhook-endpoints` | next release |
+| `webhook-endpoints` | 0.5.0 |
 | `webhooks` | 0.2.0 |
 | `webhooks listen` | 0.2.0 |
 | `webhooks relay` | 0.3.0 |
 | `webhooks sign` | 0.2.0 |
 | `webhooks trigger` | 0.2.0 |
 | `webhooks verify` | 0.2.0 |
-| `where` | next release |
+| `where` | 0.5.0 |
 | `whoami` | 0.2.0 |
 <!-- since:commands:end -->

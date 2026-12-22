@@ -2,7 +2,7 @@
 
 All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semver](https://semver.org/) (see STABILITY.md).
 
-## [Unreleased]
+## [0.5.0] - 2026-12-22
 
 ### Added
 
@@ -93,6 +93,12 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
   The action is deprecated: use `bivrotha-dev/bivrotha-action` with `mode: schema-check`. The `action`
   folder leaves the package in the next minor.
 - `catalog-feeds run <id> --full true` ignored the value of `--full`.
+
+### Migration
+
+- Scripts that run `apply` without a terminal and want the old behaviour pass `--on-drift overwrite`.
+- The management token must be a management token: a `bvk_` or `bvp_` value is now refused with `not_a_management_token`.
+- `generate` now prints `wrote <file> (N events)`; update anything that parses the old text.
 
 ## [0.4.0] - 2026-12-18
 
