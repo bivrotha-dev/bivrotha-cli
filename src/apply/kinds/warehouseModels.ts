@@ -15,7 +15,7 @@ import {
 /** The API says `target: "catalog"` on a mapping that names a catalog (a catalog model is that target). */
 const shorten = (i: Item): Item => {
   const m = i.mapping as Record<string, unknown> | undefined;
-  return m && m.catalog && m.target === "catalog"
+  return m?.catalog && m.target === "catalog"
     ? { ...i, mapping: Object.fromEntries(Object.entries(m).filter(([k]) => k !== "target")) }
     : i;
 };
