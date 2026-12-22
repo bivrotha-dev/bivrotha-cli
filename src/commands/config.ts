@@ -1,8 +1,15 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { type Api, applyChanges, fetchLive, fetchPolicy, sensitive } from "../apply/client.ts";
-import { formatMarkdown } from "../apply/command.ts";
-import { adapter } from "../apply/kinds.ts";
+import {
+  type Api,
+  applyChanges,
+  call,
+  fetchLive,
+  fetchPolicy,
+  sensitive,
+} from "../apply/client.ts";
+import { formatMarkdown, propertyNames } from "../apply/command.ts";
+import { adapter, rowsOf } from "../apply/kinds.ts";
 import { type Config, formatPlan, KINDS, type Kind, planDigest } from "../apply/plan.ts";
 import { PROMOTABLE, promotePlan, propertyEnvironment, propertyScoped } from "../apply/promote.ts";
 import { configSchema } from "../apply/validate.ts";
@@ -161,6 +168,28 @@ export function splitFiles(
   return { files, root: doc({ version: 1, include }) };
 }
 
+/** The export without its first line (`# Exported by ... at <time>`), so two exports of one state compare equal. */
+const body = (t: string) => (t.startsWith("# Exported by ") ? t.slice(t.indexOf("\n") + 1) : t);
+
+/**
+ * Files under `dir` that an export would not write (`--check`): a kind that left the account must
+ * show up as a difference, not only a kind that changed.
+ */
+function strayFiles(dir: string, written: Set<string>): string[] {
+  const out: string[] = [];
+  const walk = (d: string) => {
+    if (!existsSync(d)) return;
+    for (const name of readdirSync(d)) {
+      const abs = join(d, name);
+      const rel = relative(dir, abs).split("\\").join("/");
+      if (statSync(abs).isDirectory()) walk(abs);
+      else if (/\.(ya?ml|json)$/.test(name) && !written.has(rel)) out.push(rel);
+    }
+  };
+  walk(dir);
+  return out;
+}
+
 export async function exportCmd(e: Env): Promise<unknown> {
   const a = e.args;
   const ctx = e.ctx();
@@ -169,15 +198,73 @@ export async function exportCmd(e: Env): Promise<unknown> {
   for (const k of kinds)
     if (!(KINDS as readonly string[]).includes(k))
       throw usage(`--kinds: unknown kind ${k} (${KINDS.join(",")})`);
-  const live = await fetchLive(
-    { base: ctx.apiUrl, token: ctx.token, org: ctx.org, http: e.fetch },
-    kinds,
+  const api: Api = { base: ctx.apiUrl, token: ctx.token, org: ctx.org, http: e.fetch };
+  // an explicit --property keeps that property's resources only (the profile's default does not scope an export)
+  const scope = str(a, "--property");
+  const names = scope ? await propertyNames(api, scope) : undefined;
+  // a per-property kind is listed for the properties it is asked about: every property, or the scoped one
+  const ids = (
+    rowsOf(await call(api, "GET", "properties").catch(() => [])) as { id?: string; name?: string }[]
+  )
+    .filter((p) => !names || names.has(String(p.id)))
+    .map((p) => String(p.id));
+  const seed: Config = Object.fromEntries(
+    kinds
+      .filter((k) => adapter(k).property)
+      .map((k) => [k, ids.map((id) => ({ name: id, propertyId: id }))]),
   );
+  let live = await fetchLive(api, kinds, seed);
+  if (names) {
+    live = Object.fromEntries(
+      Object.entries(live)
+        .filter(([k]) => adapter(k as Kind).property)
+        .map(([k, rows]) => [
+          k,
+          (rows ?? []).filter((r) =>
+            [r.propertyId, r.property].some((v) => typeof v === "string" && names.has(v)),
+          ),
+        ]),
+    ) as Config;
+  }
   const { config, secrets } = toConfig(live);
   const json = str(a, "--format") === "json" || /\.json$/.test(str(a, "--out") ?? "");
   const header = `# Exported by \`bivrotha export\` from ${ctx.apiUrl} org ${ctx.org ?? "?"} at ${new Date().toISOString()}\n`;
   const out = str(a, "--out");
   const dir = str(a, "--split");
+  if (has(a, "--check")) {
+    // the files an export would write, against the ones on disk
+    const want = new Map<string, string>();
+    if (dir) {
+      const root = out ?? (json ? "bivrotha.json" : "bivrotha.yaml");
+      const sp = splitFiles(config, { dir, root, json, header });
+      want.set(root, sp.root);
+      for (const [f, text] of sp.files) want.set(join(dir, f), text);
+    } else
+      want.set(
+        out ?? (json ? "bivrotha.json" : "bivrotha.yaml"),
+        json ? `${JSON.stringify(config, null, 2)}\n` : `${header}${yamlDoc(config)}`,
+      );
+    const differ: { file: string; why: string }[] = [];
+    for (const [f, text] of want) {
+      if (!existsSync(f)) differ.push({ file: f, why: "missing" });
+      else if (body(readFileSync(f, "utf8")) !== body(text))
+        differ.push({ file: f, why: "differs" });
+    }
+    if (dir)
+      for (const f of strayFiles(
+        dir,
+        new Set([...want.keys()].map((k) => relative(dir, k).split("\\").join("/"))),
+      ))
+        differ.push({ file: join(dir, f), why: "not in the account" });
+    const mode = explicitMode(a);
+    if (mode && mode !== "table")
+      e.io.out(render({ schemaVersion: 1, ok: !differ.length, differ }, mode));
+    else if (differ.length) {
+      for (const d of differ) e.io.err(`${d.file}: ${d.why}\n`);
+      e.io.err("the files do not match the live account; run `bivrotha export` to refresh them\n");
+    } else e.io.out("ok: the files match the live account\n");
+    return differ.length ? EXIT.USAGE : EXIT.OK;
+  }
   if (dir) {
     const root = out ?? (json ? "bivrotha.json" : "bivrotha.yaml");
     const sp = splitFiles(config, { dir, root, json, header });
