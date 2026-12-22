@@ -58,6 +58,7 @@ Docs: https://bivrotha.com/docs
 - [Lookups: profiles, recommendations, flags, audiences, consent](#lookups)
 - [Analytics](#analytics)
 - [Resources](#resources)
+- [Aliases and shorthands](#aliases-and-shorthands)
 - [Config as code](#config-as-code)
 - [Typed tracking code](#typed-tracking-code)
 - [Importing tracking plans](#importing-tracking-plans)
@@ -565,6 +566,43 @@ JSON is JSON, an empty cell leaves the key out). Rows that fail are written to
 Bodies come from `--data '<json>'`, `--data @file.json` or `--file file.json|yaml`. `--name x`
 sets the `name` field.
 
+## Aliases and shorthands
+
+Every command takes `--help` with examples. The same names work everywhere: `--json` or `--output table|json|yaml|csv`, `--org`, `--property`, `--env`, `--profile`, each with an environment variable (`BIVROTHA_ORG`, `BIVROTHA_PROPERTY_ID`, `BIVROTHA_ENV`, `BIVROTHA_PROFILE`) and a default kept in the profile (`bivrotha use org|property|profile <id>`), so later commands need no ids. Without a terminal the CLI never prompts: pass `--yes` or the token.
+
+Verbs of every resource have short forms. A verb the resource defines itself (an action such as `keys rotate`) always wins.
+
+| Short form | Is |
+|---|---|
+| `bv <resource> ls` | `list` |
+| `bv <resource> show <id>` | `get` |
+| `bv <resource> new` | `create` |
+| `bv <resource> add` | `create` |
+| `bv <resource> edit <id>` | `update` |
+| `bv <resource> rm <id>`, `remove` | `delete` |
+
+Built-in command aliases (they never shadow a command or a resource):
+
+| Alias | Is |
+|---|---|
+| `bv switch ...` | `bv use ...` (set the org, property or profile) |
+| `bv tail ...` | `bv events tail ...` (live events) |
+| `bv send <name> ...` | `bv events send <name> ...` (a test event) |
+
+Your own aliases live in `config.json` next to your profiles:
+
+```
+bivrotha alias set ev "events tail --limit 20"    # then: bv ev
+bivrotha alias list
+bivrotha alias rm ev
+```
+
+An alias replaces only the first word, does not expand again, and a name that is already a command or resource is refused.
+
+`bivrotha keys create --snippet [--property id]` creates the key and also returns the code to paste for the framework found in the current directory, the file it belongs in and the variables to set.
+
+Other one-liners: `bivrotha init` (config and SDK snippet for the detected framework), `bivrotha doctor` (diagnose a broken integration), `bivrotha events send|tail`, `bivrotha consent get <subject>`, `bivrotha profile get <subject>`, `bivrotha open <kind> <id>` (the dashboard page of a resource).
+
 ## Config as code
 
 The file covers every config kind listed under [Config as code](#config-as-code) at the top of this page.
@@ -575,6 +613,7 @@ bivrotha plan bivrotha.yaml                # adds (+), changes (~) and deletes (
 bivrotha plan bivrotha.yaml --prune --target destinations/hook --out plan.json --detailed-exitcode
 bivrotha apply bivrotha.yaml [--prune] [--yes]
 bivrotha apply --plan plan.json
+# rename an item without losing it: add `renamedFrom: <old name>` to it; plan shows "move from <old>"
 bivrotha config validate bivrotha.yaml     # offline: schema, references, secrets; exit 5 with file:line:col
 bivrotha config fmt bivrotha.yaml --check  # canonical order and indent, comments kept (--write to apply)
 bivrotha plan bivrotha.yaml --on-drift adopt --write   # copy dashboard edits into the file, line by line
@@ -922,6 +961,7 @@ bivrotha keys update <id> --test-mode off
 source <(bivrotha completion bash)      # ~/.bashrc
 source <(bivrotha completion zsh)       # ~/.zshrc
 bivrotha completion fish > ~/.config/fish/completions/bivrotha.fish
+bivrotha completion powershell | Out-String | Invoke-Expression   # $PROFILE
 bivrotha --version
 ```
 

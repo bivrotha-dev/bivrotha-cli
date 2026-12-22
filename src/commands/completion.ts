@@ -8,7 +8,7 @@ export const command: Command = {
   run(e, all) {
     e.io.out(
       completion(
-        need(e.args, 1, "bivrotha completion bash|zsh|fish"),
+        need(e.args, 1, "bivrotha completion bash|zsh|fish|powershell"),
         RESOURCES.map((r) => r.name),
         // sub-commands a command file declares itself are completed with the built-in tree
         Object.assign({}, COMMANDS, ...all.map((c) => c.complete ?? {})),

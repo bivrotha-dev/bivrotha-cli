@@ -1,3 +1,4 @@
+import { aliasesOf, expandAlias } from "./aliases.ts";
 import { kindsHelp } from "./apply/command.ts";
 import { type Args, CliError, EXIT, has, parseArgs } from "./args.ts";
 import type { Command } from "./command.ts";
@@ -7,6 +8,7 @@ import { COMMAND_LIST } from "./commands/index.generated.ts";
 import { LOOKALIKE_HELP } from "./commands/lookalike.ts";
 import { LARGE_HELP } from "./commands/query-large.ts";
 import { type Ctx, configDir, osSecrets, readConfig, resolveCtx, type Secrets } from "./ctx.ts";
+import { EXAMPLES, examplesText, resourceExamples } from "./examples.ts";
 import { FLAGS_HELP } from "./flags.ts";
 import { client, type Fetch } from "./http.ts";
 import { COMMANDS, sinceLine, updateNotice, VERSION } from "./meta.ts";
@@ -243,7 +245,7 @@ bivrotha webhooks trigger <url> --secret s [--event name] [--data '{...}']
   Secret may come from BIVROTHA_WEBHOOK_SECRET.`,
   lookalike: LOOKALIKE_HELP,
   aspects: ASPECTS_HELP,
-  completion: "bivrotha completion bash|zsh|fish",
+  completion: "bivrotha completion bash|zsh|fish|powershell",
   api: `bivrotha api GET|POST|PUT|PATCH|DELETE /path[?query] [--data '{...}' | --file f.json|yaml]
   Any management API call (the dashboard's "Copy as CLI" uses this). Org comes from your profile.`,
 };
@@ -276,7 +278,7 @@ Resources (list|get|create|update|delete, plus actions)
 Config as code
   plan, apply, drift, config validate|fmt, export (pull), promote, generate, schema validate|import|compat|review, import <vendor>
 Tools
-  api <METHOD> /path, webhooks listen|verify|sign|trigger, completion bash|zsh|fish, version
+  api <METHOD> /path, webhooks listen|verify|sign|trigger, completion bash|zsh|fish|powershell, alias list|set|rm, version
 
 Global flags
   --json, --output table|json|yaml|csv, --quiet, --no-color, --dry-run, --profile p, --env name,
@@ -292,6 +294,13 @@ Exit codes
   5 invalid request, 6 service unavailable, 7 approval needed
 
 ${moreCommands()}Run \`bivrotha <command> --help\` for details.`;
+
+/** The Examples block of a topic: its own lines, or the generic ones of a resource; nothing when the help text already has some. */
+function examplesBlock(topic: string, text: string): string {
+  if (/^\s*Examples?:/m.test(text)) return "";
+  const r = findResource(topic);
+  return examplesText(EXAMPLES[topic] ?? (r ? resourceExamples(r) : []));
+}
 
 export interface Deps {
   env?: Record<string, string | undefined>;
@@ -312,9 +321,17 @@ async function dispatch(e: Env): Promise<unknown> {
   throw new CliError(`unknown command: ${a.pos.join(" ")}\n\n${HELP}`, EXIT.USAGE);
 }
 
-export async function run(argv: string[], io: IO, deps: Deps = {}): Promise<number> {
+export async function run(argv0: string[], io: IO, deps: Deps = {}): Promise<number> {
   let a: Args;
+  let argv = argv0;
   try {
+    // an alias (built-in, or the user's in config.json) stands for the words of its command
+    try {
+      const user = aliasesOf(readConfig(deps.dir ?? configDir(deps.env ?? process.env)));
+      argv = expandAlias(argv0, user, (n) => BY_NAME.has(n) || n === "help" || !!findResource(n));
+    } catch {
+      // an unreadable config.json is reported where the config is needed, not here
+    }
     a = parseArgs(argv);
   } catch (err) {
     io.err(`${err instanceof Error ? err.message : err}\n`);
@@ -332,7 +349,9 @@ export async function run(argv: string[], io: IO, deps: Deps = {}): Promise<numb
   ) {
     const topic = cmd === "help" ? a.pos[1] : undefined;
     const text = topic && COMMAND_HELP[topic];
-    io.out(`${text ? [text, sinceLine(topic)].filter(Boolean).join("\n") : HELP}\n`);
+    io.out(
+      `${text ? [text, examplesBlock(topic, text), sinceLine(topic)].filter(Boolean).join("\n") : HELP}\n`,
+    );
     return EXIT.OK;
   }
   if (has(a, "--help", "-h")) {
@@ -344,7 +363,9 @@ export async function run(argv: string[], io: IO, deps: Deps = {}): Promise<numb
           .map(([v, w]) => `\n  no ${v}: ${w}`)
           .join("")}`
       : "";
-    io.out(`${[COMMAND_HELP[cmd], extra, sinceLine(cmd)].filter(Boolean).join("\n")}\n`);
+    io.out(
+      `${[COMMAND_HELP[cmd], extra, examplesBlock(cmd, `${COMMAND_HELP[cmd] ?? ""}${extra}`), sinceLine(cmd)].filter(Boolean).join("\n")}\n`,
+    );
     return EXIT.OK;
   }
   const baseEnv = deps.env ?? process.env;

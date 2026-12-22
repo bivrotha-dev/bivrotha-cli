@@ -6,6 +6,8 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Config as code: `renamedFrom: <old name>` on an item makes a rename a move of the live resource (same id, no delete and create); `plan` prints `move from <old>` and the plan JSON carries `movedFrom`. Tests: a rename and an export, apply to an empty org, export round trip.
+- Short verbs on every resource (`ls`, `show`, `new`, `add`, `edit`, `rm`, `remove`), built-in command aliases (`switch`, `tail`, `send`), user aliases (`bivrotha alias list|set|rm`, kept in `config.json`), `completion powershell`, `keys create --snippet` and an Examples block on every `--help`.
 - `bivrotha analytics settings get|set [--min-cohort n] [--tz zone] [--week-start monday|sunday]` and the config kind `analyticsSettings` (AJ-89, MK-10): the org's analytics time zone, first day of the week and smallest group-scoped cohort.
 - `bivrotha interests settings get|set`, `properties update --interest-attributes`, `profiles changes settings set --interest-rules --score-deltas --kinds-disabled`, and the config kind `interestSettings` (PF-33, PF-34, PF-37, PF-106); the `profileChanges` kind takes `interestRules`, `scoreDeltas` and `kindsDisabled`.
 - `bivrotha consent import <file.ndjson|csv> [--dry-run] [--out rejected.ndjson]` (1,000 rows to a request, rejected rows saved, retries on `429`), `consent import --url <https> --wait` (a consent import job), `consent lookup --file ids.txt` and `consent proof <subject> [--out file] [--verify [--keys url|file]]` (checks the signature offline) (CS-17, CS-20).

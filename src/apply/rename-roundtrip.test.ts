@@ -29,7 +29,7 @@ function server(rows: Record<string, unknown>[] = []) {
     }
     return ok([]);
   };
-  const api: Api = { base: "http://x/api/v1", token: "t", org: "o", http };
+  const api: Api = { base: "http://x", token: "t", org: "o", http };
   return { api, rows, log };
 }
 
@@ -97,6 +97,7 @@ describe("export -> apply to an empty org -> export", () => {
       return yamlDoc(config);
     };
     const first = await exportFiles(source.api);
+    expect(first).toMatch(/name: one[\s\S]*name: two/);
 
     const empty = server();
     const desired = configFromRaw(parseYaml(first) as Record<string, unknown>);
