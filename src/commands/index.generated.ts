@@ -133,6 +133,7 @@ import { command as schemasLearnedCommand } from "./schemas-learned.ts";
 import { command as sdksCommand } from "./sdks.ts";
 import { command as securityCommand } from "./security.ts";
 import { command as serviceAccountFederationsCommand } from "./service-account-federations.ts";
+import { command as shorthandsCommand } from "./shorthands.ts";
 import { command as sourcesCommand } from "./sources.ts";
 import { command as statusCommand } from "./status.ts";
 import { command as supportCommand } from "./support.ts";
@@ -283,6 +284,7 @@ export const COMMAND_LIST: Command[] = [
   sdksCommand,
   securityCommand,
   serviceAccountFederationsCommand,
+  shorthandsCommand,
   sourcesCommand,
   statusCommand,
   supportCommand,

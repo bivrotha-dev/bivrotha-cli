@@ -18,7 +18,7 @@ import { eventSensitiveTerms, sensitivityCheck } from "./events-sensitivity.ts";
 import { eventDeletions, restoreEvents } from "./restore.ts";
 
 const EVENT_SUBS =
-  "send|id|tail|list|counts|get|held|replay|discard|import|import-status|delete|exclude|replace|retract|deletions|restore|refund|refund-delete|refunds|revenue|gmv|policy|quarantine|schema-settings|violations|traces|explain|record|sensitivity-check|sensitive-terms";
+  "send|id|tail|last|list|counts|get|held|replay|discard|import|import-status|delete|exclude|replace|retract|deletions|restore|refund|refund-delete|refunds|revenue|gmv|policy|quarantine|schema-settings|violations|traces|explain|record|sensitivity-check|sensitive-terms";
 
 /** Today's budget use of `events policy usage` (EV-68): one row per event name, fullest first. */
 export function usageRows(policy: unknown): Record<string, unknown>[] {
@@ -734,6 +734,15 @@ export async function events(e: Env): Promise<unknown> {
         `bivrotha events id <namespace> <part...>: ${err instanceof Error ? err.message : err}`,
       );
     }
+  }
+  if (sub === "last") {
+    // `events last [n]`: the newest n events (default 10), as `events list --limit n`
+    const n = a.pos[2] ?? "10";
+    if (!/^\d+$/.test(n) || Number(n) < 1)
+      throw usage("bivrotha events last [n]   n is a number of events, 1 or more");
+    const flags = new Map(a.flags);
+    flags.set("--limit", n);
+    return events({ ...e, args: { ...a, pos: ["events", "list"], flags } });
   }
   if (sub === "list") {
     // EV-31: filters, and --all follows the cursor; --ndjson prints one fate per line

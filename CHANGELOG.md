@@ -6,6 +6,8 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `--property <id|name>` on `plan`, `apply` and `export`; `export --check` (exit 2 when the files differ from the live account); `export` now lists per-property kinds (flags, consent, ...) for every property, which it did not before; `renamedFrom` is refused with a reason on a kind whose API cannot rename in place (the list is derived from the management OpenAPI by a test); a test that round-trips every kind a generic fake can hold and fails for a kind with no coverage.
+- `bivrotha quickstart`, `events last [n]`, `audience size <name>`, `profile <subject>`, `status` (health, context and usage), `diff` (alias of `plan`), `where <kind> [id]` and `open <kind>` (list page, opens the browser on a terminal; `--no-browser`). Every example under `--help` is checked against the command tree by a test.
 - Config as code: `renamedFrom: <old name>` on an item makes a rename a move of the live resource (same id, no delete and create); `plan` prints `move from <old>` and the plan JSON carries `movedFrom`. Tests: a rename and an export, apply to an empty org, export round trip.
 - Short verbs on every resource (`ls`, `show`, `new`, `add`, `edit`, `rm`, `remove`), built-in command aliases (`switch`, `tail`, `send`), user aliases (`bivrotha alias list|set|rm`, kept in `config.json`), `completion powershell`, `keys create --snippet` and an Examples block on every `--help`.
 - `bivrotha analytics settings get|set [--min-cohort n] [--tz zone] [--week-start monday|sunday]` and the config kind `analyticsSettings` (AJ-89, MK-10): the org's analytics time zone, first day of the week and smallest group-scoped cohort.

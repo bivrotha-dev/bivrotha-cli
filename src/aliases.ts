@@ -10,6 +10,7 @@ export const BUILTIN_ALIASES: Record<string, string> = {
   switch: "use",
   tail: "events tail",
   send: "events send",
+  diff: "plan",
 };
 
 /** Words of a command line as a shell would split them: whitespace, with '...' and "..." grouping. */

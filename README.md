@@ -601,6 +601,19 @@ An alias replaces only the first word, does not expand again, and a name that is
 
 `bivrotha keys create --snippet [--property id]` creates the key and also returns the code to paste for the framework found in the current directory, the file it belongs in and the variables to set.
 
+Repetitive flows as one command:
+
+| Command | What it does |
+|---|---|
+| `bv quickstart` | `init`, then waits (`--timeout`, default 30 s) until the edge has the test event and says what happened to it; exit 1 and a pointer to `doctor` when it never shows up |
+| `bv events last [n]` | the newest `n` events (default 10); `events list --limit n` |
+| `bv audience size <name or id>` | one audience's current size |
+| `bv consent get <subject>`, `bv consent set <subject> --purpose p` | read and write one person's consent |
+| `bv profile <subject>` | `profile get <subject>` |
+| `bv status` | API and edge health, the current context (profile, org, property, URLs) and plan usage, with the next command to run; `status show\|incidents\|maintenance\|impact` stay as they were |
+| `bv diff <file>` | `bv plan <file>` |
+| `bv open <kind> [id]`, `bv where <kind> [id]` | the dashboard page of a resource, or the list page of a kind when you give no id (`open` opens the browser on a terminal, `--no-browser` and CI print only; `where` never opens). The origin comes from your property links or `BIVROTHA_DASHBOARD_URL` |
+
 Other one-liners: `bivrotha init` (config and SDK snippet for the detected framework), `bivrotha doctor` (diagnose a broken integration), `bivrotha events send|tail`, `bivrotha consent get <subject>`, `bivrotha profile get <subject>`, `bivrotha open <kind> <id>` (the dashboard page of a resource).
 
 ## Config as code
@@ -613,6 +626,8 @@ bivrotha plan bivrotha.yaml                # adds (+), changes (~) and deletes (
 bivrotha plan bivrotha.yaml --prune --target destinations/hook --out plan.json --detailed-exitcode
 bivrotha apply bivrotha.yaml [--prune] [--yes]
 bivrotha apply --plan plan.json
+bivrotha plan bivrotha.yaml --property web  # only that property's resources (also apply and export)
+bivrotha export --out bivrotha.yaml --check # exit 2 when the file differs from the live account (CI)
 # rename an item without losing it: add `renamedFrom: <old name>` to it; plan shows "move from <old>"
 bivrotha config validate bivrotha.yaml     # offline: schema, references, secrets; exit 5 with file:line:col
 bivrotha config fmt bivrotha.yaml --check  # canonical order and indent, comments kept (--write to apply)
@@ -1014,6 +1029,10 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `alert` | next release |
 | `alert-channels` | next release |
 | `alerts` | next release |
+| `alias` | next release |
+| `alias list` | next release |
+| `alias rm` | next release |
+| `alias set` | next release |
 | `analytics` | 0.4.0 |
 | `analytics-jobs` | next release |
 | `annotations` | next release |
@@ -1026,10 +1045,13 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `aspect-mappings` | next release |
 | `aspects` | 0.4.0 |
 | `attribution` | next release |
+| `attribution codes` | next release |
 | `attribution settings` | next release |
 | `attribution touch-types` | next release |
 | `audience` | 0.2.0 |
+| `audience history` | next release |
 | `audience members` | 0.2.0 |
+| `audience size` | next release |
 | `audience-catalog` | 0.2.0 |
 | `audience-destinations` | 0.4.0 |
 | `audiences` | 0.4.0 |
@@ -1056,6 +1078,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `completion` | 0.2.0 |
 | `completion bash` | 0.2.0 |
 | `completion fish` | 0.2.0 |
+| `completion powershell` | next release |
 | `completion zsh` | 0.2.0 |
 | `computed-trait-sets` | next release |
 | `computed-traits` | 0.2.0 |
@@ -1091,6 +1114,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `destination-oauth` | next release |
 | `destinations` | 0.2.0 |
 | `dev` | 0.2.0 |
+| `diff` | next release |
 | `dimensions` | next release |
 | `dimensions backfill` | next release |
 | `dimensions list` | next release |
@@ -1111,6 +1135,8 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `events` | 0.2.0 |
 | `events get` | 0.2.0 |
 | `events import` | 0.2.0 |
+| `events last` | next release |
+| `events list` | next release |
 | `events replay` | 0.2.0 |
 | `events send` | 0.2.0 |
 | `events tail` | 0.2.0 |
@@ -1160,6 +1186,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `jobs` | 0.4.0 |
 | `journey-settings` | next release |
 | `journeys` | 0.4.0 |
+| `key` | next release |
 | `keys` | 0.4.0 |
 | `labels` | 0.4.0 |
 | `legal` | next release |
@@ -1243,6 +1270,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `query series` | 0.2.0 |
 | `query subscriptions` | next release |
 | `query time-to-convert` | next release |
+| `quickstart` | next release |
 | `readiness` | 0.4.0 |
 | `recommend` | 0.2.0 |
 | `recommend-settings` | 0.4.0 |
@@ -1275,6 +1303,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `security` | 0.4.0 |
 | `security-policy` | 0.4.0 |
 | `security-policy-report` | 0.4.0 |
+| `send` | next release |
 | `sender-domains` | next release |
 | `service-account` | next release |
 | `service-accounts` | next release |
@@ -1286,12 +1315,22 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `sso` | 0.4.0 |
 | `standing-queries` | next release |
 | `status` | next release |
+| `status impact` | next release |
+| `status incidents` | next release |
+| `status maintenance` | next release |
+| `status show` | next release |
 | `status-probes` | 0.4.0 |
 | `store-retention` | 0.4.0 |
 | `suggestions-report` | next release |
 | `support` | 0.4.0 |
 | `suppression` | next release |
 | `suppressions` | next release |
+| `switch` | next release |
+| `switch key` | next release |
+| `switch org` | next release |
+| `switch profile` | next release |
+| `switch property` | next release |
+| `tail` | next release |
 | `taxonomy` | 0.4.0 |
 | `teams` | next release |
 | `test-data` | 0.4.0 |
@@ -1324,5 +1363,6 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `webhooks sign` | 0.2.0 |
 | `webhooks trigger` | 0.2.0 |
 | `webhooks verify` | 0.2.0 |
+| `where` | next release |
 | `whoami` | 0.2.0 |
 <!-- since:commands:end -->

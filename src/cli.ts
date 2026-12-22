@@ -145,6 +145,8 @@ ${LARGE_HELP}
   Checks the file first like \`bivrotha config validate\` (exit 5 on problems).
   --json carries schemaVersion (bivrotha schema-of plan); --format github prints one annotation per change
   on the line where the item is written, and one error per problem of an invalid file.
+  --property <id|name> limits the plan (and \`apply\`) to that property's resources; org-wide kinds are left out.
+  Only an explicit flag scopes; the profile's default property does not.
   --target limits the plan to one kind or resource; --target-file to the items of one included file;
   --out saves it for \`apply --plan\`. \`include:\` splits the config over files.
   --org-group <parentOrgId> or --orgs <id,id> runs it once per org (the children of an org group, or the
@@ -185,7 +187,10 @@ bivrotha approval approve|reject <id> [--comment <text>]`,
   export: `bivrotha export [--out bivrotha.yaml] [--kinds properties,sources,...] [--format yaml|json]
 bivrotha export --split <dir> [--out bivrotha.yaml] [--kinds ...]   one <kind>.yaml per kind and schemas/<event>.schema.json per schema, plus a root file that includes them
   Write the live account as config as code. Secrets become \${env:...} references. \`pull\` is an alias.
-  \`--kinds flags --out flags.yaml\` is a partial export.`,
+  \`--kinds flags --out flags.yaml\` is a partial export.
+  --property <id|name> writes only that property's resources (org-wide kinds are left out).
+  --check writes nothing: exit 2 when the file (or the --split directory) differs from the live account, 0 when
+  it matches; the first line (the export time) is ignored. With --json it lists the files that differ.`,
   promote: `bivrotha promote <fromEnv> <toEnv> [--kinds eventPolicy,flags,...] [--dry-run] [--yes] [--confirm-env prod]
            [--json] [--markdown <file>] [--detailed-exitcode]
   Copy the property-scoped config (eventPolicy, sdkConfig, consent, flags) of one environment's property
