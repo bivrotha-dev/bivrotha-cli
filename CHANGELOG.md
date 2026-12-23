@@ -4,6 +4,10 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Fixed
+
+- `--api` and `BIVROTHA_API_URL` work with or without the `/api/v1` suffix on every command; `plan --api https://host/api/v1` answered 404.
+
 ### Added
 
 - `--property <id|name>` on `plan`, `apply` and `export`; `export --check` (exit 2 when the files differ from the live account); `export` now lists per-property kinds (flags, consent, ...) for every property, which it did not before; `renamedFrom` is refused with a reason on a kind whose API cannot rename in place (the list is derived from the management OpenAPI by a test); a test that round-trips every kind a generic fake can hold and fails for a kind with no coverage.

@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
-import { EXIT, parseArgs } from "../args.ts";
+import { apiBase, EXIT, parseArgs } from "../args.ts";
 import { annotate, githubFormat, outputMode, render } from "../output.ts";
 import { type AdoptResult, adoptWrite, displayer, formatAdopted } from "./adopt.ts";
 import { planAnnotations, problemAnnotations } from "./annotations.ts";
@@ -98,7 +98,7 @@ export function apiFrom(args: string[], env = process.env, defaults: Partial<Api
   const base = opt(args, "--api") ?? legacy("BIVROTHA_API_URL", "NET_API_URL") ?? defaults.base;
   if (!base) throw new Error("set --api <url> or BIVROTHA_API_URL");
   return {
-    base,
+    base: apiBase(base),
     token: token ?? defaults.token,
     org: opt(args, "--org") ?? legacy("BIVROTHA_ORG", "NET_ORG") ?? defaults.org,
     http: fetch,

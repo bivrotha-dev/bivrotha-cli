@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { apiFrom } from "./apply/command.ts";
 import { parseArgs } from "./args.ts";
 import { run } from "./cli.ts";
 import { runDoctor } from "./commands/doctor.ts";
@@ -114,5 +115,14 @@ describe("credential prefix (DX-11)", () => {
 
   it("a bvk_ secret is still fine as the property key", () => {
     expect(ctxOf({ BIVROTHA_API_KEY: "bvk_x" }).apiKey).toBe("bvk_x");
+  });
+});
+
+describe("--api with or without /api/v1 (MK-1)", () => {
+  const host = "https://api.test";
+  it.each([host, `${host}/`, `${host}/api/v1`, `${host}/api/v1/`])("%s is one base", (url) => {
+    expect(ctxOf({}, ["--api", url]).apiUrl).toBe(host);
+    expect(ctxOf({ BIVROTHA_API_URL: url }).apiUrl).toBe(host);
+    expect(apiFrom(["--api", url], {}).base).toBe(host);
   });
 });
