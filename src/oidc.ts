@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { type Args, CliError, EXIT, has, str } from "./args.ts";
+import { type Args, apiBase, CliError, EXIT, has, str } from "./args.ts";
 import { type ConfigFile, DEFAULT_API } from "./ctx.ts";
 import type { Fetch } from "./http.ts";
 
@@ -69,7 +69,7 @@ export async function exchangeIdentityToken(
   orgId: string,
   idToken: string,
 ): Promise<Exchanged> {
-  const r = await f(`${apiUrl.replace(/\/+$/, "")}/api/v1/oauth/token`, {
+  const r = await f(`${apiBase(apiUrl)}/api/v1/oauth/token`, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "bivrotha-cli" },
     body: new URLSearchParams({
@@ -115,7 +115,7 @@ export function oidcTarget(
     );
   const apiUrl = str(a, "--api") ?? env.BIVROTHA_API_URL ?? p.apiUrl ?? DEFAULT_API;
   return {
-    apiUrl: apiUrl.replace(/\/+$/, ""),
+    apiUrl: apiBase(apiUrl),
     org,
     audience: str(a, "--audience") ?? env.BIVROTHA_OIDC_AUDIENCE ?? DEFAULT_AUDIENCE,
     profile,

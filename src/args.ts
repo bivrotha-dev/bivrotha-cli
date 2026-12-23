@@ -620,3 +620,6 @@ export function need(a: Args, i: number, what: string): string {
   if (!v) throw usage(what);
   return v;
 }
+
+/** The management API base every command uses: `--api` may be given with or without `/api/v1`. */
+export const apiBase = (url: string): string => url.replace(/\/+$/, "").replace(/\/api\/v1$/, "");

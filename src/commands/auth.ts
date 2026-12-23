@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { platform } from "node:os";
-import { type Args, CliError, EXIT, has, need, str, usage } from "../args.ts";
+import { type Args, apiBase, CliError, EXIT, has, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { type ConfigFile, DEFAULT_API, type Profile, readConfig, writeConfig } from "../ctx.ts";
 import { client } from "../http.ts";
@@ -67,7 +67,7 @@ export async function login(e: Env, a: Args): Promise<number> {
   const cfg = readConfig(e.dir);
   const name = str(a, "--profile") ?? cfg.current ?? "default";
   const prev = cfg.profiles[name] ?? {};
-  const apiUrl = (str(a, "--api") ?? prev.apiUrl ?? DEFAULT_API).replace(/\/+$/, "");
+  const apiUrl = apiBase(str(a, "--api") ?? prev.apiUrl ?? DEFAULT_API);
   let token = str(a, "--token") ?? (has(a, "--with-token") ? undefined : e.env.BIVROTHA_TOKEN);
   if (has(a, "--with-token")) token = e.stdin?.trim();
   if (!token && !has(a, "--no-device")) token = await deviceLogin(e, apiUrl);

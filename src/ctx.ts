@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { homedir, platform } from "node:os";
 import { join } from "node:path";
-import { type Args, CliError, EXIT, has, str } from "./args.ts";
+import { type Args, apiBase, CliError, EXIT, has, str } from "./args.ts";
 
 export const DEFAULT_API = "https://app.bivrotha.com";
 export const DEFAULT_EDGE = "https://edge.bivrotha.com";
@@ -312,7 +312,7 @@ export function resolveCtx(
   return {
     profileName,
     profile,
-    apiUrl: (str(a, "--api") ?? v("API_URL") ?? profile.apiUrl ?? DEFAULT_API).replace(/\/+$/, ""),
+    apiUrl: apiBase(str(a, "--api") ?? v("API_URL") ?? profile.apiUrl ?? DEFAULT_API),
     edgeUrl: (str(a, "--edge") ?? v("EDGE_URL") ?? profile.edgeUrl ?? DEFAULT_EDGE).replace(
       /\/+$/,
       "",
