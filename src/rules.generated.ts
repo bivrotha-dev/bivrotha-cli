@@ -1778,6 +1778,35 @@ export const RULES: RuleEntry[] = [
     "pattern": "^bot:origin_score:[01]\\.[0-9]{2}$"
   },
   {
+    "code": "policy:over_budget",
+    "kind": "reason",
+    "origin": "edge",
+    "appliesTo": [
+      "receipt.reason",
+      "fate.reason"
+    ],
+    "statuses": [
+      "quarantined"
+    ],
+    "retryable": false,
+    "action": "fix_config",
+    "fix": "The event name is over its daily budget and the rule holds the excess: raise dailyBudget, then release the held events."
+  },
+  {
+    "code": "trait_stale",
+    "kind": "rule",
+    "origin": "engine",
+    "appliesTo": [
+      "warnings.rule"
+    ],
+    "statuses": [
+      "stored"
+    ],
+    "retryable": false,
+    "action": "none",
+    "fix": "A newer value of the trait is already stored; this older write was ignored."
+  },
+  {
     "code": "policy:schema",
     "kind": "reason",
     "origin": "edge",
