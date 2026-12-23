@@ -4,6 +4,8 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [0.5.0] - 2026-12-22
 
+The deprecation-notice period and the release-candidate week were waived for this pre-1.0 release; see Migration.
+
 ### Added
 
 - `--property <id|name>` on `plan`, `apply` and `export`; `export --check` (exit 2 when the files differ from the live account); `export` now lists per-property kinds (flags, consent, ...) for every property, which it did not before; `renamedFrom` is refused with a reason on a kind whose API cannot rename in place (the list is derived from the management OpenAPI by a test); a test that round-trips every kind a generic fake can hold and fails for a kind with no coverage.
