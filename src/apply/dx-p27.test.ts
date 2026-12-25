@@ -7,7 +7,7 @@ import { type Api, fetchState, fetchStateRows, foreignNotes } from "./client.ts"
 
 const rows = [
   { kind: "audiences", name: "vip", digest: "t1", source: "terraform", tool: "terraform" },
-  { kind: "flags", name: "p1/checkout", digest: "p1", source: "pulumi:acme/prod", tool: "pulumi" },
+  { kind: "destinations", name: "crm", digest: "p1", source: "pulumi:acme/prod", tool: "pulumi" },
   { kind: "audiences", name: "mine", digest: "c1", source: "bivrotha.yaml", tool: "config" },
 ];
 
@@ -27,7 +27,7 @@ describe("fetchState ignores the rows of Terraform and Pulumi", () => {
     expect([...state.keys()]).toEqual(["audiences/mine"]);
     expect([...foreign]).toEqual([
       ["audiences/vip", "terraform"],
-      ["flags/p1/checkout", "pulumi"],
+      ["destinations/crm", "pulumi"],
     ]);
   });
 
@@ -49,15 +49,15 @@ describe("foreignNotes", () => {
   it("names each item the file defines that another tool manages", () => {
     const foreign = new Map([
       ["audiences/vip", "terraform"],
-      ["flags/p1/checkout", "pulumi"],
+      ["destinations/crm", "pulumi"],
     ]);
     const desired = {
       audiences: [{ name: "vip" }, { name: "mine" }],
-      flags: [{ name: "checkout", propertyId: "p1" }],
+      destinations: [{ name: "crm" }],
     };
     expect(foreignNotes(desired, foreign)).toEqual([
       expect.stringMatching(/^audiences\/vip is managed by terraform/),
-      expect.stringMatching(/^flags\/p1\/checkout is managed by pulumi/),
+      expect.stringMatching(/^destinations\/crm is managed by pulumi/),
     ]);
     expect(foreignNotes({ audiences: [{ name: "mine" }] }, foreign)).toEqual([]);
   });

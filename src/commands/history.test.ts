@@ -47,28 +47,6 @@ const bv = (argv: string[], f: typeof fetch) => {
 };
 
 describe("history and revert", () => {
-  it("lists the versions of a flag by its full name, percent-encoded in one segment", async () => {
-    const { f, calls } = fakeFetch({ items: [], nextCursor: null });
-    expect(await bv(["history", "flags", "p1/checkout", "--json"], f).code).toBe(EXIT.OK);
-    expect(calls[0]?.method).toBe("GET");
-    expect(calls[0]?.url.pathname).toBe("/api/v1/versions/flags/p1%2Fcheckout");
-  });
-
-  it("prefixes a bare flag key with --property, and refuses without one", async () => {
-    const { f, calls } = fakeFetch({ items: [] });
-    expect(await bv(["history", "flags", "checkout", "--property", "p1", "--json"], f).code).toBe(
-      EXIT.OK,
-    );
-    expect(calls[0]?.url.pathname).toBe("/api/v1/versions/flags/p1%2Fcheckout");
-    const none = fakeFetch({ items: [] });
-    const r = bv(["history", "flags", "checkout"], none.f);
-    expect(await r.code).toBe(EXIT.USAGE);
-    expect(r.err.join("")).toContain("--property");
-    expect(none.calls).toHaveLength(0);
-    // revert asks the same
-    expect(await bv(["revert", "flags", "checkout", "2"], none.f).code).toBe(EXIT.USAGE);
-  });
-
   it("reads one version, with the diff against another", async () => {
     const { f, calls } = fakeFetch({ version: 3 });
     expect(await bv(["history", "destinations", "d1", "3", "--diff=2", "--json"], f).code).toBe(

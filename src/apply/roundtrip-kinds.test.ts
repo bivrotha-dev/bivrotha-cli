@@ -140,8 +140,6 @@ export const UNCOVERED: Record<string, string> = {
   propertyWriteProof: "document",
   org: "document",
   vocabulary: "document",
-  flags: "document",
-  experiments: "write-path",
   journeySettings: "document",
   analyticsSettings: "document",
   predictions: "no-example",

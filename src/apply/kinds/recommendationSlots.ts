@@ -3,7 +3,7 @@ import { type Adapter, byName, enc, rowsOf } from "./_lib.ts";
 /** Position in the apply order (properties first: others reference them). A new kind picks a free number. */
 export const order = 130;
 
-// REC-4: named recommendation slots (catalog + strategy + rules + experiment flag).
+// REC-4: named recommendation slots (catalog + strategy + rules + flag key).
 export const kind = {
   after: ["catalog"],
   key: byName,
@@ -16,7 +16,6 @@ export const kind = {
     "limit",
     "timeoutMs",
     "flagKey",
-    "variantStrategies",
     "fallbacks",
     "minItems",
     "topUp",
@@ -53,7 +52,7 @@ export const kind = {
   remove: async (ctx, l) => void (await ctx.call("DELETE", `catalogs/slots?name=${enc(l.name)}`)),
 } satisfies Adapter;
 
-/** The strategies a slot or an experiment arm may name: the app's STRATEGIES (a parity test keeps them equal). */
+/** The strategies a slot or a variant may name: the app's STRATEGIES (a parity test keeps them equal). */
 const STRATEGIES = [
   "for_you",
   "similar",
@@ -97,7 +96,7 @@ const VARIANT_STRATEGIES = [...STRATEGIES, "none"];
 export const schema = {
   type: "array",
   description:
-    "Recommendation slots (REC-4): PUT /catalogs/slots upserts by name. A flagKey binds an experiment: `variants` holds the configuration of each of its variants (strategy, filters, rules, limit, ...; strategy none shows nothing). variantStrategies is the deprecated form that only sets the strategy.",
+    "Recommendation slots (REC-4): PUT /catalogs/slots upserts by name. A flagKey names a flag of your flag service: `variants` holds the configuration of each of its variants (strategy, filters, rules, limit, ...; strategy none shows nothing).",
   items: {
     type: "object",
     required: ["name", "catalog"],
@@ -166,16 +165,6 @@ export const schema = {
       flagKey: {
         type: ["string", "null"],
         pattern: "^[a-z][a-z0-9_.-]{0,63}$",
-      },
-      variantStrategies: {
-        type: "object",
-        deprecated: true,
-        description:
-          "Deprecated: send `variants`. Flag variant key -> strategy; read as variants.<key>.strategy. Sending both for one key with different strategies is a 400.",
-        additionalProperties: {
-          type: "string",
-          enum: STRATEGIES,
-        },
       },
       fallbacks: {
         type: "array",

@@ -14,7 +14,6 @@ export interface RecordedFixture {
   subject: string;
   events: Obj[];
   profile: Obj | null;
-  flags: Obj[];
   segments: string[];
   recommendations: { slot: string; items: unknown[] }[];
 }
@@ -28,8 +27,8 @@ const EDGE_FIELDS = ["subject", "known", "profileId", "purpose", "access", "asOf
 
 /**
  * The dev edge's fixtures for a recorded one: the profile under the subject (its audiences are the
- * recorded segments, so `GET /v1/segments/{id}/membership/{subject}` answers them), every flag as
- * the ruleset it was recorded as, and each slot's items under its name for `POST /v1/recommend`.
+ * recorded segments, so `GET /v1/segments/{id}/membership/{subject}` answers them)
+ * and each slot's items under its name for `POST /v1/recommend`.
  */
 export function fromRecorded(f: RecordedFixture): Fixtures {
   const out: Fixtures = {};
@@ -39,8 +38,6 @@ export function fromRecorded(f: RecordedFixture): Fixtures {
     );
     out.profiles = { [f.subject]: { ...rest, audiences: f.segments } };
   } else if (f.segments.length) out.profiles = { [f.subject]: { audiences: f.segments } };
-  if (f.flags.length)
-    out.flags = Object.fromEntries(f.flags.map((x) => [String(x.key), x] as const));
   if (f.recommendations.length)
     out.recommendations = Object.fromEntries(f.recommendations.map((r) => [r.slot, r.items]));
   return out;

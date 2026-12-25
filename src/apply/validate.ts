@@ -238,9 +238,6 @@ function badRefs(v: unknown, path: Path = []): { path: Path; text: string }[] {
 
 /** Names that point at another item: field of a kind -> the kind it names, by item name. */
 const REFERENCES: { kind: Kind; field: string; target: Kind }[] = [
-  { kind: "flags", field: "audience", target: "audiences" },
-  { kind: "experiments", field: "flagKey", target: "flags" },
-  { kind: "recommendationSlots", field: "flagKey", target: "flags" },
   { kind: "recommendationSlots", field: "catalog", target: "catalog" },
   { kind: "catalogFeeds", field: "catalog", target: "catalog" },
   { kind: "warehouseExports", field: "connection", target: "warehouseConnections" },

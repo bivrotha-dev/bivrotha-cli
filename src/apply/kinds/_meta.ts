@@ -18,11 +18,6 @@ export const META: Record<
   audiences: { metaKind: "audiences" },
   schemas: { metaKind: "schemas" },
   transformations: { metaKind: "transformations", metaId: (l) => l.name },
-  flags: {
-    metaKind: "flags",
-    metaId: (l) => `${String(l.propertyId)}/${l.name}`,
-  },
-  experiments: { metaKind: "experiments" },
   journeys: { metaKind: "journeys" },
   predictions: { metaKind: "predictions", metaId: (l) => l.name },
   connectors: { metaKind: "connectors", metaId: (l) => String(l.sourceKey) },

@@ -152,8 +152,6 @@ const PAGES: Record<string, [label: string, page: string]> = {
   destinations: ["destination", "integrations"],
   computedTraits: ["computed trait", "audiences"],
   transformations: ["transformation", "transformations"],
-  flags: ["flag", "personalisation"],
-  experiments: ["experiment", "personalisation"],
 };
 
 export interface ReviewInput {

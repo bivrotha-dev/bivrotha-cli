@@ -21,11 +21,9 @@ bivrotha doctor        # token, org, property, domain, key, clock, event round t
 ```yaml
 # bivrotha.yaml
 # yaml-language-server: $schema=https://bivrotha.com/schemas/config.v1.json
-flags:
-  - name: checkout_v2
-    property: shop.example.com
-    enabled: true
-    default_variant: control
+recommendationSlots:
+  - name: home
+    catalog: shop
 connectors:
   - connector: stripe
     sourceKey: acct_123
@@ -43,7 +41,7 @@ bivrotha approval approve <id>
 ```
 
 <!-- facts:config-kinds:start -->
-92 config kinds: `include`, `defaults`, `codegen`, `properties`, `propertyOrigins`, `propertyAppClients`, `propertyWriteProof`, `org`, `sources`, `destinations`, `webhooks`, `audiences`, `vocabulary`, `schemas`, `transformations`, `flags`, `experiments`, `journeys`, `journeySettings`, `analyticsSettings`, `predictions`, `connectors`, `connectorInbound`, `catalog`, `recommendationSlots`, `catalogFeeds`, `catalogCategoryMap`, `catalogSynonyms`, `monitors`, `alertChannels`, `reports`, `dashboards`, `lookalike`, `lookalikeSeeds`, `identityRules`, `identityPropertyRules`, `lookalikeUrlMap`, `memberPolicy`, `rightsPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraitSets`, `computedTraits`, `scores`, `warehouseExports`, `groupBenchmarks`, `attributionTouchTypes`, `attributionCodes`, `attributionSettings`, `campaignLinks`, `consentGroups`, `consent`, `consentKeys`, `consentCategoryMap`, `consentScope`, `retention`, `storeRetention`, `sdkConfig`, `conversions`, `eventPolicy`, `schemaSettings`, `recommend_settings`, `profileStateRules`, `catalog_triggers`, `profileFixtures`, `roles`, `users`, `serviceAccounts`, `teams`, `mappingValues`, `preferenceDefinitions`, `preferenceTopics`, `handoff`, `hostnames`, `mappings`, `keys`, `identityKinds`, `networkControls`, `profilePanel`, `customAspects`, `aspectMappings`, `aspectOverrides`, `milestones`, `explainTemplates`, `profileChanges`, `interestSettings`, `eventUnits`, `analyticsDimensions`, `riskFlagKeys`, `logDrains`, `propertyGroups`.
+90 config kinds: `include`, `defaults`, `codegen`, `properties`, `propertyOrigins`, `propertyAppClients`, `propertyWriteProof`, `org`, `sources`, `destinations`, `webhooks`, `audiences`, `vocabulary`, `schemas`, `transformations`, `journeys`, `journeySettings`, `analyticsSettings`, `predictions`, `connectors`, `connectorInbound`, `catalog`, `recommendationSlots`, `catalogFeeds`, `catalogCategoryMap`, `catalogSynonyms`, `monitors`, `alertChannels`, `reports`, `dashboards`, `lookalike`, `lookalikeSeeds`, `identityRules`, `identityPropertyRules`, `lookalikeUrlMap`, `memberPolicy`, `rightsPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraitSets`, `computedTraits`, `scores`, `warehouseExports`, `groupBenchmarks`, `attributionTouchTypes`, `attributionCodes`, `attributionSettings`, `campaignLinks`, `consentGroups`, `consent`, `consentKeys`, `consentCategoryMap`, `consentScope`, `retention`, `storeRetention`, `sdkConfig`, `conversions`, `eventPolicy`, `schemaSettings`, `recommend_settings`, `profileStateRules`, `catalog_triggers`, `profileFixtures`, `roles`, `users`, `serviceAccounts`, `teams`, `mappingValues`, `preferenceDefinitions`, `preferenceTopics`, `handoff`, `hostnames`, `mappings`, `keys`, `identityKinds`, `networkControls`, `profilePanel`, `customAspects`, `aspectMappings`, `aspectOverrides`, `milestones`, `explainTemplates`, `profileChanges`, `interestSettings`, `eventUnits`, `analyticsDimensions`, `riskFlagKeys`, `logDrains`, `propertyGroups`.
 <!-- facts:config-kinds:end -->
 
 Environments overlay with `environments.<env>` or a sibling file `bivrotha.<env>.yaml`. Each apply records what it wrote, so the next plan flags dashboard edits as drift, and the server marks them as they happen (`bivrotha drift`). Without a terminal `apply` defaults to `--on-drift fail`. When an apply fails partway, what was applied stays applied and is recorded; the report ends with the `--resume` command that continues it. The JSON Schema ships in this package at `schema/config.v1.json`. Exit codes: 0 ok, 1 error, 2 changes, 7 approval needed. GitHub Action: `bivrotha-dev/bivrotha-action@v1`.
@@ -55,7 +53,7 @@ Docs: https://bivrotha.com/docs
 - [Authentication and context](#authentication-and-context)
 - [Getting started: init, doctor, dev](#getting-started)
 - [Events](#events)
-- [Lookups: profiles, recommendations, flags, audiences, consent](#lookups)
+- [Lookups: profiles, recommendations, audiences, consent](#lookups)
 - [Analytics](#analytics)
 - [Resources](#resources)
 - [Aliases and shorthands](#aliases-and-shorthands)
@@ -115,11 +113,10 @@ Environments map a name to a property, so any command takes `--env`:
 bivrotha env set dev   <devPropertyId>
 bivrotha env set prod  <prodPropertyId>
 bivrotha env list
-bivrotha flags list --env prod
-bivrotha promote dev prod [--kinds eventPolicy,sdkConfig,consent,flags] [--dry-run] [--yes] [--confirm-env prod]
+bivrotha promote dev prod [--kinds eventPolicy,sdkConfig,consent] [--dry-run] [--yes] [--confirm-env prod]
 ```
 
-`promote` copies the property-scoped config (event policy, SDK config, consent, flags) of one
+`promote` copies the property-scoped config (event policy, SDK config, consent) of one
 environment's property to another's and shows the field-level diff first (`--dry-run` stops
 there). It creates and updates; it never deletes. Environment-specific fields such as the SDK
 endpoint stay as the target has them, and a prod target needs `--confirm-env prod`. Kinds that
@@ -225,7 +222,7 @@ bivrotha dev [--port 8787] [--schemas ./schemas] [--strict] [--fixtures dev.yaml
 ```
 
 A local edge on `127.0.0.1` that answers every route the SDKs call, so a page or a service that
-reads flags, profiles and recommendations runs offline and in CI. Point an SDK's `endpoint` at it;
+reads profiles and recommendations runs offline and in CI. Point an SDK's `endpoint` at it;
 any property id, secret or public key is accepted. No network, no test property.
 
 Ingest: `/v1/events`, `/v1/batch`, `/v1/import`, `/v1/identify`, `/v1/traits`, `/v1/group` and
@@ -239,7 +236,6 @@ Reads come from a fixtures file and from what the session received:
 | Route                                                                   | Answer                                                                                            |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `GET /v1/sdk-config`                                                    | `sdkConfig`; `{"enabled": true}` when there is none                                               |
-| `GET /v1/flags`, `/v1/flags/stream`                                     | `flags`, as the ruleset the SDKs evaluate                                                         |
 | `GET /v1/profiles/{subject}`, `POST /v1/profiles/lookup`                | `profiles`, merged with traits sent to `/v1/identify` and `/v1/traits`                            |
 | `GET /v1/profiles/{subject}/features`                                   | the profile's `features` (`keys` globs apply)                                                     |
 | `GET`, `PUT`, `DELETE /v1/profiles/{subject}/preferences`               | the profile's `preferences`, then what the session wrote; `/preferences/history` lists the writes |
@@ -265,16 +261,6 @@ YAML or JSON. Every key is optional:
 sdkConfig:
   sampling:
     default: 1
-flags:
-  new_checkout: # every visitor gets this variant
-    variant: treatment
-    value: true
-  hero:
-    bySubject: # one answer per subject, and a default
-      u1:
-        variant: b
-    default:
-      variant: a
 profiles:
   u1:
     traits:
@@ -314,11 +300,10 @@ groups:
       - u1
 ```
 
-A flag may also be written in full, as in `bivrotha.yaml` (`default_variant`, `variants`, `rules`,
-`rollout_pct`); it is then served as written. Fixture answers are fixed values: no ranking, scoring
-or bucketing is computed, so use them to build and test the page, not to judge a model.
+Fixture answers are fixed values: no ranking or scoring is computed, so use them to build and test
+the page, not to judge a model.
 
-When a `bivrotha.yaml` is in the current directory (or with `--config <file>`), its `flags`,
+When a `bivrotha.yaml` is in the current directory (or with `--config <file>`), its
 `sdkConfig` and `schemas` blocks are the defaults and the fixtures file wins over them. A
 `${env:NAME}` reference that is not set reads as empty, so no secret is needed.
 
@@ -334,7 +319,7 @@ sets one).
 
 ```
 bivrotha dev --fixtures dev.yaml --record out.ndjson
-curl -H 'origin: http://localhost:3000' 'http://127.0.0.1:8787/v1/flags?subject=u1'
+curl -H 'origin: http://localhost:3000' 'http://127.0.0.1:8787/v1/profiles/u1'
 ```
 
 ### Recommendations before you have traffic
@@ -403,7 +388,6 @@ bivrotha events record --subject u1 --out fixtures.json    # a scrubbed test fix
 bivrotha dev --fixtures fixtures.json                      # serve it locally; `dev replay fixtures.json` posts its events
 bivrotha recommend <subject> --slot home [--limit 10] [--catalog items.json]
 bivrotha recommend evaluate --slot home [--config boost.json] [--days 30] [--k 10] --wait   # offline: this change vs current
-bivrotha flags eval <subject> [--name checkout_v2]
 bivrotha audience members <audienceId> [--subject u1] [--purpose advertising] [--cursor c]
 bivrotha consent get <subject>
 bivrotha consent set <subject> --purpose analytics --purpose personalization [--deny advertising] [--notice v3] [--region EU]
@@ -468,8 +452,6 @@ immutable, billing is computed from usage, and an empty member policy would drop
 | sources                | source                               |                               |                                                                                                                   |
 | schemas                | schema                               |                               | addressed by event name                                                                                           |
 | audiences              | audience                             |                               | `audience members <id>`                                                                                           |
-| flags                  | flag                                 | kill                          | property-scoped; `flags eval <subject>`                                                                           |
-| experiments            | experiment                           | start, stop, results          | design fields change only in draft                                                                                |
 | journeys               | journey                              | run, publish, status, stats   | `status <id> --status live`; delete needs it paused                                                               |
 | predictions            | prediction                           |                               | addressed by name                                                                                                 |
 | destinations           | destination, dest                    | test                          |                                                                                                                   |
@@ -529,10 +511,8 @@ bivrotha properties list
 bivrotha properties create --data '{"environment":"dev"}'
 bivrotha keys create --data '{"propertyId":"...","expiresInDays":90}'
 bivrotha keys rotate <keyId> [--overlap-hours 24]   # old key valid for n hours; 0 revokes it now
-bivrotha flags update checkout_v2 --file flag.yaml --env staging
 bivrotha destinations test <id>
 bivrotha catalog-items create --catalog shop --data '{"id":"sku1","title":"Shoe"}'
-bivrotha experiments start <id>
 ```
 
 Every config-as-code kind has a resource here: `catalog` is `catalogs`, `recommendationSlots`
@@ -734,28 +714,6 @@ codegen:
 It prints `checked N call sites in M files`. Zero call sites is exit 1 with a hint to pass
 `--call`, so a scan that found nothing cannot pass silently.
 
-Typed flags: `generate flags` reads the property's flags (`--live`) or the `flags` block of a
-config file (`bivrotha generate flags bivrotha.yaml --out ./gen`) and writes `flags.ts`:
-
-```ts
-export type FlagKey = "checkout" | "new_nav";
-
-export interface Flags {
-  checkout: { variant: "control" | "b"; value: "control" | "b" };
-  new_nav: { variant: "off" | "on"; value: boolean };
-}
-
-declare module "@bivrotha/sdk" {
-  interface Register {
-    flags: Flags;
-  }
-}
-```
-
-The value type comes from each variant's JSON value; a variant without a value has its key as the
-value. `flag()` and `flagValue()` then check keys, variants and fallbacks. `--register` and
-`--no-register` work as above.
-
 Each event becomes one type carrying its wire name (`eventName`), with nested objects as nested
 types and optional fields where the schema does not require them. `--check` scans `track(...)`,
 `capture(...)` and `logEvent(...)` calls with a literal name.
@@ -792,7 +750,7 @@ pull request and prints one Markdown comment (`--format json` for a script):
   scanner as `generate --check` (`--call analytics.track,trackEvent` or `codegen.calls` add wrapper
   names);
 - with a token and org (`--org`, `BIVROTHA_TOKEN`), the audiences, journeys, destination mappings
-  and filters, computed traits, transformations, flags and experiments that read a removed or
+  and filters, computed traits and transformations that read a removed or
   retyped field, with a link to their dashboard page (`POST /api/v1/schemas/impact`). When that call
   fails the comment says so and the review still stands;
 - when it is breaking, a footer with the failing rule.
@@ -1140,21 +1098,10 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `events replay` | 0.2.0 |
 | `events send` | 0.2.0 |
 | `events tail` | 0.2.0 |
-| `experiments` | 0.3.0 |
-| `experiments create` | 0.3.0 |
-| `experiments delete` | 0.3.0 |
-| `experiments get` | 0.3.0 |
-| `experiments list` | 0.3.0 |
-| `experiments results` | 0.3.0 |
-| `experiments start` | 0.3.0 |
-| `experiments stop` | 0.3.0 |
-| `experiments update` | 0.3.0 |
 | `explain-templates` | 0.4.0 |
 | `export` | 0.2.0 |
 | `exports` | 0.5.0 |
 | `feedback` | 0.4.0 |
-| `flag` | 0.4.0 |
-| `flags` | 0.4.0 |
 | `function-destinations` | 0.5.0 |
 | `generate` | 0.2.0 |
 | `group` | 0.4.0 |

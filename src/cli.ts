@@ -9,7 +9,6 @@ import { LOOKALIKE_HELP } from "./commands/lookalike.ts";
 import { LARGE_HELP } from "./commands/query-large.ts";
 import { type Ctx, configDir, osSecrets, readConfig, resolveCtx, type Secrets } from "./ctx.ts";
 import { EXAMPLES, examplesText, resourceExamples } from "./examples.ts";
-import { FLAGS_HELP } from "./flags.ts";
 import { client, type Fetch } from "./http.ts";
 import { COMMANDS, sinceLine, updateNotice, VERSION } from "./meta.ts";
 import { withOidcToken } from "./oidc.ts";
@@ -111,8 +110,6 @@ bivrotha group set <groupId> --data '{"kind":"company","traits":{},"addMembers":
   The reserved trait network: false (--data '{"traits":{"network":false}}') keeps every event that names the group out of the network.`,
   recommend:
     'bivrotha recommend <subject> --slot <slot> | --catalog <name> [--strategy s] [--item id] [--locale es] [--limit 10] [--context json] [--consent purposes] [--body req.json] [--scope owner] [--preferences @file.json] [--session @file.json] [--explain] [--why-not id1,id2] [--purpose p]\n  --explain and --why-not (a server key) show how the list was made and why the named items are not in it\n  --context and --consent feed the lookalike strategy (first-visit referrer, utm, landingUrl, localHour, events); with --context a visitor with no subject may leave <subject> out\nbivrotha recommend demand [--catalog shop] [--dimension taxonomy|brand|size] [--min-interested n] [--limit n] [--all]   consented interest against live items: what to stock or list\nbivrotha recommend settings get | set --data \'{"signalWeights":{"popularity":{"offer_made":10}}}\'   signal weights per consumer\nbivrotha recommend evaluate [--slot <slot>] [--config file.json] [--baseline file.json] [--days 30] [--k 10] [--wait]\n  Replays the last days of interactions for a slot configuration and for the current one (the stored\n  slot, else popular) and compares them offline. --wait polls and prints both columns (--json: the evaluation).',
-  flags:
-    "bivrotha flags list|get|create|update|delete ...   manage flags (property-scoped: --property or --env)\nbivrotha flags eval <subject> [--name flagKey]   resolved variants for one person\nbivrotha flags list --stale [--stale-days n]   flags nobody changed or varied in that time\nbivrotha flags history|stats <key> --property <id>   who changed what; evaluations and exposures per variant\nbivrotha flags copy <key> --property <id> --to <id> [--enable] [--overwrite] [--confirm-prod]   copy to another property",
   preferences: `bivrotha preferences get <subject>                stored preferences
 bivrotha preferences history <subject> [--limit 100]  who or what set each value, newest first
 bivrotha preferences set <subject> --data '{"newsletter":true}' [--source stated|inferred|network]
@@ -183,22 +180,21 @@ ${kindsHelp()}`,
   approval: `bivrotha approval request <config.yaml> (plan flags) [--comment <text>]   ask a second person to approve this plan
 bivrotha approval request --kind <kind> --name <name> [--comment <text>]   ask for one resource (after a write answered 409 approval_required)
 bivrotha approval approve|reject <id> [--comment <text>]`,
-  experiments: FLAGS_HELP.replaceAll("net ", "bivrotha "),
   export: `bivrotha export [--out bivrotha.yaml] [--kinds properties,sources,...] [--format yaml|json]
 bivrotha export --split <dir> [--out bivrotha.yaml] [--kinds ...]   one <kind>.yaml per kind and schemas/<event>.schema.json per schema, plus a root file that includes them
   Write the live account as config as code. Secrets become \${env:...} references. \`pull\` is an alias.
-  \`--kinds flags --out flags.yaml\` is a partial export.
+  \`--kinds audiences --out audiences.yaml\` is a partial export.
   --property <id|name> writes only that property's resources (org-wide kinds are left out).
   --check writes nothing: exit 2 when the file (or the --split directory) differs from the live account, 0 when
   it matches; the first line (the export time) is ignored. With --json it lists the files that differ.`,
-  promote: `bivrotha promote <fromEnv> <toEnv> [--kinds eventPolicy,flags,...] [--dry-run] [--yes] [--confirm-env prod]
+  promote: `bivrotha promote <fromEnv> <toEnv> [--kinds eventPolicy,audiences,...] [--dry-run] [--yes] [--confirm-env prod]
            [--json] [--markdown <file>] [--detailed-exitcode]
-  Copy the property-scoped config (eventPolicy, sdkConfig, consent, flags) of one environment's property
+  Copy the property-scoped config (eventPolicy, sdkConfig, consent) of one environment's property
   to another's: the field-level diff \`plan\` shows, then a prompt. Creates and updates, never deletes.
   Environment-specific fields (the sdkConfig endpoint) are kept as the target has them. Kinds that are
   org-wide (schemas, audiences, journeys...) are shared by every property: nothing to copy.
   A prod target needs --confirm-env prod. Exit 2 on changes with --detailed-exitcode.
-bivrotha promote --from <property> --to <property> [--only flags,sdkConfig,eventPolicy,consent,network]
+bivrotha promote --from <property> --to <property> [--only sdkConfig,eventPolicy,consent,network]
            [--dry-run] [--yes] [--confirm-env prod] [--request-approval] [--json]
   The server's plan for setting one property's settings down on another (property ids or names): the changes
   and a planDigest, the value a config approval is bound to. Creates and updates only; the target keeps its
@@ -217,8 +213,6 @@ bivrotha promote --from <property> --to <property> [--only flags,sdkConfig,event
 bivrotha generate (<schema-dir> | --live) --check <src-dir> [--call analytics.track,trackEvent]
   Exit 1 when code tracks an event that has no schema (--format github: an ::error annotation on the line). --call (or codegen.calls in ./bivrotha.yaml)
   names your wrapper functions; prints how many call sites were checked and fails when there are none.
-bivrotha generate flags (--live | <config.yaml>) --out <dir> [--register[=pkgs] | --no-register]
-  flags.ts: the FlagKey union and each flag's variant and value types, typing flag() and flagValue().`,
   schema: `bivrotha schema validate <schema-dir> [--format github]
 bivrotha schema import <plan.json> --out <dir>   Segment/RudderStack tracking plan -> *.schema.json + unmapped report
 bivrotha schema compat <old-dir> <new-dir> [--format github]   exit 1 if a change needs a bigger version bump than declared
@@ -227,7 +221,7 @@ bivrotha schema review <base-dir> <head-dir> [--src <dir>] [--org <id>] [--forma
   The pull request comment: events and fields added, removed and changed with the compatibility
   verdict and the version bump a breaking change needs, the call sites of each changed event under
   --src (--call adds wrapper names), and, with a token and org, the audiences, journeys, destinations,
-  computed traits, transformations, flags and experiments that read a removed or retyped field
+  computed traits and transformations that read a removed or retyped field
   (POST /schemas/impact). Exit 1 on a breaking change without the major bump (the compat rule).
 bivrotha schema-of plan|doctor|validate           the JSON Schema of the --json output of plan, doctor and config validate`,
   import: `bivrotha import segment <export.json> [--out config.json] [--map slug=catalogId]   Segment or RudderStack workspace -> config (dry-run report)
@@ -236,9 +230,9 @@ bivrotha import rudderstack|amplitude|mixpanel|posthog|ga4 <file> --out <schema-
              [--record out.ndjson] [--record-fixtures dev.yaml] [--json]
   A local edge on 127.0.0.1 that answers every route the SDKs call. No network, no test property.
   Ingest: validates envelopes and schemas, prints events, serves receipts.
-  Reads: sdk-config, flags, profiles, features, preferences, recommendations, lookalike, consent and
+  Reads: sdk-config, profiles, features, preferences, recommendations, lookalike, consent and
     groups come from the fixtures file (default: dev.yaml or dev.json here) and this session's calls.
-  --config (default: bivrotha.yaml here) supplies its flags, sdkConfig and schemas under the fixtures.
+  --config (default: bivrotha.yaml here) supplies its sdkConfig and schemas under the fixtures.
   --record appends every received event as one JSON line; --record-fixtures writes the session's
     traits, preferences, consent and groups as a fixtures file on Ctrl-C.`,
   webhooks: `bivrotha webhooks list|get|create|update|delete|test|deliveries ...   the org's endpoints (resource webhook-endpoints)
@@ -271,7 +265,7 @@ Start
   init, doctor, dev
 Data
   events send|tail|get|replay|import|delete|exclude|refund|refunds|revenue|policy|schema-settings|traces|explain|record,
-  profile get|changes|alias, group list|get|set|delete, recommend [settings get|set], flags eval, audience members,
+  profile get|changes|alias, group list|get|set|delete, recommend [settings get|set], audience members,
   requests get|list, audit list|tail|export,
   lookalike query|score|budget|config|index|seeds|backtest, aspects list|search|show|relations|override,
   consent get|set|revoke, preferences get|history|set|clear,
@@ -279,7 +273,7 @@ Data
 Resources (list|get|create|update|delete, plus actions)
   ${RESOURCES.map((r) => r.name).join(", ")}
   schemas vocabulary install [version] [--merge] [--property id], keys rotate|revoke <id>, tokens revoke <id>, properties verify <id>, destinations test <id> [--subject s], destinations resume <id>,
-  journeys run <id>, models run <id>, experiments start|stop|results <id>, catalog-feeds run <id>
+  journeys run <id>, models run <id>, catalog-feeds run <id>
 Config as code
   plan, apply, drift, config validate|fmt, export (pull), promote, generate, schema validate|import|compat|review, import <vendor>
 Tools

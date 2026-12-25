@@ -12,7 +12,6 @@ import {
   createDevEdge,
   type DevOptions,
   type Fixtures,
-  fixtureFlag,
   PURPOSES,
   purposeName,
 } from "./dev-edge.ts";
@@ -23,16 +22,6 @@ const FIXTURES = `
 sdkConfig:
   sampling:
     default: 1
-flags:
-  new_checkout:
-    variant: treatment
-    value: true
-  hero:
-    bySubject:
-      u1:
-        variant: b
-    default:
-      variant: a
 profiles:
   u1:
     traits:
@@ -85,7 +74,7 @@ function edgeWith(fixtures: Fixtures, over: Partial<DevOptions> = {}) {
   const recorded: Obj[] = [];
   const edge = createDevEdge({
     fixtures,
-    config: { flags: [] },
+    config: {},
     check: (ev) => checkEvent(ev, new Map(), false),
     record: (ev) => recorded.push(ev),
     ...over,
@@ -112,44 +101,9 @@ const event = (name: string, subject: string, purposes = ["PURPOSE_ANALYTICS"]) 
 });
 
 describe("dev edge reads (DX-59)", () => {
-  it("serves the fixture flags as the ruleset the SDKs evaluate, with CORS and an ETag", () => {
-    const { call } = edgeWith(fixtures());
-    const r = call("GET", "/v1/flags?subject=u1", undefined, { origin: "http://localhost:3000" });
-    expect(r.status).toBe(200);
-    expect(r.headers["access-control-allow-origin"]).toBe("*");
-    expect(r.headers["access-control-max-age"]).toBe("600");
-    expect(r.headers["access-control-expose-headers"]).toContain("x-request-id");
-    expect(r.headers["x-request-id"]).toBeTruthy();
-    const flags = r.json.flags as Obj[];
-    expect(flags.find((f) => f.key === "new_checkout")).toMatchObject({
-      enabled: true,
-      default_variant: "treatment",
-      variants: [{ key: "treatment", weight: 100, value: true }],
-      type: "boolean",
-    });
-    // a per-subject answer is a rule on the subject, so local evaluation picks it
-    expect(flags.find((f) => f.key === "hero")).toMatchObject({
-      default_variant: "a",
-      rules: [{ conditions: [{ attr: "subject", op: "eq", value: "u1" }], variant: "b" }],
-    });
-    const etag = r.headers.etag ?? "";
-    expect(call("GET", "/v1/flags?subject=u1", undefined, { "if-none-match": etag }).status).toBe(
-      304,
-    );
-    // the caller's request id comes back
-    expect(call("GET", "/v1/limits", undefined, { "x-request-id": "abc" }).headers).toMatchObject({
-      "x-request-id": "abc",
-    });
-    expect(call("OPTIONS", "/v1/batch").status).toBe(204);
-  });
-
-  it("serves sdk-config with the kill switch off, and the config file's flags under the fixtures", () => {
+  it("serves sdk-config with the kill switch off, and the config file's under the fixtures", () => {
     expect(edgeWith({}).call("GET", "/v1/sdk-config").json).toEqual({ enabled: true });
     const config = configDefaults({
-      flags: [
-        { name: "from_config", property: "web", enabled: true, default_variant: "control" },
-        { name: "hero", property: "web", enabled: false, default_variant: "z" },
-      ],
       sdkConfig: [{ property: "web", enabled: false, batch: { size: 5 } }],
     });
     const { call } = edgeWith(fixtures(), { config });
@@ -158,11 +112,6 @@ describe("dev edge reads (DX-59)", () => {
       batch: { size: 5 },
       sampling: { default: 1 },
     });
-    const flags = call("GET", "/v1/flags").json.flags as Obj[];
-    expect(flags.map((f) => f.key)).toEqual(["from_config", "hero", "new_checkout"]);
-    expect(flags[0]).toEqual({ key: "from_config", enabled: true, default_variant: "control" });
-    // the fixtures file wins over the config file
-    expect(flags[1]).toMatchObject({ key: "hero", default_variant: "a" });
   });
 
   it("reads a profile after identify, and the fixture profile with its features", () => {
@@ -375,14 +324,8 @@ describe("dev edge reads (DX-59)", () => {
     expect(recorded.map((e) => e.eventName)).toEqual(["buy", "view", "view"]);
   });
 
-  it("streams flags once per document and profile changes as they happen", () => {
+  it("streams profile changes as they happen", () => {
     const { edge, call } = edgeWith(fixtures());
-    const r = call("GET", "/v1/flags/stream");
-    expect(r.headers["content-type"]).toBe("text/event-stream");
-    const sse = r.sse;
-    if (!sse) throw new Error("no stream");
-    expect(edge.poll(sse)).toMatch(/^id: "[0-9a-f]+"\nevent: flags\ndata: \{.*"new_checkout"/);
-    expect(edge.poll(sse)).toBe("");
     const ch = call("GET", "/v1/profiles/changes/stream?subject=u1").sse;
     if (!ch) throw new Error("no stream");
     expect(edge.poll(ch)).toBe("");
@@ -403,7 +346,6 @@ describe("dev edge reads (DX-59)", () => {
     const snap = edge.snapshot();
     expect(snap.profiles?.u9).toEqual({ traits: { p: "x" }, preferences: { size: "M" } });
     expect(snap.consent?.u9).toEqual({ purposes: ["analytics"], denied: [] });
-    expect(snap.flags).toEqual(fixtures().flags);
     expect(checkFixtures(parseYaml(stringifyYaml(snap)), "x")).toEqual(
       JSON.parse(JSON.stringify(snap)),
     );
@@ -414,22 +356,15 @@ describe("dev fixtures and config files (DX-59)", () => {
   it("reads YAML and JSON fixtures and names a wrong key", () => {
     const dir = mkdtempSync(join(tmpdir(), "bv-dev-"));
     writeFileSync(join(dir, "dev.yaml"), FIXTURES);
-    expect(Object.keys(loadFixtures(join(dir, "dev.yaml")).flags ?? {})).toEqual([
-      "new_checkout",
-      "hero",
-    ]);
-    writeFileSync(join(dir, "dev.json"), JSON.stringify({ flags: { a: { variant: "x" } } }));
-    expect(loadFixtures(join(dir, "dev.json")).flags).toEqual({ a: { variant: "x" } });
+    expect(Object.keys(loadFixtures(join(dir, "dev.yaml")).profiles ?? {})).toEqual(["u1"]);
+    writeFileSync(join(dir, "dev.json"), JSON.stringify({ consent: { a: { purposes: [] } } }));
+    expect(loadFixtures(join(dir, "dev.json")).consent).toEqual({ a: { purposes: [] } });
     writeFileSync(join(dir, "bad.yaml"), "flagz:\n  a: 1\n");
     expect(() => loadFixtures(join(dir, "bad.yaml"))).toThrow(/unknown key "flagz"/);
-    expect(() => checkFixtures({ flags: [] }, "f")).toThrow(/flags must be a map/);
+    expect(() => checkFixtures({ profiles: [] }, "f")).toThrow(/profiles must be a map/);
   });
 
-  it("flag shorthands and purpose spellings", () => {
-    expect(fixtureFlag("f", "b")).toMatchObject({ default_variant: "b", variants: [{ key: "b" }] });
-    expect(fixtureFlag("f", { value: 3 })).toMatchObject({ default_variant: "3", type: "number" });
-    const full = { enabled: false, default_variant: "x", variants: [{ key: "x", weight: 1 }] };
-    expect(fixtureFlag("f", full)).toEqual({ ...full, key: "f" });
+  it("purpose spellings", () => {
     expect(["PURPOSE_ANALYTICS", "ads", "clean-room", "necessary"].map(purposeName)).toEqual([
       "analytics",
       "advertising",
@@ -445,18 +380,16 @@ describe("dev fixtures and config files (DX-59)", () => {
     expect(PURPOSES).toEqual(expect.arrayContaining(["ai_assist", "ai_improvement"]));
   });
 
-  it("loads flags and schemas from a config file whose secrets are not set", async () => {
+  it("loads sdkConfig and schemas from a config file whose secrets are not set", async () => {
     const dir = mkdtempSync(join(tmpdir(), "bv-dev-"));
     const file = join(dir, "bivrotha.yaml");
     writeFileSync(
       file,
       [
         "version: 1",
-        "flags:",
-        "  - name: from_config",
-        "    property: web",
-        "    enabled: true",
-        "    default_variant: control",
+        "sdkConfig:",
+        "  - property: web",
+        "    enabled: false",
         "schemas:",
         "  - name: buy",
         "    jsonSchema:",
@@ -469,7 +402,7 @@ describe("dev fixtures and config files (DX-59)", () => {
       ].join("\n"),
     );
     const cfg = await loadDevConfig(file);
-    expect(cfg.flags).toEqual([{ key: "from_config", enabled: true, default_variant: "control" }]);
+    expect(cfg.sdkConfig).toEqual({ enabled: false });
     expect(cfg.schemas.get("buy")).toEqual({ type: "object", required: ["qty"] });
   });
 

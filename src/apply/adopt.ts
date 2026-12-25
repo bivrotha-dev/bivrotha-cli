@@ -155,7 +155,7 @@ export function adoptWrite(
   return res;
 }
 
-/** `adopted 3 field(s) in bivrotha.yaml: flags/a.rollout_pct, ...`, one line per file. */
+/** `adopted 3 field(s) in bivrotha.yaml: recommendationSlots/a.limit, ...`, one line per file. */
 export function formatAdopted(r: AdoptResult): string {
   const by = new Map<string, string[]>();
   for (const x of r.adopted)

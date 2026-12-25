@@ -353,7 +353,7 @@ export function readParts(
             schemaFile: true,
           });
         } else if (CONFIG_FILE.test(f)) {
-          // `flags.prod.yaml` beside `flags.yaml` is the overlay of --env prod, not a file of its own
+          // `slots.prod.yaml` beside `slots.yaml` is the overlay of --env prod, not a file of its own
           if (glob && isOverlayName(f)) continue;
           visit(f, depth + 1, [...stack, abs]);
         } else if (!glob)

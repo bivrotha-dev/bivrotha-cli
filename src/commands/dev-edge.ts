@@ -13,7 +13,6 @@ const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v ?? null)) as T;
 
 export const FIXTURE_KEYS = [
   "sdkConfig",
-  "flags",
   "profiles",
   "recommendations",
   "lookalike",
@@ -81,84 +80,16 @@ export const globMatch = (pattern: string, s: string): boolean =>
       .join(".*")}$`,
   ).test(s);
 
-interface Pick {
-  variant: string;
-  value?: unknown;
-}
-function pick(x: unknown): Pick {
-  const o = isObj(x) ? x : { variant: x };
-  const scalar = o.value !== undefined && typeof o.value !== "object" ? o.value : "on";
-  return {
-    variant: String(o.variant ?? scalar),
-    ...(o.value === undefined ? {} : { value: o.value }),
-  };
-}
-
-/**
- * One flag of the ruleset `GET /v1/flags` serves, from a fixture entry: `{variant, value}` (every
- * visitor gets it), `{bySubject: {<subject>: {...}}, default: {...}}`, or a full ruleset flag
- * (anything with `variants` or `default_variant`), which is passed through.
- */
-export function fixtureFlag(key: string, v: unknown): Obj {
-  const f = obj(v);
-  if (Array.isArray(f.variants) || f.default_variant !== undefined)
-    return { enabled: true, ...f, key };
-  const by = Object.entries(obj(f.bySubject)).map(([s, x]) => [s, pick(x)] as const);
-  const def = pick(f.bySubject === undefined ? v : (f.default ?? { variant: "control" }));
-  const variants = new Map<string, Obj>();
-  for (const p of [def, ...by.map(([, x]) => x)])
-    if (!variants.has(p.variant))
-      variants.set(p.variant, {
-        key: p.variant,
-        // the default takes every visitor no rule names
-        weight: variants.size === 0 ? 100 : 0,
-        ...(p.value === undefined ? {} : { value: p.value }),
-      });
-  const sample = def.value;
-  const type =
-    sample === undefined
-      ? undefined
-      : typeof sample === "boolean" || typeof sample === "number" || typeof sample === "string"
-        ? typeof sample
-        : "json";
-  return {
-    key,
-    enabled: true,
-    default_variant: def.variant,
-    variants: [...variants.values()],
-    rollout_pct: 100,
-    ...(type ? { type } : {}),
-    ...(by.length
-      ? {
-          rules: by.map(([s, x]) => ({
-            id: `subject:${s}`,
-            conditions: [{ attr: "subject", op: "eq", value: s }],
-            variant: x.variant,
-          })),
-        }
-      : {}),
-  };
-}
-
 /** Defaults read from the config file (bivrotha.yaml), under the fixtures. */
 export interface DevConfig {
-  /** Flags in the ruleset form the edge serves (`key`, not `name`). */
-  flags: Obj[];
   sdkConfig?: Obj | undefined;
 }
 
-/** The `flags` and `sdkConfig` blocks of a config document as the edge would serve them. */
+/** The `sdkConfig` block of a config document as the edge would serve them. */
 export function configDefaults(raw: Obj): DevConfig {
-  const flags: Obj[] = [];
-  for (const it of arr(raw.flags)) {
-    const { name, property: _p, propertyId: _i, guardrails: _g, ...rest } = obj(it);
-    const key = String(rest.key ?? name ?? "");
-    // one dev edge serves one property: the first flag of a key wins
-    if (key && !flags.some((f) => f.key === key)) flags.push({ ...rest, key });
-  }
   const first = arr(raw.sdkConfig).find(isObj);
   const { property: _p, propertyId: _i, ...sdkConfig } = obj(first);
-  return { flags, ...(first ? { sdkConfig } : {}) };
+  return first ? { sdkConfig } : {};
 }
 
 export interface DevOptions {
@@ -184,7 +115,7 @@ export interface DevRequest {
 }
 /** An open event stream: `poll` returns what to write next and moves the cursor. */
 export interface Sse {
-  kind: "flags" | "changes";
+  kind: "changes";
   cursor: string;
   subject?: string | undefined;
 }
@@ -331,20 +262,6 @@ export function createDevEdge(o: DevOptions) {
   const change = (subject: string, kind: string, detail: Obj) =>
     changes.push({ id: changes.length + 1, subject, kind, detail, at: now() });
 
-  function flagsDoc(subject?: string): Obj {
-    const flags = new Map<string, Obj>();
-    for (const f of o.config.flags) flags.set(String(f.key), f);
-    for (const [k, v] of Object.entries(o.fixtures.flags ?? {})) flags.set(k, fixtureFlag(k, v));
-    const predicted: Obj = {};
-    if (subject)
-      for (const [k, v] of Object.entries(obj(fxProfile(subject)?.predictions)))
-        predicted[`predicted.${k}`] = isObj(v) ? v.score : v;
-    return {
-      ...(subject ? { subject, traits: predicted } : {}),
-      environment: "dev",
-      flags: [...flags.values()],
-    };
-  }
   const etagOf = (body: unknown) =>
     `"${createHash("sha256").update(JSON.stringify(body)).digest("hex").slice(0, 16)}"`;
 
@@ -530,15 +447,6 @@ export function createDevEdge(o: DevOptions) {
         etag: true,
       }),
     ],
-    [
-      "GET POST",
-      /^\/v1\/flags$/,
-      ({ q, body }) => ({
-        body: flagsDoc(q.get("subject") ?? subjectOf(body.subject)),
-        etag: true,
-      }),
-    ],
-    ["GET", /^\/v1\/flags\/stream$/, () => ({ sse: { kind: "flags", cursor: "" } })],
     [
       "GET",
       /^\/v1\/profiles\/changes$/,
@@ -1256,8 +1164,6 @@ export function createDevEdge(o: DevOptions) {
     ["POST", /^\/v1\/identify$/, accept("identify")],
     ["POST", /^\/v1\/traits$/, accept("traits")],
     ["POST", /^\/v1\/traits\/batch$/, accept("traits")],
-    // usage beacons are counted by the real edge and answered with a bare 202
-    ["POST", /^\/v1\/flags\/usage$/, () => ({ status: 202, body: { status: "accepted" } })],
     ["GET", /^\/v1\/import\/status$/, () => ({ body: { imports: [] } })],
     ["POST", /^\/v1\/recommend\/batch$/, () => ({ body: { results: [] } })],
   ];
@@ -1322,13 +1228,6 @@ export function createDevEdge(o: DevOptions) {
 
   /** What an open stream should write now ("" when nothing is new); moves its cursor. */
   function poll(s: Sse): string {
-    if (s.kind === "flags") {
-      const doc = flagsDoc();
-      const etag = etagOf(doc);
-      if (etag === s.cursor) return "";
-      s.cursor = etag;
-      return `id: ${etag}\nevent: flags\ndata: ${JSON.stringify(doc)}\n\n`;
-    }
     const after = Number(s.cursor) || 0;
     const rows = changes.filter(
       (c) => Number(c.id) > after && (!s.subject || c.subject === s.subject),

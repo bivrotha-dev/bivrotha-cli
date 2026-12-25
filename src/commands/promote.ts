@@ -5,7 +5,7 @@ import { explicitMode, render } from "../output.ts";
 import type { Env } from "./env.ts";
 
 /**
- * `bivrotha promote --from <property> --to <property> [--only flags,sdkConfig] [--dry-run] [--yes]`
+ * `bivrotha promote --from <property> --to <property> [--only sdkConfig] [--dry-run] [--yes]`
  * (OP-16): the settings of one property set down on another, as the server plans them
  * (`POST /properties/{id}/promote`). The plan and its digest come from the server, so the digest
  * printed here is the one a config approval is bound to and the one the dashboard and the MCP tool
@@ -14,7 +14,7 @@ import type { Env } from "./env.ts";
  * named environments of the CLI profile.)
  */
 
-const SECTIONS = ["flags", "sdkConfig", "eventPolicy", "consent", "network"];
+const SECTIONS = ["sdkConfig", "eventPolicy", "consent", "network"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface PlannedChange {
@@ -72,7 +72,7 @@ export function formatPlanned(p: Plan, from: string, to: string): string {
 export async function promoteCommand(e: Env): Promise<number> {
   const a = e.args;
   const U =
-    "bivrotha promote --from <property> --to <property> [--only flags,sdkConfig,eventPolicy,consent,network] [--dry-run] [--yes] [--confirm-env prod] [--request-approval]";
+    "bivrotha promote --from <property> --to <property> [--only sdkConfig,eventPolicy,consent,network] [--dry-run] [--yes] [--confirm-env prod] [--request-approval]";
   const fromRef = str(a, "--from");
   const toRef = str(a, "--to");
   if (!fromRef || !toRef) throw usage(U);

@@ -7,14 +7,11 @@ import type { Command } from "../command.ts";
 import {
   DEFAULT_REGISTER,
   emitAugment,
-  emitFlags,
   emitJsonSchema,
   emitProto,
   emitTypeScript,
   emitValidators,
   emitZod,
-  type FlagDef,
-  flagDefs,
 } from "../emit.ts";
 import { emitBiomeGrit } from "../emit-biome.ts";
 import {
@@ -135,24 +132,6 @@ function target(out: string, name: string): string {
   return file ? out : join(out, name);
 }
 
-/** `generate flags --out <dir> (--live | <config.yaml>)`: flag keys, variants and value types. */
-async function generateFlags(a: Args, e: Env): Promise<number> {
-  const use = "bivrotha generate flags (--live | <config.yaml>) --out <dir>";
-  const out = str(a, "--out");
-  const file = a.pos[2];
-  if (!out || (!has(a, "--live") && !file)) throw usage(use);
-  let flags: FlagDef[];
-  if (has(a, "--live")) {
-    const c = client(e.ctx(), e.fetch);
-    if (!c.ctx.property) throw usage(`${use}   (--live needs --property or --env)`);
-    flags = flagDefs(await c.mgmt("GET", "flags", { query: { propertyId: c.ctx.property } }));
-  } else flags = flagDefs(parseText(readFileSync(file ?? "", "utf8")).flags);
-  const path = target(out, "flags.ts");
-  writeFileSync(path, emitFlags(flags, registerOf(a)));
-  e.io.out(`wrote ${path} (${new Set(flags.map((f) => f.key)).size} flags)\n`);
-  return EXIT.OK;
-}
-
 const EMITTERS: Record<string, [string, (s: Schema[]) => string]> = {
   ts: ["events.ts", emitTypeScript],
   swift: ["BivrothaEvents.swift", emitSwift],
@@ -178,7 +157,6 @@ export function walk(dir: string, out: string[] = []): string[] {
 }
 
 async function generate(a: Args, e: Env): Promise<number> {
-  if (a.pos[1] === "flags") return generateFlags(a, e);
   const dir = a.pos[1];
   const registry = str(a, "--registry");
   const live = has(a, "--live");
@@ -344,5 +322,4 @@ async function generate(a: Args, e: Env): Promise<number> {
 export const command: Command = {
   names: ["generate"],
   run: (e) => generate(e.args, e),
-  complete: { generate: ["flags"] },
 };

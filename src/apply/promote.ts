@@ -1,5 +1,4 @@
 import { type Api, ApiError, ctxOf } from "./client.ts";
-import { FLAG_READ_ONLY } from "./kinds/_lib.ts";
 import { adapter, type Item, KINDS, type Kind, rowsOf } from "./kinds.ts";
 import { type Change, plan } from "./plan.ts";
 
@@ -15,7 +14,6 @@ export const PROMOTABLE: readonly Kind[] = [
   "schemas",
   "schemaSettings",
   "audiences",
-  "flags",
   "eventPolicy",
   "sdkConfig",
   "consent",
@@ -56,7 +54,7 @@ function toTarget(kind: Kind, src: Item, to: string): Item {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(src)) {
     if (k === "name" || k === "propertyId" || k === "property") continue;
-    if (SERVER_FIELD.test(k) || FLAG_READ_ONLY.includes(k)) continue;
+    if (SERVER_FIELD.test(k)) continue;
     out[k] = v;
   }
   // a per-property document (event policy, SDK config...) is named by its property

@@ -2,6 +2,13 @@
 
 All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semver](https://semver.org/) (see STABILITY.md).
 
+## [Unreleased]
+
+### Removed
+
+- **Breaking** `flags` and `experiments` commands, `generate flags`, the `flags` and `experiments` config kinds (a file that still has either key fails with `unknown resource kind`), flags in `bivrotha dev`, and `variantStrategies` on recommendation slots.
+
+
 ## [0.5.0] - 2026-12-22
 
 The deprecation-notice period and the release-candidate week were waived for this pre-1.0 release; see Migration.

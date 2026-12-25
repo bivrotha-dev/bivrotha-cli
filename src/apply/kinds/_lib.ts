@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { guardrailsError } from "./_metric.ts";
 
 /**
  * One adapter per resource kind of the config file (CFG-1): how to list it, what identifies an item,
@@ -350,77 +349,6 @@ export function consentNotices(v: unknown): Record<string, unknown>[] {
             : 0,
     );
 }
-
-/** FLG-7 rollout guardrails ride on the flag itself (same checks as the API); null when fine. */
-export function flagGuardrailError(r: Record<string, unknown>): string | null {
-  if (r.guardrails !== undefined) {
-    const err = guardrailsError(r.guardrails);
-    if (err) return err;
-  }
-  const d = r.guardrail_baseline_days;
-  if (d !== undefined && !(Number.isInteger(d) && (d as number) >= 1 && (d as number) <= 28))
-    return "guardrail_baseline_days must be a whole number from 1 to 28";
-  return flagLayerError(r);
-}
-
-/** AJ-74: prerequisites and the exclusion group, the shape the API checks first; null when fine. */
-export function flagLayerError(r: Record<string, unknown>): string | null {
-  const ps = r.prerequisites;
-  if (ps !== undefined) {
-    if (!Array.isArray(ps) || ps.length > 5) return "prerequisites: a list of at most 5";
-    for (const p of ps as Item[])
-      if (typeof p?.flag !== "string" || !p.flag || typeof p.variant !== "string" || !p.variant)
-        return "prerequisites: each needs a flag and a variant";
-  }
-  const g = r.exclusion_group;
-  const x = r.exclusion_share;
-  if (g === undefined || g === null)
-    return x === undefined || x === null ? null : "exclusion_share needs an exclusion_group";
-  if (typeof g !== "string" || !/^[a-z][a-z0-9_.-]{0,63}$/.test(g))
-    return "exclusion_group must be a key: a-z, 0-9, _ . - (max 64)";
-  if (!(typeof x === "number" && x > 0 && x <= 100))
-    return "exclusion_share: a number above 0 and at most 100, needed with exclusion_group";
-  return null;
-}
-
-export const FLAG_DEFAULTS = {
-  variants: [],
-  audience: null,
-  rollout_pct: 100,
-  purpose: "personalization",
-  bucket_by: "subject",
-  // AJ-74: a file that names neither leaves the flag with no prerequisites and out of every group
-  prerequisites: [],
-  exclusion_group: null,
-  exclusion_share: null,
-};
-/** Server-managed flag fields; listed back but never written. */
-export const FLAG_READ_ONLY = [
-  "killed_at",
-  "kill_reason",
-  "guardrails_since",
-  "guardrail_result",
-  "exclusion_lo",
-  "exclusion_hi",
-  "rollout_step",
-  "rollout_step_at",
-  "stale",
-  "stale_reason",
-];
-export const flagBody = (d: Item) => ({
-  ...FLAG_DEFAULTS,
-  ...without(d, "name", "property", "propertyId", ...FLAG_READ_ONLY),
-  key: d.name,
-});
-export const flagWrite = async (ctx: Ctx, d: Item) => {
-  const h = ctx.confirmEnv ? { "x-confirm-environment": ctx.confirmEnv } : undefined;
-  await ctx.call(
-    "PUT",
-    `flags/${enc(String(d.name))}?propertyId=${enc(pid(ctx, d))}`,
-    flagBody(d),
-    h,
-  );
-};
 
 export const connectorKey = (i: Record<string, unknown>) =>
   `${String(i.connector)}/${String(i.sourceKey)}`;

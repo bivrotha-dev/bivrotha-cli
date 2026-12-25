@@ -73,7 +73,7 @@ describe("test mode (DX-94)", () => {
 describe("bivrotha dev echoes the marker", () => {
   const edge = createDevEdge({
     fixtures: {},
-    config: { flags: [] },
+    config: {},
     check: (ev) => checkEvent(ev, new Map(), false),
     record: () => {},
   });

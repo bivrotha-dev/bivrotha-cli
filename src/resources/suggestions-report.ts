@@ -23,5 +23,5 @@ export const resource: Resource = {
     "how generated suggestions perform: list [--from ISO] [--to ISO] [--feature listing_draft] " +
     "[--model m] shows shown, accepted, edited, rejected and converted per feature, model and " +
     "variant, with the acceptance, edit and reject rates, the average edit distance, the fields " +
-    "edited, the reject reasons, revenue and the acceptance lift of each experiment arm",
+    "edited, the reject reasons and revenue",
 };

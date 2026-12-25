@@ -38,10 +38,10 @@ export interface Api {
   token?: string | undefined;
   /** Org scope; sent as ?org= (data routes) and ?orgId= (mgmt routes) */
   org?: string | undefined;
-  /** Sends `x-confirm-environment: prod` so flag changes to prod properties are accepted. */
+  /** Sends `x-confirm-environment: prod` so changes to prod properties are accepted. */
   confirmProd?: boolean | undefined;
   http: Http;
-  /** x-confirm-environment for writes to prod properties (flags). */
+  /** x-confirm-environment for writes to prod properties. */
   confirmEnv?: string | undefined;
   /** `--purge-preferences`: a removed or narrowed preference key may delete stored values (PF-79). */
   purgePreferences?: boolean | undefined;
@@ -575,4 +575,3 @@ export async function recordState(
   );
 }
 
-export { flagBody } from "./kinds.ts";

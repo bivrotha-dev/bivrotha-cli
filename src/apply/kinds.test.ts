@@ -447,37 +447,6 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
     ]);
   });
 
-  it("experiments POST with propertyId and PATCH design fields by id", async () => {
-    const { ctx, calls } = fake({});
-    const d = {
-      name: "checkout-test",
-      property: "web",
-      flagKey: "checkout",
-      primaryMetric: "purchase",
-    } as Item;
-    await adapters.experiments.create(ctx, d);
-    expect(calls[0]).toEqual({
-      method: "POST",
-      path: "experiments",
-      body: {
-        name: "checkout-test",
-        flagKey: "checkout",
-        primaryMetric: "purchase",
-        propertyId: P,
-      },
-    });
-    await adapters.experiments.update(
-      ctx,
-      { ...d, propertyId: P },
-      { name: "checkout-test", id: "e1" },
-    );
-    expect(calls[1]).toEqual({
-      method: "PATCH",
-      path: "experiments/e1",
-      body: { name: "checkout-test", primaryMetric: "purchase" },
-    });
-  });
-
   it("catalog upserts by name and deletes by ?name", async () => {
     const { ctx, calls } = fake({});
     await adapters.catalog.create(ctx, { name: "shop", description: "Products" } as Item);

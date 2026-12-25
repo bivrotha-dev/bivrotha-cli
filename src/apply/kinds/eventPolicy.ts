@@ -274,7 +274,7 @@ export const schema = {
         enum: ["count", "exclude"],
         default: "count",
         description:
-          "What a fully refunded or cancelled purchase counts for (EV-107). count (default): it stays a conversion. exclude: experiments, funnels, attribution, lookalike seeds and outcomes, prediction labels and recommendation signals leave it out. Revenue and lifetime value are net of refunds either way.",
+          "What a fully refunded or cancelled purchase counts for (EV-107). count (default): it stays a conversion. exclude: funnels, attribution, lookalike seeds and outcomes, prediction labels and recommendation signals leave it out. Revenue and lifetime value are net of refunds either way.",
       },
       revenueRefundsBy: {
         enum: ["purchase", "refund"],

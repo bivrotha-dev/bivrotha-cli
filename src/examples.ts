@@ -44,12 +44,6 @@ export const EXAMPLES: Record<string, string[]> = {
     "bv preferences get user_1",
     `bv preferences set user_1 --data '{"newsletter":true}'`,
   ],
-  experiments: [
-    "bv experiments list --property prp_456",
-    "bv experiments start <id>",
-    "bv experiments results <id> --by country",
-    "bv experiments stop <id> --ship variant_b",
-  ],
   audience: [
     "bv audience size vip",
     "bv audience members <audienceId> --limit 20",
@@ -80,7 +74,7 @@ export const EXAMPLES: Record<string, string[]> = {
     "bv plan bivrotha.yaml",
     "bv plan bivrotha.yaml --property prp_456",
     "bv plan bivrotha.yaml --env prod --detailed-exitcode",
-    "bv plan bivrotha.yaml --target flags --json",
+    "bv plan bivrotha.yaml --target audiences --json",
   ],
   apply: [
     "bv apply bivrotha.yaml --dry-run",
@@ -89,7 +83,7 @@ export const EXAMPLES: Record<string, string[]> = {
   ],
   export: [
     "bv export --out bivrotha.yaml",
-    "bv export --split config --kinds flags,audiences",
+    "bv export --split config --kinds schemas,audiences",
     "bv export --property prp_456 --out web.yaml",
     "bv export --check --out bivrotha.yaml",
   ],

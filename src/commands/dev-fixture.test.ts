@@ -29,15 +29,6 @@ const recorded = (): RecordedFixture => ({
     traits: { plan: "pro" },
     segments: [{ id: "vip", name: "VIP" }],
   },
-  flags: [
-    {
-      key: "new-nav",
-      enabled: true,
-      default_variant: "on",
-      variants: [{ key: "on", weight: 100, value: true }],
-      rollout_pct: 100,
-    },
-  ],
   segments: ["vip"],
   recommendations: [{ slot: "home", items: [{ itemId: "sku-1", score: 0.9 }] }],
 });
@@ -45,7 +36,7 @@ const recorded = (): RecordedFixture => ({
 const edge = () => {
   const dev = createDevEdge({
     fixtures: fromRecorded(recorded()),
-    config: { flags: [] },
+    config: {},
     check: (ev) => checkEvent(ev, new Map(), false),
   });
   return (method: string, url: string, body?: unknown) => {
@@ -81,10 +72,8 @@ describe("recorded fixtures in bivrotha dev (DX-96)", () => {
     expect(call("GET", "/v1/profiles/subject_2").json.known).toBe(false);
   });
 
-  it("serves the recorded flags and recommendations", () => {
+  it("serves the recorded recommendations", () => {
     const call = edge();
-    const flags = call("GET", "/v1/flags?subject=subject_1").json.flags as { key: string }[];
-    expect(flags.map((f) => f.key)).toEqual(["new-nav"]);
     const r = call("POST", "/v1/recommend", { slot: "home", subject: "subject_1" });
     expect(r.json.items[0]).toMatchObject({ itemId: "sku-1" });
   });

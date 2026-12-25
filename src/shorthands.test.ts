@@ -155,8 +155,8 @@ describe("diff is plan", () => {
   it("runs the plan of the file", async () => {
     const c = cli(routes([]).f);
     const f = join(c.dir, "c.yaml");
-    writeFileSync(f, "flags:\n  - name: a\n    property: web\n    renamedFrom: b\n");
-    // the file is invalid for flags, so both stop with the same exit code before any request
+    writeFileSync(f, "schemas:\n  - name: a\n    renamedFrom: b\n");
+    // the file is invalid for schemas, so both stop with the same exit code before any request
     const code = await c.go("diff", f);
     expect(code).toBe(5);
     expect(c.err.join("")).toMatch(/renamedFrom is not supported/);
@@ -213,11 +213,11 @@ describe("export --property and --check", () => {
       [/GET \/api\/v1\/properties$/, props],
       [/GET \/api\/v1\/transformations$/, [{ id: "t1", name: "org-wide", kind: "dsl" }]],
       [
-        /GET \/api\/v1\/flags$/,
-        (u: URL) =>
-          u.searchParams.get("propertyId") === "11111111-1111-1111-1111-111111111111"
-            ? [{ key: "f-web", propertyId: "11111111-1111-1111-1111-111111111111", enabled: true }]
-            : [{ key: "f-app", propertyId: "22222222-2222-2222-2222-222222222222", enabled: true }],
+        /GET \/api\/v1\/analytics\/monitors$/,
+        [
+          { id: "m1", name: "f-web", propertyId: "11111111-1111-1111-1111-111111111111" },
+          { id: "m2", name: "f-app", propertyId: "22222222-2222-2222-2222-222222222222" },
+        ],
       ],
     ]);
 
@@ -227,7 +227,7 @@ describe("export --property and --check", () => {
       await c.go(
         "export",
         "--kinds",
-        "transformations,flags",
+        "transformations,monitors",
         "--property",
         "web",
         "--format",
@@ -275,7 +275,7 @@ describe("export --property and --check", () => {
       await c.go("export", "--kinds", "transformations", "--split", dir, "--out", root, "--check"),
     ).toBe(0);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, "gone.yaml"), "flags: []\n");
+    writeFileSync(join(dir, "gone.yaml"), "audiences: []\n");
     expect(
       await c.go("export", "--kinds", "transformations", "--split", dir, "--out", root, "--check"),
     ).toBe(2);
@@ -297,7 +297,7 @@ describe("plan --property", () => {
           { id: "22222222-2222-2222-2222-222222222222", name: "app" },
         ],
       ],
-      [/GET \/api\/v1\/flags$/, []],
+      [/GET \/api\/v1\/analytics\/monitors$/, []],
       [/GET \/api\/v1\/config\/(state|policy)/, {}],
       [/GET \/api\/v1\/transformations$/, []],
     ]);
@@ -310,7 +310,7 @@ describe("plan --property", () => {
     const f = join(c.dir, "c.yaml");
     writeFileSync(
       f,
-      "transformations:\n  - name: org-wide\n    kind: dsl\nflags:\n  - name: f-web\n    property: web\n    enabled: true\n    default_variant: off\n  - name: f-app\n    property: app\n    enabled: true\n    default_variant: off\n",
+      "transformations:\n  - name: org-wide\n    kind: dsl\nmonitors:\n  - name: f-web\n    property: web\n    event: buy\n    channels: [{kind: email, to: a@b.co}]\n  - name: f-app\n    property: app\n    event: buy\n    channels: [{kind: email, to: a@b.co}]\n",
     );
     const code = await c.go("plan", f, "--json");
     expect(code, c.err.join("")).toBe(0);

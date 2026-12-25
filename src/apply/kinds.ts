@@ -20,8 +20,6 @@ export {
   consentRegions,
   EXPORT_DESIGN,
   eventPolicyView,
-  flagBody,
-  flagGuardrailError,
   type Item,
   pid,
   rowsOf,

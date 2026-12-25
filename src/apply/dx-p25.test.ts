@@ -536,7 +536,6 @@ describe("journeySettings, networkControls, labels (stage 3)", () => {
   it("a file may state labels on every kind with an API-11 resource", () => {
     for (const k of [
       "audiences",
-      "flags",
       "destinations",
       "webhooks",
       "monitors",

@@ -610,15 +610,6 @@ export async function recommend(e: Env): Promise<unknown> {
   });
 }
 
-/** `flags eval <subject> [--name key]`: resolved variants for one person. */
-export async function flagsEval(e: Env): Promise<unknown> {
-  const subject = need(e.args, 2, "bivrotha flags eval <subject> [--name flagKey]");
-  const r = await client(e.ctx(), e.fetch).edge("GET", "v1/flags", {
-    query: { subject, ...(str(e.args, "--name") ? { key: str(e.args, "--name") } : {}) },
-  });
-  return r;
-}
-
 /** `audience members <id> [--subject s]`: the list, or a yes/no for one subject via the edge. */
 export async function audienceMembers(e: Env): Promise<unknown> {
   const id = need(e.args, 2, "bivrotha audience members <audienceId> [--subject s]");
@@ -1244,7 +1235,7 @@ export const command: Command[] = [
       lookup: `bivrotha lookup <subject> [--at <time>] [--purpose p] [--include a,b] [--keys k]
   The profile document. With --at (an ISO time such as 2026-12-01T10:00:00Z, or 7d / 24h ago) it is
   rebuilt as it was then, inside the org's event retention window; the answer carries at, asOf and
-  historical.{complete, since}. flags, identities and groups are current-only and left out.`,
+  historical.{complete, since}. identities and groups are current-only and left out.`,
     },
   },
   { names: ["recommend"], run: recommend, complete: { recommend: ["evaluate", "batch", "bulk"] } },

@@ -152,7 +152,6 @@ describe("resources match config kinds (CLI-4a, CLI-4c)", () => {
       warehouseModels: "models",
       sdkConfig: "sdk-config",
       handoff: "handoff",
-      experiments: "experiments",
       identityRules: "rules",
       consentGroups: "consent-region-groups",
       consent: "consent-settings",
@@ -239,12 +238,6 @@ describe("resources match config kinds (CLI-4a, CLI-4c)", () => {
     expect(calls[1]?.url).toMatch(/\/consent\/subject\?.*subject=u1/);
   });
 
-  it("experiments create goes through the resource table, results through runFlags", async () => {
-    const { f, calls } = rec({});
-    await run(["experiments", "create", "--data", '{"name":"x"}'], io().io, deps(f));
-    expect(calls[0]).toMatchObject({ method: "POST" });
-    expect(calls[0]?.url).toContain("/api/v1/experiments");
-  });
 });
 
 describe("preferences (PREF-5)", () => {
@@ -324,8 +317,8 @@ describe("webhooks event-types, sample, redeliver, replay (DX-41, DX-90)", () =>
     const { f, calls } = rec({
       items: [
         {
-          type: "flag.kill",
-          summary: "A feature flag's kill switch was used.",
+          type: "key.revoked",
+          summary: "An API key was revoked.",
           description: "when",
           detail: ["propertyId", "reason", "automatic"],
           since: "2026-12-17",
@@ -337,7 +330,7 @@ describe("webhooks event-types, sample, redeliver, replay (DX-41, DX-90)", () =>
     const t = io();
     expect(await run(["webhooks", "events"], t.io, deps(f))).toBe(0);
     expect(calls[0]?.url).toContain("/api/v1/webhooks/events");
-    expect(t.o.join("")).toContain("flag.kill");
+    expect(t.o.join("")).toContain("key.revoked");
     expect(t.o.join("")).toContain("propertyId, reason, automatic");
     const j = io();
     expect(await run(["webhooks", "events", "--json"], j.io, deps(f))).toBe(0);
@@ -368,12 +361,12 @@ describe("webhooks event-types, sample, redeliver, replay (DX-41, DX-90)", () =>
     expect(calls[0]?.method).toBe("POST");
     expect(calls[0]?.url).toContain(`/api/v1/webhooks/${WID}/deliveries/${DID}/redeliver`);
     const args = ["webhooks", "replay", WID, "--since", "2026-12-18T00:00:00Z"];
-    const more = ["--types", "key.*,flag.update", "--status", "all"];
+    const more = ["--types", "key.*,key.created", "--status", "all"];
     expect(await run([...args, ...more], io().io, deps(f))).toBe(0);
     expect(calls[1]?.url).toContain(`/api/v1/webhooks/${WID}/replay`);
     expect(calls[1]?.body).toEqual({
       since: "2026-12-18T00:00:00Z",
-      types: ["key.*", "flag.update"],
+      types: ["key.*", "key.created"],
       status: "all",
     });
     expect(await run(["webhooks", "replay", WID], io().io, deps(f))).toBe(2);

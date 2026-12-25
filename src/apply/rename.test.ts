@@ -96,9 +96,9 @@ describe.skipIf(!haveSpec)("which kinds can be renamed in place", () => {
 describe("renamedFrom on a kind that cannot be renamed", () => {
   it("is refused with the reason and the way out", () => {
     expect(() =>
-      configFromRaw({ flags: [{ name: "a", property: "web", renamedFrom: "b" }] }),
+      configFromRaw({ schemas: [{ name: "a", renamedFrom: "b" }] }),
     ).toThrow(
-      /flags\/a: renamedFrom is not supported for flags.*--prune.*Renameable kinds: properties/s,
+      /schemas\/a: renamedFrom is not supported for schemas.*--prune.*Renameable kinds: properties/s,
     );
     expect(() => configFromRaw({ identityRules: { renamedFrom: "x" } })).toThrow(/not supported/);
   });
@@ -106,7 +106,7 @@ describe("renamedFrom on a kind that cannot be renamed", () => {
   it("fails `config validate` (exit 5) naming the item, before anything is sent", async () => {
     const d = mkdtempSync(join(tmpdir(), "bv-rn-"));
     const f = join(d, "c.yaml");
-    writeFileSync(f, "flags:\n  - name: a\n    property: web\n    renamedFrom: b\n");
+    writeFileSync(f, "schemas:\n  - name: a\n    renamedFrom: b\n");
     const err: string[] = [];
     const code = await run(
       ["config", "validate", f],
@@ -117,7 +117,7 @@ describe("renamedFrom on a kind that cannot be renamed", () => {
       },
     );
     expect(code).toBe(5);
-    expect(err.join("")).toMatch(/renamedFrom is not supported for flags/);
+    expect(err.join("")).toMatch(/renamedFrom is not supported for schemas/);
   });
 
   it("is accepted for a kind that can be renamed", () => {

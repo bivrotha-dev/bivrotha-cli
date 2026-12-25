@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://bivrotha.com/schemas/fixture.v1.json",
   "title": "Bivrotha recorded fixture",
-  "description": "What `bivrotha events record` writes (GET /api/v1/debug/fixture): one person's events, profile, flag decisions, audiences and recommendations. `bivrotha dev --fixtures` and `@bivrotha/node/testing` read it.",
+  "description": "What `bivrotha events record` writes (GET /api/v1/debug/fixture): one person's events, profile, audiences and recommendations. `bivrotha dev --fixtures` and `@bivrotha/node/testing` read it.",
   "type": "object",
   "required": ["version", "recordedAt", "subject", "events"],
   "properties": {
@@ -38,11 +38,6 @@
       }
     },
     "profile": { "type": ["object", "null"] },
-    "flags": {
-      "type": "array",
-      "description": "Each flag as a ruleset that serves the recorded decision to everyone.",
-      "items": { "type": "object", "required": ["key"], "properties": { "key": { "type": "string" } } }
-    },
     "segments": { "type": "array", "items": { "type": "string" } },
     "recommendations": {
       "type": "array",

@@ -13,7 +13,7 @@ const USE = `bivrotha profile export [--updated-after <iso|7d>] [--audience <id>
                    {"profileId","deleted":true,"deletedAt"}. Pass the asOf of the last run.
   --audience       only the members of one audience
   --include        sections of each document (traits, aspects, preferences, interests, segments,
-                   predictions, computed, state, consent, activity, identities, flags, groups)
+                   predictions, computed, state, consent, activity, identities, groups)
   --source         first_party leaves values from the network out
   --limit          stop after n documents (the summary has the cursor to continue)
   --cursor         continue a walk from the "next" of an earlier run (same filters)

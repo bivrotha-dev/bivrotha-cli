@@ -22,7 +22,6 @@ export const COMMANDS: Record<string, string[]> = {
   lookalike: ["config", "seeds", "query", "backtest", "budget", "url-map"],
   consent: ["get", "set", "revoke", "tombstone"],
   preferences: ["get", "history", "set", "clear", "list", "update", "delete"],
-  experiments: ["list", "get", "create", "update", "delete", "results", "start", "stop"],
   audience: ["members", "history", "size"],
   attribution: ["touch-types", "settings", "codes"],
   conversions: ["get", "set", "reset"],

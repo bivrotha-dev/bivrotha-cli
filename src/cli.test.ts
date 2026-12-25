@@ -4,12 +4,10 @@ import { EXIT } from "./args.ts";
 import { COMMAND_HELP, HELP } from "./cli.ts";
 import {
   emitAugment,
-  emitFlags,
   emitProto,
   emitTypeScript,
   emitValidators,
   emitZod,
-  flagDefs,
 } from "./emit.ts";
 import {
   bumpSatisfies,
@@ -218,50 +216,7 @@ describe("typed events and flags (DX-24, DX-60, DX-61)", () => {
     expect(out).toContain("export const Signup = z.object({");
     expect(out).toContain("  signup: Signup,");
   });
-  it("flags: key union, variant keys and value types from each variant's JSON value", () => {
-    const flags = flagDefs([
-      {
-        key: "dark",
-        defaultVariant: "control",
-        variants: [
-          { key: "control", weight: 1, value: false },
-          { key: "on", weight: 1, value: true },
-        ],
-      },
-      {
-        key: "cta-text",
-        default_variant: "a",
-        variants: [
-          { key: "a", weight: 1 },
-          { key: "b", weight: 1, value: { size: 2, tags: ["x"] } },
-        ],
-      },
-    ]);
-    expect(
-      emitFlags(flags),
-    ).toBe(`// Generated from the Bivrotha tracking plan. Do not edit; re-run \`bivrotha generate\`.
-
-export type FlagKey = "cta-text" | "dark";
-
-export interface Flags {
-  "cta-text": { variant: "a" | "b"; value: "a" | { size: number; tags: Array<string> } };
-  dark: { variant: "control" | "on"; value: boolean };
-}
-
-declare module "@bivrotha/sdk" {
-  interface Register {
-    flags: Flags;
-  }
-}
-`);
-    // a config file's flags block names the key `name`; no flags is an empty union
-    expect(flagDefs([{ name: "beta", default_variant: "off" }])).toEqual([
-      { key: "beta", variants: [], defaultVariant: "off" },
-    ]);
-    expect(emitFlags([], [])).toContain("export type FlagKey = never;");
-  });
 });
-
 describe("exit codes are one table everywhere (DX-8)", () => {
   const codes = Object.values(EXIT);
   type Change = { page: string; find: string; replace: string };

@@ -6,7 +6,7 @@ import { run } from "../cli.ts";
 import { splitFiles } from "../commands/config.ts";
 import { applyChanges, planAgainstLive, sensitive } from "./client.ts";
 import { adoptYaml, checkSavedPlan, formatMarkdown, savedPlanArgs, targeted } from "./command.ts";
-import { adapter, flagBody, flagGuardrailError, KINDS } from "./kinds.ts";
+import { KINDS } from "./kinds.ts";
 import {
   checkSecrets,
   expandGlob,
@@ -43,7 +43,7 @@ const dir = () => mkdtempSync(join(tmpdir(), "bv-cfg-"));
 function fakeApi(init: { policy?: { requireApproval: boolean; sensitiveKinds: string[] } } = {}) {
   const st = {
     properties: [{ id: P1, name: "web" }] as Record<string, unknown>[],
-    flags: {} as Record<string, Record<string, unknown>[]>,
+    slots: [] as Record<string, unknown>[],
     journeys: [] as Record<string, unknown>[],
     predictions: [] as Record<string, unknown>[],
     connectors: [] as Record<string, unknown>[],
@@ -71,13 +71,10 @@ function fakeApi(init: { policy?: { requireApproval: boolean; sensitiveKinds: st
     const q = { get: (k: string) => qp.get(k) ?? null };
     log.push(`${m} ${path}`);
     const ok = (v: unknown, status = 200) => ({ ok: true, status, json: async () => v });
-    const p = q.get("propertyId") ?? "";
     if (path === "properties") return ok(st.properties);
-    if (path === "flags" && m === "GET") return ok(st.flags[p] ?? []);
-    if (path.startsWith("flags/") && m === "PUT") {
-      if (i?.headers?.["x-confirm-environment"] !== "prod")
-        return { ok: false, status: 409, json: async () => ({ error: "confirm_environment" }) };
-      st.flags[p] = [...(st.flags[p] ?? []).filter((f) => f.key !== b.key), b];
+    if (path === "catalogs/slots" && m === "GET") return ok(st.slots);
+    if (path === "catalogs/slots" && m === "PUT") {
+      st.slots = [...st.slots.filter((s) => s.name !== b.name), b];
       return ok(b);
     }
     if (path === "journeys" && m === "GET") return ok(st.journeys);
@@ -167,20 +164,12 @@ describe("config file", () => {
     expect(c.connectors?.[0]?.name).toBe("stripe/acct_1");
     expect(() =>
       configFromRaw({
-        flags: [
-          { name: "a", property: "web" },
-          { name: "a", property: "web" },
+        recommendationSlots: [
+          { name: "a" },
+          { name: "a" },
         ],
       }),
     ).toThrow(/duplicate/);
-    expect(
-      configFromRaw({
-        flags: [
-          { name: "a", property: "web" },
-          { name: "a", property: "shop" },
-        ],
-      }).flags,
-    ).toHaveLength(2);
     expect(() => configFromRaw({ nope: [] })).toThrow(/unknown resource kind/);
   });
 
@@ -199,23 +188,23 @@ describe("config file", () => {
   it("merges overlays by item key and supports $delete", () => {
     const base = {
       variables: { rollout: 10 },
-      flags: [
-        { name: "a", property: "web", enabled: false, variants: [{ key: "on", weight: 1 }] },
-        { name: "b", property: "web", enabled: true },
+      recommendationSlots: [
+        { name: "a", topUp: false, variants: [{ key: "on", weight: 1 }] },
+        { name: "b", topUp: true },
       ],
     };
     const out = mergeOverlay(base, {
       variables: { rollout: 100 },
-      flags: [
-        { name: "a", property: "web", enabled: true },
-        { name: "b", property: "web", $delete: true },
-        { name: "c", property: "web" },
+      recommendationSlots: [
+        { name: "a", topUp: true },
+        { name: "b", $delete: true },
+        { name: "c" },
       ],
     });
     expect(out.variables).toEqual({ rollout: 100 });
-    expect(out.flags).toEqual([
-      { name: "a", property: "web", enabled: true, variants: [{ key: "on", weight: 1 }] },
-      { name: "c", property: "web" },
+    expect(out.recommendationSlots).toEqual([
+      { name: "a", topUp: true, variants: [{ key: "on", weight: 1 }] },
+      { name: "c" },
     ]);
   });
 
@@ -237,20 +226,19 @@ connectors:
     property: web
     secret: \${env:STRIPE_SECRET}
     apiToken: \${file:hook.secret}
-flags:
+recommendationSlots:
   - name: checkout
-    property: web
-    enabled: true
-    default_variant: off
-    rollout_pct: \${var:pct}
+    catalog: shop
+    topUp: true
+    limit: \${var:pct}
 `,
     );
     writeFileSync(
       join(d, "bivrotha.prod.yaml"),
-      "flags:\n  - name: checkout\n    property: web\n    enabled: false\n",
+      "recommendationSlots:\n  - name: checkout\n    topUp: false\n",
     );
     const c = await loadConfig(f, { env: "prod", environ: { STRIPE_SECRET: "whsec" } });
-    expect(c.flags?.[0]).toMatchObject({ enabled: false, rollout_pct: 50 });
+    expect(c.recommendationSlots?.[0]).toMatchObject({ topUp: false, limit: 50 });
     expect(c.connectors?.[0]).toMatchObject({
       sourceKey: "acct_prod",
       secret: "whsec",
@@ -261,8 +249,8 @@ flags:
       /environment "qa"/,
     );
     expect(
-      (await loadConfig(f, { vars: { env: "dev" }, environ: { STRIPE_SECRET: "x" } })).flags?.[0]
-        ?.rollout_pct,
+      (await loadConfig(f, { vars: { env: "dev" }, environ: { STRIPE_SECRET: "x" } })).recommendationSlots?.[0]
+        ?.limit,
     ).toBe(10);
   });
 
@@ -297,10 +285,9 @@ describe("adapters", () => {
     confirmEnv,
   });
 
-  it("plans and applies flags, journeys, predictions, connectors, handoff, identity rules and users idempotently", async () => {
+  it("plans and applies journeys, predictions, connectors, handoff, identity rules and users idempotently", async () => {
     const f = fakeApi();
     const cfg = configFromRaw({
-      flags: [{ name: "checkout", property: "web", enabled: true, default_variant: "off" }],
       journeys: [{ name: "welcome", status: "live", definition: { steps: [] } }],
       predictions: [
         {
@@ -330,7 +317,6 @@ describe("adapters", () => {
     const a = api(f.http as never, "prod");
     const first = await planAgainstLive(a, cfg, false);
     expect(first.map((c) => `${c.op} ${c.kind}`)).toEqual([
-      "create flags",
       "create journeys",
       "create predictions",
       "create connectors",
@@ -339,22 +325,12 @@ describe("adapters", () => {
       "update handoff",
     ]);
     await applyChanges(a, first);
-    expect(f.st.flags[P1]?.[0]).toMatchObject({ key: "checkout", rollout_pct: 100, variants: [] });
     expect(f.st.journeys[0]).toMatchObject({ status: "live", definition: { steps: [] } });
     expect(f.st.connectors[0]).toMatchObject({ propertyId: P1, _secret: "whsec" });
     expect(f.st.handoff[0]?.enabled).toBe(true);
     expect(await planAgainstLive(a, cfg, false)).toEqual([]);
   });
 
-  it("sends x-confirm-environment on flag writes only when asked", async () => {
-    const f = fakeApi();
-    const cfg = configFromRaw({
-      flags: [{ name: "x", property: "web", enabled: true, default_variant: "off" }],
-    });
-    await expect(
-      applyChanges(api(f.http as never), await planAgainstLive(api(f.http as never), cfg, false)),
-    ).rejects.toThrow(/409 confirm_environment/);
-  });
 
   it("says which endpoint is missing for kinds the server lacks", async () => {
     const f = fakeApi();
@@ -439,7 +415,7 @@ describe("state, drift and approvals", () => {
   const cfg = configFromRaw({ audiences: [item] });
   const fs = comparedFields("audiences", cfg.audiences?.[0] as never);
 
-  it("flags drift when live moved away from what the last apply wrote", () => {
+  it("reports drift when live moved away from what the last apply wrote", () => {
     const state = new Map([["audiences/vip", resourceDigest("audiences", fs, item)]]);
     const live = { audiences: [{ id: "1", name: "vip", definition: { a: 2 }, kMin: 50 }] };
     const [c] = plan(configFromRaw({ audiences: [item] }), live, false, state);
@@ -524,10 +500,10 @@ describe("state, drift and approvals", () => {
 describe("stringifyYaml", () => {
   it("round-trips through parseYaml", () => {
     const v = {
-      flags: [
+      recommendationSlots: [
         {
           name: "a",
-          enabled: true,
+          topUp: true,
           variants: [{ key: "on", weight: 1 }],
           tags: [],
           n: 3,
@@ -544,10 +520,10 @@ describe("stringifyYaml", () => {
 describe("plan --target and saved plans (CLI-11)", () => {
   const ch = (kind: string, name: string) => ({ op: "create", kind, name }) as never;
   it("keeps only targeted kinds and resources", () => {
-    const all = [ch("flags", "a"), ch("flags", "b"), ch("audiences", "x")];
+    const all = [ch("recommendationSlots", "a"), ch("recommendationSlots", "b"), ch("audiences", "x")];
     expect(targeted(all, [])).toHaveLength(3);
-    expect(targeted(all, ["flags"]).map((c: { name: string }) => c.name)).toEqual(["a", "b"]);
-    expect(targeted(all, ["flags/b", "audiences"])).toHaveLength(2);
+    expect(targeted(all, ["recommendationSlots"]).map((c: { name: string }) => c.name)).toEqual(["a", "b"]);
+    expect(targeted(all, ["recommendationSlots/b", "audiences"])).toHaveLength(2);
     expect(() => targeted(all, ["nope/x"])).toThrow(/unknown kind/);
   });
   it("refuses a stale or malformed saved plan", () => {
@@ -556,62 +532,18 @@ describe("plan --target and saved plans (CLI-11)", () => {
     expect(() => checkSavedPlan("{}", "abc")).toThrow(/not a saved plan/);
   });
   it("fills file, env and targets the apply command line leaves out", () => {
-    const t = JSON.stringify({ file: "b.yaml", env: "prod", targets: ["flags/a"] });
+    const t = JSON.stringify({ file: "b.yaml", env: "prod", targets: ["recommendationSlots/a"] });
     expect(savedPlanArgs(t, ["--plan", "p.json"])).toEqual([
       "b.yaml",
       "--env",
       "prod",
       "--target",
-      "flags/a",
+      "recommendationSlots/a",
     ]);
-    expect(savedPlanArgs(t, ["c.yaml", "--env", "dev", "--target", "flags"])).toEqual([]);
+    expect(savedPlanArgs(t, ["c.yaml", "--env", "dev", "--target", "recommendationSlots"])).toEqual([]);
   });
 });
 
-describe("flag rollout guardrails in config (FLG-7)", () => {
-  it("validates like the API and never writes read-only fields", () => {
-    const ok = { guardrails: [{ event: "purchase", max_drop_pct: 5 }], guardrail_baseline_days: 7 };
-    expect(flagGuardrailError(ok)).toBeNull();
-    expect(flagGuardrailError({ guardrail_baseline_days: 40 })).toMatch(/1 to 28/);
-    expect(flagGuardrailError({ guardrails: [{ event: "a", max_drop_pct: 0 }] })).toMatch(
-      /above 0/,
-    );
-    const dup = [
-      { event: "a", max_drop_pct: 1 },
-      { event: "a", max_drop_pct: 2 },
-    ];
-    expect(flagGuardrailError({ guardrails: dup })).toMatch(/duplicate/);
-    const b = flagBody({ name: "f", ...ok, guardrail_result: {}, killed_at: "x" } as never);
-    expect(b).toMatchObject({ key: "f", guardrails: ok.guardrails, guardrail_baseline_days: 7 });
-    expect(b).not.toHaveProperty("guardrail_result");
-    expect(b).not.toHaveProperty("killed_at");
-  });
-
-  it("writes purpose and bucket_by, defaulting them, and refuses a necessary flag that targets (AJ-67, AJ-68)", () => {
-    expect(flagBody({ name: "f" } as never)).toMatchObject({
-      purpose: "personalization",
-      bucket_by: "subject",
-    });
-    expect(
-      flagBody({ name: "f", purpose: "necessary", bucket_by: "first_seen_id" } as never),
-    ).toMatchObject({ purpose: "necessary", bucket_by: "first_seen_id" });
-    const check = adapter("flags").check as (r: never) => void;
-    const base = { name: "f", propertyId: "p", enabled: true, default_variant: "a" };
-    expect(() => check({ ...base, purpose: "necessary" } as never)).not.toThrow();
-    expect(() => check({ ...base, purpose: "operational" } as never)).toThrow(/purpose/);
-    expect(() => check({ ...base, purpose: "necessary", audience: "a1" } as never)).toThrow(
-      /necessary flag cannot target/,
-    );
-    const rule = (attr: string) => [{ conditions: [{ attr, op: "eq", value: 1 }], variant: "a" }];
-    for (const attr of ["audience", "trait.predicted.churn", "preference.tier"])
-      expect(() => check({ ...base, purpose: "necessary", rules: rule(attr) } as never)).toThrow(
-        /necessary flag cannot target/,
-      );
-    expect(() =>
-      check({ ...base, purpose: "necessary", rules: rule("trait.plan") } as never),
-    ).not.toThrow();
-  });
-});
 
 /** Writes `rel` (with its directories) under `root`. */
 const put = (root: string, rel: string, text: string) => {
@@ -630,8 +562,8 @@ const noNetwork = () =>
   vi.stubGlobal("fetch", () => {
     throw new Error("the network must not be used");
   });
-const flagYaml = (name: string, extra = "") =>
-  `flags:\n  - name: ${name}\n    property: web\n    enabled: true\n    default_variant: on\n${extra}`;
+const slotYaml = (name: string, extra = "", catalog = "shop") =>
+  `recommendationSlots:\n  - name: ${name}\n    catalog: ${catalog}\n    topUp: true\n${extra}`;
 
 describe("yaml anchors, aliases and merge keys (DX-62)", () => {
   it("resolves anchors on maps, lists and scalars, and merge keys", () => {
@@ -681,9 +613,9 @@ sources:
     expect(at("a: 1\nb:\n  <<: 5\n")).toMatch(/^3:/);
   });
   it("records where each key and item was written", () => {
-    const d = parseYamlDoc("flags:\n  - name: a\n    rollout_pct: 5\n  - name: b\n");
-    expect(d.at(["flags", 0, "rollout_pct"])).toMatchObject({ line: 3, col: 5 });
-    expect(d.at(["flags", 1])).toMatchObject({ line: 4, col: 3 });
+    const d = parseYamlDoc("recommendationSlots:\n  - name: a\n    limit: 5\n  - name: b\n");
+    expect(d.at(["recommendationSlots", 0, "limit"])).toMatchObject({ line: 3, col: 5 });
+    expect(d.at(["recommendationSlots", 1])).toMatchObject({ line: 4, col: 3 });
     expect(() => parseJsonDoc('{"a": }')).toThrow(/line 1/);
   });
   it("keeps files that parsed before parsing to the same value", () => {
@@ -717,22 +649,22 @@ describe("config validate (DX-62)", () => {
     ]);
   });
 
-  it("names the line of a flag that names a missing audience, and exits 5", async () => {
+  it("names the line of a slot that names a missing catalog, and exits 5", async () => {
     noNetwork();
     const d = dir();
     const file = put(
       d,
       "bivrotha.yaml",
-      `audiences:\n  - name: vip\n    definition: {a: 1}\n${flagYaml("checkout_v2", "    audience: ghost\n")}`,
+      `catalog:\n  - name: vip\n${slotYaml("checkout_v2", "", "ghost")}`,
     );
     const { out, io } = fileIo();
     expect(await run(["config", "validate", file], io)).toBe(5);
-    expect(out.join("")).toMatch(/:9:5 flags\[0\]\.audience .*ghost/);
+    expect(out.join("")).toMatch(/:5:5 recommendationSlots\[0\]\.catalog .*ghost/);
     const p = fileIo();
     expect(await run(["plan", file, "--api", "http://x", "--org", "o1"], p.io)).toBe(5);
-    expect(p.out.join("")).toMatch(/:9:5 flags\[0\]\.audience/);
-    // a kind the file does not manage is not checked: the audience may live in the dashboard
-    const loose = put(d, "loose.yaml", flagYaml("a", "    audience: ghost\n"));
+    expect(p.out.join("")).toMatch(/:5:5 recommendationSlots\[0\]\.catalog/);
+    // a kind the file does not manage is not checked: the catalog may live in the dashboard
+    const loose = put(d, "loose.yaml", slotYaml("a", "", "ghost"));
     expect(await validateConfig(loose)).toEqual([]);
   });
 
@@ -740,12 +672,12 @@ describe("config validate (DX-62)", () => {
     const file = put(
       dir(),
       "bivrotha.yaml",
-      "flags:\n  - name: a\n    property: web\n    enabled: yes\n    default_variant: on\n    rollout_pct: 150\nnope: []\n",
+      "recommendationSlots:\n  - name: a\n    catalog: shop\n    topUp: yes\n    limit: 150\nnope: []\n",
     );
     const lines = (await validateConfig(file)).map(formatProblem);
-    expect(lines).toContain("bivrotha.yaml:4:5 flags[0].enabled must be boolean");
-    expect(lines).toContain("bivrotha.yaml:6:5 flags[0].rollout_pct must be at most 100");
-    expect(lines.some((l) => /^bivrotha.yaml:7:1 nope unknown resource kind/.test(l))).toBe(true);
+    expect(lines).toContain("bivrotha.yaml:4:5 recommendationSlots[0].topUp must be boolean");
+    expect(lines).toContain("bivrotha.yaml:5:5 recommendationSlots[0].limit must be at most 100");
+    expect(lines.some((l) => /^bivrotha.yaml:6:1 nope unknown resource kind/.test(l))).toBe(true);
   });
 
   it("checks a field rule and an http.template request of a destination (IN-24, IN-38)", async () => {
@@ -777,7 +709,7 @@ describe("config validate (DX-62)", () => {
       `destinations:\n  - name: h\n    catalogId: webhook\n    config: {apiKey: "\${env:NOT_SET_ANYWHERE}"}\n`,
     );
     expect(await validateConfig(ok, { environ: {} })).toEqual([]);
-    const bad = put(d, "bad.yaml", "flags:\n  - name: a\n    enabled: true\n");
+    const bad = put(d, "bad.yaml", "recommendationSlots:\n  - name: a\n    topUp: true\n");
     const { out, io } = fileIo();
     expect(await run(["config", "validate", bad, "--json"], io)).toBe(5);
     const doc = JSON.parse(out.join("")) as {
@@ -787,12 +719,12 @@ describe("config validate (DX-62)", () => {
     };
     expect(doc).toMatchObject({ schemaVersion: 1, ok: false });
     const rows = doc.problems;
-    expect(rows.map((r) => r.path)).toEqual(expect.arrayContaining(["flags[0].default_variant"]));
+    expect(rows.map((r) => r.path)).toEqual(expect.arrayContaining(["recommendationSlots[0].catalog"]));
     expect(rows[0]).toMatchObject({ rule: "schema" });
   });
 
   it("reports a syntax error with the file and place", async () => {
-    const file = put(dir(), "x.yaml", "flags:\n  - name: a\n    when: !!str x\n");
+    const file = put(dir(), "x.yaml", "recommendationSlots:\n  - name: a\n    when: !!str x\n");
     expect((await validateConfig(file)).map(formatProblem)).toEqual([
       expect.stringMatching(/^x.yaml:3:\d+ .*tag/),
     ]);
@@ -802,11 +734,11 @@ describe("config validate (DX-62)", () => {
     const file = put(
       dir(),
       "c.yaml",
-      `${flagYaml("a")}environments:\n  prod:\n    flags:\n      - name: a\n        rollout_pct: 500\n`,
+      `${slotYaml("a")}environments:\n  prod:\n    recommendationSlots:\n      - name: a\n        limit: 500\n`,
     );
     expect(await validateConfig(file)).toEqual([]);
     expect((await validateConfig(file, { env: "prod" })).map(formatProblem)).toEqual([
-      expect.stringMatching(/^c.yaml:10:9 .*rollout_pct must be at most 100/),
+      expect.stringMatching(/^c.yaml:9:9 .*limit must be at most 100/),
     ]);
   });
 });
@@ -815,9 +747,8 @@ describe("config fmt (DX-62)", () => {
   const messy = `# yaml-language-server: $schema=https://bivrotha.com/schemas/config.v1.json
 # my workspace
 
-flags:
+recommendationSlots:
     - name:   a
-      property: web
       # about rollout
       rules:
           x: 1
@@ -839,7 +770,7 @@ include: ["a/*.yaml"]
     const out = formatYaml(messy, kinds);
     expect(out.indexOf("version")).toBeLessThan(out.indexOf("include:"));
     expect(out.indexOf("include:")).toBeLessThan(out.indexOf("audiences:"));
-    expect(out.indexOf("audiences:")).toBeLessThan(out.indexOf("flags:"));
+    expect(out.indexOf("audiences:")).toBeLessThan(out.indexOf("recommendationSlots:"));
     expect(out).toContain("# who is in\naudiences:");
     expect(out).toContain("# about rollout");
     expect(out.startsWith("# yaml-language-server:")).toBe(true);
@@ -870,9 +801,9 @@ include: ["a/*.yaml"]
     expect(await run(["config", "fmt", put(d, "bad.yaml", "a: !x 1\n")], fileIo().io)).toBe(5);
   });
   it("sorts the top-level keys of a JSON file", async () => {
-    const file = put(dir(), "c.json", '{"flags": [], "version": 1}');
+    const file = put(dir(), "c.json", '{"recommendationSlots": [], "version": 1}');
     expect(await run(["config", "fmt", file, "--write"], fileIo().io)).toBe(0);
-    expect(Object.keys(JSON.parse(readFileSync(file, "utf8")))).toEqual(["version", "flags"]);
+    expect(Object.keys(JSON.parse(readFileSync(file, "utf8")))).toEqual(["version", "recommendationSlots"]);
   });
 });
 
@@ -885,7 +816,7 @@ describe("include (DX-70)", () => {
   };
   const split = (d: string) => {
     put(d, "bivrotha.yaml", 'version: 1\ninclude: ["config/*.yaml", "schemas/*.schema.json"]\n');
-    put(d, "config/flags.yaml", flagYaml("checkout_v2"));
+    put(d, "config/slots.yaml", slotYaml("checkout_v2"));
     put(d, "config/audiences.yaml", "audiences:\n  - name: vip\n    definition: {a: 1}\n");
     put(d, "schemas/order_completed.schema.json", JSON.stringify(SCHEMA));
     return join(d, "bivrotha.yaml");
@@ -898,16 +829,14 @@ describe("include (DX-70)", () => {
     expect(loaded.parts.map((p) => p.rel)).toEqual([
       "bivrotha.yaml",
       "config/audiences.yaml",
-      "config/flags.yaml",
+      "config/slots.yaml",
       "schemas/order_completed.schema.json",
     ]);
-    expect(Object.keys(config).sort()).toEqual(["audiences", "flags", "schemas"]);
-    expect(
-      loaded.origins.get("flags/web/checkout_v2") ?? loaded.origins.get("flags/checkout_v2"),
-    ).toBe("config/flags.yaml");
+    expect(Object.keys(config).sort()).toEqual(["audiences", "recommendationSlots", "schemas"]);
+    expect(loaded.origins.get("recommendationSlots/checkout_v2")).toBe("config/slots.yaml");
     expect(expandGlob(d, "config/*.yaml").map((f) => f.slice(d.length))).toEqual([
       "/config/audiences.yaml",
-      "/config/flags.yaml",
+      "/config/slots.yaml",
     ]);
   });
 
@@ -916,14 +845,14 @@ describe("include (DX-70)", () => {
     const file = split(dir());
     const a = fileIo();
     expect(await run(["plan", file, "--api", "http://x", "--org", "o1"], a.io)).toBe(0);
-    expect(a.out.join("")).toContain("+ flags/checkout_v2 (config/flags.yaml)");
+    expect(a.out.join("")).toContain("+ recommendationSlots/checkout_v2 (config/slots.yaml)");
     expect(a.out.join("")).toContain("(schemas/order_completed.schema.json)");
     const b = fileIo();
-    const target = join(dirname(file), "config/flags.yaml");
+    const target = join(dirname(file), "config/slots.yaml");
     expect(
       await run(["plan", file, "--api", "http://x", "--org", "o1", "--target-file", target], b.io),
     ).toBe(0);
-    expect(b.out.join("")).toContain("flags/checkout_v2");
+    expect(b.out.join("")).toContain("recommendationSlots/checkout_v2");
     expect(b.out.join("")).not.toContain("audiences/vip");
     const c = fileIo();
     expect(
@@ -953,8 +882,8 @@ describe("include (DX-70)", () => {
   it("refuses an item defined in two files, naming both, with exit 1 from plan", async () => {
     const d = dir();
     put(d, "bivrotha.yaml", 'include: ["config/*.yaml"]\n');
-    put(d, "config/a.yaml", flagYaml("checkout_v2"));
-    put(d, "config/b.yaml", flagYaml("checkout_v2"));
+    put(d, "config/a.yaml", slotYaml("checkout_v2"));
+    put(d, "config/b.yaml", slotYaml("checkout_v2"));
     const file = join(d, "bivrotha.yaml");
     await expect(loadConfig(file)).rejects.toThrow(
       /checkout_v2 defined in both config\/a.yaml and config\/b.yaml/,
@@ -978,11 +907,12 @@ describe("include (DX-70)", () => {
 
   it("will not leave the root directory unless allowed", async () => {
     const d = dir();
-    put(d, "shared/flags.yaml", flagYaml("shared_flag"));
+    put(d, "shared/slots.yaml", slotYaml("shared_flag"));
     put(d, "app/bivrotha.yaml", 'include: ["../shared/*.yaml"]\n');
     const file = join(d, "app/bivrotha.yaml");
     await expect(loadConfig(file)).rejects.toThrow(/--allow-outside/);
-    expect((await loadConfig(file, { allowOutside: true })).flags?.[0]?.name).toBe("shared_flag");
+    const outside = await loadConfig(file, { allowOutside: true });
+    expect(outside.recommendationSlots?.[0]?.name).toBe("shared_flag");
   });
 
   it("errors on a missing literal include and a titleless schema, and warns on an empty glob", async () => {
@@ -999,22 +929,22 @@ describe("include (DX-70)", () => {
   it("applies --env overlays to included files, and a glob skips the overlay itself", async () => {
     const d = dir();
     put(d, "bivrotha.yaml", 'include: ["config/*.yaml"]\n');
-    put(d, "config/flags.yaml", flagYaml("a", "    rollout_pct: 5\n"));
+    put(d, "config/slots.yaml", slotYaml("a", "    limit: 5\n"));
     put(
       d,
-      "config/flags.prod.yaml",
-      "flags:\n  - name: a\n    property: web\n    rollout_pct: 50\n",
+      "config/slots.prod.yaml",
+      "recommendationSlots:\n  - name: a\n    limit: 50\n",
     );
     const file = join(d, "bivrotha.yaml");
     const base = await loadConfig(file);
-    expect(base.flags).toHaveLength(1);
-    expect(base.flags?.[0]?.rollout_pct).toBe(5);
-    expect((await loadConfig(file, { env: "prod" })).flags?.[0]?.rollout_pct).toBe(50);
+    expect(base.recommendationSlots).toHaveLength(1);
+    expect(base.recommendationSlots?.[0]?.limit).toBe(5);
+    expect((await loadConfig(file, { env: "prod" })).recommendationSlots?.[0]?.limit).toBe(50);
   });
 
   it("export --split output loads back to the same config", async () => {
     const live = {
-      flags: [{ name: "a", property: "web", enabled: true, default_variant: "on" }],
+      recommendationSlots: [{ name: "a", catalog: "shop", topUp: true }],
       schemas: [{ name: "order_completed", jsonSchema: SCHEMA }],
     };
     const d = dir();
@@ -1034,22 +964,20 @@ describe("patchYaml and adopt --write (DX-72)", () => {
   const src = `# yaml-language-server: $schema=x
 version: 1
 
-# the flags
-flags:
-  - name: checkout_v2   # the flag
-    property: web
-    enabled: true
-    rollout_pct: 10   # ramp slowly
+# the slots
+recommendationSlots:
+  - name: checkout_v2   # the slot
+    topUp: true
+    limit: 10   # ramp slowly
 
-    default_variant: on
+    strategy: trending
     rules:
       x: 1
-    audience: vip
+    catalog: vip
   - name: other
-    property: web
-    enabled: true
-    default_variant: on
-    rollout_pct: \${var:pct}
+    topUp: true
+    strategy: trending
+    limit: \${var:pct}
 audiences:
   - name: vip
     definition: {a: 1}
@@ -1058,28 +986,28 @@ audiences:
   const named = (n: string) => (i: Record<string, unknown>) => i.name === n;
 
   it("changes only the lines of the field and keeps a trailing comment", () => {
-    const r = patchYaml(src, "flags", named("checkout_v2"), { rollout_pct: 25 });
+    const r = patchYaml(src, "recommendationSlots", named("checkout_v2"), { limit: 25 });
     expect(r.matched).toBe(true);
     expect(r.skipped).toEqual([]);
     const a = lines(src);
     const b = lines(r.text);
     expect(b).toHaveLength(a.length);
     expect(a.map((l, i) => [l, b[i]]).filter(([x, y]) => x !== y)).toEqual([
-      ["    rollout_pct: 10   # ramp slowly", "    rollout_pct: 25   # ramp slowly"],
+      ["    limit: 10   # ramp slowly", "    limit: 25   # ramp slowly"],
     ]);
   });
   it("replaces list and nested map values, and appends a field that is absent", () => {
-    const r = patchYaml(src, "flags", named("checkout_v2"), {
+    const r = patchYaml(src, "recommendationSlots", named("checkout_v2"), {
       rules: { x: 2, y: [1, 2] },
       variants: [{ key: "on", weight: 1 }],
     });
     expect(parseYaml(r.text)).toMatchObject({
-      flags: [
+      recommendationSlots: [
         {
           name: "checkout_v2",
           rules: { x: 2, y: [1, 2] },
           variants: [{ key: "on", weight: 1 }],
-          audience: "vip",
+          catalog: "vip",
         },
         { name: "other" },
       ],
@@ -1087,30 +1015,30 @@ audiences:
     expect(lines(r.text)).toContain("  - name: other");
   });
   it("leaves a variable reference, a flow-style item and write-only fields alone", () => {
-    const r = patchYaml(src, "flags", named("other"), { rollout_pct: 5 });
+    const r = patchYaml(src, "recommendationSlots", named("other"), { limit: 5 });
     expect(r.text).toBe(src);
-    expect(r.skipped).toEqual(["rollout_pct"]);
+    expect(r.skipped).toEqual(["limit"]);
     const w = patchYaml(
       src,
-      "flags",
+      "recommendationSlots",
       named("checkout_v2"),
       { token: "x" },
       { writeOnly: ["token"] },
     );
     expect(w.text).toBe(src);
-    const flow = "flags:\n  - {name: a, rollout_pct: 1}\n";
-    expect(patchYaml(flow, "flags", named("a"), { rollout_pct: 2 })).toMatchObject({
+    const flow = "recommendationSlots:\n  - {name: a, limit: 1}\n";
+    expect(patchYaml(flow, "recommendationSlots", named("a"), { limit: 2 })).toMatchObject({
       text: flow,
-      skipped: ["rollout_pct"],
+      skipped: ["limit"],
     });
   });
   it("is idempotent", () => {
-    const once = patchYaml(src, "flags", named("checkout_v2"), {
-      rollout_pct: 25,
-      enabled: false,
+    const once = patchYaml(src, "recommendationSlots", named("checkout_v2"), {
+      limit: 25,
+      topUp: false,
     }).text;
     expect(
-      patchYaml(once, "flags", named("checkout_v2"), { rollout_pct: 25, enabled: false }).text,
+      patchYaml(once, "recommendationSlots", named("checkout_v2"), { limit: 25, topUp: false }).text,
     ).toBe(once);
   });
   it("patches a singleton map, a nested overlay block and CRLF files", () => {
@@ -1118,34 +1046,34 @@ audiences:
     expect(patchYaml(one, "eventPolicy", () => true, { piiMode: "redact" }).text).toBe(
       "eventPolicy:\n  property: web # p\n  piiMode: redact\n",
     );
-    const env = "environments:\n  prod:\n    flags:\n      - name: a\n        rollout_pct: 5\n";
+    const env = "environments:\n  prod:\n    recommendationSlots:\n      - name: a\n        limit: 5\n";
     expect(
-      patchYaml(env, "flags", named("a"), { rollout_pct: 7 }, { under: ["environments", "prod"] })
+      patchYaml(env, "recommendationSlots", named("a"), { limit: 7 }, { under: ["environments", "prod"] })
         .text,
     ).toBe(env.replace("5", "7"));
-    const crlf = "flags:\r\n  - name: a\r\n    n: 1\r\n";
-    expect(patchYaml(crlf, "flags", named("a"), { n: 2 }).text).toBe(
-      "flags:\r\n  - name: a\r\n    n: 2\r\n",
+    const crlf = "recommendationSlots:\r\n  - name: a\r\n    n: 1\r\n";
+    expect(patchYaml(crlf, "recommendationSlots", named("a"), { n: 2 }).text).toBe(
+      "recommendationSlots:\r\n  - name: a\r\n    n: 2\r\n",
     );
   });
   it("patches a JSON file", () => {
-    const r = patchJson('{"flags":[{"name":"a","n":1}]}', "flags", named("a"), { n: 2 });
-    expect(JSON.parse(r.text)).toEqual({ flags: [{ name: "a", n: 2 }] });
+    const r = patchJson('{"recommendationSlots":[{"name":"a","n":1}]}', "recommendationSlots", named("a"), { n: 2 });
+    expect(JSON.parse(r.text)).toEqual({ recommendationSlots: [{ name: "a", n: 2 }] });
   });
 
-  const flagFile = (extra = "") =>
-    flagYaml("checkout_v2", `    rollout_pct: 10   # ramp slowly\n${extra}`);
+  const slotFile = (extra = "") =>
+    slotYaml("checkout_v2", `    limit: 10   # ramp slowly\n${extra}`);
   async function drifted(file: string, extra: string[] = []) {
     const f = fakeApi();
     vi.stubGlobal("fetch", f.http);
     const args = [file, "--api", "http://x", "--org", "o1", ...extra];
     expect(await run(["apply", ...args, "--yes", "--confirm-env", "prod"], fileIo().io)).toBe(0);
-    (f.st.flags[P1]?.[0] as Record<string, unknown>).rollout_pct = 25;
+    (f.st.recommendationSlots[P1]?.[0] as Record<string, unknown>).limit = 25;
     return { f, args };
   }
 
   it("--on-drift adopt --write puts the live value in the file and the next plan has no changes", async () => {
-    const file = put(dir(), "bivrotha.yaml", flagFile());
+    const file = put(dir(), "bivrotha.yaml", slotFile());
     const { args } = await drifted(file);
     const before = readFileSync(file, "utf8");
     const { out, io } = fileIo();
@@ -1153,19 +1081,19 @@ audiences:
       await run(["plan", ...args, "--on-drift", "adopt", "--write", "--detailed-exitcode"], io),
     ).toBe(0);
     expect(out.join("")).toMatch(
-      /adopted 1 field\(s\) in .*bivrotha.yaml: flags\/checkout_v2.*rollout_pct/,
+      /adopted 1 field\(s\) in .*bivrotha.yaml: recommendationSlots\/checkout_v2.*limit/,
     );
     const after = readFileSync(file, "utf8");
     expect(
       lines(before)
         .map((l, i) => [l, lines(after)[i]])
         .filter(([x, y]) => x !== y),
-    ).toEqual([["    rollout_pct: 10   # ramp slowly", "    rollout_pct: 25   # ramp slowly"]]);
+    ).toEqual([["    limit: 10   # ramp slowly", "    limit: 25   # ramp slowly"]]);
     expect(await run(["plan", ...args, "--detailed-exitcode"], fileIo().io)).toBe(0);
   });
 
   it("--write without --on-drift adopt is an error", async () => {
-    const file = put(dir(), "c.yaml", flagFile());
+    const file = put(dir(), "c.yaml", slotFile());
     vi.stubGlobal("fetch", fakeApi().http);
     const { out, io } = fileIo();
     expect(await run(["plan", file, "--api", "http://x", "--org", "o1", "--write"], io)).toBe(1);
@@ -1176,22 +1104,22 @@ audiences:
     const file = put(
       dir(),
       "bivrotha.yaml",
-      `${flagFile()}environments:\n  prod:\n    flags:\n      - name: checkout_v2\n        property: web\n        rollout_pct: 40   # prod ramp\n`,
+      `${slotFile()}environments:\n  prod:\n    recommendationSlots:\n      - name: checkout_v2\n        limit: 40   # prod ramp\n`,
     );
     const { args } = await drifted(file, ["--env", "prod"]);
     expect(await run(["plan", ...args, "--on-drift", "adopt", "--write"], fileIo().io)).toBe(0);
     const text = readFileSync(file, "utf8");
-    expect(text).toContain("        rollout_pct: 25   # prod ramp");
-    expect(text).toContain("    rollout_pct: 10   # ramp slowly");
+    expect(text).toContain("        limit: 25   # prod ramp");
+    expect(text).toContain("    limit: 10   # ramp slowly");
   });
 
   it("writes to the included file the item came from", async () => {
     const d = dir();
     put(d, "bivrotha.yaml", 'include: ["config/*.yaml"]\n');
-    const inc = put(d, "config/flags.yaml", flagFile());
+    const inc = put(d, "config/slots.yaml", slotFile());
     const { args } = await drifted(join(d, "bivrotha.yaml"));
     expect(await run(["plan", ...args, "--on-drift", "adopt", "--write"], fileIo().io)).toBe(0);
-    expect(readFileSync(inc, "utf8")).toContain("rollout_pct: 25   # ramp slowly");
+    expect(readFileSync(inc, "utf8")).toContain("limit: 25   # ramp slowly");
     expect(readFileSync(join(d, "bivrotha.yaml"), "utf8")).toBe('include: ["config/*.yaml"]\n');
   });
 
@@ -1199,14 +1127,14 @@ audiences:
     const file = put(
       dir(),
       "c.yaml",
-      flagFile().replace("rollout_pct: 10", `rollout_pct: \${var:pct}`),
+      slotFile().replace("limit: 10", `limit: \${var:pct}`),
     );
     const { args } = await drifted(file, ["--var", "pct=10"]);
     const before = readFileSync(file, "utf8");
     const { out, io } = fileIo();
     expect(await run(["plan", ...args, "--on-drift", "adopt", "--write"], io)).toBe(0);
     expect(readFileSync(file, "utf8")).toBe(before);
-    expect(out.join("")).toMatch(/rollout_pct: 25/);
+    expect(out.join("")).toMatch(/limit: 25/);
   });
 
   it("adoptYaml carries the identity fields of label-keyed kinds", () => {

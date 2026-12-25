@@ -71,18 +71,18 @@ describe("annotate (DX-64)", () => {
 
   it("a config problem becomes an error on its line, under the root file's directory", () => {
     const p = {
-      file: "flags.yaml",
+      file: "slots.yaml",
       line: 3,
       col: 7,
-      path: "flags[0].enabled",
+      path: "recommendationSlots[0].topUp",
       message: "must be boolean",
       rule: "schema",
     };
     expect(problemAnnotations([p], "ci/bivrotha.yaml")).toEqual([
       {
         level: "error",
-        message: "flags[0].enabled: must be boolean",
-        file: "ci/flags.yaml",
+        message: "recommendationSlots[0].topUp: must be boolean",
+        file: "ci/slots.yaml",
         line: 3,
         col: 7,
         title: "schema",
@@ -112,7 +112,7 @@ describe("machine output carries schemaVersion and matches its schema (DX-64)", 
     const good = JSON.parse((await cli(["config", "validate", ok, "--json"])).out);
     expect(good).toEqual({ schemaVersion: 1, ok: true, problems: [] });
     expect(valid(good, "validate")).toEqual([]);
-    const bad = put(d, "bad.yaml", "flags:\n  - name: a\n    enabled: true\n");
+    const bad = put(d, "bad.yaml", "recommendationSlots:\n  - name: a\n    topUp: true\n");
     const r = await cli(["config", "validate", bad, "--json"]);
     expect(r.code).toBe(5);
     const doc = JSON.parse(r.out);
@@ -122,7 +122,7 @@ describe("machine output carries schemaVersion and matches its schema (DX-64)", 
   });
 
   it("config validate --format github prints an error annotation on the line", async () => {
-    const bad = put(tmp(), "bad.yaml", "flags:\n  - name: a\n    enabled: true\n");
+    const bad = put(tmp(), "bad.yaml", "recommendationSlots:\n  - name: a\n    topUp: true\n");
     const r = await cli(["config", "validate", bad, "--format", "github"]);
     expect(r.code).toBe(5);
     expect(r.out).toMatch(/^::error file=.*bad\.yaml,line=\d+,col=\d+,title=schema::/m);
@@ -178,7 +178,7 @@ describe("machine output carries schemaVersion and matches its schema (DX-64)", 
 
   it("an invalid file with --format github gives error annotations and exit 5", async () => {
     audiences();
-    const file = config("flags:\n  - name: a\n    enabled: true\n");
+    const file = config("recommendationSlots:\n  - name: a\n    topUp: true\n");
     const r = await cli(["plan", file, ...flags, "--format", "github"]);
     expect(r.code).toBe(5);
     expect(r.out).toMatch(/^::error file=.*bivrotha\.yaml,line=\d+,col=\d+,title=schema::/m);

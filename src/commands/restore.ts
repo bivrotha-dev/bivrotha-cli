@@ -10,8 +10,8 @@ bivrotha restore <id> [--dry-run]            (also: bivrotha trash restore <id>)
 bivrotha events deletions [--limit n]
 bivrotha events restore <deletionId> [--dry-run]
   Undo for 7 days after a delete (OP-72).
-  trash ls         configuration deleted in the last 7 days: audiences, flags, schemas, destinations,
-                   experiments, ... with the day the entry ends
+  trash ls         configuration deleted in the last 7 days: audiences, schemas, destinations,
+                   ... with the day the entry ends
   trash get        one entry as the config file writes the resource
   restore <id>     creates the resource again from its last state, through the create path of its
                    config-as-code kind (the same call 'apply' makes), then takes the entry out of the

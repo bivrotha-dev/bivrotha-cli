@@ -14,7 +14,7 @@ const reply = (body: unknown, status = 200) => ({
   text: async () => (typeof body === "string" ? body : JSON.stringify(body)),
 });
 
-const entry = (seq: number, action = "flag.create") => ({
+const entry = (seq: number, action = "audience.create") => ({
   seq,
   at: `2026-12-19T10:00:0${seq}.000Z`,
   actor: "u1",
@@ -81,7 +81,7 @@ describe("audit tail (DX-63)", () => {
     expect(s.urls[1]).toMatch(/since=/);
     expect(s.urls[2]).toContain("afterSeq=2");
     expect(s.urls[2]).not.toContain("since=");
-    expect(out.join("")).toContain("flag.create");
+    expect(out.join("")).toContain("audience.create");
     expect(out.join("").match(/flag\.create/g)).toHaveLength(3);
   });
 
@@ -94,7 +94,7 @@ describe("audit tail (DX-63)", () => {
     let polls = 0;
     await auditTail(a.e, { sleep: async () => void polls++, stop: () => polls >= 2 });
     expect(a.err.join("")).toContain("retrying");
-    expect(a.out.join("")).toContain("flag.create");
+    expect(a.out.join("")).toContain("audience.create");
     const denied = server([() => reply({}, 403)]);
     const b = env(["audit", "tail"], denied.f);
     await expect(
@@ -112,7 +112,7 @@ describe("audit tail (DX-63)", () => {
         return () => n++ >= 1;
       })(),
     });
-    expect(JSON.parse(out.join("").trim())).toMatchObject({ seq: 1, action: "flag.create" });
+    expect(JSON.parse(out.join("").trim())).toMatchObject({ seq: 1, action: "audience.create" });
   });
 });
 
@@ -134,11 +134,11 @@ describe("audit list and export (DX-63)", () => {
       () => reply({ entries: [entry(2)], nextAfterSeq: null }),
     ]);
     const r = await go(
-      ["audit", "list", "--action", "flag.", "--since", "24h", "--all", "--json"],
+      ["audit", "list", "--action", "audience.", "--since", "24h", "--all", "--json"],
       s.f,
     );
     expect(r.code).toBe(0);
-    expect(s.urls[0]).toContain("action=flag.");
+    expect(s.urls[0]).toContain("action=audience.");
     expect(s.urls[0]).toMatch(/since=\d{4}-/);
     expect(s.urls[1]).toContain("afterSeq=1");
     expect(JSON.parse(r.out).entries.map((x: { seq: number }) => x.seq)).toEqual([1, 2]);

@@ -238,13 +238,11 @@ describe("resources (CLI-4)", () => {
   it("routes item, collection-style and action verbs", async () => {
     const { f, calls } = fakeFetch({
       "POST /api/v1/keys/k1/rotate": [200, { id: "k1" }],
-      "DELETE /api/v1/flags": [200, {}],
       "GET /api/v1/predictions/churn": [200, { name: "churn", id: "x" }],
       "PUT /api/v1/schemas": [200, {}],
     });
     const c = client(ctx, f);
     await runResource(c, res("keys"), parseArgs(["keys", "rotate", "k1"]));
-    await runResource(c, res("flags"), parseArgs(["flags", "delete", "beta"]));
     expect(
       await runResource(c, res("predictions"), parseArgs(["predictions", "get", "churn"])),
     ).toEqual({ name: "churn", id: "x" });
@@ -256,8 +254,7 @@ describe("resources (CLI-4)", () => {
     expect(calls[0]?.url).toBe(
       "https://app.bivrotha.com/api/v1/keys/k1/rotate?org=o1&orgId=o1&propertyId=p1",
     );
-    expect(calls[1]?.url).toContain("/api/v1/flags?org=o1&orgId=o1&propertyId=p1&key=beta");
-    expect(calls[3]?.body).toEqual({ eventName: "purchase", type: "object" });
+    expect(calls[2]?.body).toEqual({ eventName: "purchase", type: "object" });
     await expect(
       runResource(c, res("labels"), parseArgs(["labels", "delete", "x"])),
     ).rejects.toThrow(/no "delete" for labels/);
@@ -1234,42 +1231,6 @@ describe("one generator (DX-12, DX-60, DX-61)", () => {
     expect(existsSync(`${out}/bivrotha-events.grit`)).toBe(true);
     expect(existsSync(`${out}/bivrotha-events.d.ts`)).toBe(true);
   });
-
-  it("generate flags --live writes the key union of the property's flags", async () => {
-    const flags = [
-      {
-        key: "dark",
-        defaultVariant: "control",
-        variants: [
-          { key: "control", weight: 1, value: false },
-          { key: "on", weight: 1, value: true },
-        ],
-      },
-      { key: "banner", defaultVariant: "a", variants: [{ key: "a", weight: 1 }] },
-    ];
-    const { f, calls } = fakeFetch({ "GET /api/v1/flags": [200, flags] });
-    const d = { ...deps, env, fetch: f };
-    const out = tmp("flags");
-    const a = io();
-    const args = ["generate", "flags", "--live", "--property", "p1", "--out", out];
-    expect(await run(args, a.io, d)).toBe(EXIT.OK);
-    expect(calls[0]?.url).toContain("/api/v1/flags?org=o1&orgId=o1&propertyId=p1");
-    const file = readFileSync(`${out}/flags.ts`, "utf8");
-    expect(file).toContain('export type FlagKey = "banner" | "dark";');
-    expect(file).toContain('dark: { variant: "control" | "on"; value: boolean };');
-    expect(file).toContain("flags: Flags;");
-    expect(a.o.join("")).toBe(`wrote ${out}/flags.ts (2 flags)\n`);
-    // --live needs a property; a config file needs none
-    const noProp = ["generate", "flags", "--live", "--out", out];
-    expect(await run(noProp, io().io, d)).toBe(EXIT.USAGE);
-    const cfg = `${out}/bivrotha.yaml`;
-    writeFileSync(
-      cfg,
-      "flags:\n  - name: beta\n    property: web\n    enabled: true\n    default_variant: off\n",
-    );
-    expect(await run(["generate", "flags", cfg, "--out", `${out}/cfg`], io().io, d)).toBe(EXIT.OK);
-    expect(readFileSync(`${out}/cfg/flags.ts`, "utf8")).toContain('export type FlagKey = "beta";');
-  });
 });
 
 describe("promote over the kind adapters (DX-66)", () => {
@@ -1281,16 +1242,6 @@ describe("promote over the kind adapters (DX-66)", () => {
   /** A management API with the property-scoped routes promote reads and writes. */
   function api() {
     const st = {
-      flags: {
-        [DEV]: [
-          { key: "checkout_v2", enabled: true, default_variant: "on", rollout_pct: 25, id: "f1" },
-          { key: "only_dev", enabled: false, default_variant: "off", rollout_pct: 0, id: "f2" },
-        ],
-        [PROD]: [
-          { key: "checkout_v2", enabled: true, default_variant: "on", rollout_pct: 5, id: "f9" },
-          { key: "only_prod", enabled: true, default_variant: "on", rollout_pct: 100, id: "f8" },
-        ],
-      } as Record<string, Row[]>,
       policy: {
         [DEV]: {
           schemaMode: "reject",
@@ -1329,11 +1280,6 @@ describe("promote over the kind adapters (DX-66)", () => {
         ]);
       if (path === "config/policy")
         return ok({ requireApproval: st.requireApproval, sensitiveKinds: ["consent"] });
-      if (path === "flags" && m === "GET") return ok(st.flags[p] ?? []);
-      if (path.startsWith("flags/")) {
-        st.flags[p] = [...(st.flags[p] ?? []).filter((f) => f.key !== b.key), b];
-        return ok(b);
-      }
       if (path === "events/policy" && m === "GET")
         return ok(st.policy[p] ? { ...st.policy[p], isDefault: false } : { isDefault: true });
       if (path === "events/policy") {
@@ -1392,8 +1338,6 @@ describe("promote over the kind adapters (DX-66)", () => {
     const r = await promote(f, "--dry-run");
     expect(r.code).toBe(0);
     expect(r.text).toMatch(/\+ eventPolicy\/.* \(create\)/);
-    expect(r.text).toMatch(/~ flags\/checkout_v2 \(update\)\n\s+rollout_pct: 5 -> 25/);
-    expect(r.text).toMatch(/\+ flags\/only_dev \(create\)/);
     expect(r.text).toMatch(/\+ consent\//);
     expect(r.text).toMatch(/Promote dev -> prod: \d+ change\(s\)/);
     expect(writes(f)).toEqual([]);
@@ -1405,13 +1349,8 @@ describe("promote over the kind adapters (DX-66)", () => {
     const r = await promote(f, "--yes", "--confirm-env", "prod");
     expect(r.code).toBe(0);
     expect(f.st.policy[PROD]).toMatchObject({ schemaMode: "reject", piiMode: "redact" });
-    expect(f.st.flags[PROD]?.find((x) => x.key === "checkout_v2")?.rollout_pct).toBe(25);
-    expect(f.st.flags[PROD]?.some((x) => x.key === "only_dev")).toBe(true);
-    // the target's own flag stays: promote never deletes
-    expect(f.st.flags[PROD]?.some((x) => x.key === "only_prod")).toBe(true);
     expect(f.log.some((l) => l.startsWith("DELETE"))).toBe(false);
     expect(f.st.consent[PROD]?.[0]).toMatchObject({ region: "EU", mode: "opt_in" });
-    expect(f.headers["PUT flags/checkout_v2"]?.["x-confirm-environment"]).toBe("prod");
     const again = await promote(f, "--dry-run");
     expect(again.text).toMatch(/Promote dev -> prod: 0 change\(s\)/);
   });
@@ -1452,7 +1391,7 @@ describe("promote over the kind adapters (DX-66)", () => {
 
   it("--json carries schemaVersion 1 and --detailed-exitcode exits 2 on changes", async () => {
     const f = api();
-    const j = await promote(f, "--dry-run", "--json", "--kinds", "flags");
+    const j = await promote(f, "--dry-run", "--json", "--kinds", "sdkConfig");
     const doc = JSON.parse(j.text) as {
       schemaVersion: number;
       from: string;
@@ -1460,11 +1399,9 @@ describe("promote over the kind adapters (DX-66)", () => {
       changes: Row[];
     };
     expect(doc).toMatchObject({ schemaVersion: 1, from: "dev", to: "prod" });
-    expect(doc.changes.map((c) => `${c.op} ${c.kind}/${c.name}`)).toEqual([
-      "update flags/checkout_v2",
-      "create flags/only_dev",
-    ]);
-    expect((await promote(f, "--dry-run", "--detailed-exitcode", "--kinds", "flags")).code).toBe(2);
+    expect(doc.changes.map((c) => `${c.op} ${c.kind}`)).toEqual(["update sdkConfig"]);
+    const exit = await promote(f, "--dry-run", "--detailed-exitcode", "--kinds", "sdkConfig");
+    expect(exit.code).toBe(2);
   });
 
   it("rejects an unknown kind", async () => {
@@ -1477,7 +1414,7 @@ describe("export --split (DX-70)", () => {
     const schema = { type: "object", title: "order_completed", properties: {} };
     const { files, root } = splitFiles(
       {
-        flags: [{ name: "a", property: "web", enabled: true }],
+        audiences: [{ name: "a" }],
         schemas: [
           { name: "order_completed", jsonSchema: schema },
           { name: "other", jsonSchema: { type: "object" }, version: "1.0.0" },
@@ -1486,7 +1423,7 @@ describe("export --split (DX-70)", () => {
       { dir: "config", root: "bivrotha.yaml", json: false, header: "" },
     );
     expect([...files.keys()].sort()).toEqual([
-      "flags.yaml",
+      "audiences.yaml",
       "schemas.yaml",
       "schemas/order_completed.schema.json",
     ]);

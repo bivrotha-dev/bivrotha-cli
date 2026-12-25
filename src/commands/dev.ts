@@ -157,13 +157,13 @@ export async function replay(e: Env): Promise<number> {
   return 0;
 }
 
-/** The config file's `flags`, `sdkConfig` and `schemas` blocks: defaults under the fixtures file. */
+/** The config file's `sdkConfig` and `schemas` blocks: defaults under the fixtures file. */
 export async function loadDevConfig(
   file: string,
 ): Promise<DevConfig & { schemas: Map<string, Schema> }> {
   let raw: Record<string, unknown>;
   try {
-    // no secret is needed to serve flags and schemas: an unset ${env:NAME} reads as empty
+    // no secret is needed to serve schemas: an unset ${env:NAME} reads as empty
     const environ = new Proxy(process.env, { get: (t, k) => t[String(k)] ?? "" });
     raw = await loadRaw(file, { environ });
   } catch {
@@ -213,7 +213,7 @@ export async function dev(e: Env): Promise<number> {
 
   let config: DevConfig & { schemas: Map<string, Schema> } = configFile
     ? await loadDevConfig(configFile)
-    : { flags: [], schemas: new Map() };
+    : { schemas: new Map() };
   let dirSchemas = loadSchemas(dir);
   // schema files win over the config file's `schemas` block
   let schemas = new Map<string, Schema>([...config.schemas, ...dirSchemas]);
@@ -268,8 +268,7 @@ export async function dev(e: Env): Promise<number> {
         `bivrotha dev edge on http://127.0.0.1:${port} (${schemas.size} schema(s)${dir ? ` from ${dir}` : ""}${strict ? ", strict" : ""})\n`,
       );
       if (fixturesFile) e.io.err(`fixtures: ${fixturesFile}\n`);
-      if (configFile)
-        e.io.err(`config: ${configFile} (${config.flags.length} flag(s) as defaults)\n`);
+      if (configFile) e.io.err(`config: ${configFile}\n`);
       if (record) e.io.err(`recording received events to ${record}\n`);
       e.io.err(
         `point an SDK at it: endpoint "http://127.0.0.1:${port}" (any property id and secret are accepted)\n`,

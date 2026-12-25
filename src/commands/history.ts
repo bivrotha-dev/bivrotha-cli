@@ -1,4 +1,4 @@
-import { type Args, CliError, EXIT, need, str, usage } from "../args.ts";
+import { type Args, need, str, usage } from "../args.ts";
 import type { Command } from "../command.ts";
 import { client } from "../http.ts";
 import { listAll, listQuery } from "../resources.ts";
@@ -16,23 +16,10 @@ bivrotha revert <kind> <id> <n> [--approval=<approval id>] [--confirm-env prod]
   revert <kind> <id> <n>     puts version n back through the resource's own write route with your
                              credentials (permissions, approvals and config locks apply); it is a
                              new version. --approval sends x-config-approval for a sensitive kind.
-  kinds: flags, audiences, destinations (by id), consent, eventPolicy, sdkConfig, memberPolicy,
+  kinds: audiences, destinations (by id), consent, eventPolicy, sdkConfig, memberPolicy,
   recommendationSlots, computedTraits, connectors, handoff, journeys, schemas, identityRules,
   transformations`;
 
-/** The resource's key as the API wants it: a bare flag key is prefixed with the property. */
-function nameOf(e: Env, kind: string, id: string): string {
-  if (kind === "flags" && !id.includes("/")) {
-    const property = e.ctx().property;
-    if (!property)
-      throw new CliError(
-        `flags are named <propertyId>/<key>: pass the full name or --property <id>`,
-        EXIT.USAGE,
-      );
-    return `${property}/${id}`;
-  }
-  return id;
-}
 
 const path = (kind: string, name: string) =>
   `versions/${encodeURIComponent(kind)}/${encodeURIComponent(name)}`;
@@ -40,7 +27,7 @@ const path = (kind: string, name: string) =>
 export function history(e: Env): Promise<unknown> | unknown {
   const a: Args = e.args;
   const kind = need(a, 1, "bivrotha history <kind> <id> [<n>]");
-  const name = nameOf(e, kind, need(a, 2, "bivrotha history <kind> <id> [<n>]"));
+  const name = need(a, 2, "bivrotha history <kind> <id> [<n>]");
   const c = client(e.ctx(), e.fetch);
   const n = a.pos[3];
   if (n !== undefined) {
@@ -58,7 +45,7 @@ export function revert(e: Env): Promise<unknown> {
   const a: Args = e.args;
   const what = "bivrotha revert <kind> <id> <n>";
   const kind = need(a, 1, what);
-  const name = nameOf(e, kind, need(a, 2, what));
+  const name = need(a, 2, what);
   const n = need(a, 3, what);
   if (!/^[1-9]\d*$/.test(n)) throw usage(`${what}: n is a version number`);
   const approval = str(a, "--approval");

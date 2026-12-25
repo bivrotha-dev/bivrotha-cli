@@ -21,7 +21,7 @@ const FROM = "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f21";
 const TO = "0197e0a0-5a11-7c3e-9d2f-3b6a4c8e1f22";
 const DIGEST = "ab".repeat(32);
 const plan = (applied: boolean) => ({
-  changes: [{ op: "update", kind: "flags", name: `${TO}/checkout`, fields: ["rollout_pct"] }],
+  changes: [{ op: "update", kind: "eventPolicy", name: `${TO}/checkout`, fields: ["rollout_pct"] }],
   planDigest: DIGEST,
   applied,
   kept: [],
@@ -75,14 +75,14 @@ describe("promote --from --to (OP-16)", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0]?.body).toEqual({ to: TO, dryRun: true });
     const text = out.o.join("");
-    expect(text).toContain(`~ flags/${TO}/checkout (update): rollout_pct`);
+    expect(text).toContain(`~ eventPolicy/${TO}/checkout (update): rollout_pct`);
     expect(text).toContain(`planDigest ${DIGEST}`);
   });
 
   it("--only narrows the sections, and refuses an unknown one", async () => {
     const { f, calls } = fakeFetch({ [`POST ${PATH}`]: [200, plan(false)] });
-    await bv(["promote", "--from", FROM, "--to", TO, "--only", "flags,sdkConfig", "--dry-run"], f);
-    expect(calls[0]?.body).toEqual({ to: TO, only: ["flags", "sdkConfig"], dryRun: true });
+    await bv(["promote", "--from", FROM, "--to", TO, "--only", "consent,sdkConfig", "--dry-run"], f);
+    expect(calls[0]?.body).toEqual({ to: TO, only: ["consent", "sdkConfig"], dryRun: true });
     expect(await bv(["promote", "--from", FROM, "--to", TO, "--only", "keys"], f)).toBe(EXIT.USAGE);
   });
 
@@ -127,8 +127,8 @@ describe("promote --from --to (OP-16)", () => {
     const p = {
       ...plan(false),
       changes: [
-        { op: "create" as const, kind: "flags", name: "a", fields: [] },
-        { op: "update" as const, kind: "flags", name: "b", fields: ["enabled"] },
+        { op: "create" as const, kind: "eventPolicy", name: "a", fields: [] },
+        { op: "update" as const, kind: "eventPolicy", name: "b", fields: ["enabled"] },
       ],
     };
     expect(formatPlanned(p, "a", "b")).toContain("1 to create, 1 to update");
