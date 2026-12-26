@@ -11,8 +11,6 @@ import { resource as tokensResource } from "./tokens.ts";
 import { resource as sourcesResource } from "./sources.ts";
 import { resource as schemasResource } from "./schemas.ts";
 import { resource as audiencesResource } from "./audiences.ts";
-import { resource as flagsResource } from "./flags.ts";
-import { resource as journeysResource } from "./journeys.ts";
 import { resource as predictionsResource } from "./predictions.ts";
 import { resource as destinationsResource } from "./destinations.ts";
 import { resource as connectorsResource } from "./connectors.ts";
@@ -20,7 +18,6 @@ import { resource as transformationsResource } from "./transformations.ts";
 import { resource as modelsResource } from "./models.ts";
 import { resource as warehouseConnectionsResource } from "./warehouse-connections.ts";
 import { resource as preferenceDefinitionsResource } from "./preference-definitions.ts";
-import { resource as experimentsResource } from "./experiments.ts";
 import { resource as audienceCatalogResource } from "./audience-catalog.ts";
 import { resource as catalogsResource } from "./catalogs.ts";
 import { resource as catalogItemsResource } from "./catalog-items.ts";
@@ -78,12 +75,6 @@ import { resource as serviceAccountsResource } from "./service-accounts.ts";
 import { resource as teamsResource } from "./teams.ts";
 import { resource as rolesResource } from "./roles.ts";
 import { resource as hostnamesResource } from "./hostnames.ts";
-import { resource as alertChannelsResource } from "./alert-channels.ts";
-import { resource as monitorsResource } from "./monitors.ts";
-import { resource as reportsResource } from "./reports.ts";
-import { resource as dashboardsResource } from "./dashboards.ts";
-import { resource as sharesResource } from "./shares.ts";
-import { resource as analyticsJobsResource } from "./analytics-jobs.ts";
 import { resource as suggestionsReportResource } from "./suggestions-report.ts";
 import { resource as usageResource } from "./usage.ts";
 import { resource as dataHealthResource } from "./data-health.ts";
@@ -97,15 +88,12 @@ import { resource as scimTokensResource } from "./scim-tokens.ts";
 import { resource as scimGroupMappingsResource } from "./scim-group-mappings.ts";
 import { resource as groupProposalsResource } from "./group-proposals.ts";
 import { resource as destinationOauthResource } from "./destination-oauth.ts";
-import { resource as logDrainsResource } from "./log-drains.ts";
 import { resource as destinationFunctionPreviewResource } from "./destination-function-preview.ts";
 import { resource as functionDestinationsResource } from "./function-destinations.ts";
 import { resource as operatorAccessResource } from "./operator-access.ts";
 import { resource as collaborationsResource } from "./collaborations.ts";
 import { resource as propertyGroupsResource } from "./property-groups.ts";
-import { resource as profileJourneysResource } from "./profile-journeys.ts";
 import { resource as regionMovesResource } from "./region-moves.ts";
-import { resource as journeySettingsResource } from "./journey-settings.ts";
 import { resource as legalProcessingRecordResource } from "./legal-processing-record.ts";
 import { resource as consentTimelineResource } from "./consent-timeline.ts";
 import { resource as listingsResource } from "./listings.ts";
@@ -115,7 +103,6 @@ import { resource as marketStatementsResource } from "./market-statements.ts";
 import { resource as integrationsInstallResource } from "./integrations-install.ts";
 import { resource as standingQueriesResource } from "./standing-queries.ts";
 import { resource as scoresResource } from "./scores.ts";
-import { resource as senderDomainsResource } from "./sender-domains.ts";
 import { resource as catalogComplementsResource } from "./catalog-complements.ts";
 
 /** Every management resource, by `order` then file name. */
@@ -129,8 +116,6 @@ export const RESOURCES: Resource[] = [
   sourcesResource,
   schemasResource,
   audiencesResource,
-  flagsResource,
-  journeysResource,
   predictionsResource,
   destinationsResource,
   connectorsResource,
@@ -138,7 +123,6 @@ export const RESOURCES: Resource[] = [
   modelsResource,
   warehouseConnectionsResource,
   preferenceDefinitionsResource,
-  experimentsResource,
   audienceCatalogResource,
   catalogsResource,
   catalogItemsResource,
@@ -196,12 +180,6 @@ export const RESOURCES: Resource[] = [
   teamsResource,
   rolesResource,
   hostnamesResource,
-  alertChannelsResource,
-  monitorsResource,
-  reportsResource,
-  dashboardsResource,
-  sharesResource,
-  analyticsJobsResource,
   suggestionsReportResource,
   usageResource,
   dataHealthResource,
@@ -215,15 +193,12 @@ export const RESOURCES: Resource[] = [
   scimGroupMappingsResource,
   groupProposalsResource,
   destinationOauthResource,
-  logDrainsResource,
   destinationFunctionPreviewResource,
   functionDestinationsResource,
   operatorAccessResource,
   collaborationsResource,
   propertyGroupsResource,
-  profileJourneysResource,
   regionMovesResource,
-  journeySettingsResource,
   legalProcessingRecordResource,
   consentTimelineResource,
   listingsResource,
@@ -233,6 +208,5 @@ export const RESOURCES: Resource[] = [
   integrationsInstallResource,
   standingQueriesResource,
   scoresResource,
-  senderDomainsResource,
   catalogComplementsResource,
 ];

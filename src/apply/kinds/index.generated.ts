@@ -14,11 +14,6 @@ import { kind as audiencesKind } from "./audiences.ts";
 import { kind as vocabularyKind } from "./vocabulary.ts";
 import { kind as schemasKind } from "./schemas.ts";
 import { kind as transformationsKind } from "./transformations.ts";
-import { kind as flagsKind } from "./flags.ts";
-import { kind as experimentsKind } from "./experiments.ts";
-import { kind as journeysKind } from "./journeys.ts";
-import { kind as journeySettingsKind } from "./journeySettings.ts";
-import { kind as analyticsSettingsKind } from "./analyticsSettings.ts";
 import { kind as predictionsKind } from "./predictions.ts";
 import { kind as connectorsKind } from "./connectors.ts";
 import { kind as connectorInboundKind } from "./connectorInbound.ts";
@@ -27,10 +22,6 @@ import { kind as recommendationSlotsKind } from "./recommendationSlots.ts";
 import { kind as catalogFeedsKind } from "./catalogFeeds.ts";
 import { kind as catalogCategoryMapKind } from "./catalogCategoryMap.ts";
 import { kind as catalogSynonymsKind } from "./catalogSynonyms.ts";
-import { kind as monitorsKind } from "./monitors.ts";
-import { kind as alertChannelsKind } from "./alertChannels.ts";
-import { kind as reportsKind } from "./reports.ts";
-import { kind as dashboardsKind } from "./dashboards.ts";
 import { kind as lookalikeKind } from "./lookalike.ts";
 import { kind as lookalikeSeedsKind } from "./lookalikeSeeds.ts";
 import { kind as identityRulesKind } from "./identityRules.ts";
@@ -46,10 +37,6 @@ import { kind as computedTraitsKind } from "./computedTraits.ts";
 import { kind as scoresKind } from "./scores.ts";
 import { kind as warehouseExportsKind } from "./warehouseExports.ts";
 import { kind as groupBenchmarksKind } from "./groupBenchmarks.ts";
-import { kind as attributionTouchTypesKind } from "./attributionTouchTypes.ts";
-import { kind as attributionCodesKind } from "./attributionCodes.ts";
-import { kind as attributionSettingsKind } from "./attributionSettings.ts";
-import { kind as campaignLinksKind } from "./campaignLinks.ts";
 import { kind as consentGroupsKind } from "./consentGroups.ts";
 import { kind as consentKind } from "./consent.ts";
 import { kind as consentKeysKind } from "./consentKeys.ts";
@@ -58,7 +45,6 @@ import { kind as consentScopeKind } from "./consentScope.ts";
 import { kind as retentionKind } from "./retention.ts";
 import { kind as storeRetentionKind } from "./storeRetention.ts";
 import { kind as sdkConfigKind } from "./sdkConfig.ts";
-import { kind as conversionsKind } from "./conversions.ts";
 import { kind as eventPolicyKind } from "./eventPolicy.ts";
 import { kind as schemaSettingsKind } from "./schemaSettings.ts";
 import { kind as recommend_settingsKind } from "./recommend_settings.ts";
@@ -87,9 +73,7 @@ import { kind as explainTemplatesKind } from "./explainTemplates.ts";
 import { kind as profileChangesKind } from "./profileChanges.ts";
 import { kind as interestSettingsKind } from "./interestSettings.ts";
 import { kind as eventUnitsKind } from "./eventUnits.ts";
-import { kind as analyticsDimensionsKind } from "./analyticsDimensions.ts";
 import { kind as riskFlagKeysKind } from "./riskFlagKeys.ts";
-import { kind as logDrainsKind } from "./logDrains.ts";
 import { kind as propertyGroupsKind } from "./propertyGroups.ts";
 
 /** Every config kind, in apply order (`order`, then file name). */
@@ -106,11 +90,6 @@ export const adapters = {
   vocabulary: vocabularyKind,
   schemas: schemasKind,
   transformations: transformationsKind,
-  flags: flagsKind,
-  experiments: experimentsKind,
-  journeys: journeysKind,
-  journeySettings: journeySettingsKind,
-  analyticsSettings: analyticsSettingsKind,
   predictions: predictionsKind,
   connectors: connectorsKind,
   connectorInbound: connectorInboundKind,
@@ -119,10 +98,6 @@ export const adapters = {
   catalogFeeds: catalogFeedsKind,
   catalogCategoryMap: catalogCategoryMapKind,
   catalogSynonyms: catalogSynonymsKind,
-  monitors: monitorsKind,
-  alertChannels: alertChannelsKind,
-  reports: reportsKind,
-  dashboards: dashboardsKind,
   lookalike: lookalikeKind,
   lookalikeSeeds: lookalikeSeedsKind,
   identityRules: identityRulesKind,
@@ -138,10 +113,6 @@ export const adapters = {
   scores: scoresKind,
   warehouseExports: warehouseExportsKind,
   groupBenchmarks: groupBenchmarksKind,
-  attributionTouchTypes: attributionTouchTypesKind,
-  attributionCodes: attributionCodesKind,
-  attributionSettings: attributionSettingsKind,
-  campaignLinks: campaignLinksKind,
   consentGroups: consentGroupsKind,
   consent: consentKind,
   consentKeys: consentKeysKind,
@@ -150,7 +121,6 @@ export const adapters = {
   retention: retentionKind,
   storeRetention: storeRetentionKind,
   sdkConfig: sdkConfigKind,
-  conversions: conversionsKind,
   eventPolicy: eventPolicyKind,
   schemaSettings: schemaSettingsKind,
   recommend_settings: recommend_settingsKind,
@@ -179,8 +149,6 @@ export const adapters = {
   profileChanges: profileChangesKind,
   interestSettings: interestSettingsKind,
   eventUnits: eventUnitsKind,
-  analyticsDimensions: analyticsDimensionsKind,
   riskFlagKeys: riskFlagKeysKind,
-  logDrains: logDrainsKind,
   propertyGroups: propertyGroupsKind,
 } satisfies Record<string, Adapter>;

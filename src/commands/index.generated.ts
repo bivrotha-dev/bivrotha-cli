@@ -6,23 +6,13 @@ import { command as accountImportCommand } from "./account-import.ts";
 import { command as accountCommand } from "./account.ts";
 import { command as agentsCommand } from "./agents.ts";
 import { command as aiContextCommand } from "./ai-context.ts";
-import { command as ajP23AddressesCommand } from "./aj-p23-addresses.ts";
-import { command as alertsCommand } from "./alerts.ts";
 import { command as aliasCommand } from "./alias.ts";
-import { command as analyticsDimensionsCommand } from "./analytics-dimensions.ts";
-import { command as analyticsMrrCommand } from "./analytics-mrr.ts";
-import { command as analyticsSettingsCommand } from "./analytics-settings.ts";
-import { command as annotationsCommand } from "./annotations.ts";
 import { command as apiCommand } from "./api.ts";
 import { command as appClientsCommand } from "./appClients.ts";
 import { command as aspectsCommand } from "./aspects.ts";
-import { command as attributionCodesCommand } from "./attribution-codes.ts";
-import { command as attributionSettingsCommand } from "./attribution-settings.ts";
-import { command as attributionTouchTypesCommand } from "./attribution-touch-types.ts";
 import { command as audienceExportCommand } from "./audience-export.ts";
 import { command as audienceGroupsCommand } from "./audience-groups.ts";
 import { command as audienceMembersCommand } from "./audience-members.ts";
-import { command as audiencesFromReportCommand } from "./audiences-from-report.ts";
 import { command as audiencesLintCommand } from "./audiences-lint.ts";
 import { command as audiencesSimilarInterestsCommand } from "./audiences-similar-interests.ts";
 import { command as authCommand } from "./auth.ts";
@@ -42,7 +32,6 @@ import { command as conformanceCommand } from "./conformance.ts";
 import { command as connectorsBackfillCommand } from "./connectors-backfill.ts";
 import { command as connectorsDiagnosisCommand } from "./connectors-diagnosis.ts";
 import { command as connectorsSettingsCommand } from "./connectors-settings.ts";
-import { command as conversionsCommand } from "./conversions.ts";
 import { command as debugTracesCommand } from "./debug-traces.ts";
 import { command as delegatedOriginsCommand } from "./delegated-origins.ts";
 import { command as deprecationsCommand } from "./deprecations.ts";
@@ -53,7 +42,6 @@ import { command as destinationPreviewCommand } from "./destination-preview.ts";
 import { command as devProfileFixtureCommand } from "./dev-profile-fixture.ts";
 import { command as devSeedCommand } from "./dev-seed.ts";
 import { command as devCommand } from "./dev.ts";
-import { command as dimensionsCommand } from "./dimensions.ts";
 import { command as docsCommand } from "./docs.ts";
 import { command as doctorCommand } from "./doctor.ts";
 import { command as dsrCommand } from "./dsr.ts";
@@ -62,13 +50,10 @@ import { command as embedTokenCommand } from "./embed-token.ts";
 import { command as evFP21UnitsCommand } from "./ev-f-p21-units.ts";
 import { command as evP21UnknownItemsCommand } from "./ev-p21-unknown-items.ts";
 import { command as eventsCommand } from "./events.ts";
-import { command as fP41PushTokensCommand } from "./f-p41-push-tokens.ts";
 import { command as feedbackCommand } from "./feedback.ts";
-import { command as flagsCommand } from "./flags.ts";
 import { command as generateCommand } from "./generate.ts";
 import { command as groupBenchmarkCommand } from "./group-benchmark.ts";
 import { command as groupBulkCommand } from "./group-bulk.ts";
-import { command as groupCompareCommand } from "./group-compare.ts";
 import { command as groupExportCommand } from "./group-export.ts";
 import { command as groupHierarchyCommand } from "./group-hierarchy.ts";
 import { command as groupProposalsCommand } from "./group-proposals.ts";
@@ -94,18 +79,17 @@ import { command as jobsCommand } from "./jobs.ts";
 import { command as keysSnippetCommand } from "./keys-snippet.ts";
 import { command as legalCommand } from "./legal.ts";
 import { command as limitsCommand } from "./limits.ts";
-import { command as linksCommand } from "./links.ts";
 import { command as lookalikeCommand } from "./lookalike.ts";
 import { command as lookupCommand } from "./lookup.ts";
 import { command as mappingsValuesCommand } from "./mappings-values.ts";
 import { command as mappingsCommand } from "./mappings.ts";
 import { command as metaCommand } from "./meta.ts";
 import { command as metricsCommand } from "./metrics.ts";
-import { command as migrateCommand } from "./migrate.ts";
 import { command as networkAgreementCommand } from "./network-agreement.ts";
 import { command as networkBenchmarksCommand } from "./network-benchmarks.ts";
 import { command as networkReceivedCommand } from "./network-received.ts";
 import { command as networkReportCommand } from "./network-report.ts";
+import { command as networkSizeCommand } from "./network-size.ts";
 import { command as networkTransparencyCommand } from "./network-transparency.ts";
 import { command as networkCommand } from "./network.ts";
 import { command as nextQuestionsCommand } from "./next-questions.ts";
@@ -136,7 +120,7 @@ import { command as serviceAccountFederationsCommand } from "./service-account-f
 import { command as shorthandsCommand } from "./shorthands.ts";
 import { command as sourcesCommand } from "./sources.ts";
 import { command as statusCommand } from "./status.ts";
-import { command as supportCommand } from "./support.ts";
+import { command as suiteConnectCommand } from "./suite-connect.ts";
 import { command as suppressionsCommand } from "./suppressions.ts";
 import { command as taxonomyCommand } from "./taxonomy.ts";
 import { command as testDataCommand } from "./test-data.ts";
@@ -157,23 +141,13 @@ export const COMMAND_LIST: Command[] = [
   accountCommand,
   agentsCommand,
   aiContextCommand,
-  ajP23AddressesCommand,
-  alertsCommand,
   aliasCommand,
-  analyticsDimensionsCommand,
-  analyticsMrrCommand,
-  analyticsSettingsCommand,
-  annotationsCommand,
   apiCommand,
   appClientsCommand,
   aspectsCommand,
-  attributionCodesCommand,
-  attributionSettingsCommand,
-  attributionTouchTypesCommand,
   audienceExportCommand,
   audienceGroupsCommand,
   audienceMembersCommand,
-  audiencesFromReportCommand,
   audiencesLintCommand,
   audiencesSimilarInterestsCommand,
   authCommand,
@@ -193,7 +167,6 @@ export const COMMAND_LIST: Command[] = [
   connectorsBackfillCommand,
   connectorsDiagnosisCommand,
   connectorsSettingsCommand,
-  conversionsCommand,
   debugTracesCommand,
   delegatedOriginsCommand,
   deprecationsCommand,
@@ -204,7 +177,6 @@ export const COMMAND_LIST: Command[] = [
   devProfileFixtureCommand,
   devSeedCommand,
   devCommand,
-  dimensionsCommand,
   docsCommand,
   doctorCommand,
   dsrCommand,
@@ -213,13 +185,10 @@ export const COMMAND_LIST: Command[] = [
   evFP21UnitsCommand,
   evP21UnknownItemsCommand,
   eventsCommand,
-  fP41PushTokensCommand,
   feedbackCommand,
-  flagsCommand,
   generateCommand,
   groupBenchmarkCommand,
   groupBulkCommand,
-  groupCompareCommand,
   groupExportCommand,
   groupHierarchyCommand,
   groupProposalsCommand,
@@ -245,18 +214,17 @@ export const COMMAND_LIST: Command[] = [
   keysSnippetCommand,
   legalCommand,
   limitsCommand,
-  linksCommand,
   lookalikeCommand,
   lookupCommand,
   mappingsValuesCommand,
   mappingsCommand,
   metaCommand,
   metricsCommand,
-  migrateCommand,
   networkAgreementCommand,
   networkBenchmarksCommand,
   networkReceivedCommand,
   networkReportCommand,
+  networkSizeCommand,
   networkTransparencyCommand,
   networkCommand,
   nextQuestionsCommand,
@@ -287,7 +255,7 @@ export const COMMAND_LIST: Command[] = [
   shorthandsCommand,
   sourcesCommand,
   statusCommand,
-  supportCommand,
+  suiteConnectCommand,
   suppressionsCommand,
   taxonomyCommand,
   testDataCommand,
