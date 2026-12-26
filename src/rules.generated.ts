@@ -1423,18 +1423,6 @@ export const RULES: RuleEntry[] = [
     "fix": "Fix the field the message names."
   },
   {
-    "code": "known_key",
-    "kind": "rule",
-    "origin": "edge",
-    "appliesTo": [
-      "fields.rule"
-    ],
-    "statuses": [],
-    "retryable": false,
-    "action": "fix_sender",
-    "fix": "Use a key that exists for the property."
-  },
-  {
     "code": "known_property",
     "kind": "rule",
     "origin": "edge",
