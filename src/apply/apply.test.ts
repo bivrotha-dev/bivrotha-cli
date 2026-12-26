@@ -321,7 +321,7 @@ d:
 describe("catalog map", () => {
   it("only references drivers that exist in the Go catalog, by their canonical id", () => {
     const live = JSON.parse(
-      readFileSync("../../network/internal/destinations/testdata/catalog-ids.json", "utf8"),
+      readFileSync("testdata/catalog-ids.json", "utf8"),
     ) as { id: string }[];
     const ids = new Set(live.map((e) => e.id));
     for (const id of Object.values(DEFAULT_CATALOG_MAP)) expect(ids.has(id), id).toBe(true);
