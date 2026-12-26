@@ -135,6 +135,7 @@ declare const process: {
 };
 interface RequestInit {
   method?: string;
+  redirect?: "error" | "follow" | "manual";
   headers?: Record<string, string> | Headers;
   body?: string | Uint8Array;
   signal?: unknown;

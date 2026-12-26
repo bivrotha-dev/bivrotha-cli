@@ -193,7 +193,7 @@ bivrotha promote --from <property> --to <property> [--only sdkConfig,eventPolicy
   adds wrapper names.
 bivrotha generate (<schema-dir> | --live) --check <src-dir> [--call analytics.track,trackEvent]
   Exit 1 when code tracks an event that has no schema (--format github: an ::error annotation on the line). --call (or codegen.calls in ./bivrotha.yaml)
-  names your wrapper functions; prints how many call sites were checked and fails when there are none.
+  names your wrapper functions; prints how many call sites were checked and fails when there are none.`,
   schema: `bivrotha schema validate <schema-dir> [--format github]
 bivrotha schema import <plan.json> --out <dir>   Segment/RudderStack tracking plan -> *.schema.json + unmapped report
 bivrotha schema compat <old-dir> <new-dir> [--format github]   exit 1 if a change needs a bigger version bump than declared

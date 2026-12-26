@@ -1070,7 +1070,7 @@ audiences:
     vi.stubGlobal("fetch", f.http);
     const args = [file, "--api", "http://x", "--org", "o1", ...extra];
     expect(await run(["apply", ...args, "--yes", "--confirm-env", "prod"], fileIo().io)).toBe(0);
-    (f.st.recommendationSlots[P1]?.[0] as Record<string, unknown>).limit = 25;
+    (f.st.slots[0] as Record<string, unknown>).limit = 25;
     return { f, args };
   }
 
