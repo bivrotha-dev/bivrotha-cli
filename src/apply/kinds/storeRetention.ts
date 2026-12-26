@@ -13,7 +13,6 @@ const STORES = [
   "debugger_traces",
   "request_log",
   "quarantined_events",
-  "journey_sends",
   "guest_profiles",
 ];
 

@@ -61,13 +61,6 @@ groups:
       tier: gold
     members:
       - u1
-messages:
-  u1:
-    - id: m1
-      journeyId: j1
-      step: s1
-      template: welcome
-      createdAt: "2026-12-19T00:00:00Z"
 `;
 
 function edgeWith(fixtures: Fixtures, over: Partial<DevOptions> = {}) {
@@ -140,11 +133,6 @@ describe("dev edge reads (DX-59)", () => {
       ],
     });
     expect(call("GET", "/v1/segments/vip/membership/u1").json).toEqual({ member: true });
-    expect(call("GET", "/v1/profiles/u1/messages").json.messages).toHaveLength(1);
-    expect(call("POST", "/v1/profiles/u1/messages/read", { ids: ["m1"] }).json).toEqual({
-      read: 1,
-    });
-    expect(call("GET", "/v1/profiles/u1/messages").json.messages).toHaveLength(0);
   });
 
   it("stores preferences for the session and keeps their history", () => {

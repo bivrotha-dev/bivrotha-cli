@@ -41,7 +41,7 @@ bivrotha approval approve <id>
 ```
 
 <!-- facts:config-kinds:start -->
-90 config kinds: `include`, `defaults`, `codegen`, `properties`, `propertyOrigins`, `propertyAppClients`, `propertyWriteProof`, `org`, `sources`, `destinations`, `webhooks`, `audiences`, `vocabulary`, `schemas`, `transformations`, `journeys`, `journeySettings`, `analyticsSettings`, `predictions`, `connectors`, `connectorInbound`, `catalog`, `recommendationSlots`, `catalogFeeds`, `catalogCategoryMap`, `catalogSynonyms`, `monitors`, `alertChannels`, `reports`, `dashboards`, `lookalike`, `lookalikeSeeds`, `identityRules`, `identityPropertyRules`, `lookalikeUrlMap`, `memberPolicy`, `rightsPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraitSets`, `computedTraits`, `scores`, `warehouseExports`, `groupBenchmarks`, `attributionTouchTypes`, `attributionCodes`, `attributionSettings`, `campaignLinks`, `consentGroups`, `consent`, `consentKeys`, `consentCategoryMap`, `consentScope`, `retention`, `storeRetention`, `sdkConfig`, `conversions`, `eventPolicy`, `schemaSettings`, `recommend_settings`, `profileStateRules`, `catalog_triggers`, `profileFixtures`, `roles`, `users`, `serviceAccounts`, `teams`, `mappingValues`, `preferenceDefinitions`, `preferenceTopics`, `handoff`, `hostnames`, `mappings`, `keys`, `identityKinds`, `networkControls`, `profilePanel`, `customAspects`, `aspectMappings`, `aspectOverrides`, `milestones`, `explainTemplates`, `profileChanges`, `interestSettings`, `eventUnits`, `analyticsDimensions`, `riskFlagKeys`, `logDrains`, `propertyGroups`.
+86 config kinds: `include`, `defaults`, `codegen`, `properties`, `propertyOrigins`, `propertyAppClients`, `propertyWriteProof`, `org`, `sources`, `destinations`, `webhooks`, `audiences`, `vocabulary`, `schemas`, `transformations`, `analyticsSettings`, `predictions`, `connectors`, `connectorInbound`, `catalog`, `recommendationSlots`, `catalogFeeds`, `catalogCategoryMap`, `catalogSynonyms`, `monitors`, `alertChannels`, `reports`, `dashboards`, `lookalike`, `lookalikeSeeds`, `identityRules`, `identityPropertyRules`, `lookalikeUrlMap`, `memberPolicy`, `rightsPolicy`, `preferenceCentre`, `warehouseConnections`, `warehouseModels`, `computedTraitSets`, `computedTraits`, `scores`, `warehouseExports`, `groupBenchmarks`, `attributionTouchTypes`, `attributionSettings`, `consentGroups`, `consent`, `consentKeys`, `consentCategoryMap`, `consentScope`, `retention`, `storeRetention`, `sdkConfig`, `conversions`, `eventPolicy`, `schemaSettings`, `recommend_settings`, `profileStateRules`, `catalog_triggers`, `profileFixtures`, `roles`, `users`, `serviceAccounts`, `teams`, `mappingValues`, `preferenceDefinitions`, `preferenceTopics`, `handoff`, `hostnames`, `mappings`, `keys`, `identityKinds`, `networkControls`, `profilePanel`, `customAspects`, `aspectMappings`, `aspectOverrides`, `milestones`, `explainTemplates`, `profileChanges`, `interestSettings`, `eventUnits`, `analyticsDimensions`, `riskFlagKeys`, `logDrains`, `propertyGroups`.
 <!-- facts:config-kinds:end -->
 
 Environments overlay with `environments.<env>` or a sibling file `bivrotha.<env>.yaml`. Each apply records what it wrote, so the next plan flags dashboard edits as drift, and the server marks them as they happen (`bivrotha drift`). Without a terminal `apply` defaults to `--on-drift fail`. When an apply fails partway, what was applied stays applied and is recorded; the report ends with the `--resume` command that continues it. The JSON Schema ships in this package at `schema/config.v1.json`. Exit codes: 0 ok, 1 error, 2 changes, 7 approval needed. GitHub Action: `bivrotha-dev/bivrotha-action@v1`.
@@ -120,7 +120,7 @@ bivrotha promote dev prod [--kinds eventPolicy,sdkConfig,consent] [--dry-run] [-
 environment's property to another's and shows the field-level diff first (`--dry-run` stops
 there). It creates and updates; it never deletes. Environment-specific fields such as the SDK
 endpoint stay as the target has them, and a prod target needs `--confirm-env prod`. Kinds that
-are shared by every property of the org (schemas, audiences, journeys...) have nothing to copy.
+are shared by every property of the org (schemas, audiences...) have nothing to copy.
 
 In CI, skip `login` and set `BIVROTHA_TOKEN` (or pass `--token`).
 
@@ -239,7 +239,6 @@ Reads come from a fixtures file and from what the session received:
 | `GET /v1/profiles/{subject}`, `POST /v1/profiles/lookup`                | `profiles`, merged with traits sent to `/v1/identify` and `/v1/traits`                            |
 | `GET /v1/profiles/{subject}/features`                                   | the profile's `features` (`keys` globs apply)                                                     |
 | `GET`, `PUT`, `DELETE /v1/profiles/{subject}/preferences`               | the profile's `preferences`, then what the session wrote; `/preferences/history` lists the writes |
-| `GET /v1/profiles/{subject}/messages`, `POST .../messages/read`         | `messages`                                                                                        |
 | `GET /v1/segments/{id}/membership/{subject}`                            | whether the profile's `audiences` holds the id                                                    |
 | `POST /v1/recommend`                                                    | `recommendations` by `slot`, then `catalog`, then `default`                                       |
 | `POST /v1/lookalike`, `/v1/lookalike/score`                             | `lookalike.query` and `lookalike.scores` by seed                                                  |
@@ -452,7 +451,6 @@ immutable, billing is computed from usage, and an empty member policy would drop
 | sources                | source                               |                               |                                                                                                                   |
 | schemas                | schema                               |                               | addressed by event name                                                                                           |
 | audiences              | audience                             |                               | `audience members <id>`                                                                                           |
-| journeys               | journey                              | run, publish, status, stats   | `status <id> --status live`; delete needs it paused                                                               |
 | predictions            | prediction                           |                               | addressed by name                                                                                                 |
 | destinations           | destination, dest                    | test                          |                                                                                                                   |
 | connectors             | connector                            |                               | id is `<connector>/<sourceKey>`; update = purposes/mapping                                                        |
@@ -749,7 +747,7 @@ pull request and prints one Markdown comment (`--format json` for a script):
 - with `--src <dir>`, the call sites (`file:line`) of every changed event, found with the same
   scanner as `generate --check` (`--call analytics.track,trackEvent` or `codegen.calls` add wrapper
   names);
-- with a token and org (`--org`, `BIVROTHA_TOKEN`), the audiences, journeys, destination mappings
+- with a token and org (`--org`, `BIVROTHA_TOKEN`), the audiences, destination mappings
   and filters, computed traits and transformations that read a removed or
   retyped field, with a link to their dashboard page (`POST /api/v1/schemas/impact`). When that call
   fails the comment says so and the review still stands;
@@ -1003,7 +1001,6 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `aspect-mappings` | 0.5.0 |
 | `aspects` | 0.4.0 |
 | `attribution` | 0.5.0 |
-| `attribution codes` | 0.5.0 |
 | `attribution settings` | 0.5.0 |
 | `attribution touch-types` | 0.5.0 |
 | `audience` | 0.2.0 |
@@ -1131,8 +1128,6 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `invoices` | 0.4.0 |
 | `job` | 0.4.0 |
 | `jobs` | 0.4.0 |
-| `journey-settings` | 0.5.0 |
-| `journeys` | 0.4.0 |
 | `key` | 0.5.0 |
 | `keys` | 0.4.0 |
 | `labels` | 0.4.0 |
@@ -1140,7 +1135,6 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `legal-processing-record` | 0.5.0 |
 | `licenses` | 0.5.0 |
 | `limits` | 0.4.0 |
-| `links` | 0.5.0 |
 | `listings` | 0.5.0 |
 | `login` | 0.2.0 |
 | `logout` | 0.2.0 |
@@ -1190,7 +1184,6 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `profile alias` | 0.3.0 |
 | `profile changes` | 0.3.0 |
 | `profile get` | 0.2.0 |
-| `profile-journeys` | 0.5.0 |
 | `profile-panel` | 0.4.0 |
 | `profiles` | 0.4.0 |
 | `promote` | 0.2.0 |
@@ -1251,7 +1244,6 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `security-policy` | 0.4.0 |
 | `security-policy-report` | 0.4.0 |
 | `send` | 0.5.0 |
-| `sender-domains` | 0.5.0 |
 | `service-account` | 0.5.0 |
 | `service-accounts` | 0.5.0 |
 | `shares` | 0.5.0 |
@@ -1269,7 +1261,6 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `status-probes` | 0.4.0 |
 | `store-retention` | 0.4.0 |
 | `suggestions-report` | 0.5.0 |
-| `support` | 0.4.0 |
 | `suppression` | 0.5.0 |
 | `suppressions` | 0.5.0 |
 | `switch` | 0.5.0 |

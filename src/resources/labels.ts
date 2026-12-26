@@ -18,6 +18,6 @@ export const resource: Resource = {
   update: "PATCH",
   flagQuery: { selector: "selector", kind: "kind" },
   note:
-    "list --selector team=growth[,!legacy] [--kind audiences,journeys]; get/update <kind>/<id> " +
+    "list --selector team=growth[,!legacy] [--kind audiences,destinations]; get/update <kind>/<id> " +
     'update --data \'{"name":…,"description":…,"labels":{…}}\'',
 };

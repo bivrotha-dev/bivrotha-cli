@@ -7,7 +7,7 @@ bivrotha conversions set --property <id> <event>[=<valueAttr>] [<event>[=<valueA
 bivrotha conversions reset --property <id>
   The events that count as a conversion for a property (MK-54), in order; the first (or --primary) is
   what reports use when they are not told one. Attribution, time-to-convert, content,
-  journeys, lookalike outcomes and the benchmark read it. A change rewrites the stored conversions of
+  lookalike outcomes and the benchmark read it. A change rewrites the stored conversions of
   the last 90 days in a background job (its id is in the answer). reset returns to purchase,
   order_completed, checkout_completed and conversion. Needs property.manage to change.`;
 

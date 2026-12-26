@@ -101,9 +101,9 @@ export const schema = {
         description: "The kind of group; required when unit is group.",
       },
       kind: {
-        enum: ["binary", "value", "next_event", "uplift", "time_to_event", "category"],
+        enum: ["binary", "value", "next_event", "time_to_event", "category"],
         description:
-          "What the model predicts (default binary, the yes-or-no label). value needs target, next_event needs classes, uplift needs uplift; time_to_event (days until label_event, and the chance of it within 7, 14, 30, 60 and 90 days) and category (the label_attribute value of the next label_event) take label_event; the other kinds score people only.",
+          "What the model predicts (default binary, the yes-or-no label). value needs target, next_event needs classes; time_to_event (days until label_event, and the chance of it within 7, 14, 30, 60 and 90 days) and category (the label_attribute value of the next label_event) take label_event; the other kinds score people only.",
       },
       target: {
         type: "object",
@@ -131,16 +131,6 @@ export const schema = {
         items: { type: "string", minLength: 1, maxLength: 128 },
         description:
           "kind next_event: 2 to 20 events; the model says which comes first within horizon_days (none when none does).",
-      },
-      uplift: {
-        type: "object",
-        description:
-          "kind uplift: the journey (it needs holdout_pct) whose treated and holdout people are compared, and the goal event.",
-        required: ["journey_id", "goal_event"],
-        properties: {
-          journey_id: { type: "string", format: "uuid" },
-          goal_event: { type: "string", minLength: 1, maxLength: 128 },
-        },
       },
       label: {
         type: "object",

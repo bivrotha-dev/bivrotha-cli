@@ -489,7 +489,7 @@ export const eventPolicyView = (d: Record<string, unknown>) => ({
   piiMode: d.piiMode ?? "redact",
   vocabulary: d.vocabulary ?? "v1",
   sessionTimeoutSeconds: d.sessionTimeoutSeconds ?? 1800,
-  // EV-25: {} = journeys follow lateAfterSeconds (an hour), destinations have no age limit
+  // EV-25: {} = late after an hour, destinations have no age limit
   lateEvents: d.lateEvents ?? {},
   // EV-58: null follows schemaMode
   unknownEvents: d.unknownEvents ?? null,

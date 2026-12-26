@@ -52,8 +52,6 @@ export const EXAMPLES: Record<string, string[]> = {
   attribution: [
     "bv attribution settings get",
     "bv attribution touch-types list",
-    "bv attribution codes list",
-    "bv attribution codes import codes.csv",
   ],
   conversions: [
     "bv conversions get --property prp_456",

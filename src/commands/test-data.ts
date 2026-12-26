@@ -4,8 +4,7 @@ import { client } from "../http.ts";
 import type { Env } from "./env.ts";
 
 const USE = `bivrotha test-data clear [--property <id>]
-  Deletes the property's test lane: the profiles, events, audience memberships and journey
-  instances that test-mode events created (events sent with ?test=1, a test key or the sandbox
+  Deletes the property's test lane: the profiles, events, audience memberships that test-mode events created (events sent with ?test=1, a test key or the sandbox
   host run through the real pipeline under the reserved ids bvtest:<propertyId>:<id>). Live data is
   never touched. The lane also empties itself after 7 days. Prints how many of each were removed.`;
 

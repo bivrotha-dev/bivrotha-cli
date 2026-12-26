@@ -1383,9 +1383,9 @@ describe("promote over the kind adapters (DX-66)", () => {
 
   it("org-wide kinds are shared by every property: nothing to copy, nothing written", async () => {
     const f = api();
-    const r = await promote(f, "--yes", "--confirm-env", "prod", "--kinds", "journeys,audiences");
+    const r = await promote(f, "--yes", "--confirm-env", "prod", "--kinds", "schemas,audiences");
     expect(r.code).toBe(0);
-    expect(r.text).toMatch(/journeys: shared by every property/);
+    expect(r.text).toMatch(/schemas: shared by every property/);
     expect(writes(f)).toEqual([]);
   });
 

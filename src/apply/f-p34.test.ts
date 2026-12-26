@@ -395,11 +395,11 @@ describe("drift (DX-68)", () => {
 
 describe("apply --atomic (DX-69)", () => {
   it("stops before any write naming the kinds that cannot take part", async () => {
-    writeFileSync(cfg, "sources:\n  - name: s1\njourneys:\n  - name: j1\n");
+    writeFileSync(cfg, "sources:\n  - name: s1\nteams:\n  - name: t1\n");
     const f = stub();
     const { io, err } = sink();
     expect(await run(args("--yes", "--atomic"), io)).toBe(1);
-    expect(err.join("")).toMatch(/--atomic: cannot include journeys/);
+    expect(err.join("")).toMatch(/--atomic: cannot include teams/);
     expect(f.calls.filter((c) => c.method !== "GET")).toHaveLength(0);
   });
 

@@ -44,7 +44,6 @@ function fakeApi(init: { policy?: { requireApproval: boolean; sensitiveKinds: st
   const st = {
     properties: [{ id: P1, name: "web" }] as Record<string, unknown>[],
     slots: [] as Record<string, unknown>[],
-    journeys: [] as Record<string, unknown>[],
     predictions: [] as Record<string, unknown>[],
     connectors: [] as Record<string, unknown>[],
     handoff: [{ propertyId: P1, domains: [], enabled: false }] as Record<string, unknown>[],
@@ -76,17 +75,6 @@ function fakeApi(init: { policy?: { requireApproval: boolean; sensitiveKinds: st
     if (path === "catalogs/slots" && m === "PUT") {
       st.slots = [...st.slots.filter((s) => s.name !== b.name), b];
       return ok(b);
-    }
-    if (path === "journeys" && m === "GET") return ok(st.journeys);
-    if (path === "journeys" && m === "POST") {
-      st.journeys.push({ id: "j1", name: b.name, status: "draft", definition: null });
-      return ok({ id: "j1" }, 201);
-    }
-    if (path.startsWith("journeys/") && m === "POST") {
-      const j = st.journeys.find((x) => x.id === path.split("/")[1]);
-      if (j && b.definition) j.definition = b.definition;
-      if (j && b.status) j.status = b.status;
-      return ok({});
     }
     if (path === "predictions" && m === "GET") return ok(st.predictions);
     if (path === "predictions" && m === "POST") {
@@ -285,10 +273,9 @@ describe("adapters", () => {
     confirmEnv,
   });
 
-  it("plans and applies journeys, predictions, connectors, handoff, identity rules and users idempotently", async () => {
+  it("plans and applies predictions, connectors, handoff, identity rules and users idempotently", async () => {
     const f = fakeApi();
     const cfg = configFromRaw({
-      journeys: [{ name: "welcome", status: "live", definition: { steps: [] } }],
       predictions: [
         {
           name: "churn",
@@ -317,7 +304,6 @@ describe("adapters", () => {
     const a = api(f.http as never, "prod");
     const first = await planAgainstLive(a, cfg, false);
     expect(first.map((c) => `${c.op} ${c.kind}`)).toEqual([
-      "create journeys",
       "create predictions",
       "create connectors",
       "create identityRules",
@@ -325,7 +311,6 @@ describe("adapters", () => {
       "update handoff",
     ]);
     await applyChanges(a, first);
-    expect(f.st.journeys[0]).toMatchObject({ status: "live", definition: { steps: [] } });
     expect(f.st.connectors[0]).toMatchObject({ propertyId: P1, _secret: "whsec" });
     expect(f.st.handoff[0]?.enabled).toBe(true);
     expect(await planAgainstLive(a, cfg, false)).toEqual([]);

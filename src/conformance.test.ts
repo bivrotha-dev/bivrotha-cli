@@ -299,15 +299,6 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean; then?: strin
       return call("GET", "/profiles/change-settings");
     case "profileChangeSettings.set":
       return call("PUT", "/profiles/change-settings", {}, pick(a, "scoreDelta"));
-    case "support.report":
-      return call(
-        "POST",
-        "/support/tickets",
-        {},
-        pick(a, "subject", "description", "severity", "requestIds"),
-      );
-    case "support.get":
-      return call("GET", `/support/tickets/${a.id}`);
     case "billing.sla":
       return call("GET", "/billing/sla", pick(a, "period"));
     case "billing.claimSla":

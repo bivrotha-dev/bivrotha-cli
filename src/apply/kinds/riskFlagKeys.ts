@@ -32,7 +32,7 @@ export const kind = {
 export const schema = {
   type: "array",
   description:
-    "Risk flag keys (MK-102): whether a key's observed entries are hidden from audiences, journeys and predictions until a risk_flag_corroborated event confirms one. A key the file does not list is inert; removing one makes it inert again (entries already on profiles stay). At most 200 keys.",
+    "Risk flag keys (MK-102): whether a key's observed entries are hidden from audiences and predictions until a risk_flag_corroborated event confirms one. A key the file does not list is inert; removing one makes it inert again (entries already on profiles stay). At most 200 keys.",
   maxItems: 200,
   items: {
     type: "object",

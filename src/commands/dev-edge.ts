@@ -18,7 +18,6 @@ export const FIXTURE_KEYS = [
   "lookalike",
   "consent",
   "groups",
-  "messages",
 ] as const;
 /** The fixtures file (`--fixtures dev.yaml`): one map per key, see the README. */
 export type Fixtures = Partial<Record<(typeof FIXTURE_KEYS)[number], Obj>>;
@@ -205,7 +204,6 @@ export function createDevEdge(o: DevOptions) {
   const fates = new Map<string, { receipt: Receipt; event: Obj }>();
   const seen = new Map<string, number>();
   const erased = new Set<string>();
-  const read = new Set<string>();
   const changes: Obj[] = [];
   let requests = 0;
   let consentChanges = 0;
@@ -550,28 +548,6 @@ export function createDevEdge(o: DevOptions) {
         prefs.set(s, cur);
         return { body: prefDoc(s) };
       },
-    ],
-    [
-      "POST",
-      /^\/v1\/profiles\/([^/]+)\/messages\/read$/,
-      ({ p, body }) => {
-        const mine = arr(o.fixtures.messages?.[p[0] ?? ""]).map((x) => String(obj(x).id));
-        const ids = strs(body.ids).filter((id) => mine.includes(id) && !read.has(id));
-        for (const id of ids) read.add(id);
-        return { body: { read: ids.length } };
-      },
-    ],
-    [
-      "GET",
-      /^\/v1\/profiles\/([^/]+)\/messages$/,
-      ({ p, q }) => ({
-        body: {
-          subject: p[0],
-          messages: arr(o.fixtures.messages?.[p[0] ?? ""])
-            .filter((x) => !read.has(String(obj(x).id)))
-            .slice(0, Number(q.get("limit") ?? 50) || 50),
-        },
-      }),
     ],
     [
       "GET",

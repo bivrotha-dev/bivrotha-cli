@@ -23,7 +23,7 @@ export const COMMANDS: Record<string, string[]> = {
   consent: ["get", "set", "revoke", "tombstone"],
   preferences: ["get", "history", "set", "clear", "list", "update", "delete"],
   audience: ["members", "history", "size"],
-  attribution: ["touch-types", "settings", "codes"],
+  attribution: ["touch-types", "settings"],
   conversions: ["get", "set", "reset"],
   dimensions: ["list", "set", "backfill"],
   query: [

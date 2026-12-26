@@ -21,7 +21,6 @@ export const PROMOTABLE: readonly Kind[] = [
   "computedTraits",
   "preferenceDefinitions",
   "identityRules",
-  "journeys",
 ];
 
 /** A kind the API stores once per property; the others are shared by every property of the org. */

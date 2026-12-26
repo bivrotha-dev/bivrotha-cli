@@ -192,7 +192,7 @@ bivrotha export --split <dir> [--out bivrotha.yaml] [--kinds ...]   one <kind>.y
   Copy the property-scoped config (eventPolicy, sdkConfig, consent) of one environment's property
   to another's: the field-level diff \`plan\` shows, then a prompt. Creates and updates, never deletes.
   Environment-specific fields (the sdkConfig endpoint) are kept as the target has them. Kinds that are
-  org-wide (schemas, audiences, journeys...) are shared by every property: nothing to copy.
+  org-wide (schemas, audiences...) are shared by every property: nothing to copy.
   A prod target needs --confirm-env prod. Exit 2 on changes with --detailed-exitcode.
 bivrotha promote --from <property> --to <property> [--only sdkConfig,eventPolicy,consent,network]
            [--dry-run] [--yes] [--confirm-env prod] [--request-approval] [--json]
@@ -220,7 +220,7 @@ bivrotha schema compat <old-dir> <new-dir> [--format github]   exit 1 if a chang
 bivrotha schema review <base-dir> <head-dir> [--src <dir>] [--org <id>] [--format markdown|json]
   The pull request comment: events and fields added, removed and changed with the compatibility
   verdict and the version bump a breaking change needs, the call sites of each changed event under
-  --src (--call adds wrapper names), and, with a token and org, the audiences, journeys, destinations,
+  --src (--call adds wrapper names), and, with a token and org, the audiences, destinations,
   computed traits and transformations that read a removed or retyped field
   (POST /schemas/impact). Exit 1 on a breaking change without the major bump (the compat rule).
 bivrotha schema-of plan|doctor|validate           the JSON Schema of the --json output of plan, doctor and config validate`,
@@ -273,7 +273,7 @@ Data
 Resources (list|get|create|update|delete, plus actions)
   ${RESOURCES.map((r) => r.name).join(", ")}
   schemas vocabulary install [version] [--merge] [--property id], keys rotate|revoke <id>, tokens revoke <id>, properties verify <id>, destinations test <id> [--subject s], destinations resume <id>,
-  journeys run <id>, models run <id>, catalog-feeds run <id>
+  models run <id>, catalog-feeds run <id>
 Config as code
   plan, apply, drift, config validate|fmt, export (pull), promote, generate, schema validate|import|compat|review, import <vendor>
 Tools

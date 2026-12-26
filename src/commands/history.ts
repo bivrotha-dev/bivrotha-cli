@@ -17,7 +17,7 @@ bivrotha revert <kind> <id> <n> [--approval=<approval id>] [--confirm-env prod]
                              credentials (permissions, approvals and config locks apply); it is a
                              new version. --approval sends x-config-approval for a sensitive kind.
   kinds: audiences, destinations (by id), consent, eventPolicy, sdkConfig, memberPolicy,
-  recommendationSlots, computedTraits, connectors, handoff, journeys, schemas, identityRules,
+  recommendationSlots, computedTraits, connectors, handoff, schemas, identityRules,
   transformations`;
 
 

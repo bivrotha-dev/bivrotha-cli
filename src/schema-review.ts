@@ -148,7 +148,6 @@ export interface ImpactItem {
 /** Dashboard page of each kind of dependent. */
 const PAGES: Record<string, [label: string, page: string]> = {
   audiences: ["audience", "audiences"],
-  journeys: ["journey", "journeys"],
   destinations: ["destination", "integrations"],
   computedTraits: ["computed trait", "audiences"],
   transformations: ["transformation", "transformations"],

@@ -403,9 +403,9 @@ const VALUED = new Set([
   // sandbox seed (EV-110)
   "--scenario",
 ]);
-// journey versions and goal stats (AJ-42, AJ-55)
-for (const f of ["--running", "--against", "--goal", "--window-secs", "--version"]) VALUED.add(f);
-// journey templates (AJ-60)
+// goal and version
+for (const f of ["--goal", "--version"]) VALUED.add(f);
+// destination of a bulk recommendation or licence
 VALUED.add("--destination");
 // profile context for a prompt (MK-90, MK-96): a word after the flag is its value
 for (const f of ["--max-tokens", "--topics"]) VALUED.add(f);
@@ -493,9 +493,6 @@ for (const f of [
   "--reporting-currency",
   "--interest-attributes",
   "--cluster-cap",
-  "--step",
-  "--holdout",
-  "--enrol-key",
   "--notice-version-not",
   "--verified",
   "--changed-since",
@@ -596,7 +593,7 @@ export function parseArgs(argv: string[]): Args {
       !(k === "--available" && a.pos[1] === "availability") &&
       // `recommend batch --dedupe` is a switch (RC-48); `audience export --dedupe email` takes a value
       !(k === "--dedupe" && a.pos[0] === "recommend") &&
-      // `--version` alone prints the CLI version; `journeys ... --version 3` (AJ-42) takes a value
+      // `--version` alone prints the CLI version; `legal ... --version 3` takes a value
       !(k === "--version" && (argv[i + 1] ?? "-").startsWith("-"))
     ) {
       const n = argv[i + 1];

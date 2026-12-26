@@ -7,7 +7,7 @@ bivrotha profiles flag-keys set <key> [--inert true|false] [--description "..."]
 bivrotha profiles flag-keys delete <key>
   The organization's risk flag keys (MK-102). Flags move with the events risk_flag_set,
   risk_flag_corroborated and risk_flag_cleared (purpose security). A key is inert until corroborated
-  (the default): its observed entries stay on the profile but audiences, journeys and predictions
+  (the default): its observed entries stay on the profile but audiences and predictions
   read only corroborated and cleared ones; --inert false counts the first signal. delete makes the
   key inert again. Needs property.manage to change.`;
 

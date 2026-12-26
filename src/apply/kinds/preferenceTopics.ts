@@ -1,6 +1,6 @@
 import { type Adapter, byName, type Ctx, type Item, rowsOf } from "./_lib.ts";
 
-/** Right after the preference definitions (270): topics may be switched by custom keys' journeys. */
+/** Right after the preference definitions (270): topics are switched by custom keys. */
 export const order = 271;
 
 const CHANNELS = ["email", "sms", "push", "in_app", "chat"] as const;

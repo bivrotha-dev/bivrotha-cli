@@ -18,7 +18,6 @@ export const META: Record<
   audiences: { metaKind: "audiences" },
   schemas: { metaKind: "schemas" },
   transformations: { metaKind: "transformations", metaId: (l) => l.name },
-  journeys: { metaKind: "journeys" },
   predictions: { metaKind: "predictions", metaId: (l) => l.name },
   connectors: { metaKind: "connectors", metaId: (l) => String(l.sourceKey) },
   // the schema already has its own description

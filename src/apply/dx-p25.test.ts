@@ -41,7 +41,6 @@ describe("DX-67 kinds are in the table, in dependency order", () => {
     "lookalikeSeeds",
     "mappings",
     "aspectOverrides",
-    "journeySettings",
     "keys",
   ] as const;
   it("each kind is registered and what it names is written first", () => {
@@ -453,43 +452,7 @@ describe("hostnames, alertChannels, lookalike, mappings, aspectOverrides (stage 
   });
 });
 
-describe("journeySettings, networkControls, labels (stage 3)", () => {
-  it("journeySettings read the cap as perSecs and keep a cap the file does not name", async () => {
-    const { ctx, calls } = fake({
-      "GET journeys/settings": {
-        frequencyCap: { max: 3, per_secs: 86400, perSecs: 86400 },
-        journeyEvents: true,
-      },
-    });
-    const live = await adapters.journeySettings.list(ctx, []);
-    expect(live[0]).toMatchObject({
-      frequencyCap: { max: 3, perSecs: 86400 },
-      journeyEvents: true,
-    });
-    expect(
-      plan(
-        { journeySettings: [{ name: "default", frequencyCap: { max: 3, per_secs: 86400 } }] },
-        { journeySettings: live },
-      ),
-    ).toEqual([]);
-    await adapters.journeySettings.update(
-      ctx,
-      { name: "default", journeyEvents: false },
-      live[0] as Item,
-    );
-    expect(last(calls)).toMatchObject({
-      method: "PUT",
-      path: "journeys/settings",
-      body: { orgId: ORG, frequencyCap: { max: 3, perSecs: 86400 }, journeyEvents: false },
-    });
-    await adapters.journeySettings.update(
-      ctx,
-      { name: "default", frequencyCap: null },
-      live[0] as Item,
-    );
-    expect(last(calls)?.body).toMatchObject({ frequencyCap: null });
-  });
-
+describe("networkControls, labels (stage 3)", () => {
   it("labels and description go through PATCH /labels after the kind's own write", async () => {
     const answers = {
       "GET audiences": [{ id: "a1", name: "vips", definition: {} }],
@@ -677,9 +640,6 @@ describe("export of the new kinds", () => {
           createdAt: "x",
         },
       ],
-      journeySettings: [
-        { name: "default", frequencyCap: { max: 3, perSecs: 60 }, journeyEvents: true },
-      ],
     });
     expect(config.webhooks).toEqual([
       { name: "https://a.example/h", url: "https://a.example/h", events: ["*"] },
@@ -690,10 +650,5 @@ describe("export of the new kinds", () => {
     expect(secrets).toEqual(["ALERTCHANNELS_OPS_TARGET"]);
     expect(JSON.stringify(config)).not.toContain("token");
     expect(config.keys).toEqual([{ name: "ci", propertyId: P, scopes: ["ingest"] }]);
-    // a singleton is one map
-    expect(config.journeySettings).toEqual({
-      frequencyCap: { max: 3, perSecs: 60 },
-      journeyEvents: true,
-    });
   });
 });

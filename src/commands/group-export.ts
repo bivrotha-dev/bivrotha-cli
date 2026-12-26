@@ -13,7 +13,7 @@ export const GROUP_EXPORT_HELP = `bivrotha group export <group> [--subject <ref>
   line is an error. The file is also the hand-over format.
 bivrotha group erase <group> [--subject <ref>]
   Erase what is attributed to the group (its events, traits, audience memberships, preferences,
-  journeys, scores) and the group itself; with --subject only that person in that group. Files a
+  scores) and the group itself; with --subject only that person in that group. Files a
   data-subject request (POST /dsr, kind delete): follow it with \`bivrotha dsr get <id>\`, its
   signed evidence names the group. Org-wide history changes; this cannot be undone.`;
 

@@ -120,7 +120,6 @@ describe("bivrotha schema review", () => {
         change: "removed",
         references: {
           audiences: [{ id: "a1", name: "EUR buyers", path: "root.predicate.where.0" }],
-          journeys: [],
         },
       },
     ],

@@ -159,7 +159,7 @@ export const schema = {
         type: "string",
         enum: ["all", "none"],
         description:
-          "AJ-17: `none` applies a definition change to everyone already in or out of the audience without sending audience_entered or audience_exited, notifying destinations or starting journeys. Default `all`. Not stored: it only says how this apply is carried out.",
+          "AJ-17: `none` applies a definition change to everyone already in or out of the audience without sending audience_entered or audience_exited or notifying destinations. Default `all`. Not stored: it only says how this apply is carried out.",
       },
     },
   },

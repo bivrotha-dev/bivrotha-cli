@@ -16,7 +16,7 @@ bivrotha account imports cancel <id>
   path of the export in it, <prefix>/<exportId>, or the https URL of its manifest.json (the parts
   are read next to it). --export-file=<file> takes the JSON of GET /account/exports/{id} saved to a
   file: an export kept in the platform bucket, with its manifestUrl and a url per part (valid for
-  an hour). --config-only loads what was set up (properties, schemas, audiences, flags, journeys,
+  an hour). --config-only loads what was set up (properties, schemas, audiences, flags,
   destinations, connectors, warehouse connections, roles) and no events, profiles or consent data.
   Every checksum is verified before a row is written; the load is one transaction, so a failed or
   cancelled import leaves the organisation empty. --wait follows it and prints what to create

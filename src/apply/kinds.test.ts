@@ -119,9 +119,9 @@ describe("adapters for the routes other workstreams shipped (CFG-1)", () => {
       unregisteredFields: null,
       rules: { purchase: { schemaMode: "reject", piiMode: "block" } },
     });
-    // EV-25: the late-event ages go through, and a file that leaves them out PUTs {} (journeys follow
-    // lateAfterSeconds, destinations have no limit) instead of dropping the stored ones silently
-    const ages = { journeysMaxAgeSeconds: 3600, destinationsMaxAgeSeconds: 3600 };
+    // EV-25: the late-event ages go through, and a file that leaves them out PUTs {} (late after an hour,
+    // destinations have no limit) instead of dropping the stored ones silently
+    const ages = { destinationsMaxAgeSeconds: 3600 };
     await adapters.eventPolicy.update(
       ctx,
       { name: P, property: "web", lateEvents: ages },
