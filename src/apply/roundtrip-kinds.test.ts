@@ -213,6 +213,7 @@ export const FAKE_LIMIT: Record<string, string> = {
   users: "duplicate identity: a user's key is email and scope",
   teams: "item without name",
   hostnames: "export lost an item",
+  mappings: "duplicate identity: a mapping's key is its event and source path",
 };
 
 /** The round trip of one kind through the fake; the problem found, or undefined when it holds. */

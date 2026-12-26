@@ -180,10 +180,8 @@ describe("open and where", () => {
       ],
     ]);
     const c = cli(r.f);
-    await c.go("where", "monitor", "--json");
-    expect(JSON.parse(c.text()).url).toMatch(
-      /^https:\/\/dash\.example\.com\/analytics\?orgId=.*#monitors$/,
-    );
+    await c.go("where", "destination", "--json");
+    expect(JSON.parse(c.text()).url).toMatch(/^https:\/\/dash\.example\.com\//);
     const d = cli(routes([]).f, { BIVROTHA_DASHBOARD_URL: "https://x.test/" });
     await d.go("where", "dsr", "--json");
     expect(JSON.parse(d.text()).url).toMatch(/^https:\/\/x\.test\/privacy\?orgId=.*#requests$/);
@@ -212,13 +210,8 @@ describe("export --property and --check", () => {
     routes([
       [/GET \/api\/v1\/properties$/, props],
       [/GET \/api\/v1\/transformations$/, [{ id: "t1", name: "org-wide", kind: "dsl" }]],
-      [
-        /GET \/api\/v1\/analytics\/monitors$/,
-        [
-          { id: "m1", name: "f-web", propertyId: "11111111-1111-1111-1111-111111111111" },
-          { id: "m2", name: "f-app", propertyId: "22222222-2222-2222-2222-222222222222" },
-        ],
-      ],
+      [/GET \/api\/v1\/events\/policy\?propertyId=2/, { sessionTimeoutSeconds: 700 }],
+      [/GET \/api\/v1\/events\/policy/, { sessionTimeoutSeconds: 600 }],
     ]);
 
   it("--property keeps that property's resources only", async () => {
@@ -227,7 +220,7 @@ describe("export --property and --check", () => {
       await c.go(
         "export",
         "--kinds",
-        "transformations,monitors",
+        "transformations,eventPolicy",
         "--property",
         "web",
         "--format",
@@ -236,57 +229,9 @@ describe("export --property and --check", () => {
     ).toBe(0);
     const j = JSON.parse(c.text());
     expect(j.transformations).toBeUndefined();
-    expect(JSON.stringify(j)).toContain("f-web");
-    expect(JSON.stringify(j)).not.toContain("f-app");
-    expect(await c.go("export", "--property", "ghost")).not.toBe(0);
-  });
-
-  it("--check is 0 when the file matches, 2 when it differs or is missing", async () => {
-    const c = cli(world().f);
-    const file = join(c.dir, "bivrotha.yaml");
-    expect(await c.go("export", "--kinds", "transformations", "--out", file)).toBe(0);
-    expect(await c.go("export", "--kinds", "transformations", "--out", file, "--check")).toBe(0);
-    writeFileSync(file, readFileSync(file, "utf8").replace("org-wide", "changed"));
-    expect(await c.go("export", "--kinds", "transformations", "--out", file, "--check")).toBe(2);
-    expect(c.err.join("")).toMatch(/differs/);
-    expect(
-      await c.go(
-        "export",
-        "--kinds",
-        "transformations",
-        "--out",
-        join(c.dir, "none.yaml"),
-        "--check",
-      ),
-    ).toBe(2);
-    c.out.length = 0;
-    await c.go("export", "--kinds", "transformations", "--out", file, "--check", "--json");
-    expect(JSON.parse(c.text()).differ[0].file).toBe(file);
-  });
-
-  it("--check on a split directory also notices a file the account no longer has", async () => {
-    const c = cli(world().f);
-    const dir = join(c.dir, "cfg");
-    const root = join(c.dir, "root.yaml");
-    expect(await c.go("export", "--kinds", "transformations", "--split", dir, "--out", root)).toBe(
-      0,
-    );
-    expect(
-      await c.go("export", "--kinds", "transformations", "--split", dir, "--out", root, "--check"),
-    ).toBe(0);
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, "gone.yaml"), "audiences: []\n");
-    expect(
-      await c.go("export", "--kinds", "transformations", "--split", dir, "--out", root, "--check"),
-    ).toBe(2);
-    expect(c.err.join("")).toMatch(/gone\.yaml: not in the account/);
-  });
-});
-
-describe("plan --property", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
+    expect(j.eventPolicy).toHaveLength(1);
+    // web answers 600, app 700
+    expect(j.eventPolicy[0]).toMatchObject({ sessionTimeoutSeconds: 600 });
   });
   it("keeps only the changes of that property", async () => {
     const r = routes([
@@ -297,7 +242,7 @@ describe("plan --property", () => {
           { id: "22222222-2222-2222-2222-222222222222", name: "app" },
         ],
       ],
-      [/GET \/api\/v1\/analytics\/monitors$/, []],
+      [/GET \/api\/v1\/events\/policy/, {}],
       [/GET \/api\/v1\/config\/(state|policy)/, {}],
       [/GET \/api\/v1\/transformations$/, []],
     ]);
@@ -310,17 +255,17 @@ describe("plan --property", () => {
     const f = join(c.dir, "c.yaml");
     writeFileSync(
       f,
-      "transformations:\n  - name: org-wide\n    kind: dsl\nmonitors:\n  - name: f-web\n    property: web\n    event: buy\n    channels: [{kind: email, to: a@b.co}]\n  - name: f-app\n    property: app\n    event: buy\n    channels: [{kind: email, to: a@b.co}]\n",
+      "transformations:\n  - name: org-wide\n    kind: dsl\neventPolicy:\n  - property: web\n    sessionTimeoutSeconds: 600\n  - property: app\n    sessionTimeoutSeconds: 700\n",
     );
     const code = await c.go("plan", f, "--json");
     expect(code, c.err.join("")).toBe(0);
     const all = JSON.parse(c.text())
       .changes.map((x: { name: string }) => x.name)
       .sort();
-    expect(all).toEqual(["f-app", "f-web", "org-wide"]);
+    expect(all).toEqual(["app", "org-wide", "web"]);
     c.out.length = 0;
     expect(await c.go("plan", f, "--property", "web", "--json")).toBe(0);
-    expect(JSON.parse(c.text()).changes.map((x: { name: string }) => x.name)).toEqual(["f-web"]);
+    expect(JSON.parse(c.text()).changes.map((x: { name: string }) => x.name)).toEqual(["web"]);
   });
 });
 

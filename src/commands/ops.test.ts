@@ -82,7 +82,7 @@ describe("audit tail (DX-63)", () => {
     expect(s.urls[2]).toContain("afterSeq=2");
     expect(s.urls[2]).not.toContain("since=");
     expect(out.join("")).toContain("audience.create");
-    expect(out.join("").match(/flag\.create/g)).toHaveLength(3);
+    expect(out.join("").match(/audience\.create/g)).toHaveLength(3);
   });
 
   it("keeps going after a 503 and stops on an auth error", async () => {

@@ -56,8 +56,8 @@ describe("foreignNotes", () => {
       destinations: [{ name: "crm" }],
     };
     expect(foreignNotes(desired, foreign)).toEqual([
-      expect.stringMatching(/^audiences\/vip is managed by terraform/),
       expect.stringMatching(/^destinations\/crm is managed by pulumi/),
+      expect.stringMatching(/^audiences\/vip is managed by terraform/),
     ]);
     expect(foreignNotes({ audiences: [{ name: "mine" }] }, foreign)).toEqual([]);
   });
