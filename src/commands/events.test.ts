@@ -9,11 +9,9 @@ import {
   deleteQuery,
   dryRunSummary,
   fateRow,
-  gmvQuery,
   idsFromFile,
   listQuery,
   refundBody,
-  revenueQuery,
   schemaSettingsBody,
   seqOf,
   sinceTime,
@@ -72,94 +70,6 @@ describe("events delete query", () => {
     // CS-73: a delete by range carries the count of a dry run
     const confirmed = parseArgs(["events", "delete", "--from", "a", "--to", "b", "--confirm=42"]);
     expect(deleteQuery(confirmed)).toEqual({ from: "a", to: "b", confirm: "42" });
-  });
-});
-
-describe("events revenue query", () => {
-  it("needs a window and passes subject and property", () => {
-    const a = parseArgs(["events", "revenue", "--from", "f", "--to", "t", "--subject", "e:1"]);
-    expect(revenueQuery(a, "p1")).toEqual({
-      from: "f",
-      to: "t",
-      subject: "e:1",
-      propertyId: "p1",
-    });
-    expect(() => revenueQuery(parseArgs(["events", "revenue", "--from", "f"]))).toThrow();
-  });
-  it("takes --by for a per-seller report (EV-50)", () => {
-    const a = parseArgs(["events", "revenue", "--from", "f", "--to", "t", "--by", "owner"]);
-    expect(revenueQuery(a)).toEqual({ from: "f", to: "t", by: "owner" });
-  });
-});
-
-describe("events gmv and channel (MK-64, MK-74)", () => {
-  it("passes the channel and the per-channel split to revenue", () => {
-    const a = parseArgs(["events", "revenue", "--from", "f", "--to", "t", "--channel", "own-shop"]);
-    expect(revenueQuery(a)).toEqual({ from: "f", to: "t", channel: "own-shop" });
-    const g = parseArgs(["events", "revenue", "--from", "f", "--to", "t", "--group-by", "channel"]);
-    expect(revenueQuery(g)).toEqual({ from: "f", to: "t", groupBy: "channel" });
-  });
-  it("needs a window and passes the seller, group and channel to gmv", () => {
-    const a = parseArgs([
-      "events",
-      "gmv",
-      "--from",
-      "f",
-      "--to",
-      "t",
-      "--subject",
-      "e:1",
-      "--group",
-      "store-1",
-      "--channel",
-      "market-b",
-    ]);
-    expect(gmvQuery(a, "p1")).toEqual({
-      from: "f",
-      to: "t",
-      subject: "e:1",
-      propertyId: "p1",
-      groupId: "store-1",
-      channel: "market-b",
-    });
-    expect(() => gmvQuery(parseArgs(["events", "gmv", "--from", "f"]))).toThrow();
-  });
-});
-
-describe("events revenue streams (EV-51)", () => {
-  it("passes --stream and takes --by stream", () => {
-    const one = parseArgs(["events", "revenue", "--from", "f", "--to", "t", "--stream", "gmv"]);
-    expect(revenueQuery(one)).toEqual({ from: "f", to: "t", stream: "gmv" });
-    const all = parseArgs(["events", "revenue", "--from", "f", "--to", "t", "--by", "stream"]);
-    expect(revenueQuery(all)).toEqual({ from: "f", to: "t", by: "stream" });
-  });
-});
-
-describe("events revenue period and kinds (EV-106)", () => {
-  it("passes --refunds-by and --kind", () => {
-    const a = parseArgs([
-      "events",
-      "revenue",
-      "--from",
-      "f",
-      "--to",
-      "t",
-      "--refunds-by",
-      "refund",
-      "--kind",
-      "return,chargeback",
-    ]);
-    expect(revenueQuery(a)).toEqual({
-      from: "f",
-      to: "t",
-      refundsBy: "refund",
-      kind: "return,chargeback",
-    });
-    expect(() =>
-      revenueQuery(
-        parseArgs(["events", "revenue", "--from", "f", "--to", "t", "--refunds-by", "x"]),
-      ),
-    ).toThrow();
   });
 });
 

@@ -140,7 +140,6 @@ export const UNCOVERED: Record<string, string> = {
   propertyWriteProof: "document",
   org: "document",
   vocabulary: "document",
-  analyticsSettings: "document",
   predictions: "no-example",
   connectors: "write-path",
   connectorInbound: "write-path",
@@ -149,8 +148,6 @@ export const UNCOVERED: Record<string, string> = {
   catalogFeeds: "no-example",
   catalogCategoryMap: "no-example",
   catalogSynonyms: "no-example",
-  alertChannels: "no-example",
-  dashboards: "write-path",
   lookalike: "document",
   lookalikeSeeds: "write-path",
   identityRules: "document",
@@ -166,8 +163,6 @@ export const UNCOVERED: Record<string, string> = {
   scores: "write-path",
   warehouseExports: "write-path",
   groupBenchmarks: "no-example",
-  attributionTouchTypes: "no-example",
-  attributionSettings: "document",
   consentGroups: "document",
   consent: "document",
   consentKeys: "document",
@@ -176,7 +171,6 @@ export const UNCOVERED: Record<string, string> = {
   retention: "no-example",
   storeRetention: "no-example",
   sdkConfig: "document",
-  conversions: "document",
   eventPolicy: "document",
   schemaSettings: "no-example",
   recommend_settings: "document",
@@ -199,9 +193,7 @@ export const UNCOVERED: Record<string, string> = {
   profileChanges: "document",
   interestSettings: "document",
   eventUnits: "no-example",
-  analyticsDimensions: "document",
   riskFlagKeys: "no-example",
-  logDrains: "no-example",
 };
 
 const exportOf = async (api: Api, kind: Kind) =>

@@ -169,7 +169,7 @@ describe("verb coverage (CLI-4)", () => {
   });
 });
 
-describe("resources for webhooks, service accounts, roles, hostnames, monitors and reports (DX-63)", () => {
+describe("resources for webhooks, service accounts, roles and hostnames (DX-63)", () => {
   const call = async (argv: string[]) => {
     const calls: unknown[][] = [];
     const c = { ctx: { org: "o1" }, mgmt: async (...a: unknown[]) => calls.push(a) };
@@ -271,7 +271,7 @@ describe("resources for webhooks, service accounts, roles, hostnames, monitors a
     expect(put?.slice(0, 2)).toEqual(["PUT", "scim/group-mappings"]);
   });
 
-  it("routes roles, hostnames, alert channels, monitors, reports, dashboards, usage and data-health", async () => {
+  it("routes roles, hostnames, usage and data-health", async () => {
     expect((await call(["roles", "delete", "custom:analyst"]))?.slice(0, 2)).toEqual([
       "DELETE",
       "roles/custom%3Aanalyst",
@@ -279,33 +279,6 @@ describe("resources for webhooks, service accounts, roles, hostnames, monitors a
     expect((await call(["hostnames", "verify", "data.example.com"]))?.slice(0, 2)).toEqual([
       "GET",
       "hostnames/data.example.com",
-    ]);
-    expect((await call(["alert-channels", "delete", "c1"]))?.slice(0, 3)).toEqual([
-      "DELETE",
-      "observability/channels",
-      { query: { id: "c1" } },
-    ]);
-    expect(await call(["alert-channels", "deliveries", "c1", "--outcome", "failed"])).toEqual([
-      "GET",
-      "observability/deliveries",
-      { query: { endpointId: "c1", outcome: "failed", limit: undefined } },
-    ]);
-    expect((await call(["monitors", "alerts", "m1"]))?.slice(0, 2)).toEqual([
-      "GET",
-      "analytics/monitors/m1/alerts",
-    ]);
-    expect(await call(["reports", "run", "r1", "--format", "csv"])).toEqual([
-      "GET",
-      "analytics/reports/r1/run",
-      { query: { format: "csv" } },
-    ]);
-    expect((await call(["reports", "share", "r1"]))?.slice(0, 2)).toEqual([
-      "POST",
-      "analytics/reports/r1/share",
-    ]);
-    expect((await call(["dashboards", "unshare", "d1"]))?.slice(0, 2)).toEqual([
-      "DELETE",
-      "analytics/dashboards/d1/share",
     ]);
     expect(await call(["usage", "--days", "7"])).toEqual([
       "GET",
@@ -325,10 +298,6 @@ describe("resources for webhooks, service accounts, roles, hostnames, monitors a
         "service-accounts",
         "roles",
         "hostnames",
-        "alert-channels",
-        "monitors",
-        "reports",
-        "dashboards",
         "usage",
         "data-health",
       ]) {

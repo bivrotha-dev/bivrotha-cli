@@ -31,12 +31,9 @@ const last = (c: { method: string; path: string; body?: unknown }[]) => c[c.leng
 describe("DX-67 kinds are in the table, in dependency order", () => {
   const NEW = [
     "webhooks",
-    "reports",
-    "dashboards",
     "roles",
     "serviceAccounts",
     "hostnames",
-    "alertChannels",
     "lookalike",
     "lookalikeSeeds",
     "mappings",
@@ -46,11 +43,9 @@ describe("DX-67 kinds are in the table, in dependency order", () => {
   it("each kind is registered and what it names is written first", () => {
     for (const k of NEW) expect(KINDS).toContain(k);
     const at = (k: string) => APPLY_ORDER.indexOf(k as (typeof KINDS)[number]);
-    expect(at("reports")).toBeLessThan(at("dashboards"));
     expect(at("roles")).toBeLessThan(at("serviceAccounts"));
     expect(at("audiences")).toBeLessThan(at("lookalikeSeeds"));
     expect(at("properties")).toBeLessThan(at("keys"));
-    expect(adapters.dashboards.after).toContain("reports");
     expect(adapters.serviceAccounts.after).toContain("roles");
   });
 });
@@ -99,70 +94,6 @@ describe("webhooks (stage 1)", () => {
     });
     await adapters.webhooks.remove?.(ctx, l[0] as Item);
     expect(last(calls)).toMatchObject({ method: "DELETE", path: "webhooks/w1" });
-  });
-});
-
-describe("monitors, reports and dashboards (stage 1)", () => {
-  it("monitors send the property as propertyId only", async () => {
-    const { ctx, calls } = fake();
-    await adapters.monitors.create(ctx, {
-      name: "m",
-      property: "web",
-      propertyId: P,
-      event: "buy",
-      channels: [],
-    } as Item);
-    expect(last(calls)?.body).toEqual({
-      name: "m",
-      propertyId: P,
-      event: "buy",
-      channels: [],
-      orgId: ORG,
-    });
-  });
-
-  it("reports create, patch and delete by id", async () => {
-    const { ctx, calls } = fake({
-      "GET analytics/reports": [{ id: "r1", name: "sales", description: "" }],
-    });
-    await adapters.reports.create(ctx, { name: "sales", definition: { a: 1 } });
-    expect(last(calls)).toMatchObject({ method: "POST", path: "analytics/reports" });
-    await adapters.reports.update(
-      ctx,
-      { name: "sales", description: "d" },
-      { name: "sales", id: "r1" },
-    );
-    expect(last(calls)).toMatchObject({
-      method: "PATCH",
-      path: "analytics/reports/r1",
-      body: { name: "sales", description: "d", orgId: ORG },
-    });
-    await adapters.reports.remove?.(ctx, { name: "sales", id: "r1" });
-    expect(last(calls)).toMatchObject({ method: "DELETE", path: "analytics/reports/r1" });
-  });
-
-  it("dashboards name their reports, resolved to ids in the file's order", async () => {
-    const reports = [
-      { id: "r1", name: "sales" },
-      { id: "r2", name: "churn" },
-    ];
-    const { ctx, calls } = fake({
-      "GET analytics/reports": reports,
-      "GET analytics/dashboards": [
-        { id: "d1", name: "board", description: "", reportIds: ["r2", "r1"] },
-      ],
-    });
-    const live = await adapters.dashboards.list(ctx, []);
-    expect(live[0]?.reports).toEqual(["churn", "sales"]);
-    await adapters.dashboards.create(ctx, { name: "board", reports: ["sales", "churn"] });
-    expect(last(calls)).toMatchObject({
-      method: "POST",
-      path: "analytics/dashboards",
-      body: { name: "board", reportIds: ["r1", "r2"], orgId: ORG },
-    });
-    await expect(
-      adapters.dashboards.create(ctx, { name: "board", reports: ["nope"] }),
-    ).rejects.toThrow(/no report named "nope"/);
   });
 });
 
@@ -252,7 +183,7 @@ describe("retention (existing) keeps its scope key and takes labels", () => {
   });
 });
 
-describe("hostnames, alertChannels, lookalike, mappings, aspectOverrides (stage 2)", () => {
+describe("hostnames, lookalike, mappings, aspectOverrides (stage 2)", () => {
   it("hostnames compare property and region, and a change is a delete and a create", async () => {
     const row = { hostname: "data.example.com", propertyId: P, region: "us", status: "active" };
     const { ctx, calls } = fake({ "GET hostnames": { hostnames: [row] } });
@@ -287,37 +218,6 @@ describe("hostnames, alertChannels, lookalike, mappings, aspectOverrides (stage 
     });
   });
 
-  it("alertChannels are named by label or by a hash of the target, never the target", async () => {
-    const { ctx, calls } = fake({
-      "GET observability/channels": [
-        { id: "c1", kind: "email", target: "ops@example.com", name: "ops" },
-        { id: "c2", kind: "webhook", target: "https://hooks.example/secret-token" },
-      ],
-      "POST observability/channels": { id: "c3" },
-    });
-    const live = await adapters.alertChannels.list(ctx, []);
-    expect(live[0]?.name).toBe("ops");
-    expect(live[1]?.name).toMatch(/^webhook:[0-9a-f]{8}$/);
-    expect(live[1]?.name).not.toContain("secret-token");
-    // the target is write-only: never compared
-    expect(
-      plan(
-        { alertChannels: [{ name: "ops", kind: "email", target: "other@example.com" }] },
-        { alertChannels: live },
-      ),
-    ).toEqual([]);
-    calls.length = 0;
-    await adapters.alertChannels.create(ctx, {
-      name: "pager",
-      kind: "webhook",
-      target: "https://x.example/t",
-    });
-    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual([
-      "POST observability/channels",
-      "PATCH labels/alert-channels/c3",
-    ]);
-    expect(last(calls)?.body).toEqual({ name: "pager" });
-  });
 
   it("lookalike sends the whole document: live fields, then the file's", async () => {
     const cfg = {
@@ -501,10 +401,7 @@ describe("networkControls, labels (stage 3)", () => {
       "audiences",
       "destinations",
       "webhooks",
-      "monitors",
-      "reports",
       "hostnames",
-      "alertChannels",
     ] as const)
       expect(adapter(k).metaKind, k).toBeTruthy();
     expect(
@@ -615,7 +512,7 @@ describe("keys (stage 3): metadata, rotation policy and never a secret", () => {
 });
 
 describe("export of the new kinds", () => {
-  it("keeps only what the schema lists, turns an alert target into a reference, keeps propertyId", () => {
+  it("keeps only what the schema lists, keeps propertyId", () => {
     const { config, secrets } = toConfig({
       webhooks: [
         {
@@ -626,9 +523,6 @@ describe("export of the new kinds", () => {
           lastStatus: 200,
           failures: 0,
         },
-      ],
-      alertChannels: [
-        { name: "ops", id: "c1", kind: "webhook", target: "https://hooks.example/token" },
       ],
       keys: [
         {
@@ -644,10 +538,7 @@ describe("export of the new kinds", () => {
     expect(config.webhooks).toEqual([
       { name: "https://a.example/h", url: "https://a.example/h", events: ["*"] },
     ]);
-    expect(config.alertChannels).toEqual([
-      { name: "ops", kind: "webhook", target: `\${env:ALERTCHANNELS_OPS_TARGET}` },
-    ]);
-    expect(secrets).toEqual(["ALERTCHANNELS_OPS_TARGET"]);
+    expect(secrets).toEqual([]);
     expect(JSON.stringify(config)).not.toContain("token");
     expect(config.keys).toEqual([{ name: "ci", propertyId: P, scopes: ["ingest"] }]);
   });

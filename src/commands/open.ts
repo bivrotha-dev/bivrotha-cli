@@ -13,7 +13,6 @@ const KINDS: Record<string, string> = {
   source: "sources",
   audience: "audiences",
   segment: "segments",
-  monitor: "analytics/monitors",
   channel: "observability/channels",
   dsr: "dsr",
 };
@@ -26,7 +25,6 @@ export const LIST_PAGES: Record<string, string> = {
   source: "/integrations",
   audience: "/audiences",
   segment: "/audiences",
-  monitor: "/analytics#monitors",
   channel: "/observability#channels",
   dsr: "/privacy#requests",
   schema: "/data-studio/schemas",

@@ -18,7 +18,7 @@ import { eventSensitiveTerms, sensitivityCheck } from "./events-sensitivity.ts";
 import { eventDeletions, restoreEvents } from "./restore.ts";
 
 const EVENT_SUBS =
-  "send|id|tail|last|list|counts|get|held|replay|discard|import|import-status|delete|exclude|replace|retract|deletions|restore|refund|refund-delete|refunds|revenue|gmv|policy|quarantine|schema-settings|violations|traces|explain|record|sensitivity-check|sensitive-terms";
+  "send|id|tail|last|list|counts|get|held|replay|discard|import|import-status|delete|exclude|replace|retract|deletions|restore|refund|refund-delete|refunds|policy|quarantine|schema-settings|violations|traces|explain|record|sensitivity-check|sensitive-terms";
 
 /** Today's budget use of `events policy usage` (EV-68): one row per event name, fullest first. */
 export function usageRows(policy: unknown): Record<string, unknown>[] {
@@ -207,53 +207,6 @@ export function schemaSettingsBody(a: Args): Record<string, unknown> {
       ...Object.fromEntries(items.map((p) => [p, "item"])),
     };
   return body;
-}
-
-/** Query of `events revenue` (EV-12, EV-106): flags -> GET /events/revenue. */
-export function revenueQuery(a: Args, property?: string): Record<string, string> {
-  const from = str(a, "--from");
-  const to = str(a, "--to");
-  if (!from || !to)
-    throw usage(
-      "bivrotha events revenue --from <iso> --to <iso> [--subject s] [--property id] [--refunds-by purchase|refund] [--kind refund,return] " +
-        "[--stream revenue|gmv|fees|...] [--by coupon|offer_id|channel|payment_method|owner|group|stream] [--channel slug] [--group-by channel]",
-    );
-  const by = str(a, "--refunds-by");
-  if (by !== undefined && by !== "purchase" && by !== "refund")
-    throw usage("--refunds-by purchase|refund");
-  const pairs: [string, string | undefined][] = [
-    ["from", from],
-    ["to", to],
-    ["subject", str(a, "--subject")],
-    ["propertyId", str(a, "--property") ?? property],
-    ["refundsBy", by],
-    ["kind", str(a, "--kind")],
-    ["by", str(a, "--by")], // EV-50: owner, group, channel, payment_method, coupon or offer_id; EV-51: stream
-    ["stream", str(a, "--stream")], // EV-51: one revenue stream (default revenue)
-    ["channel", str(a, "--channel")], // MK-74: one sales channel
-    ["groupBy", str(a, "--group-by")], // MK-74: one report per sales channel
-  ];
-  return Object.fromEntries(pairs.filter((p): p is [string, string] => !!p[1]));
-}
-
-/** Query of `events gmv` (MK-64, MK-74): flags -> GET /events/gmv, sales volume apart from revenue. */
-export function gmvQuery(a: Args, property?: string): Record<string, string> {
-  const from = str(a, "--from");
-  const to = str(a, "--to");
-  if (!from || !to)
-    throw usage(
-      "bivrotha events gmv --from <iso> --to <iso> [--subject s] [--property id] [--group id] [--channel slug] [--group-by channel]",
-    );
-  const pairs: [string, string | undefined][] = [
-    ["from", from],
-    ["to", to],
-    ["subject", str(a, "--subject")],
-    ["propertyId", str(a, "--property") ?? property],
-    ["groupId", str(a, "--group")],
-    ["channel", str(a, "--channel")],
-    ["groupBy", str(a, "--group-by")],
-  ];
-  return Object.fromEntries(pairs.filter((p): p is [string, string] => !!p[1]));
 }
 
 const REFUND_USAGE =
@@ -975,21 +928,6 @@ export async function events(e: Env): Promise<unknown> {
     return c.mgmt("GET", "events/refunds", {
       query: { ...(id ? { eventId: id } : {}), ...(order ? { orderId: order } : {}) },
     });
-  }
-  if (sub === "revenue") {
-    // EV-51: `events revenue streams` lists every revenue stream with the fields that feed it
-    if (a.pos[2] === "streams") {
-      const property = str(a, "--property") ?? c.ctx.property;
-      return c.mgmt("GET", "events/revenue/streams", {
-        query: property ? { propertyId: property } : {},
-      });
-    }
-    // EV-12: gross, refunded and net per currency; --subject takes any identifier.
-    return c.mgmt("GET", "events/revenue", { query: revenueQuery(a, c.ctx.property) });
-  }
-  if (sub === "gmv") {
-    // MK-64: sales, gross, fees, shipping, cost, refunded and net per currency, never revenue
-    return c.mgmt("GET", "events/gmv", { query: gmvQuery(a, c.ctx.property) });
   }
   if (sub === "schema-settings") {
     // EV-4 / EV-5 / CS-59: per event, allowed changes, sensitive fields (attribute -> purposes) and

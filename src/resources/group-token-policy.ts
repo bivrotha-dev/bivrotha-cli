@@ -18,7 +18,7 @@ export const resource: Resource = {
   },
   note:
     "list shows what a group-bound read token (the edge's POST /v1/group-tokens) may see: enabled, " +
-    "groupTraits, relationshipFields, relationshipTraits, analyticsAttrs, minCount (counts under it " +
+    "groupTraits, relationshipFields, relationshipTraits, minCount (counts under it " +
     "are banded), maxTtlSeconds and revokedBefore. update --data '{...}' replaces it (leave nothing " +
     "out you want kept; closed is the default). revokedBefore set to now is the kill switch.",
 };

@@ -46,7 +46,6 @@ const ASSIGNED: Record<string, string[]> = {
 
 /** Kinds whose items name a property, which the export keeps as `propertyId` (the other kinds drop it). */
 const KEEP_PROPERTY = new Set([
-  "monitors",
   "networkControls",
   "retention",
   "serviceAccounts",
@@ -55,7 +54,7 @@ const KEEP_PROPERTY = new Set([
 ]);
 
 /** Secret-bearing fields of a live row that the export writes as `${env:...}` references: kind -> field. */
-const REF_FIELDS: Record<string, string> = { alertChannels: "target" };
+const REF_FIELDS: Record<string, string> = {};
 
 /** The fields a kind's schema lists, when it lists them exhaustively (`additionalProperties: false`). */
 let schemaDoc: { properties?: Record<string, Record<string, unknown>> } | undefined;
