@@ -20,7 +20,6 @@ bivrotha revert <kind> <id> <n> [--approval=<approval id>] [--confirm-env prod]
   recommendationSlots, computedTraits, connectors, handoff, schemas, identityRules,
   transformations`;
 
-
 const path = (kind: string, name: string) =>
   `versions/${encodeURIComponent(kind)}/${encodeURIComponent(name)}`;
 

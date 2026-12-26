@@ -95,9 +95,7 @@ describe.skipIf(!haveSpec)("which kinds can be renamed in place", () => {
 
 describe("renamedFrom on a kind that cannot be renamed", () => {
   it("is refused with the reason and the way out", () => {
-    expect(() =>
-      configFromRaw({ schemas: [{ name: "a", renamedFrom: "b" }] }),
-    ).toThrow(
+    expect(() => configFromRaw({ schemas: [{ name: "a", renamedFrom: "b" }] })).toThrow(
       /schemas\/a: renamedFrom is not supported for schemas.*--prune.*Renameable kinds: properties/s,
     );
     expect(() => configFromRaw({ identityRules: { renamedFrom: "x" } })).toThrow(/not supported/);

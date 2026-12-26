@@ -81,7 +81,10 @@ describe("promote --from --to (OP-16)", () => {
 
   it("--only narrows the sections, and refuses an unknown one", async () => {
     const { f, calls } = fakeFetch({ [`POST ${PATH}`]: [200, plan(false)] });
-    await bv(["promote", "--from", FROM, "--to", TO, "--only", "consent,sdkConfig", "--dry-run"], f);
+    await bv(
+      ["promote", "--from", FROM, "--to", TO, "--only", "consent,sdkConfig", "--dry-run"],
+      f,
+    );
     expect(calls[0]?.body).toEqual({ to: TO, only: ["consent", "sdkConfig"], dryRun: true });
     expect(await bv(["promote", "--from", FROM, "--to", TO, "--only", "keys"], f)).toBe(EXIT.USAGE);
   });

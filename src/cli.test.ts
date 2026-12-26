@@ -2,13 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { EXIT } from "./args.ts";
 import { COMMAND_HELP, HELP } from "./cli.ts";
-import {
-  emitAugment,
-  emitProto,
-  emitTypeScript,
-  emitValidators,
-  emitZod,
-} from "./emit.ts";
+import { emitAugment, emitProto, emitTypeScript, emitValidators, emitZod } from "./emit.ts";
 import {
   bumpSatisfies,
   diffSchemas,

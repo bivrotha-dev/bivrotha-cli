@@ -960,9 +960,6 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `account-import` | 0.4.0 |
 | `account-imports` | 0.4.0 |
 | `agents` | 0.5.0 |
-| `alert` | 0.5.0 |
-| `alert-channels` | 0.5.0 |
-| `alerts` | 0.5.0 |
 | `alias` | 0.5.0 |
 | `alias list` | 0.5.0 |
 | `alias rm` | 0.5.0 |
@@ -1039,7 +1036,6 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `diff` | 0.5.0 |
 | `docs` | 0.4.0 |
 | `doctor` | 0.2.0 |
-| `drains` | 0.5.0 |
 | `drift` | 0.5.0 |
 | `dsr` | 0.4.0 |
 | `edge-limits` | 0.4.0 |
@@ -1203,6 +1199,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `status-probes` | 0.4.0 |
 | `store-retention` | 0.4.0 |
 | `suggestions-report` | 0.5.0 |
+| `suite` | next release |
 | `suppression` | 0.5.0 |
 | `suppressions` | 0.5.0 |
 | `switch` | 0.5.0 |

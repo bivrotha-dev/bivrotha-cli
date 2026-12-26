@@ -465,4 +465,3 @@ describe("transformations failures, stats, shadow and test (IN-60)", () => {
     await expect(call(["transformations", "test", "t1"])).rejects.toThrow(/usage/);
   });
 });
-

@@ -574,4 +574,3 @@ export async function recordState(
     null,
   );
 }
-

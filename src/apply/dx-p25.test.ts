@@ -218,7 +218,6 @@ describe("hostnames, lookalike, mappings, aspectOverrides (stage 2)", () => {
     });
   });
 
-
   it("lookalike sends the whole document: live fields, then the file's", async () => {
     const cfg = {
       k: 100,
@@ -397,12 +396,7 @@ describe("networkControls, labels (stage 3)", () => {
   });
 
   it("a file may state labels on every kind with an API-11 resource", () => {
-    for (const k of [
-      "audiences",
-      "destinations",
-      "webhooks",
-      "hostnames",
-    ] as const)
+    for (const k of ["audiences", "destinations", "webhooks", "hostnames"] as const)
       expect(adapter(k).metaKind, k).toBeTruthy();
     expect(
       configFromRaw({ audiences: [{ name: "a", labels: { x: "y" } }] }).audiences?.[0]?.labels,

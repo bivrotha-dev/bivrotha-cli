@@ -278,6 +278,7 @@ export const COMMAND_SINCE: Record<string, string> = {
   "status-probes": "0.4.0",
   "store-retention": "0.4.0",
   "suggestions-report": "0.5.0",
+  suite: "unreleased",
   suppression: "0.5.0",
   suppressions: "0.5.0",
   switch: "0.5.0",

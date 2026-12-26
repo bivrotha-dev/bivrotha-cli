@@ -227,7 +227,6 @@ describe("resources match config kinds (CLI-4a, CLI-4c)", () => {
     await run(["consent-subject", "get", "u1"], io().io, deps(f));
     expect(calls[1]?.url).toMatch(/\/consent\/subject\?.*subject=u1/);
   });
-
 });
 
 describe("preferences (PREF-5)", () => {

@@ -152,10 +152,7 @@ describe("config file", () => {
     expect(c.connectors?.[0]?.name).toBe("stripe/acct_1");
     expect(() =>
       configFromRaw({
-        recommendationSlots: [
-          { name: "a" },
-          { name: "a" },
-        ],
+        recommendationSlots: [{ name: "a" }, { name: "a" }],
       }),
     ).toThrow(/duplicate/);
     expect(() => configFromRaw({ nope: [] })).toThrow(/unknown resource kind/);
@@ -237,8 +234,8 @@ recommendationSlots:
       /environment "qa"/,
     );
     expect(
-      (await loadConfig(f, { vars: { env: "dev" }, environ: { STRIPE_SECRET: "x" } })).recommendationSlots?.[0]
-        ?.limit,
+      (await loadConfig(f, { vars: { env: "dev" }, environ: { STRIPE_SECRET: "x" } }))
+        .recommendationSlots?.[0]?.limit,
     ).toBe(10);
   });
 
@@ -315,7 +312,6 @@ describe("adapters", () => {
     expect(f.st.handoff[0]?.enabled).toBe(true);
     expect(await planAgainstLive(a, cfg, false)).toEqual([]);
   });
-
 
   it("says which endpoint is missing for kinds the server lacks", async () => {
     const f = fakeApi();
@@ -505,9 +501,16 @@ describe("stringifyYaml", () => {
 describe("plan --target and saved plans (CLI-11)", () => {
   const ch = (kind: string, name: string) => ({ op: "create", kind, name }) as never;
   it("keeps only targeted kinds and resources", () => {
-    const all = [ch("recommendationSlots", "a"), ch("recommendationSlots", "b"), ch("audiences", "x")];
+    const all = [
+      ch("recommendationSlots", "a"),
+      ch("recommendationSlots", "b"),
+      ch("audiences", "x"),
+    ];
     expect(targeted(all, [])).toHaveLength(3);
-    expect(targeted(all, ["recommendationSlots"]).map((c: { name: string }) => c.name)).toEqual(["a", "b"]);
+    expect(targeted(all, ["recommendationSlots"]).map((c: { name: string }) => c.name)).toEqual([
+      "a",
+      "b",
+    ]);
     expect(targeted(all, ["recommendationSlots/b", "audiences"])).toHaveLength(2);
     expect(() => targeted(all, ["nope/x"])).toThrow(/unknown kind/);
   });
@@ -525,10 +528,11 @@ describe("plan --target and saved plans (CLI-11)", () => {
       "--target",
       "recommendationSlots/a",
     ]);
-    expect(savedPlanArgs(t, ["c.yaml", "--env", "dev", "--target", "recommendationSlots"])).toEqual([]);
+    expect(savedPlanArgs(t, ["c.yaml", "--env", "dev", "--target", "recommendationSlots"])).toEqual(
+      [],
+    );
   });
 });
-
 
 /** Writes `rel` (with its directories) under `root`. */
 const put = (root: string, rel: string, text: string) => {
@@ -704,7 +708,9 @@ describe("config validate (DX-62)", () => {
     };
     expect(doc).toMatchObject({ schemaVersion: 1, ok: false });
     const rows = doc.problems;
-    expect(rows.map((r) => r.path)).toEqual(expect.arrayContaining(["recommendationSlots[0].catalog"]));
+    expect(rows.map((r) => r.path)).toEqual(
+      expect.arrayContaining(["recommendationSlots[0].catalog"]),
+    );
     expect(rows[0]).toMatchObject({ rule: "schema" });
   });
 
@@ -788,7 +794,10 @@ include: ["a/*.yaml"]
   it("sorts the top-level keys of a JSON file", async () => {
     const file = put(dir(), "c.json", '{"recommendationSlots": [], "version": 1}');
     expect(await run(["config", "fmt", file, "--write"], fileIo().io)).toBe(0);
-    expect(Object.keys(JSON.parse(readFileSync(file, "utf8")))).toEqual(["version", "recommendationSlots"]);
+    expect(Object.keys(JSON.parse(readFileSync(file, "utf8")))).toEqual([
+      "version",
+      "recommendationSlots",
+    ]);
   });
 });
 
@@ -915,11 +924,7 @@ describe("include (DX-70)", () => {
     const d = dir();
     put(d, "bivrotha.yaml", 'include: ["config/*.yaml"]\n');
     put(d, "config/slots.yaml", slotYaml("a", "    limit: 5\n"));
-    put(
-      d,
-      "config/slots.prod.yaml",
-      "recommendationSlots:\n  - name: a\n    limit: 50\n",
-    );
+    put(d, "config/slots.prod.yaml", "recommendationSlots:\n  - name: a\n    limit: 50\n");
     const file = join(d, "bivrotha.yaml");
     const base = await loadConfig(file);
     expect(base.recommendationSlots).toHaveLength(1);
@@ -1023,7 +1028,8 @@ audiences:
       topUp: false,
     }).text;
     expect(
-      patchYaml(once, "recommendationSlots", named("checkout_v2"), { limit: 25, topUp: false }).text,
+      patchYaml(once, "recommendationSlots", named("checkout_v2"), { limit: 25, topUp: false })
+        .text,
     ).toBe(once);
   });
   it("patches a singleton map, a nested overlay block and CRLF files", () => {
@@ -1031,10 +1037,16 @@ audiences:
     expect(patchYaml(one, "eventPolicy", () => true, { piiMode: "redact" }).text).toBe(
       "eventPolicy:\n  property: web # p\n  piiMode: redact\n",
     );
-    const env = "environments:\n  prod:\n    recommendationSlots:\n      - name: a\n        limit: 5\n";
+    const env =
+      "environments:\n  prod:\n    recommendationSlots:\n      - name: a\n        limit: 5\n";
     expect(
-      patchYaml(env, "recommendationSlots", named("a"), { limit: 7 }, { under: ["environments", "prod"] })
-        .text,
+      patchYaml(
+        env,
+        "recommendationSlots",
+        named("a"),
+        { limit: 7 },
+        { under: ["environments", "prod"] },
+      ).text,
     ).toBe(env.replace("5", "7"));
     const crlf = "recommendationSlots:\r\n  - name: a\r\n    n: 1\r\n";
     expect(patchYaml(crlf, "recommendationSlots", named("a"), { n: 2 }).text).toBe(
@@ -1042,7 +1054,12 @@ audiences:
     );
   });
   it("patches a JSON file", () => {
-    const r = patchJson('{"recommendationSlots":[{"name":"a","n":1}]}', "recommendationSlots", named("a"), { n: 2 });
+    const r = patchJson(
+      '{"recommendationSlots":[{"name":"a","n":1}]}',
+      "recommendationSlots",
+      named("a"),
+      { n: 2 },
+    );
     expect(JSON.parse(r.text)).toEqual({ recommendationSlots: [{ name: "a", n: 2 }] });
   });
 
@@ -1109,11 +1126,7 @@ audiences:
   });
 
   it("skips a field written as a variable, prints it as YAML and leaves the file alone", async () => {
-    const file = put(
-      dir(),
-      "c.yaml",
-      slotFile().replace("limit: 10", `limit: \${var:pct}`),
-    );
+    const file = put(dir(), "c.yaml", slotFile().replace("limit: 10", `limit: \${var:pct}`));
     const { args } = await drifted(file, ["--var", "pct=10"]);
     const before = readFileSync(file, "utf8");
     const { out, io } = fileIo();
