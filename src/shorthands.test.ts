@@ -181,7 +181,7 @@ describe("open and where", () => {
     ]);
     const c = cli(r.f);
     await c.go("where", "destination", "--json");
-    expect(JSON.parse(c.text()).url).toMatch(/^https:\/\/dash\.example\.com\//);
+    expect(JSON.parse(c.text()).url).toMatch(/^https:\/\/dash\.example\.com\/integrations\?orgId=/);
     const d = cli(routes([]).f, { BIVROTHA_DASHBOARD_URL: "https://x.test/" });
     await d.go("where", "dsr", "--json");
     expect(JSON.parse(d.text()).url).toMatch(/^https:\/\/x\.test\/privacy\?orgId=.*#requests$/);
