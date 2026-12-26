@@ -36,7 +36,6 @@ const create = async (ctx: Ctx, d: Item) =>
 // (`PATCH` takes campaign, meta and expiry): a change of those is a new ref. Removing one archives
 // it, and its ref is never reused, so it cannot be created again.
 export const kind = {
-  after: ["attributionTouchTypes"],
   key: (i) => String(i.name),
   compare: FIELDS,
   async list(ctx) {

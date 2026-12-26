@@ -1,6 +1,5 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { EXIT } from "../args.ts";
 import { run } from "../cli.ts";
@@ -55,7 +54,7 @@ const bv = (argv: string[], f: typeof fetch) => {
   ).then((code) => ({ code, out: out.join(""), err: err.join("") }));
 };
 
-describe("campaign links, codes and exposure (MK-57, MK-59, MK-60)", () => {
+describe("campaign links (MK-57)", () => {
   it("creates, lists, reads, updates and archives a link", async () => {
     const { f, calls } = fakeFetch({ ref: "abc123XYZ" });
     expect(
@@ -101,96 +100,5 @@ describe("campaign links, codes and exposure (MK-57, MK-59, MK-60)", () => {
     expect((await bv(["links", "create", "giveaway"], f)).code).toBe(EXIT.USAGE);
     expect((await bv(["links", "update", "abc123XYZ"], f)).code).toBe(EXIT.USAGE);
     expect((await bv(["links", "nope"], f)).code).toBe(EXIT.USAGE);
-  });
-
-  it("sets, reads, lists and deletes a code", async () => {
-    const { f, calls } = fakeFetch({ codes: [] });
-    await bv(
-      [
-        "attribution",
-        "codes",
-        "set",
-        "STREAM10",
-        "creator",
-        "cr_7",
-        "--expires",
-        "never",
-        "--json",
-      ],
-      f,
-    );
-    expect(calls[0]).toMatchObject({
-      method: "PUT",
-      path: "/api/v1/analytics/attribution/codes",
-      body: { code: "STREAM10", touchType: "creator", touchId: "cr_7", expiresAt: null },
-    });
-    await bv(["attribution", "codes", "get", "STREAM10", "--json"], f);
-    expect(calls[1]).toMatchObject({ method: "GET", query: { code: "STREAM10" } });
-    await bv(["attribution", "codes", "list", "creator", "--json"], f);
-    expect(calls[2]).toMatchObject({ method: "GET", query: { touchType: "creator" } });
-    await bv(["attribution", "codes", "delete", "STREAM10", "--json"], f);
-    expect(calls[3]).toMatchObject({ method: "DELETE", query: { code: "STREAM10" } });
-    expect((await bv(["attribution", "codes", "set", "X"], f)).code).toBe(EXIT.USAGE);
-  });
-
-  it("imports a CSV with quoted fields in requests of at most 1000 codes", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "bv-codes-"));
-    const file = join(dir, "codes.csv");
-    const lines = ["code,touchType,touch_id,campaign"];
-    for (let i = 0; i < 1001; i++)
-      lines.push(`C${i},creator,cr_${i},${i === 0 ? '"spring, big"' : ""}`);
-    writeFileSync(file, lines.join("\n"));
-    const { f, calls } = fakeFetch({});
-    const r = await bv(["attribution", "codes", "import", file, "--json"], f);
-    expect(r.code).toBe(EXIT.OK);
-    expect(calls).toHaveLength(2);
-    const first = (calls[0]?.body as { codes: Record<string, string>[] })?.codes;
-    expect(first).toHaveLength(1000);
-    expect(first[0]).toEqual({
-      code: "C0",
-      touchType: "creator",
-      touchId: "cr_0",
-      campaign: "spring, big",
-    });
-    expect((calls[1]?.body as { codes: unknown[] })?.codes).toHaveLength(1);
-  });
-
-  it("refuses a CSV with no header or a row without an id", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "bv-codes-"));
-    const bad = join(dir, "bad.csv");
-    const { f } = fakeFetch({});
-    writeFileSync(bad, "code,touchType\nA,creator");
-    expect((await bv(["attribution", "codes", "import", bad], f)).code).toBe(EXIT.USAGE);
-    writeFileSync(bad, "code,touchType,touchId\nA,creator,");
-    expect((await bv(["attribution", "codes", "import", bad], f)).code).toBe(EXIT.USAGE);
-  });
-
-  it("sends link, source, exposure and meta grouping on the attribution report", async () => {
-    const { f, calls } = fakeFetch({ rows: [] });
-    await bv(
-      [
-        "query",
-        "attribution",
-        "--group-by",
-        "meta.server",
-        "--source",
-        "code",
-        "--link",
-        "abc123XYZ",
-        "--include-exposure",
-        "--json",
-      ],
-      f,
-    );
-    expect(calls[0]).toMatchObject({
-      path: "/api/v1/analytics/attribution",
-      query: { groupBy: "meta.server", source: "code", link: "abc123XYZ", includeExposure: "true" },
-    });
-    await bv(["query", "attribution", "--group-by", "link", "--json"], f);
-    expect(calls[1]?.query).toMatchObject({ groupBy: "link" });
-    expect(calls[1]?.query.includeExposure).toBeUndefined();
-    expect((await bv(["query", "attribution", "--group-by", "meta.bad key"], f)).code).toBe(
-      EXIT.USAGE,
-    );
   });
 });

@@ -170,11 +170,9 @@ describe("resources match config kinds (CLI-4a, CLI-4c)", () => {
       customAspects: "custom-aspects",
       // the property's own sub-documents are written through the properties resource
       propertyWriteProof: "properties",
-      logDrains: "log-drains",
       propertyGroups: "property-groups",
       explainTemplates: "explain-templates",
       journeySettings: "journey-settings",
-      alertChannels: "alert-channels",
       computedTraitSets: "computed-trait-sets",
       catalog_triggers: "catalog-triggers",
       serviceAccounts: "service-accounts",

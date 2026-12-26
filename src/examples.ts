@@ -49,27 +49,6 @@ export const EXAMPLES: Record<string, string[]> = {
     "bv audience members <audienceId> --limit 20",
     "bv audience history <audienceId> --days 30",
   ],
-  attribution: [
-    "bv attribution settings get",
-    "bv attribution touch-types list",
-    "bv attribution codes list",
-    "bv attribution codes import codes.csv",
-  ],
-  conversions: [
-    "bv conversions get --property prp_456",
-    "bv conversions set purchase=value signup --primary purchase --property prp_456",
-    "bv conversions reset --property prp_456",
-  ],
-  dimensions: [
-    "bv dimensions list",
-    "bv dimensions set plan@purchase country",
-    "bv dimensions backfill plan@purchase --from 30d",
-  ],
-  query: [
-    "bv query series purchase --from 7d",
-    "bv query funnel signup,activate,purchase",
-    "bv query retention --from 2026-12-01",
-  ],
   plan: [
     "bv plan bivrotha.yaml",
     "bv plan bivrotha.yaml --property prp_456",

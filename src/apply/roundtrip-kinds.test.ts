@@ -150,7 +150,6 @@ export const UNCOVERED: Record<string, string> = {
   catalogFeeds: "no-example",
   catalogCategoryMap: "no-example",
   catalogSynonyms: "no-example",
-  alertChannels: "no-example",
   dashboards: "write-path",
   lookalike: "document",
   lookalikeSeeds: "write-path",
@@ -204,7 +203,6 @@ export const UNCOVERED: Record<string, string> = {
   eventUnits: "no-example",
   analyticsDimensions: "document",
   riskFlagKeys: "no-example",
-  logDrains: "no-example",
 };
 
 const exportOf = async (api: Api, kind: Kind) =>

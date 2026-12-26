@@ -418,12 +418,6 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean; then?: strin
         ...pick(a, "orgId", "bucket"),
         groupBy: (a.groupBy as string[] | undefined)?.join(","),
       });
-    case "logDrains.create":
-      return call("POST", "/log-drains", pick(a, "orgId"), rest(a, "orgId"));
-    case "logDrains.update":
-      return call("PATCH", `/log-drains/${enc(a.id)}`, pick(a, "orgId"), rest(a, "orgId", "id"));
-    case "logDrains.test":
-      return call("POST", `/log-drains/${enc(a.id)}/test`, pick(a, "orgId"));
     case "members.remove":
       return call("DELETE", `/users/${enc(a.userId)}`, pick(a, "orgId"));
     case "members.tokens": {
@@ -501,10 +495,6 @@ function argv(c: Case["call"]): { args: string[]; ndjson?: boolean; then?: strin
       });
     case "requests.deprecated":
       return call("GET", "/requests", { ...pick(a, "orgId", "since"), deprecated: "1" });
-    case "alertKinds.list":
-      return call("GET", "/observability/alert-kinds");
-    case "logDrains.replay":
-      return call("POST", `/log-drains/${enc(a.id)}/replay`, pick(a, "orgId"), pick(a, "afterSeq"));
     case "properties.move":
       return call(
         "POST",

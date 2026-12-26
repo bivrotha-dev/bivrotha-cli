@@ -27,7 +27,6 @@ export const META: Record<
   computedTraits: { metaKind: "computed-traits", metaId: (l) => String(l.id ?? l.traitId) },
   warehouseConnections: { metaKind: "warehouse-connections" },
   warehouseExports: { metaKind: "warehouse-exports" },
-  monitors: { metaKind: "monitors" },
   retention: { metaKind: "retention-policies" },
   sdkConfig: { metaKind: "sdk-configs", metaId: (l) => String(l.propertyId) },
 };

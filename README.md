@@ -375,7 +375,6 @@ bivrotha group get <groupId> [--purpose analytics]       # account/group profile
 bivrotha group set <groupId> --data '{"traits":{"plan":"pro"},"addMembers":[{"subject":"u1"}]}'
 bivrotha events delete --subject u1 --dry-run              # then without --dry-run
 bivrotha events refund <eventId> [--amount 12.30 --currency EUR]
-bivrotha events revenue --from 2026-12-01T00:00:00Z --to 2026-12-17T00:00:00Z [--subject email:a@b.co]
 bivrotha events schema-settings [purchase]                # allowed changes, sensitive fields
 bivrotha events schema-settings set --data '{"eventName":"purchase","compatibility":"minor","sensitive":{"email":["support"]}}'
 bivrotha events policy [set --data '{"piiMode":"redact"}'] # PII mode, sampling, budgets
@@ -421,19 +420,6 @@ bivrotha aspects relations demographics.age_band       # in and out relations
 bivrotha aspects override set demographics.age_band [--disabled] [--label "Age"] [--purposes analytics,personalization_site] [--explicit-consent true]
 bivrotha aspects override clear demographics.age_band
 ```
-
-## Analytics
-
-```
-bivrotha query series purchase --grain d --from 30d
-bivrotha query funnel signup,activate,purchase --window 86400 --from 30d
-bivrotha query retention --from 2026-12-01
-bivrotha query breakdown purchase --by utm_source --from 30d
-bivrotha query json '{"event":"purchase","groupBy":["utm_source"],"measure":{"sum":"revenue"}}'
-```
-
-Times are ISO 8601 or relative (`90m`, `24h`, `7d`). Add `--output csv` for a spreadsheet,
-`--json` for a script.
 
 ## Resources
 
@@ -786,20 +772,12 @@ Every importer prints what it could not convert and why. Fields of type `object`
 converted, and PostHog's `$` events and GA4's automatic events are reported, not imported.
 
 ## Migrating from another tool
-
 ```
-bivrotha migrate compare --counts old.csv [--from amplitude|mixpanel|posthog|segment|rudderstack|ga4] [--start 2026-12-01 --end 2026-12-14] [--map "Old Name=new_name"] [--property <id>] [--tolerance 0.15] [--uniques] [-o json|csv]
 bivrotha import <tool> people users.ndjson --purpose analytics [--purpose-column c] [--namespace ns] [--account-ids] [--dry-run]
 bivrotha import <tool> merges aliases.ndjson [--dry-run]
 bivrotha import <tool> cohorts cohorts.json [--members members.csv] [--out bivrotha.json] [--purpose analytics]
 ```
 
-`migrate compare` reads the old tool's daily counts per event (a CSV of `event,day,count[,uniques]`,
-or the columns the tool's own export has with `--from`), reads Bivrotha's `analytics/series` and
-`/usage`, and prints per event the totals, the ratio, the median ratio, and the likely cause: consent
-(expected), quarantine, rejected, a transformation, duplicates, a missing call site, or an unmapped
-name. It exits 1 when an event is outside `--tolerance` of the median. The cause is an estimate; the
-raw numbers are printed beside it.
 
 `import <tool> people` sends each person's traits as one identify event through an import run (the
 backfill lane; nothing goes downstream; audit-logged as `import.create`) and maps the tool's id as
@@ -991,9 +969,6 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `alias list` | 0.5.0 |
 | `alias rm` | 0.5.0 |
 | `alias set` | 0.5.0 |
-| `analytics` | 0.4.0 |
-| `analytics-jobs` | 0.5.0 |
-| `annotations` | 0.5.0 |
 | `api` | 0.3.0 |
 | `apply` | 0.2.0 |
 | `approval` | 0.4.0 |
@@ -1002,10 +977,6 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `aspect-domains` | 0.5.0 |
 | `aspect-mappings` | 0.5.0 |
 | `aspects` | 0.4.0 |
-| `attribution` | 0.5.0 |
-| `attribution codes` | 0.5.0 |
-| `attribution settings` | 0.5.0 |
-| `attribution touch-types` | 0.5.0 |
 | `audience` | 0.2.0 |
 | `audience history` | 0.5.0 |
 | `audience members` | 0.2.0 |
@@ -1057,12 +1028,7 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `consent-subject` | 0.2.0 |
 | `consent-subjects` | 0.4.0 |
 | `consent-timeline` | 0.5.0 |
-| `conversions` | 0.5.0 |
-| `conversions get` | 0.5.0 |
-| `conversions reset` | 0.5.0 |
-| `conversions set` | 0.5.0 |
 | `custom-aspects` | 0.4.0 |
-| `dashboards` | 0.4.0 |
 | `data-health` | 0.5.0 |
 | `debug` | 0.5.0 |
 | `deprecations` | 0.4.0 |
@@ -1073,10 +1039,6 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `destinations` | 0.2.0 |
 | `dev` | 0.2.0 |
 | `diff` | 0.5.0 |
-| `dimensions` | 0.5.0 |
-| `dimensions backfill` | 0.5.0 |
-| `dimensions list` | 0.5.0 |
-| `dimensions set` | 0.5.0 |
 | `docs` | 0.4.0 |
 | `doctor` | 0.2.0 |
 | `drains` | 0.5.0 |
@@ -1160,11 +1122,9 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `member-policy` | 0.4.0 |
 | `meta` | 0.5.0 |
 | `metrics` | 0.5.0 |
-| `migrate` | 0.5.0 |
 | `milestones` | 0.4.0 |
 | `model-preview` | 0.4.0 |
 | `models` | 0.4.0 |
-| `monitors` | 0.4.0 |
 | `moves` | 0.5.0 |
 | `network` | 0.4.0 |
 | `next-questions` | 0.5.0 |
@@ -1200,30 +1160,12 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `pull` | 0.2.0 |
 | `pull-sources` | 0.5.0 |
 | `pulls` | 0.5.0 |
-| `query` | 0.2.0 |
-| `query active` | 0.5.0 |
-| `query attributes` | 0.5.0 |
-| `query attribution` | 0.5.0 |
-| `query attribution-paths` | 0.5.0 |
-| `query breakdown` | 0.3.0 |
-| `query content` | 0.3.0 |
-| `query events` | 0.5.0 |
-| `query explain` | 0.5.0 |
-| `query funnel` | 0.2.0 |
-| `query json` | 0.3.0 |
-| `query paths` | 0.5.0 |
-| `query retention` | 0.2.0 |
-| `query search-gaps` | 0.5.0 |
-| `query series` | 0.2.0 |
-| `query subscriptions` | 0.5.0 |
-| `query time-to-convert` | 0.5.0 |
 | `quickstart` | 0.5.0 |
 | `readiness` | 0.4.0 |
 | `recommend` | 0.2.0 |
 | `recommend-settings` | 0.4.0 |
 | `recommendation-slots` | 0.2.0 |
 | `region-moves` | 0.5.0 |
-| `reports` | 0.4.0 |
 | `request` | 0.4.0 |
 | `requests` | 0.4.0 |
 | `restore` | 0.5.0 |
@@ -1254,7 +1196,6 @@ The release that added each command, sub-command, resource and global flag. `biv
 | `sender-domains` | 0.5.0 |
 | `service-account` | 0.5.0 |
 | `service-accounts` | 0.5.0 |
-| `shares` | 0.5.0 |
 | `sla` | 0.4.0 |
 | `sla-claims` | 0.4.0 |
 | `source` | 0.4.0 |

@@ -92,7 +92,6 @@ const RESOURCE_NAMES = [
   "teams",
   "roles",
   "hostnames",
-  "alert-channels",
   "monitors",
   "reports",
   "dashboards",
@@ -157,7 +156,6 @@ const KIND_NAMES = [
   "catalogCategoryMap",
   "catalogSynonyms",
   "monitors",
-  "alertChannels",
   "reports",
   "dashboards",
   "lookalike",
@@ -218,17 +216,16 @@ const KIND_NAMES = [
   "eventUnits",
   "analyticsDimensions",
   "riskFlagKeys",
-  "logDrains",
   "propertyGroups",
 ];
 /** Every first word the hand-written dispatch switch handled. */
 const COMMAND_WORDS = [
   // the words the commands added since answer (the test sorts both lists, so their place here is free)
-  ...["agents", "annotations", "conversions", "debug", "dimensions", "embed-token", "embed-tokens"],
-  ...["exports", "imports", "legal", "legal", "links", "meta", "migrate", "next-questions"],
+  ...["agents", "debug", "embed-token", "embed-tokens"],
+  ...["exports", "imports", "legal", "legal", "links", "meta", "next-questions"],
   ...["pull-sources", "pulls", "sa", "suppression", "suppressions", "usage", "warehouse-export"],
-  ...["warehouse-exports", "import", "events", "dev", "promote", "billing", "lookup", "analytics"],
-  ...["analytics", "attribution", "attribution", "attribution", "catalog", "catalog", "catalog"],
+  ...["warehouse-exports", "import", "events", "dev", "promote", "billing", "lookup"],
+  ...["catalog", "catalog", "catalog"],
   ...["catalog", "catalog", "catalogs", "catalogs", "catalogs", "catalogs", "catalogs"],
   ...["connector", "connectors", "identity", "identity", "identity", "identity", "integration"],
   ...["integration", "integrations", "integrations", "mapping", "mappings", "prediction"],

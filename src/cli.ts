@@ -6,7 +6,6 @@ import { ASPECTS_HELP } from "./commands/aspects.ts";
 import type { Env, IO } from "./commands/env.ts";
 import { COMMAND_LIST } from "./commands/index.generated.ts";
 import { LOOKALIKE_HELP } from "./commands/lookalike.ts";
-import { LARGE_HELP } from "./commands/query-large.ts";
 import { type Ctx, configDir, osSecrets, readConfig, resolveCtx, type Secrets } from "./ctx.ts";
 import { EXAMPLES, examplesText, resourceExamples } from "./examples.ts";
 import { client, type Fetch } from "./http.ts";
@@ -75,10 +74,6 @@ bivrotha events exclude <eventId> --from popularity,reputation | --clear   keep 
 bivrotha events retract <eventId> [--replaced-by <eventId>] [--reason r] | --ids a,b,c   take events your property sent out of every report (needs the server secret); the id stays dead
 bivrotha events refund <eventId> [--amount 12.30] [--currency EUR] [--reason r]
 bivrotha events refunds [--event-id <id>]   status: applied, pending, rejected or expired
-bivrotha events revenue --from <iso> --to <iso> [--subject s] [--stream gmv | --by stream]   gross, refunded and net per currency, and gmv, fees and takeRate when sale_made events carry them; --stream one revenue stream, --by stream all of them side by side
-bivrotha events revenue streams   every revenue stream and the money fields that feed it
-bivrotha events revenue --from <iso> --to <iso> --channel <slug> | --group-by channel   revenue of one sales channel, or one report per channel
-bivrotha events gmv --from <iso> --to <iso> [--subject s] [--group id] [--channel slug | --group-by channel]   sales volume per currency (sales, gross, fees, shipping, cost, refunded, net), apart from revenue
 bivrotha events schema-settings [<event>]   allowed changes, sensitive fields and item fields per event
 bivrotha events schema-settings set --data '{"eventName":"buy","sensitive":{"email":["support"]}}'
 bivrotha events schema-settings set --event listing_view --item-field title --item-field items.brand   fields that describe an item, not the person (replaces the row; use --event '*' for every event)
@@ -120,20 +115,6 @@ bivrotha preferences list|update|delete ...      the definitions (preference-def
     "bivrotha audience members <audienceId> [--subject s [--explain]] [--purpose p] [--limit n] [--cursor c]\nbivrotha audience history <audienceId> [--from YYYY-MM-DD --to YYYY-MM-DD | --days n]   daily size, up to 800 days",
   consent:
     'bivrotha consent get <subject>\nbivrotha consent set <subject> --purpose analytics [--purpose ...] [--deny p] [--notice v] [--region CA-QC] [--gpc|--no-gpc] [--age-band 13_15 [--guardian-ref g-77 --guardian-method email]]\nbivrotha consent revoke <subject> [--purpose p] [--erase [--scope property|org]]\nbivrotha consent import <file.ndjson|file.csv> [--dry-run] [--out rejected.ndjson] | --url <https url> [--property id] [--wait]\nbivrotha consent lookup <subject>... | --file ids.txt [--region CA-QC]\nbivrotha consent proof <subject> [--property id] [--out proof.json] [--verify [--keys url|file]]\nbivrotha consent tombstone get <subject>\nbivrotha consent tombstone lift <subject> --reason <text>\nbivrotha consent sensitive-terms [--list-version n]\nbivrotha consent sensitive-terms check [--event name] [--locale de] --data \'{"title":"Kids bike"}\'',
-  query: `bivrotha query series <event> [--grain hour|day] [--from 7d] [--to now] [--by dim]
-bivrotha query funnel signup,activate,purchase [--window 86400] [--step-windows 3600,,600] [--order sequence|strict|any] [--exclude ev,..] [--match-on attr.key] [--interval day|week|month] [--count-by person|subject|session|group] [--from 30d] [--by dim]   up to 10 steps, 366 days
-bivrotha query retention [--from 2026-12-01] [--limit cohorts] [--periods n] [--start ev] [--return ev] [--grain day|week|month] [--mode on|on_or_after] [--cohort-by first_seen|first_start_event] [--by dim]
-bivrotha query paths <event> [--prev] [--steps 1..10] [--limit n] [--exclude page_view,..] [--label attr.key] [--within seconds] [--graph] [--by dim]
-bivrotha query active [--events a,b] [--from 28d] [--window-days 28|30]   daily, weekly and monthly active people, stickiness
-bivrotha query breakdown [<event>] --by country|attr.plan|flag.key [--measure count|uniques|per_person|sum:revenue|avg:attr.x|min:|max:|median:|p90:|p99:|distinct:attr.x]
-bivrotha query content [<click event>] [--key post_id] [--conversion purchase] [--segments id,..]
-bivrotha query json '{"kind":"funnel","steps":["signup","purchase"],"by":"utm_source"}' | --file q.json
-${LARGE_HELP}
-  Scope, on every subcommand: --property id[,id] (repeatable), --group id (events that name that group;
-  --by group splits by group), --audience id, --source any|live|backfill (whether imported history counts),
-  --filter dim:op:value (repeatable; op eq|neq|in|contains|gt|lt, or dim:exists).
-  Output: --output table|json|csv|yaml. Times: ISO 8601 or relative (90m, 24h, 7d).
-  Prints "data up to <time>" on stderr: how fresh the answer is.`,
   plan: `bivrotha plan <config.yaml> [--env <name>] [--var k=v]... [--prune] [--on-drift overwrite|adopt|fail]
            [--detailed-exitcode] [--json] [--format github] [--markdown <file>] [--target kind[/name]]...
            [--target-file <path>] [--allow-outside] [--out plan.json]
@@ -264,12 +245,11 @@ Auth and context
 Start
   init, doctor, dev
 Data
-  events send|tail|get|replay|import|delete|exclude|refund|refunds|revenue|policy|schema-settings|traces|explain|record,
+  events send|tail|get|replay|import|delete|exclude|refund|refunds|policy|schema-settings|traces|explain|record,
   profile get|changes|alias, group list|get|set|delete, recommend [settings get|set], audience members,
   requests get|list, audit list|tail|export,
   lookalike query|score|budget|config|index|seeds|backtest, aspects list|search|show|relations|override,
   consent get|set|revoke, preferences get|history|set|clear,
-  query series|funnel|retention|paths|active|breakdown|content|json
 Resources (list|get|create|update|delete, plus actions)
   ${RESOURCES.map((r) => r.name).join(", ")}
   schemas vocabulary install [version] [--merge] [--property id], keys rotate|revoke <id>, tokens revoke <id>, properties verify <id>, destinations test <id> [--subject s], destinations resume <id>,
