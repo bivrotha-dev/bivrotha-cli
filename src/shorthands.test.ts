@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -232,6 +232,55 @@ describe("export --property and --check", () => {
     expect(j.eventPolicy).toHaveLength(1);
     // web answers 600, app 700
     expect(j.eventPolicy[0]).toMatchObject({ sessionTimeoutSeconds: 600 });
+    expect(await c.go("export", "--property", "ghost")).not.toBe(0);
+  });
+
+  it("--check is 0 when the file matches, 2 when it differs or is missing", async () => {
+    const c = cli(world().f);
+    const file = join(c.dir, "bivrotha.yaml");
+    expect(await c.go("export", "--kinds", "transformations", "--out", file)).toBe(0);
+    expect(await c.go("export", "--kinds", "transformations", "--out", file, "--check")).toBe(0);
+    writeFileSync(file, readFileSync(file, "utf8").replace("org-wide", "changed"));
+    expect(await c.go("export", "--kinds", "transformations", "--out", file, "--check")).toBe(2);
+    expect(c.err.join("")).toMatch(/differs/);
+    expect(
+      await c.go(
+        "export",
+        "--kinds",
+        "transformations",
+        "--out",
+        join(c.dir, "none.yaml"),
+        "--check",
+      ),
+    ).toBe(2);
+    c.out.length = 0;
+    await c.go("export", "--kinds", "transformations", "--out", file, "--check", "--json");
+    expect(JSON.parse(c.text()).differ[0].file).toBe(file);
+  });
+
+  it("--check on a split directory also notices a file the account no longer has", async () => {
+    const c = cli(world().f);
+    const dir = join(c.dir, "cfg");
+    const root = join(c.dir, "root.yaml");
+    expect(await c.go("export", "--kinds", "transformations", "--split", dir, "--out", root)).toBe(
+      0,
+    );
+    expect(
+      await c.go("export", "--kinds", "transformations", "--split", dir, "--out", root, "--check"),
+    ).toBe(0);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "gone.yaml"), "audiences: []\n");
+    expect(
+      await c.go("export", "--kinds", "transformations", "--split", dir, "--out", root, "--check"),
+    ).toBe(2);
+    expect(c.err.join("")).toMatch(/gone\.yaml: not in the account/);
+  });
+});
+
+describe("plan --property", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
   it("keeps only the changes of that property", async () => {
     const r = routes([
